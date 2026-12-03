@@ -4935,3 +4935,60 @@ Next bounded gate: launch only the v0.17 `InlineEqControlPanel.exe` and perform
 visual/DPI/layout observation only. Do not press Apply, Open, Reset or Save; do
 not edit preamp/filter fields; do not drag plot handles; and do not register the
 v0.17 proxy.
+
+
+### Confirmed - Phase 3 v0.17 post-restart runtime baseline
+
+After a full Windows restart, before any v0.17 UI test, the owner rechecked the
+registered InlineEQ runtime and active Yamaha stream.
+
+The registered COM server remained the exact validated v0.12 proxy:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqAsioProxy.dll
+Length 119808 bytes
+SHA256 10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+The fresh read-only runtime-status snapshot returned exit code 0:
+
+```text
+protocolVersion=1
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=18248
+callbackAverageUs=101.489
+callbackMaximumUs=308.800
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=46.32
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** after restart, the intended v0.12/Yamaha reference path is
+healthy at the recorded 96 kHz / 64-sample operating point with no observed
+deadline miss or runtime mutation counter increment in the fresh session.
+
+This restart result does not establish a cause for the device misbehavior
+observed before restart.
+
+Next bounded gate remains the v0.17 visual/DPI/layout observation only. Do not
+register the v0.17 proxy and do not edit/publish EQ state during this gate.
