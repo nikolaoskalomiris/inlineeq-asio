@@ -1513,3 +1513,43 @@ This gate proves the v0.10 code builds with the deterministic bypass state
 machine while retaining every previous offline semantic gate. Runtime
 requested/applied control semantics, callback transition telemetry and
 artifact-free hard bypass remain separate live acceptance gates.
+
+
+### Confirmed - Phase 2 bypass v0.10 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-bypass-v0.10\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 227840 bytes
+SHA256: B2DE19D85B144E6AD6C690112944A421DEFF45E3A787EDC3F2F5C13C7200D24F
+```
+
+The deterministic-bypass control helper identity is:
+
+```text
+YamahaInlineEQControl.exe
+Length: 12288 bytes
+SHA256: A8280CAC3617FE07B674D94003AB1F1DD54E92EA9C0322FB15833D271F1D099E
+```
+
+Adjacent presets remain:
+
+```text
+DT770-Oratory1990.json
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+This proves registration identity only. Requested/applied bypass behavior,
+callback-observed transition counts, state-reset telemetry and artifact-free
+hard bypass remain separate runtime acceptance gates.

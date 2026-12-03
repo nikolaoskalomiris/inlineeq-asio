@@ -2184,3 +2184,55 @@ Next bounded gate: register the already-built v0.10 DLL and verify that the
 shared InlineEQ ASIO CLSID resolves to the exact v0.10 DLL and adjacent preset
 identities above. Do not start Potato or exercise bypass until registration
 identity is confirmed.
+
+
+### Confirmed - Phase 2 bypass v0.10 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID resolves to the exact recorded v0.10 bypass
+build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-bypass-v0.10\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 227840 bytes
+SHA256: B2DE19D85B144E6AD6C690112944A421DEFF45E3A787EDC3F2F5C13C7200D24F
+```
+
+The v0.10 bypass control helper is the exact recorded build artifact:
+
+```text
+YamahaInlineEQControl.exe
+Length: 12288 bytes
+SHA256: A8280CAC3617FE07B674D94003AB1F1DD54E92EA9C0322FB15833D271F1D099E
+```
+
+Adjacent preset identities remain unchanged:
+
+```text
+DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+Length: 877 bytes
+SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+Status: **registration identity confirmed; deterministic ON -> OFF -> ON live
+runtime gate pending**.
+
+Next bounded gate: fresh Yamaha 96 kHz / Low Latency / fixed-64 session, no
+live-preset publication, no helper process, and exactly one requested
+ON -> OFF -> ON sequence while continuous audio is running. Confirm the
+controller's requested/applied reporting converges at each state and post-stop
+telemetry reports exactly two callback-observed bypass transitions, at least
+one bypassed block, exactly one state reset, zero bank switches, and zero
+deadline misses.
