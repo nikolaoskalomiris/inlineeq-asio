@@ -2,7 +2,9 @@
 #include <commctrl.h>
 
 #include <algorithm>
+#include <cwchar>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "BackendCatalog.h"
