@@ -273,9 +273,44 @@ Length: 991 bytes
 SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 ```
 
-Status: **registration identity confirmed; runtime validation pending**.
+Status: **runtime validation confirmed; Phase 1 step 2 closed**.
 
-Next bounded gate: establish a clean process baseline, then validate the
-registered v0.2 path in Voicemeeter Potato at 96 kHz / Yamaha Low Latency /
-64 samples with `VoicemeeterClient.exe` absent. Do not start Phase 1 step 3
-until this runtime gate passes.
+### Confirmed - Phase 1 step 2 runtime validation
+
+The registered v0.2 proxy was started after explicitly stopping
+`VoicemeeterClient.exe`. The runtime log recorded:
+
+```text
+preset loaded schema=1
+name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+
+backend=Yamaha Steinberg USB ASIO
+sampleRate=96000
+min=max=pref=64
+granularity=0
+inputs=2
+outputs=2
+
+createBuffers bufferSize=64
+outputEntries=2,3
+sampleType=18 (ASIOSTInt32LSB)
+input/output latency=224/224
+start rc=0
+```
+
+The owner exercised `status -> off -> on` through
+`YamahaInlineEQControl.exe` and confirmed the DT770 correction was audibly
+correct. This closes Phase 1 step 2: the runtime filter definition is now
+external to the production DLL while preserving the validated 96 kHz /
+64-sample operating state.
+
+Current active task: **Phase 1 step 3 - immutable double-buffered parameter banks**.
+
+Next bounded gate: design and implement the smallest parameter-bank snapshot
+that prepares all coefficients off the realtime thread and lets the callback
+select a fully prepared immutable bank through an atomic index/pointer swap.
+Do not add GUI, arbitrary routing, telemetry, or broader backend support in
+this step.

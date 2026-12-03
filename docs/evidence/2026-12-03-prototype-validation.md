@@ -354,3 +354,54 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 Both hashes exactly match the previously recorded v0.2 build outputs.
 Registration therefore points to the intended DLL and intended external preset.
 No runtime-audio claim is made from registration alone.
+
+
+### Confirmed - Phase 1 preset-file v0.2 runtime initialization and A/B
+
+The registered v0.2 proxy was launched after explicitly stopping
+`VoicemeeterClient.exe`.
+
+Its runtime log recorded the external preset identity:
+
+```text
+preset loaded schema=1 name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000 filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+```
+
+and the backend operating state:
+
+```text
+backend opened key=Yamaha Steinberg USB ASIO
+sr=96000.000000
+min=64 max=64 pref=64 gran=0
+in=2 out=2
+```
+
+Buffer/EQ preparation recorded:
+
+```text
+createBuffers ... numChannels=4 bufferSize=64
+EQ prepared ... sampleRate=96000 bufferSize=64
+preampDb=-5.800000 filters=10
+outputEntries=2,3
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+createBuffers -> rc=0 ... inLatency=224 outLatency=224
+start rc=0
+```
+
+The owner then ran:
+
+```text
+YamahaInlineEQControl.exe status -> ON
+YamahaInlineEQControl.exe off    -> OFF
+YamahaInlineEQControl.exe on     -> ON
+```
+
+and confirmed that the DT770 correction was audibly correct.
+
+This closes the Phase 1 step-2 functional gate: the production DLL is using
+the external validated preset at the same 96 kHz / 64-sample Yamaha operating
+state. Callback-duration headroom is not claimed here; that remains a separate
+Phase 1 telemetry task.
