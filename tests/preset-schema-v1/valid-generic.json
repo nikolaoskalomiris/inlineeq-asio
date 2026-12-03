@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "name": "Schema \\u0041 generic",
+  "description": "Valid schema-1 preset outside the current runtime subset.",
+  "channels": [2, 3],
+  "preampDb": -3.0,
+  "filters": [
+    { "type": "PK", "frequencyHz": 1000.0, "gainDb": 2.5, "q": 1.0 },
+    { "type": "HSC", "frequencyHz": 8000.0, "gainDb": -1.5, "q": 0.7 }
+  ]
+}

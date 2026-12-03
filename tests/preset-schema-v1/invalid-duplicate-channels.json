@@ -1,0 +1,1 @@
+{"schema":1,"name":"Duplicate channels","description":"Stereo output indices must be distinct.","channels":[2,2],"preampDb":0.0,"filters":[]}

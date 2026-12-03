@@ -667,3 +667,39 @@ explicit versioning rules**.
 
 The Phase 1 telemetry v0.4 build remains the validated realtime baseline. Phase
 2 work must preserve its callback topology and bank-publication invariants.
+
+
+## Phase 2 step 1 implementation status
+
+Portable preset-schema implementation snapshot added at
+`production/phase2-preset-schema-v0.5/`.
+
+Status: **implementation committed; local build/schema gates pending**.
+
+Canonical schema-v1 contract added at:
+
+```text
+docs/preset-schema-v1.md
+presets/inlineeq-preset-schema-v1.schema.json
+```
+
+The parser now treats schema validity separately from runtime capability:
+
+- schema v1 accepts any two distinct non-negative output-channel indices;
+- schema v1 accepts a variable-length PK/LSC/HSC filter array;
+- unknown schema versions and unknown keys fail closed;
+- standard `\\uXXXX` Unicode escapes, including valid surrogate pairs, are
+  decoded by the off-realtime parser;
+- the current runtime still explicitly rejects channels other than `[0,1]`
+  and filter counts other than 10 before coefficient preparation/audio start.
+
+The 96 kHz, Int32, Nyquist, immutable-bank and zero-FIFO gates remain unchanged.
+The realtime callback itself is not changed by this step.
+
+Machine-checkable schema fixtures cover generic-valid parsing plus rejection of
+unknown schema version, unknown field, duplicate channels and fractional
+channel indices.
+
+Next bounded gate: build the v0.5 snapshot with the established ASIO SDK path.
+The build must retain `REFERENCE_MATCH=PASS` for the canonical DT770 preset and
+also report `SCHEMA_V1_TESTS=PASS`. Do not register v0.5 yet.
