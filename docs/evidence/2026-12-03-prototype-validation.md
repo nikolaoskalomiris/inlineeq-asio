@@ -745,3 +745,62 @@ samples, with the external DT770 preset active and artifact-free A/B.
 Phase 1 is closed. Later work must treat the production callback-telemetry v0.4
 snapshot as the validated realtime baseline unless a newer snapshot passes the
 same acceptance gates.
+
+
+## Phase 2 preset-schema v0.5 evidence
+
+### Confirmed - schema build/test gate
+
+The Phase 2 schema snapshot built successfully at repository commit
+`79af8c0e823c36177ca68c63af0966ba5472c35c`.
+
+The frozen DT770 reference still passed:
+
+```text
+REFERENCE_MATCH=PASS
+```
+
+A schema-valid preset outside the current runtime subset also parsed:
+
+```text
+schema=1
+name=Schema A generic
+preampDb=-3.000000
+channels=2,3
+filters=2
+```
+
+The complete schema fixture gate then reported:
+
+```text
+SCHEMA_V1_TESTS=PASS
+```
+
+This confirms that portable schema validity is now broader than the currently
+validated runtime capability while unknown schema version/keys and invalid
+channel forms remain fail-closed.
+
+Built artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 91648 bytes
+SHA256 9C151193E4A9F6397479A1DC6DEBA760510FB24E6F90B73881E353D69B507515
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 F372B78650C9E7AF130E6C311D422FFD6625F49D74395F9C67047828277B369F
+
+InlineEqPresetProbe.exe
+Length 59904 bytes
+SHA256 EA5549DCC899D2D16719DD21C4901BA1959A1108E7AF9A7F69E7B1BD9A6B61B8
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Source audit had already established that the realtime `processOutputBuffer()`
+and callback-forwarding regions are text-identical to the validated Phase-1
+telemetry v0.4 baseline. A live compatibility check is still required because
+the preset loader/storage and runtime capability gate changed.

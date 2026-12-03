@@ -738,3 +738,58 @@ capability code changed in this fix.
 Next bounded gate: rerun the v0.5 build. Require both
 `REFERENCE_MATCH=PASS` and `SCHEMA_V1_TESTS=PASS`, then record artifact
 hashes. Do not register v0.5 yet.
+
+
+### Confirmed - Phase 2 preset-schema v0.5 local build and schema gates
+
+The corrected v0.5 build at
+`79af8c0e823c36177ca68c63af0966ba5472c35c` completed successfully.
+
+Positive gates:
+
+```text
+REFERENCE_MATCH=PASS
+
+schema=1
+name=Schema A generic
+preampDb=-3.000000
+channels=2,3
+filters=2
+
+SCHEMA_V1_TESTS=PASS
+```
+
+The negative fixture harness also completed, which confirms the parser rejected
+all four targeted invalid cases with its explicit validation-failure exit code:
+unknown schema version, unknown field, duplicate channel indices and fractional
+channel index.
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 91648 bytes
+SHA256 9C151193E4A9F6397479A1DC6DEBA760510FB24E6F90B73881E353D69B507515
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 F372B78650C9E7AF130E6C311D422FFD6625F49D74395F9C67047828277B369F
+
+InlineEqPresetProbe.exe
+Length 59904 bytes
+SHA256 EA5549DCC899D2D16719DD21C4901BA1959A1108E7AF9A7F69E7B1BD9A6B61B8
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The canonical DT770 preset hash is unchanged from the validated Phase-1
+baseline.
+
+Status: **build/schema gates confirmed; registration/runtime compatibility
+validation pending**.
+
+Next bounded gate: register the already-built v0.5 DLL and verify that the
+shared Phase-1 ASIO CLSID resolves to the exact v0.5 DLL/preset hashes above.
+Do not start Potato until registration identity is confirmed.
