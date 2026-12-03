@@ -444,3 +444,28 @@ filesystem access, allocation, locks, waits, or blocking IPC from the callback.
 The measurement must cover the live callback path and be readable off-thread
 afterward. Preserve the current DSP, bank publication, buffer topology, and
 96 kHz / 64-sample safety gates.
+
+
+## Phase 1 step 4 implementation status
+
+Callback-telemetry implementation snapshot added at
+`production/phase1-callback-telemetry-v0.4/`.
+
+Status: **implementation committed; local build/semantic validation pending**.
+
+The measurement boundary covers the complete proxy backend callback: host
+callback, InlineEQ DSP, and deferred `outputReady()`. The callback performs
+two QPC timestamp reads and lock-free relaxed atomic updates only. It performs
+no formatting or I/O.
+
+The QPC frequency and 64-sample deadline are configured outside the callback.
+Counters reset before `backend_->start()`. After `backend_->stop()` returns,
+the non-realtime path logs callback count, average duration, maximum duration,
+deadline, deadline misses, and maximum load percentage.
+
+The validated v0.3 parameter-bank publication and DSP path are otherwise
+preserved.
+
+Next bounded gate: build this v0.4 snapshot with the established ASIO SDK path,
+require `REFERENCE_MATCH=PASS`, and capture DLL/control/probe/preset hashes.
+Do not register v0.4 yet.
