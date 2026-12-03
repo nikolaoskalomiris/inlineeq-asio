@@ -4992,3 +4992,143 @@ observed before restart.
 
 Next bounded gate remains the v0.17 visual/DPI/layout observation only. Do not
 register the v0.17 proxy and do not edit/publish EQ state during this gate.
+
+
+### Confirmed - Phase 3 v0.17 initial visual gate and runtime isolation
+
+The owner launched only the v0.17 standalone control panel against the
+post-restart validated v0.12 Yamaha runtime.
+
+The initial-size screenshot confirms:
+
+- `ASIO Device`, `Apply` and `EQ Preset` wording is present;
+- the preset row is ordered `[dropdown] [Open] [Reset] [Save]`;
+- the canonical DT770 preset is loaded with channels 0/1 and ten filter rows;
+- the plot now visibly includes the complete +18 through -18 dB vertical range;
+- the left 5 Hz boundary and right 48 kHz Nyquist boundary are visible at the
+  active 96 kHz runtime;
+- the lower/right plot surface is no longer clipped in the initial window;
+- the local-only disclosure remains fully visible.
+
+The resize-larger and minimum-size observations remain pending, so the complete
+layout/plot visual gate is not closed yet.
+
+The right-edge label currently renders as `48k Nq`. The owner requested removal
+of the redundant `Nq` suffix because it crowds the numeric 48 kHz label.
+
+A read-only runtime-status snapshot while v0.17 was open reported:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackMaximumUs=654.700
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=98.21
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** opening the standalone v0.17 GUI did not publish a preset, switch
+banks or alter bypass state. The observed 654.7 us callback maximum is close to
+the 666.667 us deadline but produced zero deadline misses; retain it as an
+observation for later full-runtime validation rather than treating it as a
+proven regression.
+
+### Strongly supported - disabled-button caption rendering cause
+
+The owner clarified that the visual defect is the blocky/legacy appearance of
+the **disabled button caption text** (for example disabled `Apply` and
+`Reset`), not the button rectangle.
+
+Source audit of v0.17 established:
+
+- buttons are ordinary stock Win32 `BUTTON` controls with `BS_PUSHBUTTON`;
+- they are not owner-drawn and there is no `WM_DRAWITEM` button renderer;
+- the control panel already obtains the Windows message font through
+  `SPI_GETNONCLIENTMETRICS` and applies `lfMessageFont` through
+  `WM_SETFONT`;
+- `InitCommonControlsEx()` is called, but the control-panel executable did not
+  declare a Microsoft.Windows.Common-Controls v6 manifest dependency.
+
+Microsoft's Win32 visual-style documentation states that applications need an
+application manifest or equivalent linker directive selecting
+Microsoft.Windows.Common-Controls v6 for normal controls to use the Windows
+visual-style renderer. `InitCommonControlsEx()` registers/initializes control
+classes but does not itself select that v6 visual-style assembly.
+
+References:
+
+- [Enabling Visual Styles](https://learn.microsoft.com/windows/win32/controls/cookbook-overview)
+- [InitCommonControlsEx](https://learn.microsoft.com/windows/win32/api/commctrl/nf-commctrl-initcommoncontrolsex)
+- [Visual Styles Overview](https://learn.microsoft.com/windows/win32/controls/visual-styles-overview)
+
+Therefore the bounded correction is to opt the standalone control-panel EXE into
+the supported Common Controls v6 visual-style path, not to replace the system
+font or add a custom owner-drawn disabled-text implementation.
+
+### Strongly supported - Phase 3 editor visual polish v0.18 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.18/
+```
+
+Implementation commit:
+
+```text
+230f615b39fc2f961b1ddcd114f6e5e7af67ecbe
+```
+
+v0.18 changes only the standalone UI presentation boundary:
+
+1. `InlineEqControlPanel.cpp` adds the documented MSVC linker manifest
+   dependency for `Microsoft.Windows.Common-Controls` version 6.0.0.0.
+   Stock controls remain stock controls; no owner-draw button path is added.
+2. `formatFrequencyAxisLabel()` now returns only the numeric frequency text.
+   The right-edge boundary remains exact Nyquist, but at 96 kHz it displays
+   `48k` rather than `48k Nq`.
+3. the CMake project version advances to 0.18.0 and the snapshot README records
+   the bounded presentation change.
+
+Relative-tree audit against v0.17 found exactly three changed snapshot blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.18 snapshot are blob-identical to v0.17.
+The v0.18 build script is blob-identical to v0.17.
+
+Most importantly, the v0.18 proxy implementation remains byte-identical to the
+validated v0.12 runtime source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.18 == v0.12
+```
+
+The canonical step-5 contract was updated to require a numeric-only Nyquist
+boundary label and the supported Common Controls v6 visual-style path for stock
+Win32 controls.
+
+Status: **implementation and source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: sync and clean-build v0.18 with the established ASIO SDK
+subset. Require all retained semantic gates to stay green. Do not register the
+v0.18 proxy. After build identity is recorded, visually recheck the disabled
+button captions, numeric-only 48k boundary and resize behavior before starting
+dynamic light/dark or editor behavior validation.
