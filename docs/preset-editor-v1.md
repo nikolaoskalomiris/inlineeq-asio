@@ -260,8 +260,10 @@ Data selection uses one theme-relative monochrome visual language rather than
 the Windows accent-blue fill: the selected filter-table row and selected combo
 popup item use near-white with dark text in dark mode and charcoal with white
 text in light mode. This mirrors the selected EQ-plot handle in each theme and
-keeps selection visible against both dark and light backgrounds. The rule
-applies to ASIO Device, EQ Preset and filter Type popup lists.
+keeps selection visible against both dark and light backgrounds. The filter
+table suppresses native focused-selection/focus painting so clicking a row
+cannot reintroduce the Windows accent-blue fill. The rule applies to ASIO
+Device, EQ Preset and filter Type popup lists.
 
 Stock Win32 controls must opt into the supported Windows visual-style path through
 Microsoft.Windows.Common-Controls v6. Disabled button captions should therefore
@@ -281,12 +283,24 @@ A local model that is schema-valid but incompatible with the current plot
 sample-rate/Nyquist is shown as a response/headroom error; the audio process is
 not involved.
 
-## Dirty-state disclosure
+## Editor status / playback boundary
 
-The control panel must make the step-5 boundary explicit:
+The editor status line uses audio-engineering terminology:
 
 ```text
-Local preset edits only - not published to audio.
+Preset: Clean | Modified
+Sample Rate: <rate> kHz [(reference)]
+Headroom: <dB>
+Recommended Preamp: <dB>
+```
+
+The graph axes are the authoritative frequency/gain range display; no duplicate
+textual range strip is shown beneath the graph.
+
+The step-5 playback boundary remains explicit with the concise notice:
+
+```text
+Preset editing only - changes are not applied to playback.
 ```
 
 This notice remains visible whenever the preset editor is present.
