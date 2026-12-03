@@ -1962,3 +1962,44 @@ SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
 This confirms the shared control-services build and all retained offline
 semantics. Registered proxy identity, installed backend-catalog observation and
 Yamaha runtime behavior remain separate acceptance gates.
+
+
+### Confirmed - Phase 3 control-services v0.12 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to the exact v0.12
+proxy build:
+
+```text
+InlineEqAsioProxy.dll
+Length: 119808 bytes
+SHA256: 10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+Reusable control-service artifacts:
+
+```text
+InlineEqControlServicesProbe.exe
+SHA256: C0182DEA7E1FCB838614BFEA86634358621C3A2442C80B7E9A0EC3D52FF21076
+
+InlineEqControlServices.lib
+SHA256: 74D56185E2EF59106F203B6309C0CAC7460A374F2D3CDB639E2145908B8A9E55
+```
+
+Runtime-status client:
+
+```text
+InlineEqRuntimeStatus.exe
+SHA256: FA9B55016147184C22C83D2ADC9F8E0C56503470DE4DEB65E8D594357556F8A0
+```
+
+Canonical preset:
+
+```text
+DT770-Oratory1990.json
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+This proves registration/artifact identity only. Shared installed-backend
+catalog enumeration and Yamaha runtime behavior remain separate step-3
+acceptance gates.

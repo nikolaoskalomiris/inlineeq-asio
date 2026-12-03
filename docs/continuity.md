@@ -3116,3 +3116,60 @@ Next bounded gate: register the already-built v0.12 DLL and verify that the
 shared InlineEQ ASIO CLSID resolves to the exact v0.12 DLL. Also verify the
 reusable service probe/library and canonical preset identities. Do not start
 Potato until registration identity is confirmed.
+
+
+### Confirmed - Phase 3 control-services v0.12 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID resolves to the exact recorded v0.12
+control-services build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 119808 bytes
+SHA256: 10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+The reusable control-service artifacts are the exact recorded build outputs:
+
+```text
+InlineEqControlServicesProbe.exe
+Length: 195584 bytes
+SHA256: C0182DEA7E1FCB838614BFEA86634358621C3A2442C80B7E9A0EC3D52FF21076
+
+InlineEqControlServices.lib
+Length: 1200190 bytes
+SHA256: 74D56185E2EF59106F203B6309C0CAC7460A374F2D3CDB639E2145908B8A9E55
+```
+
+The runtime-status client adjacent to the registered DLL is:
+
+```text
+InlineEqRuntimeStatus.exe
+Length: 15872 bytes
+SHA256: FA9B55016147184C22C83D2ADC9F8E0C56503470DE4DEB65E8D594357556F8A0
+```
+
+The canonical startup preset remains unchanged:
+
+```text
+DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Status: **registration identity confirmed; reusable installed-backend catalog
+observation pending**.
+
+Next bounded gate: run `InlineEqControlServicesProbe.exe --list` outside any
+ASIO host and confirm that the shared catalog enumerates the installed Yamaha
+entry with CLSID `{CB7F9FFD-A33B-48B2-8BC0-437D94F37142}` while excluding
+the InlineEQ proxy CLSID. Do not start Potato for this gate.
