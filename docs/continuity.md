@@ -615,3 +615,55 @@ harness at the end of Phase 1.
 The remaining bounded Phase 1 step-5 evidence is the owner's clean-playback and
 audible A/B observation for the exact registered v0.4 telemetry session. No
 additional code change is required before that observation is reconciled.
+
+
+## Phase 1 closure
+
+Status: **Complete**.
+
+### Confirmed - final Yamaha/UR22mkII revalidation
+
+For the exact registered Phase 1 callback-telemetry v0.4 session that produced
+the recorded timing summary, the owner confirmed:
+
+```text
+Yamaha mode was Low Latency: YES
+Playback was clean with no clicks/pops/artifacts: YES
+DT770 EQ was audibly correct: YES
+A/B OFF->ON was audible and artifact-free: YES
+```
+
+The same session independently logged:
+
+```text
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+input/output latency=224/224
+
+callback count=107896
+avgUs=114.151
+maxUs=240.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=36.14
+```
+
+Phase 1 therefore satisfies its acceptance gate:
+
+- clean playback in the same 96 kHz / 64-sample topology as the frozen prototype;
+- no new FIFO or deliberate block delay;
+- exact fixed 64-sample backend block confirmed;
+- transfer equivalence strongly supported by identical DSP equations/recurrence,
+  exact frozen preset data, and `REFERENCE_MATCH=PASS`;
+- measured callback maximum 240.900 us, 36.14% of the 666.667-us period, with
+  zero misses across 107,896 callbacks.
+
+Current active frontier: **Phase 2 step 1 - formalize JSON preset schema and
+explicit versioning rules**.
+
+The Phase 1 telemetry v0.4 build remains the validated realtime baseline. Phase
+2 work must preserve its callback topology and bank-publication invariants.

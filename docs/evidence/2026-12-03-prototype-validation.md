@@ -706,3 +706,42 @@ Therefore the coefficient equations, IIR recurrence, Int32 saturation boundary,
 preamp value and all ten filter parameters are unchanged from the frozen
 validated DT770 profile. This is strong source/data evidence for transfer
 equivalence. It is not presented as an independent analog/audio capture.
+
+
+### Confirmed - final Phase 1 Yamaha/UR22mkII acceptance
+
+For the same registered production v0.4 session whose telemetry was recorded
+above, the owner confirmed:
+
+```text
+Yamaha mode was Low Latency: YES
+Playback was clean with no clicks/pops/artifacts: YES
+DT770 EQ was audibly correct: YES
+A/B OFF->ON was audible and artifact-free: YES
+```
+
+Combined with the runtime log, this confirms the final Phase 1 reference state
+was Yamaha Steinberg USB ASIO / UR22mkII at 96 kHz, Low Latency, fixed 64
+samples, with the external DT770 preset active and artifact-free A/B.
+
+### Phase 1 acceptance summary
+
+**Confirmed**
+
+- exact 96 kHz / 64-sample backend operating state;
+- no deliberate FIFO/block delay introduced by the proxy architecture;
+- clean playback and artifact-free audible A/B in the final production v0.4
+  telemetry session;
+- 107,896 measured callbacks with zero deadline misses;
+- maximum complete callback duration 240.900 us, 36.14% of the 666.667-us block
+  period.
+
+**Strongly supported**
+
+- transfer-function equivalence to the frozen DT770 prototype from identical
+  coefficient equations, IIR recurrence and Int32 conversion; exact preamp and
+  ten filter tuples; and the independent `REFERENCE_MATCH=PASS` semantic gate.
+
+Phase 1 is closed. Later work must treat the production callback-telemetry v0.4
+snapshot as the validated realtime baseline unless a newer snapshot passes the
+same acceptance gates.

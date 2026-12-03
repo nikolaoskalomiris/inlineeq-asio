@@ -13,9 +13,11 @@ Acceptance:
 
 ## Phase 1 - Generic realtime core
 
-Status: **Active**
+Status: **Complete**
 
-Single active task: replace the hard-coded Yamaha/DT770 assumptions with a generic but still minimal backend/preset model **without changing the proven realtime callback architecture**.
+Phase 1 closed after the generic realtime core passed the Yamaha/UR22mkII
+96 kHz / 64-sample / Low Latency acceptance gate with external preset loading,
+immutable prepared parameter banks, and callback timing telemetry.
 
 Required sequence:
 
@@ -23,7 +25,7 @@ Required sequence:
 2. **Complete:** Move the DT770 filter definition from C++ constants to a validated external preset representation.
 3. **Complete:** Precompute coefficients outside the realtime callback and publish them through immutable double-buffered parameter banks.
 4. **Complete:** Add callback-duration/deadline telemetry that does not perform I/O from the callback.
-5. **Active:** Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the DT770 preset.
+5. **Complete:** Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the DT770 preset.
 
 Acceptance gate:
 
@@ -37,12 +39,22 @@ Stop condition: if genericization introduces instability at 64 samples, stop and
 
 ## Phase 2 - Control protocol and presets
 
-- JSON preset schema with versioning.
-- import/export Equalizer APO `Preamp` and `Filter` syntax.
-- output-pair routing.
-- automatic headroom calculation.
-- atomic live parameter/preset switching.
-- deterministic bypass/A-B.
+Status: **Active**
+
+Single active task: formalize the generic preset/control contract on top of the
+validated Phase 1 realtime core without weakening its callback invariants.
+
+Required sequence:
+
+1. **Active:** Formalize the JSON preset schema and explicit versioning rules.
+2. Import/export Equalizer APO `Preamp` and `Filter` syntax.
+3. Output-pair routing.
+4. Automatic headroom calculation.
+5. Atomic live parameter/preset switching through the Phase 1 bank publisher.
+6. Deterministic bypass/A-B semantics.
+
+Do not start the native GUI until this control/preset contract is stable and
+the realtime callback remains free of allocation, locks, waits and I/O.
 
 ## Phase 3 - Native control panel
 
