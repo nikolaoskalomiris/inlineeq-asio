@@ -26,7 +26,23 @@ Step 5 does **not**:
 
 The realtime callback remains unchanged.
 
-## Preset browser
+## Control wording and preset browser
+
+The step-5 shell uses the following user-facing wording:
+
+```text
+Audio backend  -> ASIO Device
+Apply backend  -> Apply
+Preset         -> EQ Preset
+Open...        -> Open
+Reset edits    -> Reset
+```
+
+The `EQ Preset` row order is:
+
+```text
+[preset dropdown] [Open] [Reset] [Save]
+```
 
 The control panel scans a `presets` directory beside the executable for
 schema-v1 `.json` files.
@@ -37,7 +53,14 @@ The browser:
 - loads the selected file through `InlineEqPreset::loadPresetFile()`;
 - provides an Open action for a schema-v1 JSON file outside the local preset
   directory;
-- reports parse/schema errors without replacing the current valid editor
+- provides a Save action backed by the reusable preset service rather than GUI
+  ad-hoc JSON generation;
+- Save validates the working schema-v1 model, writes a user-selected JSON path
+  through a normal Windows Save dialog with overwrite confirmation, then
+  reloads that file as the new clean baseline;
+- Reset remains an in-memory restoration to the last loaded/saved baseline and
+  is separate from Save;
+- reports parse/schema/save errors without replacing the current valid editor
   model.
 
 The loaded model preserves schema-v1 metadata, ordered output pair, preamp and
@@ -163,6 +186,12 @@ The graph provides an engineer-oriented frequency scale:
 Axis labels must remain inside the plot client area and scale with the resized
 plot surface.
 
+Win32 child-window/mouse coordinates are physical pixels while Direct2D drawing
+coordinates are DIPs. The plot implementation must convert those coordinate
+systems explicitly (or derive drawing layout from the render target's DIP
+size); it must never use physical `GetClientRect` dimensions directly as
+Direct2D drawing coordinates on a scaled desktop.
+
 ## Draggable bands
 
 Each filter is represented by a plot handle at:
@@ -283,7 +312,9 @@ Phase 3 step 5 closes only after:
     shows the +18 through -18 dB vertical scale;
 13. light/dark presentation follows the Windows application preference with a
     neutral-grey palette;
-14. mouse-wheel Q adjustment updates the selected local band/table/response while
+14. preset Save writes a schema-v1 JSON file through the reusable preset
+    service, reloads it as the clean baseline, and remains local-only;
+15. mouse-wheel Q adjustment updates the selected local band/table/response while
     leaving the active runtime bank unchanged.
 
 No live publication/bypass/hardware-panel behavior belongs to step 5.

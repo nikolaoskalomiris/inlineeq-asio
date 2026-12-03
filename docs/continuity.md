@@ -4627,3 +4627,55 @@ Next bounded gate: visual-only launch of the v0.16 control panel with the
 validated v0.12 Yamaha stream active. Verify full 5 Hz-to-Nyquist scale,
 engineering frequency labels, explicit Nyquist label, visible ±18 dB scale,
 and response-plot expansion with the right pane. Do not edit EQ parameters yet.
+
+
+### Confirmed - v0.16 visual plot gate failed; DPI coordinate defect isolated
+
+The v0.16 visual gate remains blocked.
+
+Outer-window/editor layout is usable, but the response graph still clips its
+internal lower/right drawing region and does not visually inherit the resized
+child area. The screenshot shows the +18/+12/+6/0/-6 dB region while the lower
+-12/-18 dB portion is outside the visible render surface.
+
+Source review identified the concrete coordinate-system defect:
+
+- `GetClientRect()` dimensions were physical pixels;
+- those pixel dimensions were used directly to construct the Direct2D
+  `PlotRect`;
+- Direct2D drawing coordinates are DIPs on a DPI-aware desktop;
+- mouse coordinates are likewise physical pixels and require conversion before
+  comparison with Direct2D/DIP handle positions.
+
+This explains the scale-dependent internal clipping even though the Win32
+child itself resizes.
+
+The next plot successor must derive the drawing rectangle from the Direct2D
+render target's DIP size and convert mouse physical pixels to DIPs for hit-test
+and drag mapping.
+
+### Confirmed - step-5 wording and Save requirements
+
+Owner-requested UI wording is now canonical:
+
+```text
+ASIO Device
+Apply
+EQ Preset
+Open
+Reset
+Save
+```
+
+The EQ Preset row is ordered:
+
+```text
+[preset dropdown] [Open] [Reset] [Save]
+```
+
+Save is not a placeholder. Step 5 now requires a reusable schema-v1 JSON writer
+and Windows Save dialog. Successful Save reloads the file as the new clean
+baseline. Reset remains a separate in-memory restoration operation.
+
+Do not resume EQ edit/drag behavior validation until the DPI-corrected graph
+surface is visually accepted.
