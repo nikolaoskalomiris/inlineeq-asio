@@ -242,6 +242,15 @@ The final step-5 presentation uses a restrained neutral-grey palette and follows
 the Windows light/dark application preference dynamically. Theme work is
 control-panel-only and must not add dependencies/work to the ASIO process.
 
+The accepted v0.19 light-mode surface remains the light presentation baseline.
+Dark presentation must cover the complete client area, including static/status
+bands, edits, combos, pushbuttons, the filter table/header and Direct2D response
+plot. The standard title bar uses the documented
+`DWMWA_USE_IMMERSIVE_DARK_MODE` attribute. Runtime mode changes are detected by
+reloading the app theme preference when Windows sends setting/theme change
+notifications. Private/ordinal `uxtheme.dll` dark-mode APIs and undocumented
+theme-class strings are out of scope.
+
 Stock Win32 controls must opt into the supported Windows visual-style path through
 Microsoft.Windows.Common-Controls v6. Disabled button captions should therefore
 use the system/themed renderer rather than a custom owner-draw workaround solely
