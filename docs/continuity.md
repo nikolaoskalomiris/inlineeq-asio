@@ -7206,3 +7206,107 @@ LastWriteTime throughout this gate.
 
 This gate does not exercise graph drag, mouse-wheel Q, Reset, Save, Open,
 live-preset publication, bypass, ASIO allocation or playback.
+
+
+### Confirmed - local editor behavioral gate 2 PASS
+
+The owner exercised the v0.26 numeric normalization behavior with Voicemeeter
+Potato closed.
+
+Observed:
+
+- alternate valid numeric spellings normalize correctly on focus loss;
+- focus-loss formatting does not require Save and does not mutate the built
+  canonical preset file;
+- explicit Update band / Update preamp behavior remains correct;
+- the canonical preset file retained the same SHA256, length and LastWriteTime.
+
+The owner correctly noted that hidden working-model precision is not directly
+observable from the UI without serialization. That is not an owner acceptance
+requirement: v0.26's deterministic
+`EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS` covers the internal canonical commit
+value. Manual acceptance is limited to visible formatting/dirty-state behavior
+plus file immutability.
+
+### Confirmed - missing roadmap wheel-Q path identified
+
+Source audit of v0.26 found no `WM_MOUSEWHEEL` handler and no model Q-adjustment
+function, despite Phase 3 step 5 requiring local mouse-wheel Q interaction.
+
+This is a real incomplete step-5 requirement, not a regression in the accepted
+v0.25 visual baseline or v0.26 normalization work.
+
+### Strongly supported - Phase 3 graph wheel-Q interaction v0.27 pre-build audit
+
+A bounded behavioral successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.27/
+```
+
+Implementation commit:
+
+```text
+2d9acc1de179496c054e58379a23f96d19e5ac14
+```
+
+Wheel-Q contract:
+
+- wheel input acts only while the pointer is over a plot band handle;
+- a hovered handle is selected before its Q is changed;
+- wheel up multiplies Q by 1.05;
+- wheel down divides Q by 1.05;
+- Q is canonicalized to 3 decimal places after each standard wheel step;
+- interactive Q saturates at the canonical/schema-safe range 0.001 through 100;
+- frequency, gain and filter type are preserved exactly;
+- partial/high-resolution wheel deltas are accumulated until a standard
+  `WHEEL_DELTA` step is available;
+- accepted steps refresh table selection, Q editor, dirty state, response curve
+  and headroom analysis;
+- no live-preset publication, bypass, ASIO allocation or callback work is added.
+
+The model probe adds:
+
+```text
+MOUSE_WHEEL_Q_TESTS=PASS
+```
+
+and verifies:
+
+- Q 1.250 -> one wheel-up step -> Q 1.313;
+- one reciprocal wheel-down step restores Q 1.250 and clean semantic state;
+- frequency/gain/type remain unchanged;
+- the canonical minimum can increase rather than becoming inert from rounding;
+- the maximum Q saturates at 100.
+
+Pre-build isolation audit:
+
+- v0.27 contains the same 51 snapshot files as v0.26;
+- exactly six snapshot blobs differ:
+  `CMakeLists.txt`, `README.md`,
+  `src/InlineEqControlPanel.cpp`,
+  `src/InlineEqPresetEditorModelProbe.cpp`,
+  `src/PresetEditorModel.cpp`,
+  `src/PresetEditorModel.h`;
+- `build.ps1` is blob-identical to v0.26;
+- realtime `YamahaA1InlineEQProxy.cpp` remains byte-identical to validated
+  v0.12, Git blob
+  `95ea0c88a71ef9233717d1d5be8f2c22773167ab`;
+- wheel coordinates use the documented `WM_MOUSEWHEEL` screen-coordinate
+  convention followed by `ScreenToClient()` before existing plot hit testing;
+- the wheel handler uses the existing DPI-aware handle hit test;
+- Q-only model mutation and all required local refresh paths are explicit;
+- panel/model brace balance is clean.
+
+The frozen v0.25 visual baseline remains unchanged.
+
+Audio note: step-5 graph drag and wheel-Q are intentionally GUI-local, so an
+audible EQ change is not a valid acceptance cue at this stage. The unresolved
+whole-audio-engine stall remains a separate stop condition before Phase 3
+step 6 live publication and must be captured/bounded before live editing begins.
+
+Status: **v0.27 implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.27 with Potato closed. Do not register the
+v0.27 proxy.
