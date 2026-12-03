@@ -133,10 +133,32 @@ BackendName  : Yamaha Steinberg USB ASIO
 BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
 ```
 
-Status: **registration confirmed; first runtime/audio validation pending**.
+Status: **runtime validation confirmed; Phase 1 step 1 closed**.
 
 For the first production-runtime test, use a full Windows restart to establish a
 clean baseline. This is a validation choice, not a proven technical requirement
 of COM registration. Installer policy should later prefer closing/restarting
 host applications and request a reboot only when required by loaded/stale
 components or failed refresh.
+
+
+### Confirmed - Phase 1 step 1 runtime validation
+
+After a clean Windows restart:
+
+- `VoicemeeterClient.exe` was explicitly stopped and verified absent.
+- Voicemeeter Potato A1 selected `InlineEQ ASIO Phase1`.
+- The production proxy resolved the externally configured Yamaha backend.
+- Output EQ was audibly present.
+- Playback at 96 kHz / 64 samples / Yamaha Low Latency was clean with no
+  clicks/pops/artifacts.
+
+This closes Phase 1 step 1: generic backend identity is now proven in the same
+low-latency topology that validated the frozen v0.4 prototype.
+
+Current active task: **Phase 1 step 2 - external preset representation**.
+
+Do not modify callback topology while externalizing the preset. The next
+implementation must keep coefficient preparation outside the realtime callback
+and preserve the existing 96 kHz / Int32 / L-R guards until separately
+validated.

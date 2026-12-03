@@ -19,8 +19,8 @@ Single active task: replace the hard-coded Yamaha/DT770 assumptions with a gener
 
 Required sequence:
 
-1. Refactor backend identity from hard-coded Yamaha registry name to an externally selected installed ASIO CLSID/name.
-2. Move the DT770 filter definition from C++ constants to a validated external preset representation.
+1. **Complete:** Refactor backend identity from hard-coded Yamaha registry name to an externally selected installed ASIO CLSID/name.
+2. **Active:** Move the DT770 filter definition from C++ constants to a validated external preset representation.
 3. Precompute coefficients outside the realtime callback and publish them through immutable double-buffered parameter banks.
 4. Add callback-duration/deadline telemetry that does not perform I/O from the callback.
 5. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the DT770 preset.

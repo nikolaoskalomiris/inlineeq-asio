@@ -165,3 +165,29 @@ Description : InlineEQ ASIO Phase1
 The working frozen `Yamaha A1 Inline EQ Proxy` v0.4 entry was intentionally
 left installed as a fallback. No runtime audio claim is made from registration
 alone.
+
+
+### Confirmed - Phase 1 production runtime at 64 samples
+
+After restart, the new production ASIO entry was used as the actual Potato A1:
+
+```text
+A1 = InlineEQ ASIO Phase1
+Backend = Yamaha Steinberg USB ASIO
+Sample rate = 96000 Hz
+Buffer = 64 samples
+Yamaha mode = Low Latency
+VoicemeeterClient.exe = not running
+```
+
+The user confirmed:
+
+- the DT770 EQ was audibly active;
+- playback remained clean;
+- no clicks/pops/artifacts were observed.
+
+This proves that replacing hard-coded Yamaha backend discovery with the
+externally configured ASIO CLSID/name did not regress the validated 64-sample
+realtime path.
+
+Phase 1 step 1 is therefore closed.
