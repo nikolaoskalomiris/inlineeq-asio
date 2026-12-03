@@ -2898,3 +2898,41 @@ All runtime-status v1 acceptance items are now satisfied:
 Current active frontier: **Phase 3 step 3 - refactor/reuse
 preset/EQAPO/headroom/backend-catalog services for the standalone native C++
 control panel**.
+
+
+## Phase 3 step 3 implementation status
+
+Reusable control services prepared at:
+
+```text
+production/phase3-control-services-v0.12/
+```
+
+Canonical contract:
+
+```text
+docs/control-services-v1.md
+```
+
+Status: **implementation prepared; source/build gates pending**.
+
+The new static C++17 target `InlineEqControlServices` has no ASIO SDK
+dependency and owns the already validated preset/schema, Equalizer APO and
+headroom implementations plus a new reusable `BackendCatalog` registry
+service.
+
+The proxy's existing `BackendSelection` API is retained as a thin adapter over
+`BackendCatalog`, preserving the configured-HKCU / installed-HKLM resolution
+contract while making the same catalog/configuration logic available to the
+future control panel.
+
+Existing preset/EQAPO/headroom probes are relinked against the shared service
+library instead of compiling private copies. A new
+`InlineEqControlServicesProbe` exercises synthetic backend resolution,
+self-backend rejection, missing-backend rejection, preset validation, headroom
+analysis and EQAPO round-trip semantics.
+
+No GUI widgets are added.
+
+Next bounded gate: source isolation audit, then local v0.12 build. Require every
+retained gate plus `CONTROL_SERVICES_TESTS=PASS`.
