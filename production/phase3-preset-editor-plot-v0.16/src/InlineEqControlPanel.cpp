@@ -1792,7 +1792,7 @@ void drawPlot(
                             client.right),
                         point.x + 28.0f);
 
-                target->DrawTextW(
+                target->DrawText(
                     label.c_str(),
                     static_cast<UINT32>(
                         label.size()),
@@ -1826,7 +1826,7 @@ void drawPlot(
                 app.plotRange.maximumFrequencyHz,
                 true);
 
-        target->DrawTextW(
+        target->DrawText(
             nyquistLabel.c_str(),
             static_cast<UINT32>(
                 nyquistLabel.size()),
@@ -1886,7 +1886,7 @@ void drawPlot(
                     0);
             label += L" dB";
 
-            target->DrawTextW(
+            target->DrawText(
                 label.c_str(),
                 static_cast<UINT32>(
                     label.size()),
