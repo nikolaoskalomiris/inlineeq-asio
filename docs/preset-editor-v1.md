@@ -251,6 +251,11 @@ reloading the app theme preference when Windows sends setting/theme change
 notifications. Private/ordinal `uxtheme.dll` dark-mode APIs and undocumented
 theme-class strings are out of scope.
 
+Dark combo-box keyboard focus must remain visible without using the XOR
+`DrawFocusRect` primitive; use the neutral theme focus border instead. The
+section separator is an explicitly painted single line rather than a native
+`SS_ETCHEDHORZ` edge so the light-mode highlight cannot leak into dark mode.
+
 Stock Win32 controls must opt into the supported Windows visual-style path through
 Microsoft.Windows.Common-Controls v6. Disabled button captions should therefore
 use the system/themed renderer rather than a custom owner-draw workaround solely
