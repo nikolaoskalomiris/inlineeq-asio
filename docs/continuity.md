@@ -7766,3 +7766,78 @@ If Save/reload passes, the remaining Phase-3 step-5 evidence must be reconciled
 against the roadmap, including the existing playback-clean acceptance versus
 the still-open whole-audio-engine stall stop condition before any step-6 live
 publication testing.
+
+### Confirmed - Phase 3 step-5 Save/reload persistence gate PASS
+
+The owner exercised the exact v0.28 standalone panel with Voicemeeter Potato
+closed and saved a modified local working preset to a throwaway path outside the
+build preset directory:
+
+```text
+C:\Users\SoR\Downloads\InlineEQ-v028-save-test.json
+Length 907 bytes
+SHA256 268F6A448CBCD1D09AF413F7FFB166C09DB1480EC3A4C30AE0C9AD10ED5096ED
+```
+
+The existing preset probe loaded the saved file successfully and reported:
+
+```text
+schema=1
+name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000
+channels=0,1
+filters=10
+sourceFnv1a64=2AC740FD87897F4B
+filter[3]=PK,970.000000,-1.000000,2.000000
+```
+
+All other filters retained the expected DT770 values.
+
+The original canonical build preset remained untouched:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+**Confirmed:** Save used the reusable schema-v1 writer, produced a loadable
+preset with the intended local edit, and the panel reloaded that saved file as
+the clean baseline. The canonical reference preset was not overwritten.
+
+This closes step-5 acceptance item 14.
+
+### Active frontier - Phase 3 step-5 playback acceptance / whole-audio-engine stall
+
+All local editor/UI acceptance items for Phase 3 step 5 are now complete:
+
+- preset browser/model loading;
+- table/editor synchronization;
+- numeric normalization;
+- local band editing and semantic dirty restoration;
+- draggable-band frequency/gain editing;
+- mouse-wheel Q interaction;
+- responsive/light-dark presentation;
+- drag-time repaint stability;
+- schema-v1 Save/reload through the reusable preset service.
+
+Step 5 is **not closed** because acceptance item 10 requires playback to remain
+clean while the editor/plot is active, and the previously observed intermittent
+whole-audio-engine stall remains unbounded.
+
+The canonical investigation remains:
+
+```text
+docs/runtime-stall-investigation-v1.md
+```
+
+Do not repeat already-closed healthy callback-load or GUI-polling analysis.
+Do not start Phase 3 step 6 live publication.
+
+Next single bounded investigation step: reproduce/observe the established
+96 kHz / 64-sample listening topology using the still-registered validated v0.12
+proxy, with the standalone v0.28 panel active. If the full-audio stall appears,
+do not change A1, sample rate or buffer size and do not restart/reboot first.
+Capture the two Voicemeeter meter states and run the existing read-only stalled-
+state PowerShell block from `docs/runtime-stall-investigation-v1.md`. Return
+that output before any further recovery action.
+
