@@ -2292,3 +2292,32 @@ The accompanying screenshot also established layout defects: the bottom
 local-only notice is clipped, editor labels/fields are cramped, and the window
 is fixed-size rather than responsive. These are promoted to Phase 3 step-5
 acceptance defects before further edit/drag behavior testing.
+
+
+### Confirmed - Phase 3 v0.15 responsive-layout build
+
+The clean layout-only v0.15 build passed every retained gate, including:
+
+```text
+RESPONSE_CURVE_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+Build succeeded.
+```
+
+Key layout artifact:
+
+```text
+InlineEqControlPanel.exe
+Length 145920
+SHA256 C70E574E2A562DD1A70BB045C9FD10F41E521C3CB7141D875DEA274D5E3177F8
+```
+
+Canonical preset remained:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Visual/layout behavior remains a separate acceptance gate.
