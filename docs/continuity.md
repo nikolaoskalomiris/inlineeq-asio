@@ -2389,3 +2389,40 @@ lifecycle/thread-affinity audit establishes a portable invocation path.
 
 Current active frontier: **Phase 3 step 2 - read-only runtime-status/telemetry
 IPC**.
+
+
+## Phase 3 step 2 implementation status
+
+Read-only runtime-status snapshot added at:
+
+```text
+production/phase3-runtime-status-v0.11/
+```
+
+Canonical protocol:
+
+```text
+docs/runtime-status-v1.md
+```
+
+Status: **implementation prepared; local build/status gates pending**.
+
+The runtime-status server exists only while ASIO buffers are allocated and is
+served by a separate non-realtime worker. Status creation failure is deliberately
+non-fatal to the audio path.
+
+Fixed backend/stream metadata is protected only by a non-realtime mutex. The
+status worker pins the active immutable parameter bank with the existing reader
+protocol to copy generation/source/preamp identity. Requested/applied bypass
+state and callback diagnostics are read from the existing control block and
+lock-free atomics.
+
+No mutable `preset_` fields are read by the status worker, avoiding a race
+with the live-preset worker.
+
+The v0.10 realtime callback body is intended to remain byte-for-byte unchanged.
+
+Next bounded gate: source-isolation audit followed by a local v0.11 build.
+Require every Phase 2 build gate plus
+`RUNTIME_STATUS_MATH_TESTS=PASS`. Do not register v0.11 until exact artifact
+identities are recorded.
