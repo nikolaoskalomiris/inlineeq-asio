@@ -481,11 +481,14 @@ bool Model::adjustSelectedFilterQ(
             normalized <= filter.q &&
             filter.q < kMaximumQ)
         {
+            const double incremented =
+                filter.q +
+                0.001;
+
             const double nudged =
-                std::min(
-                    kMaximumQ,
-                    filter.q +
-                        0.001);
+                incremented < kMaximumQ
+                    ? incremented
+                    : kMaximumQ;
 
             if (!normalizeEditorNumericValue(
                     EditorNumericField::Q,
