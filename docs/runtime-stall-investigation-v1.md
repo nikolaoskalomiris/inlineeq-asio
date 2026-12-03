@@ -8,6 +8,15 @@ before changing realtime code or blaming a particular component.
 
 ## Observed incident
 
+The owner additionally confirmed the test discipline:
+
+- Voicemeeter Potato is closed before every build;
+- after the build, Potato x64 is launched, A1 is switched to
+  `InlineEQ ASIO Phase1`, and then the Chrome/YouTube test is started.
+
+Therefore the act of compiling a new unregistered snapshot is not concurrent
+with the failing ASIO stream.
+
 During ordinary listening from Google Chrome / YouTube through the established
 Voicemeeter + Yamaha topology, audio stopped completely after some time. The
 browser subsequently displayed:
@@ -23,7 +32,28 @@ Yamaha Steinberg USB ASIO
 InlineEQ ASIO Phase1
 ```
 
-did not restore playback. A full Windows restart restored audio.
+did not restore playback. Voicemeeter `Menu -> Restart Audio Engine` also did
+not restore playback. A full Windows restart restored audio.
+
+Installed Yamaha audio driver identity captured from
+`Win32_PnPSignedDriver`:
+
+```text
+DeviceName         : Yamaha Steinberg USB Audio
+FriendlyName       : Steinberg UR22mkII
+DriverProviderName : Yamaha Corporation.
+DriverVersion      : 2.1.12.0
+DriverDate         : 2026-09-02
+InfName            : oem73.inf
+IsSigned           : True
+```
+
+Yamaha's current Windows download page identifies V2.1.12 as the current
+Yamaha Steinberg USB Driver package. Its V2.1.11 -> V2.1.12 notes only "Added
+supported models"; relevant ASIO/WDM playback-stop fixes were already shipped
+earlier in the 2.1.x line. Therefore an obviously outdated Yamaha driver is no
+longer the leading explanation, although a current-driver defect or a
+proxy/host interaction with the driver remains possible.
 
 This observation is important but does **not** by itself identify the failing
 component. In particular, failure to recover when selecting Yamaha directly
@@ -228,8 +258,13 @@ Get-WinEvent -FilterHashtable @{
 - **Voicemeeter Restart Audio Engine restores playback:** strongly supports an
   audio-engine/driver lifecycle failure; it still does not by itself distinguish
   Voicemeeter from Yamaha or a proxy teardown interaction.
-- **Direct Yamaha also remains dead after the InlineEQ path is deallocated:**
-  the immediate failure state is not confined to InlineEQ sample processing.
+- **Observed here: Restart Audio Engine does not recover.** This weakens a
+  Voicemeeter-engine-only explanation and raises the value of Yamaha/USB/WDM
+  state capture.
+- **Observed here: direct Yamaha also remains dead after the InlineEQ path is
+  deallocated.** The immediate failure state is not confined to InlineEQ sample
+  processing. A proxy teardown/lifecycle interaction can still be causal if it
+  leaves the lower stack wedged.
 
 ## Stop condition
 

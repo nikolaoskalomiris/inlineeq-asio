@@ -5854,3 +5854,73 @@ Voicemeeter input/A1 meter behavior, then test `Menu -> Restart Audio Engine`.
 
 Phase 3 step-6 live publication is blocked until this incident is bounded.
 
+### Confirmed - v0.21 first build failed; source regression corrected
+
+The owner's first clean-build attempt of v0.21 failed only in
+`InlineEqControlPanel.cpp`:
+
+```text
+error C2065: 'combo': undeclared identifier
+error C2737: 'focused': const object must be initialized
+CMake build failed with exit code 1
+```
+
+Source inspection showed that the v0.21 focus-border patch had accidentally
+inserted:
+
+```cpp
+const bool focused = GetFocus() == combo;
+```
+
+inside `drawDarkButton()`, where only `button` exists, while
+`drawDarkCombo()` still had the old neutral border.
+
+This is a patch regression, not a toolchain/runtime failure.
+
+Correction commit:
+
+```text
+e03d12ab8d0e32cae1bc07fc3445b05b15bbfd94
+Fix v0.21 combo focus build regression
+```
+
+Post-fix source audit confirms:
+
+- `drawDarkButton()` again uses only the ordinary theme border;
+- `drawDarkCombo()` computes `focused = (GetFocus() == combo)` and selects
+  the subdued `focusBorder` only there;
+- v0.21 still differs from v0.20 in exactly
+  `CMakeLists.txt`, `README.md`, and `src/InlineEqControlPanel.cpp`;
+- `build.ps1` remains unchanged;
+- the realtime proxy source remains identical to validated v0.12;
+- brace balance is clean.
+
+Status: **owner rebuild pending**.
+
+### Strongly supported - audio-stall suspect set narrowed
+
+Additional owner evidence:
+
+- Voicemeeter Potato is deliberately closed before every build;
+- for runtime testing, Potato x64 is launched after the build, A1 is switched to
+  `InlineEQ ASIO Phase1`, then Chrome/YouTube playback is started;
+- when the full audio stall occurs, Voicemeeter `Restart Audio Engine` does
+  **not** restore playback;
+- switching A1 to direct `Yamaha Steinberg USB ASIO` also does **not** restore
+  playback;
+- the installed Yamaha Steinberg USB audio driver is
+  `2.1.12.0` from Yamaha Corporation.
+
+This makes a simple stale Voicemeeter engine state or outdated Yamaha-driver
+version a weaker explanation. It still does not rule out a proxy teardown /
+ASIO lifecycle interaction that leaves the Yamaha/USB/WDM stack wedged.
+
+The v0.21 build itself cannot contribute to the runtime incident because the
+owner closes Potato before building and the v0.21 proxy is never registered.
+
+Next runtime evidence remains: capture the stalled state before reboot, with
+two runtime-status snapshots, proxy log tail, Voicemeeter input/A1 meter state,
+PnP/service/event evidence, and then record whether any lower-level device
+reset/re-enumeration changes the state. Do not start Phase 3 step-6 live
+publication before this boundary is established.
+
