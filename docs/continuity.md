@@ -220,9 +220,34 @@ Source comparison against v0.1 also confirms that the callback DSP region,
 file I/O/parsing remains in `IASIO::init()`, and coefficient generation
 remains in `createBuffers()`, outside the realtime callback.
 
-Next bounded gate: run the v0.2 preflight and capture the currently registered
-Phase-1 COM `InprocServer32` path before any registration change. v0.2 reuses
-the existing Phase-1 CLSID `{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}`, so
-registration will retarget the existing COM server rather than create a
-parallel Phase-1 ASIO entry. Do not switch Potato until that current
-registration identity is captured and the v0.2 registration is then verified.
+### Confirmed - pre-registration rollback baseline
+
+The v0.2 preflight again resolved the configured Yamaha backend uniquely as:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+Before any v0.2 registration change, the shared Phase-1 CLSID
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` still resolved to the validated
+v0.1 COM server:
+
+```text
+InprocServer32:
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-backend-config-v0.1\build-x64\Release\InlineEqAsioProxy.dll
+
+ThreadingModel: Apartment
+
+Length: 41984 bytes
+SHA256: 254FAF768E334FB2D749DF2A575F6E92939F215F21CA23AD33757603A4525AEC
+```
+
+That hash exactly matches the previously recorded Phase-1 v0.1 build identity,
+so the rollback baseline is now explicit and reproducible.
+
+Next bounded gate: register the already-built v0.2 DLL and verify that the same
+Phase-1 CLSID now resolves to the v0.2 DLL with SHA256
+`FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26`.
+Do not switch Potato or start runtime validation until that registration
+identity is confirmed.

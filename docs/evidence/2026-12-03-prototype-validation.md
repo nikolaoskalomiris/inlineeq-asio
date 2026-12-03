@@ -278,3 +278,36 @@ The v0.2 changes place preset file I/O and JSON parsing in `IASIO::init()`.
 Coefficient preparation remains in `createBuffers()`. No runtime-audio claim
 is made from this source comparison; 96 kHz / 64-sample validation is still
 required.
+
+
+### Confirmed - Phase 1 v0.2 pre-registration rollback identity
+
+Immediately before registering v0.2, `preflight.ps1` resolved the configured
+backend as Yamaha Steinberg USB ASIO with CLSID
+`{CB7F9FFD-A33B-48B2-8BC0-437D94F37142}`.
+
+The shared Phase-1 proxy CLSID
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` was still registered to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-backend-config-v0.1\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 41984 bytes
+SHA256: 254FAF768E334FB2D749DF2A575F6E92939F215F21CA23AD33757603A4525AEC
+```
+
+The ASIO entry remained:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+The DLL hash exactly matches the previously recorded v0.1 build identity.
+This establishes an explicit rollback target before the v0.2 registration
+retargets the same COM CLSID.
