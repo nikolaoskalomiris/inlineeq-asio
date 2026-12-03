@@ -7373,3 +7373,89 @@ Status: **owner clean rebuild pending**.
 Next bounded gate: rebuild v0.27 only, with Voicemeeter Potato closed. Do not
 register the v0.27 proxy. Expected new deterministic marker:
 `MOUSE_WHEEL_Q_TESTS=PASS`.
+
+
+### Confirmed - Phase 3 graph wheel-Q interaction v0.27 clean rebuild
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+1c646ffa9de7023ecf45edfe1520e71b3055a3f8
+```
+
+and rebuilt:
+
+```text
+production/phase3-preset-editor-ui-v0.27/
+```
+
+with the established local ASIO SDK subset.
+
+The corrected v0.27 source compiled and linked successfully. All retained
+deterministic gates remained green, including the new wheel-Q gate:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.27 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 DD304C11340F38FF6D3D2A80361FAD8760E7BFE9D4716280610B40DF00F74919
+
+InlineEqPresetEditorModel.lib
+Length 188354 bytes
+SHA256 40D8FCDBD234F79B66770D8F9A52160673AEFABECEBF5BA095138A5864C31621
+
+InlineEqControlPanel.exe
+Length 297984 bytes
+SHA256 8DA6A0271D4E98EC8DF7FBD335F3CB48168BEA940261662C9B6145C1B3F8E162
+
+InlineEqPresetEditorModelProbe.exe
+Length 158208 bytes
+SHA256 E28CFEB44864A0BB02514DDBDD8787806A524B7523ECCF1110CBF55E68E494E2
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+Known warnings remained non-fatal: duplicate `WIN32_LEAN_AND_MEAN`,
+intentional control-block alignment padding, existing module-definition linker
+warnings, and an existing control-panel unused-parameter warning. No build error
+remains.
+
+The v0.27 proxy remains build-only and must not be registered.
+
+Status: **v0.27 clean-build/offline wheel-Q gate confirmed**.
+
+Next bounded owner gate: with Potato closed, validate one standard mouse-wheel
+Q step on the existing row-4 / 970 Hz / -0.7 dB / Q 2.000 handle. One wheel-up
+notch must produce Q 2.100 while frequency/gain/type remain unchanged; one
+wheel-down notch must restore Q 2.000 and semantic clean state. Table and Q edit
+field must synchronize immediately. No audible cue is expected or required.
