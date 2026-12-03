@@ -451,7 +451,7 @@ afterward. Preserve the current DSP, bank publication, buffer topology, and
 Callback-telemetry implementation snapshot added at
 `production/phase1-callback-telemetry-v0.4/`.
 
-Status: **implementation committed; local build/semantic validation pending**.
+Status: **local build and semantic validation confirmed; registration/runtime validation pending**.
 
 The measurement boundary covers the complete proxy backend callback: host
 callback, InlineEQ DSP, and deferred `outputReady()`. The callback performs
@@ -466,6 +466,42 @@ deadline, deadline misses, and maximum load percentage.
 The validated v0.3 parameter-bank publication and DSP path are otherwise
 preserved.
 
-Next bounded gate: build this v0.4 snapshot with the established ASIO SDK path,
-require `REFERENCE_MATCH=PASS`, and capture DLL/control/probe/preset hashes.
-Do not register v0.4 yet.
+### Confirmed - Phase 1 callback-telemetry v0.4 local build
+
+Built successfully on the established Windows/MSVC/CMake toolchain using:
+
+`C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk`
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 90112 bytes
+SHA256 69B4BF97DC0D5CD16D08212D43D9C3069119FF9E830B656A97B1A30B6AD718B1
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 EF947EDEE79FFCD2A22F7D99E96F9B0827D3F6D88850DAE23C79D2A5ED7C56EB
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 0707B17DD45B6884D05B3616E2F05C522F23E57207F6177248B1A9C02031EE2E
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The build-time semantic probe again reported
+`sourceFnv1a64=7A3D83EE12CE8281` and `REFERENCE_MATCH=PASS`.
+
+Observed warnings were non-fatal and in the same known classes as prior
+snapshots: duplicate `WIN32_LEAN_AND_MEAN`, intentional control-block alignment
+padding, and module-definition linker warnings.
+
+Next bounded gate: register the already-built v0.4 DLL and verify that the
+shared Phase-1 CLSID resolves to the v0.4 path and exact DLL hash above. Also
+verify the adjacent preset hash remains
+`437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0`.
+Do not start runtime telemetry validation until registration identity is
+confirmed.

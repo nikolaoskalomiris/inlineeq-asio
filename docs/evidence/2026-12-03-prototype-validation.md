@@ -545,3 +545,52 @@ This confirms the v0.3 prepared-bank path is active in the validated
 96 kHz / 64-sample Yamaha topology and closes Phase 1 step 3. No callback
 duration/headroom claim is made here; that is the separate Phase 1 step-4
 telemetry gate.
+
+
+## Phase 1 callback-telemetry v0.4 build evidence
+
+### Confirmed - local build and preset semantic gate
+
+Repository implementation:
+`production/phase1-callback-telemetry-v0.4/`
+
+The snapshot built successfully at repository commit
+`d52eac79cb51fcfd57d47184abf552a7a6ffa750` using the established local
+ASIO SDK subset:
+
+```text
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+The build produced:
+
+```text
+InlineEqAsioProxy.dll
+Length 90112 bytes
+SHA256 69B4BF97DC0D5CD16D08212D43D9C3069119FF9E830B656A97B1A30B6AD718B1
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 EF947EDEE79FFCD2A22F7D99E96F9B0827D3F6D88850DAE23C79D2A5ED7C56EB
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 0707B17DD45B6884D05B3616E2F05C522F23E57207F6177248B1A9C02031EE2E
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The external preset semantic gate parsed the same frozen profile and reported:
+
+```text
+sourceFnv1a64=7A3D83EE12CE8281
+REFERENCE_MATCH=PASS
+```
+
+This confirms build-time preset semantics and artifact identity only. It does
+not yet prove callback timing behavior or runtime headroom.
+
+Observed compiler/linker warnings remained in the same known non-fatal classes
+as earlier Phase-1 snapshots.
