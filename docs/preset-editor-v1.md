@@ -242,9 +242,17 @@ A drag is rejected if the resulting working preset fails schema validation.
 
 Dragging is GUI-local in step 5. It does not publish to audio.
 
-For richer native EQ interaction, mouse-wheel input over the selected/hovered
-band adjusts Q locally while preserving the current frequency/gain/type. This
-remains GUI-local until step 6.
+For richer native EQ interaction, mouse-wheel input over a hovered band handle
+selects that band and adjusts Q locally while preserving frequency, gain and
+type. One standard wheel step uses a 5% multiplicative Q change: wheel up
+multiplies Q by 1.05 and wheel down divides Q by 1.05. Each step is formatted
+to the canonical 3-decimal Q precision. Interactive wheel adjustment saturates
+at Q 0.001 and Q 100 rather than producing an invalid preset. High-resolution
+wheel deltas are accumulated until a standard `WHEEL_DELTA` step is reached.
+
+The table, Q editor, dirty state, response curve and headroom analysis refresh
+after an accepted wheel step. This remains GUI-local until step 6 and does not
+publish to the active runtime bank.
 
 ## Window/layout and presentation
 
@@ -347,6 +355,7 @@ Offline gates add:
 
 ```text
 RESPONSE_CURVE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
 EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
 PLOT_RANGE_TESTS=PASS
 PRESET_EDITOR_MODEL_TESTS=PASS
@@ -369,6 +378,8 @@ The editor-model tests prove:
 - drag x is logarithmic;
 - drag y is linear;
 - drag preserves type/Q;
+- wheel-Q changes only Q, supports deterministic restoration and honors the
+  canonical schema bounds;
 - the display endpoint maps to Nyquist while a right-edge drag clamps the
   filter center to the configured strict sub-Nyquist limit.
 
