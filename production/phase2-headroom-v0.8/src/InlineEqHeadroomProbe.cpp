@@ -87,13 +87,22 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !approximatelyEqual(result.filterPeakDb, 5.5, kToleranceDb) ||
-            !approximatelyEqual(result.peakFrequencyHz, 0.0, kToleranceHz) ||
-            !approximatelyEqual(result.modeledHeadroomDb, 0.3, kToleranceDb) ||
-            !approximatelyEqual(result.recommendedPreampDb, -5.8, kToleranceDb) ||
-            !approximatelyEqual(result.recommendedHeadroomDb, 0.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 5.50008804, 1.0e-5) ||
+            !approximatelyEqual(result.peakFrequencyHz, 6.53256, 0.05) ||
+            !approximatelyEqual(result.modeledHeadroomDb, 0.29991196, 1.0e-5) ||
+            !approximatelyEqual(result.recommendedPreampDb, -5.9, kToleranceDb) ||
+            !approximatelyEqual(result.recommendedHeadroomDb, 0.39991196, 1.0e-5))
         {
-            std::fprintf(stderr, "low-shelf/DC test failed\n");
+            std::fprintf(
+                stderr,
+                "low-shelf response-peak test failed: "
+                "peakDb=%.9f peakHz=%.9f modeledHeadroomDb=%.9f "
+                "recommendedPreampDb=%.9f recommendedHeadroomDb=%.9f\n",
+                result.filterPeakDb,
+                result.peakFrequencyHz,
+                result.modeledHeadroomDb,
+                result.recommendedPreampDb,
+                result.recommendedHeadroomDb);
             return 11;
         }
     }

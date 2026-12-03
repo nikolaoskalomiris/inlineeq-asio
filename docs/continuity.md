@@ -1340,3 +1340,35 @@ Status: **probe compile defect fixed; v0.8 build/headroom gates still pending**.
 Next bounded gate: rerun the same v0.8 build and require all retained gates plus
 `HEADROOM_TESTS=PASS` and `HEADROOM_REFERENCE_MATCH=PASS`. Do not register
 v0.8 yet.
+
+
+### Confirmed - Phase 2 headroom v0.8 low-shelf test expectation correction
+
+The second local v0.8 build compiled all targets and passed every retained
+schema/EQAPO/routing gate, but the new headroom self-test stopped at the
+isolated low-shelf case.
+
+Re-evaluation of the exact production Q-form shelf equations showed that a
+single `LSC 105 Hz +5.5 dB Q 0.71` section has a very small real response
+overshoot:
+
+```text
+filterPeakDb ~= 5.50008804 dB
+peakFrequencyHz ~= 6.53256 Hz
+```
+
+With a -5.8 dB preamp this gives approximately 0.299912 dB modeled headroom.
+Under the contract's strict "round attenuation outward to 0.1 dB" policy, that
+isolated synthetic case therefore recommends -5.9 dB, not -5.8 dB.
+
+This does **not** change the DT770 reference result. In the full ten-filter
+DT770 cascade the other sections suppress that tiny shelf overshoot and the
+deterministic full-cascade peak remains +5.500000 dB at DC, so the existing
+-5.8 dB preset still matches the expected automatic recommendation and retains
+0.300000 dB modeled headroom.
+
+Only the synthetic low-shelf self-test expectation and its failure diagnostic
+were corrected. The headroom analyzer, proxy runtime, DSP, callback, routing,
+preset and recommendation policy are unchanged.
+
+Status: **headroom algorithm not reopened; corrected self-test rerun pending**.
