@@ -3173,3 +3173,81 @@ Next bounded gate: run `InlineEqControlServicesProbe.exe --list` outside any
 ASIO host and confirm that the shared catalog enumerates the installed Yamaha
 entry with CLSID `{CB7F9FFD-A33B-48B2-8BC0-437D94F37142}` while excluding
 the InlineEQ proxy CLSID. Do not start Potato for this gate.
+
+
+### Confirmed - Phase 3 control-services v0.12 installed backend catalog enumeration
+
+The reusable backend catalog probe was run outside any ASIO host:
+
+```text
+InlineEqControlServicesProbe.exe --list
+ExitCode=0
+```
+
+Observed installed ASIO catalog:
+
+```text
+ReaRoute ASIO (x64)
+  {9761988D-FB5D-4258-9AE4-0B99B5D5FD33}
+
+Voicemeeter AUX Virtual ASIO
+  {BAEC28F8-10AC-4BDB-AC16-8CE24BBF8E9D}
+
+Voicemeeter Insert Virtual ASIO
+  {368955AF-5482-4057-AB31-D094AF769772}
+
+Voicemeeter Potato Insert Virtual ASIO
+  {F5735BD4-6EAF-4758-9710-9886E5AD0FF3}
+
+Voicemeeter VAIO3 Virtual ASIO
+  {0239BE07-CEEF-4236-A900-AA778D432FD4}
+
+Voicemeeter Virtual ASIO
+  {9175CF07-885D-46B4-9EA1-4126D6648DE6}
+
+Yamaha A1 Inline EQ Proxy
+  {A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+
+Yamaha Steinberg USB ASIO
+  {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The current production InlineEQ proxy CLSID
+
+```text
+{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+was correctly excluded from the reusable catalog.
+
+The configured per-user backend remained unchanged:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+**Confirmed:** the shared service enumerates the installed Yamaha backend,
+excludes the current InlineEQ proxy identity, leaves configuration unchanged
+during read-only enumeration and exits successfully.
+
+### Unknown - installed `Yamaha A1 Inline EQ Proxy` catalog entry
+
+The installed catalog also exposes:
+
+```text
+Yamaha A1 Inline EQ Proxy
+{A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+```
+
+The current canonical repository contains no reference to that CLSID/name, so
+its provenance is not inferred.
+
+This matters to the future GUI backend selector: if the entry is a legacy
+InlineEQ/prototype proxy, offering it as a selectable downstream backend could
+create an invalid proxy-to-proxy chain. If it is unrelated, it should remain
+visible.
+
+Next bounded gate: read-only registry identity audit of that installed entry
+and its COM InprocServer32 target. Do not remove or modify it during this gate.
+The Yamaha runtime acceptance gate follows after classification.

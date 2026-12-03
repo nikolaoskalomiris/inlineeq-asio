@@ -2003,3 +2003,36 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 This proves registration/artifact identity only. Shared installed-backend
 catalog enumeration and Yamaha runtime behavior remain separate step-3
 acceptance gates.
+
+
+### Confirmed - Phase 3 control-services v0.12 installed catalog observation
+
+`InlineEqControlServicesProbe.exe --list` exited `0` and reported the
+installed Yamaha backend:
+
+```text
+key=Yamaha Steinberg USB ASIO
+description=Yamaha Steinberg USB ASIO
+clsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The current production InlineEQ proxy CLSID
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` was absent from the returned
+catalog as required.
+
+HKCU configuration remained:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The catalog also contained an unclassified installed entry:
+
+```text
+key=Yamaha A1 Inline EQ Proxy
+description=Yamaha A1 Inline EQ Proxy
+clsid={A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+```
+
+Its provenance is **Unknown** pending a read-only registry/COM target audit.
