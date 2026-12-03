@@ -5500,3 +5500,60 @@ perform visual/layout observation. Verify that `48k` is centered on the
 right-edge Nyquist line, the plot background uses the normal arrow, band handles
 switch to the standard 2D move cursor, and resize larger/back to the enforced
 minimum remains unclipped. Do not edit EQ state or exercise wheel-Q yet.
+
+
+### Confirmed - Phase 3 v0.19 light-mode visual/layout acceptance
+
+The owner launched the exact clean-built v0.19 standalone control panel while
+the validated v0.12 runtime proxy remained registered.
+
+Owner acceptance:
+
+```text
+The overall UI of the panel is flawless now.
+```
+
+This closes the remaining light-mode presentation items introduced through the
+v0.17-v0.19 sequence:
+
+- disabled stock-button captions render correctly through Common Controls v6;
+- the right-edge Nyquist label is numeric-only and aligned correctly;
+- the plot background uses a normal arrow cursor while draggable handles expose
+  the two-dimensional move affordance;
+- the responsive light-mode layout/plot is accepted without remaining clipping
+  or overlap defects.
+
+The read-only runtime snapshot while v0.19 was open remained at the validated
+reference state:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=111047
+callbackAverageUs=100.050
+callbackMaximumUs=174.800
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=26.22
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** the accepted v0.19 light-mode visual surface did not publish or
+mutate EQ/bypass state and remained comfortably inside the 64-sample callback
+deadline during this observation.
+
+Next bounded gate: dynamic Windows light/dark presentation for the standalone
+control panel only. Preserve v0.19 layout, wording, interaction geometry and
+the v0.12 registered runtime baseline. Behavioral EQ/preset testing remains
+after the theme surface is accepted.
