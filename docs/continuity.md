@@ -5924,3 +5924,105 @@ PnP/service/event evidence, and then record whether any lower-level device
 reset/re-enumeration changes the state. Do not start Phase 3 step-6 live
 publication before this boundary is established.
 
+
+### Confirmed - Phase 3 dark-mode polish v0.21 clean rebuild
+
+After the v0.21 source regression was corrected at:
+
+```text
+e03d12ab8d0e32cae1bc07fc3445b05b15bbfd94
+```
+
+and the evidence update advanced `main` to:
+
+```text
+7102087fb6ca5b93fd07f4b4213b3bc5742fceb6
+```
+
+the owner clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.21/
+```
+
+with the established local ASIO SDK subset.
+
+The first `git pull` attempt failed transiently with:
+
+```text
+Recv failure: Connection was reset
+```
+
+A second pull succeeded and fast-forwarded the checkout from
+`d3d96ef` to `7102087`. This was a transport failure only, not a repository
+or source-state issue.
+
+CMake configured with MSVC 19.44.35230.0 and Windows SDK 10.0.26100.0.
+The corrected build completed successfully.
+
+All retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+Key artifact identities from the fixed build-script ordering:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 CAEC723AD37F32C9B5605059B1DFC239612130D858C024A45579DA52151B5A5A
+
+InlineEqControlPanel.exe
+Length 292352 bytes
+SHA256 BC097EA81BFE9BF715357C530836EAA12D48D2375FD7782413CE25D43734F9FF
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 C9B026B11BA7CD93DC15F054034A4EF5913D6726E54C6224CE485109FDC7D731
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 FE41D98CA3E99AF460BC064090E5B63DF9D1CC3F7D0EEA0DFC9758C1FE95ED4C
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.21 now clears the clean-build/offline-semantic gate after the
+compile regression fix.
+
+The v0.21 proxy remains build-only and must not be registered.
+
+Because the intermittent whole-audio-engine stall remains unresolved, the next
+v0.21 UI visual check should be performed with Voicemeeter Potato closed. That
+isolates the dark-mode focus/separator acceptance from the audio-stall
+investigation.
+
+Next bounded gate: launch only the exact v0.21 standalone control panel with
+Potato closed. Verify in dark mode that focused combo boxes retain only the
+subdued neutral focus border and that the separator above `EQ Preset` is a
+single neutral line; then switch Light -> Dark -> Light while the panel remains
+open. Do not start the ASIO stream during this visual-only gate.
