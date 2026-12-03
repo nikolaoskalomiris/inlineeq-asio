@@ -4868,3 +4868,70 @@ full 5 Hz-to-Nyquist plot surface, engineering/Nyquist labels, ±18 dB vertical
 scale, responsive resize behavior, and the requested control wording/order.
 Do not edit EQ parameters yet. Dynamic light/dark theming and mouse-wheel Q
 remain queued until this corrected visual surface is accepted.
+
+
+### Confirmed - Phase 3 v0.17 pre-UI runtime baseline
+
+Before launching the v0.17 control panel, the owner verified that no
+`InlineEqControlPanel` process was running and that the registered InlineEQ
+ASIO CLSID still resolves to the exact validated v0.12 runtime proxy:
+
+```text
+CLSID
+{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+
+InprocServer32
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqAsioProxy.dll
+
+Length
+119808 bytes
+
+SHA256
+10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+A read-only `InlineEqRuntimeStatus.exe status` request returned exit code 0
+with the active Yamaha reference stream:
+
+```text
+protocolVersion=1
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=9421141
+callbackAverageUs=100.762
+callbackMaximumUs=397.700
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=59.66
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** the v0.17 visual gate starts from the intended runtime baseline:
+the validated v0.12 proxy is still registered, the Yamaha stream is active at
+96 kHz / 64 samples / 224-sample input and output latency, the canonical DT770
+bank remains generation 1 with FNV `7A3D83EE12CE8281` and preamp -5.8 dB,
+and no deadline miss, bank switch, bypass transition, bypassed block or state
+reset has occurred.
+
+Next bounded gate: launch only the v0.17 `InlineEqControlPanel.exe` and perform
+visual/DPI/layout observation only. Do not press Apply, Open, Reset or Save; do
+not edit preamp/filter fields; do not drag plot handles; and do not register the
+v0.17 proxy.
