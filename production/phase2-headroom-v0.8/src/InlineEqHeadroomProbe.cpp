@@ -117,11 +117,17 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !approximatelyEqual(result.filterPeakDb, 4.0, kToleranceDb) ||
-            !approximatelyEqual(result.peakFrequencyHz, 48000.0, kToleranceHz) ||
-            !approximatelyEqual(result.recommendedPreampDb, -4.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 4.00006501, 1.0e-5) ||
+            !approximatelyEqual(result.peakFrequencyHz, 42397.8783, 1.0) ||
+            !approximatelyEqual(result.recommendedPreampDb, -4.4, kToleranceDb))
         {
-            std::fprintf(stderr, "high-shelf/Nyquist test failed\n");
+            std::fprintf(
+                stderr,
+                "high-shelf response-peak test failed: "
+                "peakDb=%.9f peakHz=%.9f recommendedPreampDb=%.9f\n",
+                result.filterPeakDb,
+                result.peakFrequencyHz,
+                result.recommendedPreampDb);
             return 12;
         }
     }

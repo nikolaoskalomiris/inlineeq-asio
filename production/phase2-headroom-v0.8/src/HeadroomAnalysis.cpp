@@ -471,6 +471,12 @@ bool analyzePreset(
         return false;
     }
 
+    // Treat sub-nanodB response residues as numerical zero. Exact unity
+    // endpoints and cut-only cascades can otherwise evaluate a few 1e-13 dB
+    // above zero and incorrectly trigger the positive-peak recommendation.
+    if (std::fabs(peakDb) <= 1.0e-9)
+        peakDb = 0.0;
+
     result.filterPeakDb = peakDb;
     result.peakFrequencyHz = peakFrequencyHz;
     result.presetPreampDb = preset.preampDb;

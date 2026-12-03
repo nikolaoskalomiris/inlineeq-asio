@@ -1372,3 +1372,35 @@ were corrected. The headroom analyzer, proxy runtime, DSP, callback, routing,
 preset and recommendation policy are unchanged.
 
 Status: **headroom algorithm not reopened; corrected self-test rerun pending**.
+
+
+### Confirmed - Phase 2 headroom v0.8 high-shelf expectation and numerical-zero correction
+
+The third local v0.8 build again compiled all targets and passed every retained
+schema/EQAPO/routing gate, then stopped at the isolated high-shelf headroom
+self-test.
+
+A full numeric audit of all remaining synthetic cases showed:
+
+```text
+HSC 10000 Hz +4 dB Q 0.71
+filterPeakDb ~= 4.00006501 dB
+peakFrequencyHz ~= 42397.8783 Hz
+recommendedPreampDb = -4.4 dB
+```
+
+The tiny overshoot is a real property of the production Q-form shelf response,
+so the synthetic expectation was corrected rather than weakening the analyzer.
+
+The same audit also found that a cut-only peaking section can evaluate an exact
+unity endpoint as approximately `+2.3e-13 dB` from floating-point arithmetic.
+Without normalization, that meaningless positive residue could trigger a
+spurious -0.3 dB recommendation. The analyzer now normalizes response peaks with
+absolute magnitude <= `1e-9 dB` to exactly 0 dB before recommendation logic.
+
+This numerical-zero tolerance is many orders of magnitude below the public
+0.1 dB recommendation step and does not change any materially positive response
+peak. It does not change the DT770 reference result.
+
+Status: **synthetic high-shelf expectation corrected; numerical-zero edge fixed;
+full v0.8 build/headroom gate rerun pending**.

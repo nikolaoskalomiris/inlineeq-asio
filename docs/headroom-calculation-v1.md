@@ -55,6 +55,11 @@ required attenuation = filterPeakDb + 0.3 dB
 The attenuation is rounded outward to the next 0.1 dB step so rounding cannot
 reduce the target margin.
 
+Sub-nanodB response residues (absolute value <= 1e-9 dB) are normalized to
+0 dB before recommendation logic. This prevents floating-point noise around an
+exact unity response from creating a false attenuation recommendation; it is
+many orders of magnitude below the public 0.1 dB recommendation resolution.
+
 Example:
 
 ```text
