@@ -305,6 +305,13 @@ Preset editing only - changes are not applied to playback.
 
 This notice remains visible whenever the preset editor is present.
 
+Static text bands use one consistent metric contract: single-line vertical
+centering plus a 6-DIP left/right text inset for left-aligned text. Centered
+notices remain centered, and path text retains path ellipsis. Combo boxes and
+their popup lists use neutral theme/system-shadow frames in both light and dark
+modes; Windows accent-blue focus/popup borders are not part of the InlineEQ
+editor visual language.
+
 ## Deterministic validation
 
 Offline gates add:
