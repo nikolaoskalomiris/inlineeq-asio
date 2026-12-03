@@ -2084,3 +2084,48 @@ and no longer reports the legacy v0.4 proxy CLSID
 `{A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}`.
 
 Configured backend and production InlineEQ registration remained unchanged.
+
+
+### Confirmed - Phase 3 control-services v0.12 final runtime acceptance
+
+The refactored v0.12 proxy linked against the reusable control-services library
+resolved and ran the configured Yamaha backend at the validated settings:
+
+```text
+backend=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000
+bufferSize=64
+latency=224/224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.8
+```
+
+Callback count advanced across repeated status requests:
+
+```text
+35756 -> 42551
+```
+
+Final post-stop telemetry:
+
+```text
+count=67238
+avgUs=100.005
+maxUs=212.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=31.88
+bankSwitches=0
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+```
+
+Playback remained clean before, during and through normal shutdown.
+
+This closes Phase 3 step 3.

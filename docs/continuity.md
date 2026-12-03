@@ -3341,3 +3341,120 @@ Next bounded gate: fresh v0.12 Yamaha runtime validation at 96 kHz / Low
 Latency / fixed 64 samples. Confirm configured backend resolution, clean
 playback, structured runtime status and zero deadline misses. No preset or
 bypass mutation is required for this step-3 closure gate.
+
+
+### Confirmed - Phase 3 control-services v0.12 final Yamaha runtime acceptance
+
+A fresh v0.12 session used the refactored proxy linked against
+`InlineEqControlServices` with the configured Yamaha backend.
+
+Two live runtime-status snapshots reported the stable validated stream identity:
+
+```text
+protocolVersion=1
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Callback count advanced across the two read-only requests:
+
+```text
+35756 -> 42551
+```
+
+The proxy log confirmed the refactored backend-selection adapter still resolved
+the intended installed backend:
+
+```text
+backend opened key=Yamaha Steinberg USB ASIO
+configuredName=Yamaha Steinberg USB ASIO
+description=Yamaha Steinberg USB ASIO
+name=Yamaha Steinberg USB ASIO
+version=65536
+sr=96000.000000
+min=64 max=64 pref=64 gran=0
+in=2 out=2
+```
+
+The canonical preset/routing remained unchanged:
+
+```text
+preset=DT770 Pro Limited Edition - Oratory1990
+sampleRate=96000
+bufferSize=64
+preampDb=-5.800000
+filters=10
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+generation=1
+filterStateSignature=657F9CCA359A36AE
+```
+
+Final callback telemetry:
+
+```text
+count=67238
+avgUs=100.005
+maxUs=212.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=31.88
+bankSwitches=0
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before status queries: YES
+Playback remained clean during status queries: YES
+Playback clean through normal shutdown: YES
+```
+
+### Phase 3 step 3 closure
+
+All control-services v1 acceptance items are now satisfied:
+
+- reusable `InlineEqControlServices` builds without ASIO SDK include paths;
+- existing preset/schema/EQAPO/headroom gates remain green while using the
+  shared library;
+- `CONTROL_SERVICES_TESTS=PASS`;
+- `processOutputBuffer()` and host callback-forwarding bodies remained
+  byte-for-byte identical to v0.11;
+- installed backend catalog enumeration is confirmed and the stale frozen-v0.4
+  proxy registration was removed from the machine/catalog;
+- the proxy still resolves the configured Yamaha backend through the shared
+  HKCU/HKLM service contract;
+- Yamaha 96 kHz / 64-sample runtime remained clean with zero deadline misses.
+
+Current active frontier: **Phase 3 step 4 - native control-panel shell, backend
+selector and explicit restart-required state**.

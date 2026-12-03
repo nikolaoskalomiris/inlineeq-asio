@@ -1,6 +1,6 @@
 # Control-panel reusable services v1
 
-Status: **Phase 3 step 3 canonical contract**
+Status: **Phase 3 step 3 canonical contract — runtime validated**
 
 This contract packages the already validated non-realtime preset/control-model
 code into a reusable Windows-native C++ library for the standalone control

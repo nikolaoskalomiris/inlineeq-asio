@@ -62,17 +62,17 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 Status: **Active**
 
-Single active task: refactor the validated preset/EQAPO/headroom/backend-catalog
-services into reusable non-realtime components for the standalone native control panel.
+Single active task: add the standalone native control-panel shell, backend selector
+and explicit restart-required state using the validated reusable services.
 
 Required sequence:
 
 1. **Complete:** Define the native control-panel/process architecture.
 2. **Complete:** Add read-only runtime-status/telemetry IPC with no callback I/O,
    waits, locks or allocation.
-3. **Active:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
+3. **Complete:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
-4. Add native shell, backend selector and explicit restart-required state.
+4. **Active:** Add native shell, backend selector and explicit restart-required state.
 5. Add preset browser, filter table, response plot and draggable bands.
 6. Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls.
