@@ -7060,3 +7060,67 @@ Next bounded gate: clean-build v0.26 with Voicemeeter Potato closed. Do not
 register the v0.26 proxy. If all retained gates plus
 `EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS` succeed, test focus-loss formatting
 and explicit commit semantics locally before continuing to graph interaction.
+
+
+### Confirmed - Phase 3 numeric-editor normalization v0.26 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+856018f3719942d140fd8468bdd5fee5888b1c1b
+```
+
+and clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.26/
+```
+
+with the established local ASIO SDK subset.
+
+The build completed successfully. All retained deterministic gates remained
+green, including:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The exact v0.26 control-panel artifact is:
+
+```text
+InlineEqControlPanel.exe
+Length 296960 bytes
+```
+
+The ordered build hash list remains available in the owner log. The canonical
+preset build artifacts retained their known hashes:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The v0.26 proxy remains build-only and must not be registered.
+
+Status: **v0.26 clean-build/offline-normalization gate confirmed**.
