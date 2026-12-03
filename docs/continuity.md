@@ -7877,3 +7877,24 @@ meter and playback recover. Do not change A1/sample rate/buffer first. If it
 does not recover, take one post-restart `InlineEqRuntimeStatus status`
 snapshot before further recovery.
 
+### Strongly supported - post-restart stall persists above healthy ASIO callbacks
+
+Voicemeeter Restart Audio Engine did not recover playback. VAIO metering
+briefly moved and then stuck again; A1 remained stuck; Chrome and local audio
+files both failed; video playback advanced only in short bursts.
+
+The VAIO Control Panel continued updating `Buffer Call` and `Counter ex3`
+while other visible state was stuck.
+
+The recreated v0.12 stream reported `streamActive=1`,
+`callbackCount=112049`, average callback ~100 us, maximum 279.5 us, zero
+deadline misses and no bank/bypass/reset transitions.
+
+**Strongly supported:** the current fault is above the healthy ASIO callback
+execution layer, with the leading domain now the Windows audio-engine /
+Voicemeeter VAIO endpoint / virtual-input handoff.
+
+Next bounded step: inspect the Windows/Voicemeeter endpoint state read-only while
+the stall remains present. Do not restart services, close Voicemeeter, change
+A1, change sample rate/buffer, or reboot first.
+
