@@ -169,7 +169,7 @@ validated.
 External-preset implementation snapshot added at
 `production/phase1-preset-file-v0.2/`.
 
-Status: **implementation committed; local build/semantic validation pending**.
+Status: **local build and semantic validation confirmed; registration/runtime validation pending**.
 
 The new snapshot loads
 `presets/DT770-Oratory1990.json` during `IASIO::init()` from a
@@ -181,10 +181,48 @@ validated state: channels `[0,1]`, exactly ten PK/LSC/HSC filters, 96 kHz
 runtime, and `ASIOSTInt32LSB`. Coefficient generation still occurs in
 `createBuffers()`, outside the realtime callback.
 
-A separate `InlineEqPresetProbe.exe` duplicates the frozen expected profile
-only as a test oracle. `build.ps1` must report `REFERENCE_MATCH=PASS`
-before registration/runtime testing.
+### Confirmed - Phase 1 preset-file v0.2 local build and semantic gate
 
-Next bounded gate: build this snapshot only and capture the hashes plus preset
-probe output. Do not unregister/replace the currently validated Phase-1 v0.1
-driver yet.
+Built successfully on the established Windows/MSVC/CMake toolchain using:
+
+`C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk`
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 84480 bytes
+SHA256 FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 224FBAD4A1555926D308B9A7C18AA11B2E8AF72F760EB7DFD1D825CC6B2B2F16
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 822C04D5B3637C48000FA5A7A5F973D18169815EEAEEAB38BF519E8D2ED1629F
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The build-time semantic probe reported `REFERENCE_MATCH=PASS` and
+`sourceFnv1a64=7A3D83EE12CE8281`.
+
+The repository copy of the JSON is 972 bytes with LF line endings. Converting
+those 19 line endings to the Windows checkout CRLF form produces 991 bytes and
+the exact observed FNV-1a64 value `7A3D83EE12CE8281`; the size difference is
+therefore line-ending normalization, not a preset semantic mismatch.
+
+Source comparison against v0.1 also confirms that the callback DSP region,
+`outputReady()`, and callback-forwarding region are text-identical. Preset
+file I/O/parsing remains in `IASIO::init()`, and coefficient generation
+remains in `createBuffers()`, outside the realtime callback.
+
+Next bounded gate: run the v0.2 preflight and capture the currently registered
+Phase-1 COM `InprocServer32` path before any registration change. v0.2 reuses
+the existing Phase-1 CLSID `{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}`, so
+registration will retarget the existing COM server rather than create a
+parallel Phase-1 ASIO entry. Do not switch Potato until that current
+registration identity is captured and the v0.2 registration is then verified.

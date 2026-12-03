@@ -191,3 +191,90 @@ externally configured ASIO CLSID/name did not regress the validated 64-sample
 realtime path.
 
 Phase 1 step 1 is therefore closed.
+
+
+## Phase 1 preset-file v0.2 build evidence
+
+### Confirmed - local build and external-preset semantic gate
+
+Repository implementation:
+`production/phase1-preset-file-v0.2/`
+
+The snapshot built successfully on the established Windows/MSVC/CMake toolchain
+using the local ASIO SDK subset at:
+
+```text
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+The build script's artifact order is DLL, control EXE, preset probe EXE, then
+the copied preset. The resulting identities were:
+
+```text
+InlineEqAsioProxy.dll
+Length 84480 bytes
+SHA256 FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 224FBAD4A1555926D308B9A7C18AA11B2E8AF72F760EB7DFD1D825CC6B2B2F16
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 822C04D5B3637C48000FA5A7A5F973D18169815EEAEEAB38BF519E8D2ED1629F
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The external preset probe parsed:
+
+```text
+schema=1
+name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000
+channels=0,1
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+filter[0]=PK,47.000000,-9.900000,0.290000
+filter[1]=LSC,105.000000,5.500000,0.710000
+filter[2]=PK,207.000000,7.000000,1.500000
+filter[3]=PK,970.000000,-0.700000,2.000000
+filter[4]=PK,2600.000000,-2.600000,1.700000
+filter[5]=HSC,3000.000000,1.000000,0.350000
+filter[6]=PK,3650.000000,5.000000,1.500000
+filter[7]=PK,6000.000000,-4.500000,1.400000
+filter[8]=PK,10000.000000,-6.000000,1.700000
+filter[9]=HSC,10000.000000,-4.000000,0.710000
+REFERENCE_MATCH=PASS
+```
+
+This confirms that the external file parsed to the frozen DT770 reference
+semantics before any registration/runtime test.
+
+### Confirmed - Windows line-ending identity of the copied preset
+
+The canonical GitHub file content at commit
+`20884d3bc140d9f3ea412a3e26c66d485b6a3de7` is 972 bytes with LF line
+endings. Its 19 line endings become 991 bytes under a CRLF working-tree
+checkout. FNV-1a64 over that CRLF form is exactly
+`7A3D83EE12CE8281`, matching the build-time probe. The local size/FNV
+difference is therefore fully explained by line-ending normalization.
+
+### Strongly supported - realtime callback architecture preserved
+
+A source-text comparison between
+`production/phase1-backend-config-v0.1/src/YamahaA1InlineEQProxy.cpp` and
+`production/phase1-preset-file-v0.2/src/YamahaA1InlineEQProxy.cpp` shows the
+following callback-path regions are identical:
+
+- `processOutputBuffer()`;
+- `outputReady()`;
+- the `forwardBufferSwitch()` / `forwardBufferSwitchTimeInfo()` callback
+  forwarding region.
+
+The v0.2 changes place preset file I/O and JSON parsing in `IASIO::init()`.
+Coefficient preparation remains in `createBuffers()`. No runtime-audio claim
+is made from this source comparison; 96 kHz / 64-sample validation is still
+required.
