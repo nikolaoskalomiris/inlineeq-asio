@@ -2708,3 +2708,88 @@ Next bounded gate: in a fresh v0.11 session, publish only the existing
 query `InlineEqRuntimeStatus.exe status` and confirm generation/FNV/preamp and
 bank-switch telemetry reflect the external change. Do not exercise bypass in
 that gate.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 live-preset reflection
+
+A fresh Yamaha session started from the canonical DT770 startup bank and
+queried runtime status before any mutation:
+
+```text
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+callbackDeadlineMisses=0
+```
+
+The existing Phase 2 live-preset client then published only the preamp fixture:
+
+```text
+generation=2
+sourceFnv1a64=2B41513ACACD986F
+preampDb=-6.000000
+```
+
+The separate read-only runtime-status client subsequently reflected:
+
+```text
+activeGeneration=2
+activeSourceFnv1a64=2B41513ACACD986F
+activePreampDb=-6.000000
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=1
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+callbackDeadlineMisses=0
+```
+
+The unchanged `callbackStateResets=0` is correct for this preamp-only switch
+because the filter-state signature remained unchanged.
+
+Final telemetry:
+
+```text
+callback count=76067
+avgUs=100.343
+maxUs=152.000
+deadlineUs=666.667
+misses=0
+maxLoadPct=22.80
+bankSwitches=1
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before live-preset change: YES
+Live preset publication artifact-free: YES
+Playback remained clean while querying reflected status: YES
+```
+
+**Confirmed:** the Phase 3 runtime-status client reflects an externally
+initiated Phase 2 live-preset bank publication without mutating DSP state
+itself and without introducing deadline misses or audible artifacts.
+
+Phase 3 step 2 remains active only for the corresponding bypass-reflection
+branch of runtime-status v1 acceptance item 6.
+
+Next bounded gate: fresh v0.11 session, no live-preset publication, exactly one
+OFF request and one ON request via `YamahaInlineEQControl.exe`, querying
+`InlineEqRuntimeStatus.exe status` after each state has settled. Require
+requested/applied state reflection, bypass transition/block/reset telemetry and
+zero deadline misses.

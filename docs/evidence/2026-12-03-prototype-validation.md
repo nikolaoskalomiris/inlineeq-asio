@@ -1776,3 +1776,47 @@ Playback remained clean before, during and after repeated status requests.
 This confirms the static/read-only transport and telemetry path. Reflection of
 externally initiated live-preset and bypass mutations remains pending under
 runtime-status v1 acceptance item 6.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 live-preset reflection
+
+Before external live publication:
+
+```text
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.800000
+bankSwitches=0
+stateResets=0
+misses=0
+```
+
+After `InlineEqPresetControl.exe` published the existing preamp-only fixture,
+the independent runtime-status client reported:
+
+```text
+generation=2
+sourceFnv1a64=2B41513ACACD986F
+preampDb=-6.000000
+bankSwitches=1
+stateResets=0
+misses=0
+```
+
+Final callback telemetry remained clean:
+
+```text
+count=76067
+avgUs=100.343
+maxUs=152.000
+deadlineUs=666.667
+misses=0
+maxLoadPct=22.80
+bankSwitches=1
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+```
+
+Playback remained artifact-free. This confirms read-only reflection of an
+externally initiated live-preset state change.
