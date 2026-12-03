@@ -966,3 +966,68 @@ Next bounded gate: build v0.6. Require the existing
 `REFERENCE_MATCH=PASS` and `SCHEMA_V1_TESTS=PASS` gates plus
 `EQAPO_TEXT_TESTS=PASS`, `EQAPO_REFERENCE_MATCH=PASS`, and
 `EQAPO_ROUNDTRIP=PASS`. Do not register v0.6.
+
+
+### Confirmed - Phase 2 Equalizer APO text v0.6 build and round-trip gates
+
+The v0.6 offline interchange snapshot built successfully at
+`05cc96e4a63ec8ef29d86093c75daaaab051c45c`.
+
+All retained JSON/schema gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+```
+
+All Equalizer APO interchange gates passed:
+
+```text
+EQAPO_TEXT_TESTS=PASS
+
+eqapo_preampDb=-5.800000
+eqapo_filters=10
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+```
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 208896 bytes
+SHA256 4CF073172C9F051678AE792C72D219E4F838D9D3B48064EB68159EBB492CDC6B
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 490AF254B535ACAD44B7F5977B2010B8C588987D8C593C757A079C88864EF1B1
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 4789BBD2EE1AE7994941341FB504A45564B8348D769270F12E93BA13094883A2
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 39521190776D4939F43B750ACF691CD3CDCDB7EAA79F9F38E9DFDDE531C40CA1
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The canonical preset hash remains byte-identical to the validated v0.5 runtime
+baseline.
+
+Phase 2 step 2 is closed from offline semantic evidence. No runtime registration
+or callback validation is required for v0.6 because:
+
+- the v0.6 proxy source is unchanged from validated v0.5;
+- `EqApoText` is not reachable from IASIO initialization, runtime control,
+  coefficient preparation, bank publication or the callback;
+- v0.6 registration/unregistration scripts intentionally refuse operation.
+
+Current active frontier: **Phase 2 step 3 - output-pair routing**.
+
+The validated device baseline remains v0.5. Step 3 must remove only the
+runtime `[0,1]` restriction, preserve schema-v1 channel semantics, and fail
+closed if the requested output pair is unavailable or unsupported.

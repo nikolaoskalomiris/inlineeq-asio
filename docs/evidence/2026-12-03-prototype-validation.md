@@ -894,3 +894,55 @@ The observed `maxUs=543.900` remains an **Unknown** single-run timing outlier,
 not a demonstrated schema-induced regression: the timed callback source is
 unchanged, average callback time was lower than the Phase-1 reference run, no
 deadline misses occurred, and playback remained artifact-free.
+
+
+## Phase 2 Equalizer APO text v0.6 evidence
+
+### Confirmed - offline import/export and round-trip validation
+
+The Phase 2 Equalizer APO interchange snapshot built successfully at
+`05cc96e4a63ec8ef29d86093c75daaaab051c45c`.
+
+Validation output:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+eqapo_preampDb=-5.800000
+eqapo_filters=10
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+```
+
+Built artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 208896 bytes
+SHA256 4CF073172C9F051678AE792C72D219E4F838D9D3B48064EB68159EBB492CDC6B
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 490AF254B535ACAD44B7F5977B2010B8C588987D8C593C757A079C88864EF1B1
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 4789BBD2EE1AE7994941341FB504A45564B8348D769270F12E93BA13094883A2
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 39521190776D4939F43B750ACF691CD3CDCDB7EAA79F9F38E9DFDDE531C40CA1
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The DT770 Equalizer APO fixture imports to the same preamp and ordered ten
+filters as the canonical schema-v1 profile and survives canonical export/import
+without transfer-field changes.
+
+No audio-runtime claim is made from v0.6. Its ASIO proxy source is unchanged
+from the validated v0.5 baseline and the interchange module is offline-only in
+this step.

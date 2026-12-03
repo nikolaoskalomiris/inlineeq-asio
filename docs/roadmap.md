@@ -47,8 +47,8 @@ validated Phase 1 realtime core without weakening its callback invariants.
 Required sequence:
 
 1. **Complete:** Formalize the JSON preset schema and explicit versioning rules.
-2. **Active:** Import/export Equalizer APO `Preamp` and `Filter` syntax.
-3. Output-pair routing.
+2. **Complete:** Import/export Equalizer APO `Preamp` and `Filter` syntax.
+3. **Active:** Output-pair routing.
 4. Automatic headroom calculation.
 5. Atomic live parameter/preset switching through the Phase 1 bank publisher.
 6. Deterministic bypass/A-B semantics.
