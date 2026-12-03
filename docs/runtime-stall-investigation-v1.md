@@ -355,3 +355,74 @@ changing A1, sample rate or buffer size. Record whether the VAIO input meter,
 A1 output meter and audible playback recover. If recovery fails, capture one
 post-restart runtime-status snapshot before any process or Windows restart.
 
+## Confirmed post-Restart-Audio-Engine state - 2026-12-04 ~01:43 +02:00
+
+After the first stalled-state capture, the owner used only Voicemeeter
+`Menu -> Restart Audio Engine` as prescribed.
+
+Observed immediately after restart:
+
+- VAIO input meter: briefly/rapidly updated, then became stuck again;
+- A1 output meter: remained stuck;
+- Chrome playback: not restored;
+- local audio files also did not play;
+- video playback advanced only in short bursts (approximately a few frames),
+  then stalled, repeatedly;
+- in the VAIO Control Panel, `Buffer Call` and `Counter ex3` continued
+  updating while the other visible state remained stuck.
+
+A post-restart v0.12 runtime-status snapshot reported:
+
+```text
+streamActive=1
+sampleRate=96000
+bufferSize=64
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.8
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=112049
+callbackAverageUs=100.184
+callbackMaximumUs=279.500
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=41.93
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+The callback counter is lower than the pre-restart count because Restart Audio
+Engine tears down/recreates the host ASIO stream; the important fact is that the
+newly allocated stream had already accumulated 112049 callbacks with zero
+deadline misses.
+
+### Interpretation
+
+**Confirmed:** Restart Audio Engine did not restore the failure.
+
+**Confirmed:** the failure is not Chrome-specific; ordinary local-file playback
+through the same Windows/Voicemeeter path also fails.
+
+**Strongly supported:** the ASIO side can be torn down/recreated while the
+Windows/VAIO-side fault persists. The newly created InlineEQ/Yamaha stream is
+active and has processed a large number of callbacks with healthy timing.
+
+**Strongly supported:** the VAIO virtual driver is not completely dead at the
+lowest callback/interrupt accounting level because its control panel continues
+to update at least `Buffer Call` and `Counter ex3`.
+
+**Unknown:** the exact semantics of `Counter ex3` are not documented in the
+public Voicemeeter manual, so its increment must not be interpreted as proof
+that valid application audio samples are progressing.
+
+**Leading fault domain:** Windows audio-engine / Voicemeeter VAIO endpoint /
+Voicemeeter virtual-input handoff, rather than InlineEQ EQ processing or Yamaha
+ASIO callback execution.
+
+The next investigation should remain read-only and inspect the Windows endpoint
+state/routing while the fault is present before any service/device/process
+restart.
+
