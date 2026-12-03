@@ -6137,3 +6137,89 @@ Next bounded gate: clean-build v0.22 with Potato closed. If all retained gates
 remain green, visually validate the filter-table and all three popup-list
 selection states in both light and dark modes before starting local editor
 behavior testing.
+
+
+### Confirmed - Phase 3 monochrome selection polish v0.22 clean build
+
+The owner clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.22/
+```
+
+from the v0.22 selection-polish snapshot.
+
+The build completed successfully and all retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.22 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 6D985BE5B14C1DA54B193EAC83B8E53125D5B21242A2EED6AF2AC1295A081DBE
+
+InlineEqControlPanel.exe
+Length 293376 bytes
+SHA256 2A7BE1C8BC6B3E0AFDEF5F5E7B51F8A49538206D5D45FB9AD4C65DC7FA9F3641
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 B5F813ABFCA949BA8120BB78A4898B690D009171252FCEC03862D8D73A17E0C2
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 917E1E0343E8695E2A35B5B6F1AAD4C1B733185F3F15295F43F18308CE30D7C6
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.22 clears the clean-build/offline-semantic gate and retains
+the canonical preset identities. The v0.22 proxy remains build-only and must
+not be registered.
+
+This build result does not yet establish the final selection presentation.
+
+Next bounded gate: with Voicemeeter Potato still closed, launch only the exact
+v0.22 standalone panel and visually validate selection states in both themes:
+
+- filter-table selected row;
+- ASIO Device popup selection;
+- EQ Preset popup selection;
+- filter Type popup selection.
+
+Expected visual rule:
+
+- dark mode: near-white selection with dark text;
+- light mode: charcoal selection with white text;
+- no Windows accent-blue selection in those data controls;
+- collapsed combo surfaces, focus borders and editor behavior unchanged.
+
+If this passes, close the visual/theme presentation gate and proceed to local
+editor behavior testing while Potato remains closed.
