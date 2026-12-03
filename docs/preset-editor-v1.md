@@ -312,6 +312,13 @@ their popup lists use neutral theme/system-shadow frames in both light and dark
 modes; Windows accent-blue focus/popup borders are not part of the InlineEQ
 editor visual language.
 
+Light mode uses a restrained slate-blue interaction accent rather than mixing
+bright Windows accent-blue buttons with near-black data selection/plot geometry.
+Normal controls remain neutral at rest. The slate accent family is limited to
+button hover/focus/press state, selected table/combo items, the response curve
+and the selected EQ handle. Dark mode retains the accepted neutral monochrome
+palette unchanged.
+
 ## Deterministic validation
 
 Offline gates add:
