@@ -2459,3 +2459,98 @@ relaxed atomics.
 Next bounded gate: local v0.11 build. Require every retained Phase 2 gate plus
 `RUNTIME_STATUS_MATH_TESTS=PASS`. Do not register v0.11 until exact artifact
 identities are recorded.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 local build and semantic gates
+
+The v0.11 runtime-status snapshot built successfully at
+`e956f6c440bf1bf1310b26e557eb746e59c3636f`.
+
+All retained gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+```
+
+The new runtime-status gate also passed:
+
+```text
+RUNTIME_STATUS_MATH_TESTS=PASS
+```
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 231936 bytes
+SHA256 A71562180FAA00AAC3DB89B11E85E5C320B1D0E9177493A9A99E5C9B51D1853C
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 A48AB4AF84B00319B2A78E96721E250BFA8776E6BDC518AA37A79EB4CF8DF503
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 E526CA6F2CC73543234E42E1301C8AE589ED666C01F6ECC1E541D1AB3A25953D
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 B242AFB61E336FE766DE4CE9E282349C101672615D954332384935B31B74EA34
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 E4D54C5DE45482E7AE7096990B2922154C6A79D749CE9579B6D745D62FB44E2F
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 7F3BF24C33A731A41A435CC454439FCDBC3B595F9110E3E0C2B32F12C464C5A9
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 B8F60F1555C722D0D8BA29EBAA4D042CA7D61582B10552C6120A6227E804CA7A
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 A0CA9B55F1F95AD211061B3A301E51F1BD68CAE7AA387F339A24A01CCB06D3DB
+
+InlineEqBypassStateProbe.exe
+Length 11264 bytes
+SHA256 EE4F71D4FC810D3342597229EA2D0D27E8E1670E3F7061E3F5006A76C8609928
+
+InlineEqRuntimeStatus.exe
+Length 15872 bytes
+SHA256 82DCDC5E946F701B448C72F34284062A6043CD7A3AD6540CF0180FA342F9556A
+
+InlineEqRuntimeStatusProbe.exe
+Length 11776 bytes
+SHA256 A588DB02215B8C920BEBA20AD80D81F018322B58CD49710261854699683FA9CC
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The canonical DT770 startup preset remains byte-identical to the validated
+Phase 2 baseline.
+
+Status: **build/status semantic gates confirmed; registration identity
+pending**.
+
+Next bounded gate: register the already-built v0.11 DLL and verify that the
+shared InlineEQ ASIO CLSID resolves to the exact v0.11 DLL. Also verify the
+runtime-status client/probe and adjacent preset identities. Do not start Potato
+or exercise runtime-status IPC until registration identity is confirmed.
