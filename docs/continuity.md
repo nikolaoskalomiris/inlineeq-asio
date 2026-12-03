@@ -111,3 +111,32 @@ Status: **backend identity gate confirmed; registration/runtime validation pendi
 Next bounded gate: register `InlineEQ ASIO Phase1` while keeping the frozen
 v0.4 ASIO entry installed as fallback. Do not switch Potato until registration
 is confirmed and the machine has been restarted.
+
+
+### Confirmed - Phase 1 proxy registration
+
+With the configured Yamaha backend identity already validated, the production
+snapshot was registered successfully while the frozen v0.4 fallback remained
+installed.
+
+Registered ASIO entry:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+Registration preflight again resolved the configured Yamaha backend as:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+Status: **registration confirmed; first runtime/audio validation pending**.
+
+For the first production-runtime test, use a full Windows restart to establish a
+clean baseline. This is a validation choice, not a proven technical requirement
+of COM registration. Installer policy should later prefer closing/restarting
+host applications and request a reboot only when required by loaded/stale
+components or failed refresh.

@@ -149,3 +149,19 @@ and CLSID.
 
 This confirms the configuration/identity layer only. The new production ASIO
 proxy has not yet been registered or used for audio at this evidence point.
+
+
+### Confirmed - Phase 1 ASIO registration
+
+`register-proxy.ps1` completed successfully after configuration preflight.
+
+New installed entry:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The working frozen `Yamaha A1 Inline EQ Proxy` v0.4 entry was intentionally
+left installed as a fallback. No runtime audio claim is made from registration
+alone.
