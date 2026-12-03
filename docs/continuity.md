@@ -7506,3 +7506,98 @@ curve while preserving type and Q exactly. Restore the baseline through the
 already-validated numeric editor path after the drag. Keep Voicemeeter Potato
 closed; do not register v0.27 and do not infer live-ASIO behavior from this
 local gate.
+
+
+### Confirmed - local graph-drag behavioral gate PASS
+
+The owner manually exercised v0.27 graph dragging with Voicemeeter Potato
+closed.
+
+Observed behavior passed the step-5 local graph contract:
+
+- the selected handle followed the drag;
+- frequency and gain synchronized into the table/editor fields;
+- the response curve followed the local edit;
+- filter Type remained unchanged;
+- Q remained unchanged;
+- dirty-state behavior was correct;
+- restoring the exact baseline through the already validated numeric editor path
+  returned the preset to Clean.
+
+No audible cue was required or expected because Phase 3 step 5 remains
+GUI-local and does not publish to the active ASIO parameter bank.
+
+### Confirmed - drag-time flicker root cause
+
+The otherwise-correct drag gate exposed a rendering defect: several stable
+controls visibly flickered while a band handle was moved.
+
+Source audit confirms this is repaint/update churn, not control-position motion.
+The drag hot path does not call `layoutControls()`.
+
+The identified causes in v0.27 were:
+
+1. every drag mouse-move called `refreshFilterList()`, which executed
+   `ListView_DeleteAllItems()` and rebuilt all ten rows; this unnecessarily
+   repainted the list-view chrome/header;
+2. `updateBandEditors()` sent `CB_SETCURSEL` to the Type combo on every drag
+   tick even though drag never changes filter Type;
+3. `updatePresetSummary()` rewrote preset-summary/path/preamp controls on every
+   tick even when their formatted text was unchanged;
+4. `refreshPresetAnalysis(..., false)` cleared `headroomValid` and rewrote
+   the status line during intermediate drag frames, temporarily removing
+   Headroom / Recommended Preamp, then restored them on mouse release.
+
+Therefore the observed status line was not moving, but its text was genuinely
+shrinking/expanding during drag, while the other listed controls were being
+needlessly repainted.
+
+### Strongly supported - Phase 3 drag repaint stabilization v0.28 pre-build audit
+
+A bounded rendering-behavior successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.28/
+```
+
+Implementation commit:
+
+```text
+b98cb3fce3a021eb9e901fdbca66d7e4eca9bc38
+```
+
+The frozen visual design remains unchanged. v0.28 changes repaint mechanics
+only:
+
+- drag updates only the selected filter-table row instead of deleting/rebuilding
+  the complete list view;
+- wheel-Q likewise updates/selects only the affected row;
+- the Type combo is only sent `CB_SETCURSEL` when its actual selection changes;
+- formatted static/edit text is only sent through `SetWindowTextW` when the
+  rendered string changed;
+- intermediate drag frames recalculate/redraw the response curve but defer full
+  headroom/status text refresh until the final mouse-release update;
+- plot redraws avoid a redundant background erase because the Direct2D renderer
+  already clears the entire render target.
+
+Isolation audit:
+
+- v0.28 contains the same 51 snapshot files as v0.27;
+- exactly three snapshot blobs differ:
+  `CMakeLists.txt`, `README.md`, `src/InlineEqControlPanel.cpp`;
+- `build.ps1` is blob-identical to v0.27;
+- realtime `YamahaA1InlineEQProxy.cpp` remains byte-identical to validated
+  v0.12;
+- drag and wheel hot paths no longer call full `refreshFilterList()`;
+- full-list refresh remains available for load/reset/selection workflows;
+- `layoutControls()` is unchanged and remains outside the drag path;
+- panel brace balance is clean;
+- no DSP, model, schema, live-preset, bypass or runtime source changed.
+
+Status: **v0.28 implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.28 with Potato closed. Do not register the
+v0.28 proxy. If all retained gates remain green, visually repeat the same graph
+drag and confirm the preset summary, status line, Type combo and list header no
+longer flicker.
