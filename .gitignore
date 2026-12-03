@@ -34,7 +34,6 @@ cmake_install.cmake
 third_party/asiosdk/
 third_party/yamaha/
 ASIO_SDK*/
-Yamaha*/
 
 # Local/user files
 *.user
