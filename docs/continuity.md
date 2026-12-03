@@ -5737,3 +5737,120 @@ its current Windows app-mode appearance, switch Windows app mode Light -> Dark
 open, and verify complete repaint without restart, stale contrasting surfaces,
 layout regressions or runtime EQ/bypass mutation. Behavioral EQ/preset testing
 remains after this presentation gate.
+
+### Confirmed - Phase 3 v0.20 dark-mode visual defects
+
+The owner completed a v0.20 light/dark visual round trip and reported that the
+overall dark palette is coherent, but two dark-only artifacts remain:
+
+1. after a drop-down combo receives focus, a high-contrast white focus rectangle
+   is visually distracting;
+2. the separator directly above `EQ Preset` becomes a bright etched line in
+   dark mode.
+
+Source review identifies both rendering causes:
+
+- `drawDarkCombo()` explicitly calls Win32 `DrawFocusRect()` while the combo
+  owns focus. Microsoft documents `DrawFocusRect` as an XOR focus rectangle,
+  so its high contrast is expected rather than a palette bug;
+- the separator control is still created with `SS_ETCHEDHORZ`, which Microsoft
+  documents as drawing both top and bottom etched edges.
+
+References:
+
+- https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-drawfocusrect
+- https://learn.microsoft.com/windows/win32/controls/static-control-styles
+
+### Strongly supported - Phase 3 dark-mode polish v0.21 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.21/
+```
+
+Implementation commit:
+
+```text
+a8cb3095b030cbde85d52e55e004b06544b5407a
+```
+
+The change is presentation-only:
+
+- focused dark combos use a subdued deterministic neutral focus border instead
+  of the XOR `DrawFocusRect`;
+- the separator no longer carries `SS_ETCHEDHORZ`; its subclass paints exactly
+  one explicit line using the system shadow color in light mode and the theme
+  border color in dark mode.
+
+Relative-tree comparison against v0.20 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.21 snapshot are blob-identical to v0.20.
+The v0.21 build script is blob-identical to v0.20.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.21 == v0.12
+```
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+### Unknown - intermittent whole-audio-engine stall during Phase 3 listening
+
+During ordinary Chrome/YouTube listening through the established Voicemeeter /
+Yamaha topology, the owner observed complete playback loss after some time.
+YouTube then displayed the browser-level restart-device playback message.
+Switching Voicemeeter A1 between `Yamaha Steinberg USB ASIO` and
+`InlineEQ ASIO Phase1` did not restore audio; a Windows restart did.
+
+The immediately preceding v0.20 runtime snapshot was healthy:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+callbackAverageUs=99.631
+callbackMaximumUs=161.800
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Therefore the current evidence does not support callback overload, live bank
+publication or bypass transition as the cause.
+
+The incident is now governed by:
+
+```text
+docs/runtime-stall-investigation-v1.md
+```
+
+Do not infer that InlineEQ, Voicemeeter, Chrome/Windows audio or the Yamaha USB
+driver is responsible until the failure-state capture distinguishes the layer.
+
+VB-Audio documentation explicitly describes cases where its audio stream stops
+and recommends `Restart Audio Engine`. Yamaha's USB-driver release history also
+contains fixes for ASIO/WDM interaction that stopped WDM playback, so the exact
+installed Yamaha driver version is now required evidence.
+
+Next runtime evidence gate: on the next stall, before reboot or driver-setting
+changes, capture the two-snapshot runtime delta, proxy log tail, installed
+driver/PnP state, audio-service state, relevant event-log warnings/errors and
+Voicemeeter input/A1 meter behavior, then test `Menu -> Restart Audio Engine`.
+
+Phase 3 step-6 live publication is blocked until this incident is bounded.
+

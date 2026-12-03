@@ -1,0 +1,231 @@
+# Runtime audio-stall investigation v1
+
+Status: **open evidence gap; cause unknown**
+
+This document records the intermittent full-playback stall observed during the
+Phase 3 step-5 control-panel/theme work and defines the read-only capture needed
+before changing realtime code or blaming a particular component.
+
+## Observed incident
+
+During ordinary listening from Google Chrome / YouTube through the established
+Voicemeeter + Yamaha topology, audio stopped completely after some time. The
+browser subsequently displayed:
+
+```text
+If playback doesn't begin shortly, try restarting your device.
+```
+
+Trying both Voicemeeter A1 choices:
+
+```text
+Yamaha Steinberg USB ASIO
+InlineEQ ASIO Phase1
+```
+
+did not restore playback. A full Windows restart restored audio.
+
+This observation is important but does **not** by itself identify the failing
+component. In particular, failure to recover when selecting Yamaha directly
+means the symptom is broader than "the EQ output samples are wrong", but a bad
+ASIO teardown/lifecycle interaction could still have contributed to a wedged
+driver/host state.
+
+## Healthy pre-incident evidence
+
+Immediately before the v0.20 theme test the validated v0.12 runtime reported:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackAverageUs=99.631
+callbackMaximumUs=161.800
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=24.27
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Therefore there is currently no evidence that callback execution time or a live
+EQ/bypass state transition caused the later stall.
+
+## Current code boundary
+
+The Phase 3 control panel is a separate process. The v0.20/v0.21 GUI snapshots
+do not replace the registered runtime proxy.
+
+The registered v0.12 proxy writes non-realtime lifecycle diagnostics to:
+
+```text
+%TEMP%\InlineEQ_ASIO_Phase3_v0_12.log
+```
+
+It also exposes callback count/timing and stream state through
+`InlineEqRuntimeStatus.exe`.
+
+The proxy forwards Yamaha buffer callbacks synchronously and forwards backend
+`sampleRateDidChange` / `asioMessage` notifications to the ASIO host.
+There is no current evidence of a callback-deadline failure in the reported
+incident.
+
+## External platform evidence
+
+VB-Audio's Voicemeeter documentation explicitly notes that the audio stream can
+stop with no sound and no meter activity after audio-system/device changes, and
+documents **Menu -> Restart Audio Engine** as the normal recovery/diagnostic
+action.
+
+References:
+
+- https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf
+- https://vb-audio.com/Voicemeeter/Voicemeeter_UserManual.pdf
+
+Yamaha's published Yamaha Steinberg USB Driver history also contains fixes for
+WDM playback stopping when ASIO applications are launched or driver settings
+are changed. This makes the installed Yamaha driver version a required datum,
+not an assumption.
+
+Reference:
+
+- https://www.yamaha.com/2/yamahasteinbergusbdriver/
+
+## Required capture on the next stall
+
+**Do not reboot first. Do not change buffer size/sample rate first.**
+
+1. Observe the Voicemeeter meters before changing A1:
+   - does the Chrome/VAIO virtual-input meter still move?
+   - does the A1 output meter still move?
+2. With InlineEQ still selected if it was selected when the failure occurred,
+   run two runtime-status snapshots about two seconds apart and retain both.
+3. Retain the tail of
+   `%TEMP%\InlineEQ_ASIO_Phase3_v0_12.log`.
+4. Record the installed Yamaha/Steinberg PnP driver version and current PnP
+   status.
+5. Record Windows Audio service state and recent System/Application warning/error
+   events that mention Yamaha, Steinberg, UR22, USB, audio, Voicemeeter or
+   VB-Audio.
+6. Only after steps 1-5, use Voicemeeter **Menu -> Restart Audio Engine** and
+   record whether audio returns without reboot.
+7. If it does not recover, record the same meter/runtime state again before any
+   full process or Windows restart.
+
+### Read-only PowerShell capture
+
+Run this from ordinary PowerShell when the failure is present:
+
+```powershell
+$runtimeStatus = "C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqRuntimeStatus.exe"
+$proxyLog = Join-Path $env:TEMP "InlineEQ_ASIO_Phase3_v0_12.log"
+
+"=== TIME ==="
+Get-Date -Format o
+
+"=== RUNTIME STATUS #1 ==="
+& $runtimeStatus status
+"RuntimeStatusExitCode1=$LASTEXITCODE"
+
+Start-Sleep -Seconds 2
+
+"=== RUNTIME STATUS #2 ==="
+& $runtimeStatus status
+"RuntimeStatusExitCode2=$LASTEXITCODE"
+
+"=== INLINEEQ LOG TAIL ==="
+if (Test-Path -LiteralPath $proxyLog) {
+    Get-Content -LiteralPath $proxyLog -Tail 160
+} else {
+    "Proxy log not found: $proxyLog"
+}
+
+"=== YAMAHA / STEINBERG SIGNED DRIVERS ==="
+Get-CimInstance Win32_PnPSignedDriver |
+    Where-Object {
+        $_.DeviceName -match 'Yamaha|Steinberg|UR22' -or
+        $_.FriendlyName -match 'Yamaha|Steinberg|UR22'
+    } |
+    Select-Object DeviceName,FriendlyName,DriverProviderName,DriverVersion,DriverDate,InfName,IsSigned,Status |
+    Format-List
+
+"=== RELEVANT PRESENT PNP DEVICES ==="
+Get-PnpDevice -PresentOnly |
+    Where-Object {
+        $_.FriendlyName -match 'Yamaha|Steinberg|UR22|Voicemeeter|VB-Audio'
+    } |
+    Select-Object Status,Class,FriendlyName,InstanceId |
+    Format-Table -AutoSize
+
+"=== WINDOWS AUDIO SERVICES ==="
+Get-Service Audiosrv,AudioEndpointBuilder |
+    Select-Object Name,Status,StartType |
+    Format-Table -AutoSize
+
+"=== AUDIO-RELATED PROCESSES ==="
+Get-Process -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.ProcessName -match 'voice|audiodg|chrome'
+    } |
+    Select-Object Id,ProcessName,StartTime,CPU,Responding |
+    Sort-Object ProcessName,Id |
+    Format-Table -AutoSize
+
+$since = (Get-Date).AddMinutes(-20)
+
+"=== RECENT SYSTEM WARNINGS/ERRORS ==="
+Get-WinEvent -FilterHashtable @{
+    LogName='System'
+    StartTime=$since
+    Level=2,3
+} -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.ProviderName -match 'Audio|USB|Kernel-PnP|Yamaha|Steinberg' -or
+        $_.Message -match 'audio|USB|Yamaha|Steinberg|UR22|Voicemeeter|VB-Audio'
+    } |
+    Select-Object TimeCreated,Id,LevelDisplayName,ProviderName,Message |
+    Format-List
+
+"=== RECENT APPLICATION WARNINGS/ERRORS ==="
+Get-WinEvent -FilterHashtable @{
+    LogName='Application'
+    StartTime=$since
+    Level=2,3
+} -ErrorAction SilentlyContinue |
+    Where-Object {
+        $_.ProviderName -match 'Audio|Yamaha|Steinberg|Voicemeeter|VB-Audio' -or
+        $_.Message -match 'audio|Yamaha|Steinberg|UR22|Voicemeeter|VB-Audio'
+    } |
+    Select-Object TimeCreated,Id,LevelDisplayName,ProviderName,Message |
+    Format-List
+```
+
+## Interpretation
+
+- **Runtime callback count continues increasing:** Yamaha is still delivering
+  callbacks to InlineEQ. If sound is absent, distinguish upstream zero-data from
+  downstream/output failure using the Voicemeeter meters.
+- **`streamActive=1` but callback count is unchanged between the two
+  snapshots:** strong evidence that the allocated ASIO callback engine stalled.
+- **Runtime status becomes unavailable:** the InlineEQ stream/control server is
+  no longer allocated; inspect lifecycle log and Voicemeeter A1 state.
+- **Chrome/VAIO meter does not move while A1 remains alive:** investigate the
+  Windows/Chrome/Voicemeeter virtual-input side before the Yamaha output path.
+- **Chrome/VAIO meter moves, A1 meter moves, callback count advances, but no
+  hardware sound:** investigate Yamaha USB/hardware/output state.
+- **Voicemeeter Restart Audio Engine restores playback:** strongly supports an
+  audio-engine/driver lifecycle failure; it still does not by itself distinguish
+  Voicemeeter from Yamaha or a proxy teardown interaction.
+- **Direct Yamaha also remains dead after the InlineEQ path is deallocated:**
+  the immediate failure state is not confined to InlineEQ sample processing.
+
+## Stop condition
+
+Do not start Phase 3 step-6 live publication testing until at least one stalled
+state is captured or the problem is otherwise reproduced in a controlled
+comparison that bounds the responsible layer.

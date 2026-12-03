@@ -76,6 +76,11 @@ Required sequence:
 5. **Active:** Add preset browser, filter table, response plot and draggable bands,
    including responsive/no-clipping layout, neutral dynamic light/dark presentation,
    and local plot interaction with mouse-wheel Q adjustment.
+   **Stop condition before step 6:** an unresolved whole-audio-engine stall was
+   observed during step-5 listening. If it recurs, capture the stalled state
+   before reboot/reconfiguration and bound whether the failure is upstream WDM,
+   Voicemeeter engine, Yamaha backend, or InlineEQ lifecycle. Do not start live
+   publication testing while that incident remains unbounded.
 6. Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls, with explicit runtime-capability/error state
    rather than assuming every backend/runtime accepts live publication.
