@@ -4235,3 +4235,33 @@ Dynamic light/dark theming and mouse-wheel Q behavior remain queued inside step
 
 Next bounded gate: source-isolation audit of v0.15, then clean local build. Keep
 the validated v0.12 ASIO proxy registered.
+
+
+### Strongly supported - Phase 3 preset-editor layout v0.15 pre-build audit
+
+The v0.15 layout-only successor was audited before owner build.
+
+Confirmed by source/build-graph comparison:
+
+- top-level control panel now uses a resizable `WS_OVERLAPPEDWINDOW`;
+- a minimum client area is enforced through `WM_GETMINMAXINFO`;
+- initial sizing is derived from desired client dimensions through
+  `AdjustWindowRectExForDpi`;
+- `WM_SIZE` recalculates the native control layout;
+- `WM_DPICHANGED` applies the suggested window rectangle and reruns layout;
+- the filter table and response plot grow with the client;
+- band/preamp/status/local-only controls are bottom-anchored rather than using
+  the former fixed y positions;
+- label/edit heights and vertical gaps are increased;
+- the selected filter row receives an explicit selection mark and top-scroll
+  correction before `EnsureVisible`;
+- no live-preset protocol or bypass protocol was added;
+- the existing build script retains all v0.14 editor/response regression gates;
+- `processOutputBuffer()` remains byte-for-byte identical to validated v0.12;
+- both host callback-forwarding paths remain byte-for-byte identical to v0.12.
+
+This gate intentionally does not implement dynamic theming or mouse-wheel Q.
+Those remain separate step-5 tasks after the layout is visually accepted.
+
+Next bounded gate: clean v0.15 build only. Do not register its proxy and do not
+continue editor behavior testing until the layout build is validated.
