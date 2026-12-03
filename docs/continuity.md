@@ -6424,3 +6424,105 @@ standalone panel and validate:
 
 If accepted, close Phase 3 step-5 presentation work and begin the local editor
 behavioral gate while Potato remains closed.
+
+
+### Confirmed - Phase 3 v0.23 final selection/status acceptance
+
+The owner launched the exact clean-built v0.23 standalone control panel with
+Voicemeeter Potato closed.
+
+The v0.23 changes are visually confirmed:
+
+- filter-table row selection no longer falls back to Windows accent blue;
+- combo popup selections use the intended monochrome selection treatment;
+- the duplicate textual plot-range strip is gone;
+- the status band uses the requested engineering terminology:
+  `Preset`, `Sample Rate`, `Headroom`, `Recommended Preamp`;
+- the playback-boundary notice now states:
+  `Preset editing only - changes are not applied to playback.`
+
+Two final control-metric issues remain:
+
+1. the combo/dropdown frames still expose a Windows accent-blue edge, most
+   visibly around the open popup list;
+2. static text bands use native static-control text metrics, so text sits too
+   close to the left edge and is not consistently vertically centered inside
+   the brighter band background.
+
+The owner requested a small horizontal inset and proper vertical centering
+across the same bright text-band visual language, not just the prominent preset
+status line.
+
+### Strongly supported - Phase 3 control-metrics polish v0.24 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.24/
+```
+
+Implementation commit:
+
+```text
+247b354e16fea3beb8b9429a85eb86d45a9aae88
+```
+
+The v0.24 presentation change is limited to control metrics/frames:
+
+1. all three editor combo boxes are custom-painted in both light and dark modes,
+   so the collapsed control uses a neutral theme/system-shadow frame rather than
+   falling back to a Windows accent focus border;
+2. each combo's popup-list window is obtained with `GetComboBoxInfo()` and
+   directly subclassed; after native non-client painting, the outer popup frame
+   is repainted with the neutral dark-theme border or light-mode system-shadow
+   border;
+3. static text bands use one shared custom painter with:
+   - DPI-scaled 6-DIP left/right inset for left-aligned text;
+   - `DT_VCENTER | DT_SINGLELINE` vertical centering;
+   - preservation of `SS_CENTER` for the centered playback notice;
+   - preservation of path ellipsis for the preset source path;
+   - the same dark surface and light `COLOR_3DFACE` backgrounds already used
+     by the accepted presentation.
+
+The shared static-band painter applies consistently to the title, ASIO/preset
+labels, configured/runtime/backend-state bands, preset summary/source, filter
+field labels, response-plot label, preset status and playback notice. The
+separator remains on its independent single-line painter.
+
+Relative-tree comparison against v0.23 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.24 snapshot are blob-identical to v0.23.
+The v0.24 `build.ps1` is blob-identical to v0.23.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.24 == v0.12
+```
+
+Source sanity audit confirms:
+
+- old dark-only combo painter removed;
+- theme-aware combo painter present;
+- all combo popup lists use a dedicated non-client-frame subclass;
+- static painter retains centered-notice and path-ellipsis semantics;
+- 6-DIP DPI-aware inset is explicit;
+- brace balance is clean;
+- no DSP/control-protocol source changed.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.24 with Voicemeeter Potato closed. If all
+retained offline gates stay green, visually validate neutral combo/popup frames
+and static-band vertical centering/left inset in both dark and light modes.
+If accepted, close presentation work and begin the local editor behavioral gate.
