@@ -6580,3 +6580,91 @@ Status: **owner clean rebuild pending**.
 
 Next bounded gate: rebuild v0.24 only, with Voicemeeter Potato closed. Do not
 register the v0.24 proxy.
+
+
+### Confirmed - Phase 3 control-metrics polish v0.24 clean rebuild
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+f94eb8937776e29ded4a52ab6cfbab2657da193d
+```
+
+and rebuilt:
+
+```text
+production/phase3-preset-editor-ui-v0.24/
+```
+
+with the established local ASIO SDK subset.
+
+The corrected control-panel source compiled and linked successfully. All retained
+deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.24 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 B8B7EF6192180A6327437BB2EEB81BC11C36F2773406802D243D86FB7BAB2639
+
+InlineEqControlPanel.exe
+Length 294400 bytes
+SHA256 4F4810D2E686C007E0E2F25B1046DD617009C86908FD70FF3233E4F3095D3310
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 7AD8371C34ED682AE1AC2CEBC8951690BF00FEE1F2C941EC881236452EC017A0
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 1D9E3F08001774B2EFBF6C0605EB12FD1E94DD843ECBBB80A3AE64D74E726FB4
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.24 now clears the clean-build/offline-semantic gate after the
+owner-draw helper restoration.
+
+The v0.24 proxy remains build-only and must not be registered.
+
+Next bounded gate: with Voicemeeter Potato closed, launch only the exact v0.24
+standalone panel and validate the final presentation details:
+
+- collapsed combo frames and open popup-list frames remain neutral, not Windows
+  accent blue;
+- static/status-band text is vertically centered;
+- left-aligned text has the intended small DPI-aware horizontal inset;
+- centered playback notice remains centered;
+- preset source path still ellipsizes correctly;
+- dark/light switching preserves the same metrics without stale surfaces.
+
+If accepted, close presentation work and begin the local editor behavioral gate
+while Potato remains closed.
