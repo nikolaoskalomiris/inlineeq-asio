@@ -180,7 +180,7 @@ integer Hz below the Nyquist boundary.
 The graph provides an engineer-oriented frequency scale:
 
 - labeled 1-2-5 logarithmic ticks where they fit, beginning at 5 Hz;
-- a labeled Nyquist boundary at the right edge;
+- a right-edge numeric frequency label at the Nyquist boundary, without a redundant `Nq` suffix;
 - horizontal labels at +18, +12, +6, 0, -6, -12 and -18 dB.
 
 Axis labels must remain inside the plot client area and scale with the resized
@@ -237,6 +237,12 @@ The window must:
 The final step-5 presentation uses a restrained neutral-grey palette and follows
 the Windows light/dark application preference dynamically. Theme work is
 control-panel-only and must not add dependencies/work to the ASIO process.
+
+Stock Win32 controls must opt into the supported Windows visual-style path through
+Microsoft.Windows.Common-Controls v6. Disabled button captions should therefore
+use the system/themed renderer rather than a custom owner-draw workaround solely
+for anti-aliased disabled text. Custom rendering remains reserved for the later
+light/dark presentation work where the native theme surface is insufficient.
 
 ## Headroom display
 
