@@ -6863,3 +6863,76 @@ standalone panel and validate the light skin:
 
 If accepted, close Phase 3 step-5 presentation work and begin the local editor
 behavioral gate while Potato remains closed.
+
+
+### Confirmed - Phase 3 v0.25 UI presentation frozen
+
+The owner launched the exact clean-built v0.25 standalone control panel with
+Voicemeeter Potato closed and accepted the light-mode accent pass:
+
+```text
+Yes it is good now. Let's freeze the UI here and proceed with the next gate.
+```
+
+This closes the Phase 3 step-5 presentation sub-gate. The frozen UI baseline is:
+
+```text
+production/phase3-preset-editor-ui-v0.25/
+InlineEqControlPanel.exe
+Length 295424 bytes
+SHA256 D8432ABC4CED3DA57508A9F439E4C1CD9D52923C93221BF1C0C71FDAC937CC62
+```
+
+Accepted presentation contract:
+
+- dynamic light/dark mode;
+- neutral dark palette;
+- restrained slate-blue light-mode interaction accent;
+- neutral combo/popup frames;
+- consistent table/combo selection language;
+- accepted response-plot curve/handle treatment;
+- DPI-aware static-band padding/vertical centering;
+- engineering status vocabulary;
+- concise step-5 playback-boundary notice.
+
+Do not reopen presentation work unless a behavioral test reveals a concrete
+rendering/interaction defect.
+
+### Strongly supported - first local editor behavioral gate defined
+
+Source review of v0.25 confirms the first behavioral test can remain entirely
+local with Potato closed:
+
+- selecting a filter row calls `Model::selectFilter()` and refreshes the
+  Type/Frequency/Gain/Q editors;
+- `Update band` parses the three numeric fields plus Type, calls
+  `Model::updateSelectedFilter()`, validates the complete schema-1 candidate,
+  then refreshes the table, status, response plot and headroom analysis;
+- no save function or live-preset publication function is called by this path;
+- dirty state is semantic: editing away from baseline sets dirty, while restoring
+  the exact baseline filter clears dirty and restores source identity;
+- `Reset` enablement follows dirty state.
+
+The schema-1 validation bounds relevant to this gate are:
+
+```text
+frequencyHz > 0 and <= 100000
+gainDb      >= -60 and <= +60
+q           > 0 and <= 100
+```
+
+First bounded owner test:
+
+1. keep Potato closed;
+2. record the canonical built preset file hash/time;
+3. select filter row 4 (baseline PK / 970.0 Hz / -0.7 dB / Q 2.000) and confirm
+   editor synchronization;
+4. change only that row to a safe local test value
+   PK / 1000.0 Hz / -1.0 dB / Q 1.800 and press `Update band`;
+5. confirm row/editor/plot/status dirty-state changes;
+6. restore exactly PK / 970.0 Hz / -0.7 dB / Q 2.000 and press `Update band`;
+7. confirm `Preset: Clean`, no `[LOCAL EDITS]`, and Reset disabled again;
+8. re-hash the built preset file and confirm it is unchanged.
+
+This gate intentionally does not test preamp, graph drag, wheel-Q, Reset action,
+Save/Open, live publication, bypass or ASIO runtime behavior.
