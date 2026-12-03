@@ -1125,3 +1125,41 @@ Status: **build/routing gates confirmed; registration identity pending**.
 Next bounded gate: register the already-built v0.7 DLL and verify that the
 shared InlineEQ ASIO CLSID resolves to the exact v0.7 DLL/preset identities
 above. Do not start Potato until registration identity is confirmed.
+
+
+### Confirmed - Phase 2 output-routing v0.7 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the Phase-2 v0.7 routing build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-output-routing-v0.7\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 209408 bytes
+SHA256: BF040319ACA7A8521D6B217D1E0F28F23D06F7ABE05C132E59AAFA5F4168A059
+```
+
+The adjacent canonical preset is also the exact built artifact:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Both identities exactly match the previously recorded v0.7 build artifacts.
+
+Status: **registration identity confirmed; Yamaha [0,1] live non-regression
+pending**.
+
+Next bounded gate: run the registered v0.7 path at Yamaha 96 kHz / Low Latency /
+fixed 64 samples with `VoicemeeterClient.exe` absent, exercise A/B, stop the
+ASIO stream normally, and capture the v0.7 telemetry log. The runtime must
+report `outputChannels=0,1`, resolve valid output entries, remain clean, and
+record zero deadline misses.

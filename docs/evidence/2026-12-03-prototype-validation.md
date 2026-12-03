@@ -1001,3 +1001,31 @@ particular non-[0,1] backend.
 Source audit had already established that `processOutputBuffer()` and callback
 forwarding are unchanged from the validated v0.5 runtime. The live acceptance
 gate therefore remains Yamaha [0,1] non-regression after registration.
+
+
+### Confirmed - Phase 2 output-routing v0.7 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-output-routing-v0.7\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 209408 bytes
+SHA256: BF040319ACA7A8521D6B217D1E0F28F23D06F7ABE05C132E59AAFA5F4168A059
+```
+
+The adjacent DT770 preset remains:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+This proves registration identity only. Live Yamaha [0,1] non-regression remains
+a separate acceptance gate for Phase 2 step 3.
