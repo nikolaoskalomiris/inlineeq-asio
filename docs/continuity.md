@@ -7459,3 +7459,50 @@ Q step on the existing row-4 / 970 Hz / -0.7 dB / Q 2.000 handle. One wheel-up
 notch must produce Q 2.100 while frequency/gain/type remain unchanged; one
 wheel-down notch must restore Q 2.000 and semantic clean state. Table and Q edit
 field must synchronize immediately. No audible cue is expected or required.
+
+
+### Confirmed - local wheel-Q behavioral gate PASS
+
+The owner manually exercised v0.27 wheel-Q on the frozen local editor and
+accepted the behavior.
+
+Observed Q progression from a 2.000 baseline:
+
+```text
+wheel up:
+2.000
+2.100
+2.205
+2.315
+2.431
+
+wheel down:
+2.000
+1.905
+1.814
+1.728
+1.646
+```
+
+This matches the implemented 5% multiplicative wheel policy plus canonical
+3-decimal Q formatting.
+
+The observed values are valid schema-v1 Q values. Schema-v1 accepts any finite
+Q strictly greater than 0 and no greater than 100; it does not restrict Q to a
+discrete catalogue. The wheel path further constrains interactive values to the
+canonical range 0.001 through 100.
+
+The owner also confirmed the UI synchronization behavior is correct. Wheel-Q is
+therefore accepted as a convenience interaction rather than the primary
+precision-edit path. Exact/surgical Q entry remains available through the
+numeric Q editor and explicit Update band commit.
+
+**Confirmed:** local wheel-Q interaction passes. No live-preset publication or
+audible change was expected or required.
+
+Next bounded gate: local graph drag only. Verify that dragging a selected band
+handle changes frequency/gain and synchronizes the table/edit controls/response
+curve while preserving type and Q exactly. Restore the baseline through the
+already-validated numeric editor path after the drag. Keep Voicemeeter Potato
+closed; do not register v0.27 and do not infer live-ASIO behavior from this
+local gate.
