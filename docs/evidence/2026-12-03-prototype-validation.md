@@ -466,3 +466,46 @@ Source inspection of v0.3 confirms:
 - legacy callback reads of mutable `eqCoeffs_` and `preampLinear_` are gone.
 
 Live runtime validation is still required before Phase 1 step 3 can close.
+
+
+### Confirmed - Phase 1 parameter-banks v0.3 registered artifact identity
+
+After `register-proxy.ps1` completed successfully, the shared Phase-1 ASIO
+entry remained:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+The COM `InprocServer32` value was retargeted to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-parameter-banks-v0.3\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 86016 bytes
+SHA256: 29B987D87374947A8C944B7FE11667F182D2DD857D5F83DD21CA47C95EAE2FDB
+```
+
+The adjacent runtime preset resolved to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-parameter-banks-v0.3\build-x64\Release\presets\DT770-Oratory1990.json
+```
+
+with:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Both hashes exactly match the previously recorded v0.3 build outputs.
+Registration therefore points to the intended parameter-bank DLL and intended
+external preset. No live-audio or callback-publication claim is made from
+registration alone.

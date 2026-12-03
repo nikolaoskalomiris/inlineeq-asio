@@ -373,8 +373,37 @@ Observed warnings were non-fatal and in the same known classes as prior
 snapshots: duplicate `WIN32_LEAN_AND_MEAN`, intentional control-block alignment
 padding, and module-definition linker warnings.
 
-Next bounded gate: register the already-built v0.3 DLL and verify that the
-shared Phase-1 CLSID resolves to the v0.3 path and exact DLL hash above. Also
-verify the adjacent preset hash remains
-`437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0`.
-Do not switch Potato until registration identity is confirmed.
+### Confirmed - Phase 1 parameter-banks v0.3 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+Phase-1 ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the v0.3 build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-parameter-banks-v0.3\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 86016 bytes
+SHA256: 29B987D87374947A8C944B7FE11667F182D2DD857D5F83DD21CA47C95EAE2FDB
+```
+
+The adjacent runtime preset is also the exact built artifact:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-parameter-banks-v0.3\build-x64\Release\presets\DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Status: **registration identity confirmed; runtime validation pending**.
+
+Next bounded gate: run the registered v0.3 path at 96 kHz / Yamaha Low Latency /
+64 samples with `VoicemeeterClient.exe` absent, exercise bypass A/B, and
+capture `InlineEQ_ASIO_Phase1_v0_3.log`. The log must show the expected preset
+identity and a prepared `bank=<index> generation=<n>` publication. Do not
+start Phase 1 step 4 until this runtime gate passes.
