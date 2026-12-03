@@ -32,19 +32,24 @@ if ($List -or ((-not $AsioName) -and (-not $Clsid))) {
     if ((-not $AsioName) -and (-not $Clsid)) { return }
 }
 
-$matches = if ($PSCmdlet.ParameterSetName -eq 'ByClsid') {
-    @($drivers | Where-Object { $_.CLSID -ieq $Clsid })
+if ($PSCmdlet.ParameterSetName -eq 'ByClsid') {
+    [array]$matches = @(
+        $drivers | Where-Object { $_.CLSID -ieq $Clsid }
+    )
 } else {
-    @($drivers | Where-Object {
-        $_.Key -ieq $AsioName -or $_.Description -ieq $AsioName
-    })
+    [array]$matches = @(
+        $drivers | Where-Object {
+            $_.Key -ieq $AsioName -or $_.Description -ieq $AsioName
+        }
+    )
 }
 
-if ($matches.Count -ne 1) {
-    throw "Expected exactly one installed ASIO backend match; found $($matches.Count). Use -List to inspect candidates."
+$matchCount = @($matches).Count
+if ($matchCount -ne 1) {
+    throw "Expected exactly one installed ASIO backend match; found $matchCount. Use -List to inspect candidates."
 }
 
-$selected = $matches[0]
+$selected = @($matches)[0]
 New-Item -Path $config -Force | Out-Null
 New-ItemProperty -Path $config -Name BackendCLSID -Value $selected.CLSID -PropertyType String -Force | Out-Null
 New-ItemProperty -Path $config -Name BackendName -Value $selected.Key -PropertyType String -Force | Out-Null
