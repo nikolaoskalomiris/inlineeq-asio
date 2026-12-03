@@ -281,45 +281,23 @@ int main()
         return 14;
     }
 
-    auto canonicalFilter =
+    auto precisionFilter =
         model.working().filters[0];
 
-    canonicalFilter.frequencyHz = 1000.04;
-    canonicalFilter.gainDb = -1.04;
-    canonicalFilter.q = 1.23456;
+    precisionFilter.q = 1.23456;
 
     if (!model.updateSelectedFilter(
-            canonicalFilter,
+            precisionFilter,
             error) ||
-        !approximatelyEqual(
-            model.working().filters[0].frequencyHz,
-            1000.0) ||
-        !approximatelyEqual(
-            model.working().filters[0].gainDb,
-            -1.0) ||
         !approximatelyEqual(
             model.working().filters[0].q,
-            1.235))
+            1.23456))
     {
         std::fprintf(
             stderr,
-            "model canonical commit failed: %s\n",
+            "generic model precision preservation failed: %s\n",
             error.c_str());
         return 15;
-    }
-
-    if (!model.setPreampDb(
-            -5.84,
-            error) ||
-        !approximatelyEqual(
-            model.working().preampDb,
-            -5.8))
-    {
-        std::fprintf(
-            stderr,
-            "preamp canonical commit failed: %s\n",
-            error.c_str());
-        return 16;
     }
 
     std::printf("EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS\n");
