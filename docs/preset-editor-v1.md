@@ -112,6 +112,27 @@ The editable band parameters are:
 
 Preamp is editable separately.
 
+Numeric edit fields have a canonical editor precision:
+
+```text
+Frequency Hz : 1 decimal place
+Gain dB      : 1 decimal place
+Q            : 3 decimal places
+Preamp dB    : 1 decimal place
+```
+
+A syntactically valid, in-range value is reformatted to that canonical precision
+when the edit loses focus, but focus loss does not commit or dirty the working
+preset. Update band / Update preamp perform the commit. The model rounds the
+committed value to the same canonical precision before schema validation, so
+the displayed, analyzed and serialized values cannot disagree through hidden
+extra decimals.
+
+Normalization is not clamping. Inputs outside the existing schema-v1 range are
+rejected rather than silently moved to the nearest boundary, and a value whose
+canonical rounded representation would itself violate the range is also
+rejected.
+
 Step 5 does not add/remove/reorder filters; those operations are outside the
 minimum roadmap requirement and can be added later without changing the schema.
 
@@ -325,6 +346,7 @@ Offline gates add:
 
 ```text
 RESPONSE_CURVE_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
 PLOT_RANGE_TESTS=PASS
 PRESET_EDITOR_MODEL_TESTS=PASS
 PRESET_JSON_WRITE_TESTS=PASS
