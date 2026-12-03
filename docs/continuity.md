@@ -1629,3 +1629,36 @@ Next bounded gate: build v0.9. Require all retained schema/EQAPO/routing/headroo
 gates plus `LIVE_PRESET_VALIDATION_TESTS=PASS` and
 `LIVE_PRESET_FIXTURE=PASS`. Do not register v0.9 until exact artifact
 identities are recorded.
+
+
+### Strongly supported - Phase 2 live-preset v0.9 pre-build isolation audit
+
+Source audit against the validated v0.8 headroom snapshot confirms:
+
+- callback forwarding is unchanged;
+- the existing callback DSP path remains intact;
+- the callback adds only active-bank generation/filter-signature observation,
+  optional IIR-state reset on coefficient change, and one relaxed atomic
+  `bankSwitches` increment;
+- no file I/O, JSON parsing, headroom analysis, coefficient preparation,
+  event wait, sleep, mutex acquisition or logging is present in
+  `processOutputBuffer()`;
+- the live worker is started only after backend buffers are successfully
+  created and is stopped/joined before backend buffer disposal;
+- schema/current-stream capability validation and headroom analysis all occur
+  before bank publication;
+- `preset_` is replaced only after successful immutable-bank publication, so
+  a failed request leaves the previous active preset/bank intact;
+- live preamp uses the candidate preset's explicit schema-v1 `preampDb`;
+- the live capability gate rejects ordered-output-pair changes;
+- the existing bypass mapping remains a separate protocol and is not modified
+  by step 5.
+
+The initial and live publication logs include
+`filterStateSignature`, while post-stop telemetry includes
+`bankSwitches`. The preamp-only validation fixture should therefore publish
+a new generation with the same filter-state signature.
+
+Next bounded gate: local v0.9 build. Require all retained schema/EQAPO/routing/
+headroom gates plus `LIVE_PRESET_VALIDATION_TESTS=PASS` and
+`LIVE_PRESET_FIXTURE=PASS`. Do not register v0.9 yet.
