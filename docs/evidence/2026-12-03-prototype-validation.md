@@ -594,3 +594,45 @@ not yet prove callback timing behavior or runtime headroom.
 
 Observed compiler/linker warnings remained in the same known non-fatal classes
 as earlier Phase-1 snapshots.
+
+
+### Confirmed - Phase 1 callback-telemetry v0.4 registered artifact identity
+
+After `register-proxy.ps1` completed successfully, the shared Phase-1 ASIO
+entry remained:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+The COM `InprocServer32` value was retargeted to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-callback-telemetry-v0.4\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 90112 bytes
+SHA256: 69B4BF97DC0D5CD16D08212D43D9C3069119FF9E830B656A97B1A30B6AD718B1
+```
+
+The adjacent runtime preset resolved to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-callback-telemetry-v0.4\build-x64\Release\presets\DT770-Oratory1990.json
+```
+
+with:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Both hashes exactly match the previously recorded v0.4 build outputs.
+Registration therefore points to the intended telemetry DLL and intended
+external preset. No timing/headroom claim is made from registration alone.

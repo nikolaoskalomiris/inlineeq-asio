@@ -499,9 +499,37 @@ Observed warnings were non-fatal and in the same known classes as prior
 snapshots: duplicate `WIN32_LEAN_AND_MEAN`, intentional control-block alignment
 padding, and module-definition linker warnings.
 
-Next bounded gate: register the already-built v0.4 DLL and verify that the
-shared Phase-1 CLSID resolves to the v0.4 path and exact DLL hash above. Also
-verify the adjacent preset hash remains
-`437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0`.
-Do not start runtime telemetry validation until registration identity is
-confirmed.
+### Confirmed - Phase 1 callback-telemetry v0.4 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+Phase-1 ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the v0.4 build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-callback-telemetry-v0.4\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 90112 bytes
+SHA256: 69B4BF97DC0D5CD16D08212D43D9C3069119FF9E830B656A97B1A30B6AD718B1
+```
+
+The adjacent runtime preset is also the exact built artifact:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-callback-telemetry-v0.4\build-x64\Release\presets\DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Status: **registration identity confirmed; runtime telemetry validation pending**.
+
+Next bounded gate: run the registered v0.4 path at 96 kHz / Yamaha Low Latency /
+64 samples with `VoicemeeterClient.exe` absent. Exercise the DT770 A/B path,
+then stop the ASIO stream so v0.4 writes its post-stop telemetry summary. The
+summary must report callback count, average duration, maximum duration,
+666.667-us deadline, deadline misses, and maximum block-load percentage.
