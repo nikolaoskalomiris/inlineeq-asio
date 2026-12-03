@@ -793,3 +793,41 @@ validation pending**.
 Next bounded gate: register the already-built v0.5 DLL and verify that the
 shared Phase-1 ASIO CLSID resolves to the exact v0.5 DLL/preset hashes above.
 Do not start Potato until registration identity is confirmed.
+
+
+### Confirmed - Phase 2 preset-schema v0.5 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the Phase-2 v0.5 build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-preset-schema-v0.5\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 91648 bytes
+SHA256: 9C151193E4A9F6397479A1DC6DEBA760510FB24E6F90B73881E353D69B507515
+```
+
+The adjacent runtime preset is also the exact built artifact:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-preset-schema-v0.5\build-x64\Release\presets\DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Status: **registration identity confirmed; live compatibility validation
+pending**.
+
+Next bounded gate: run the registered v0.5 path at the validated Yamaha
+96 kHz / Low Latency / fixed-64 state with `VoicemeeterClient.exe` absent,
+exercise A/B, then stop normally and capture the Phase-2 v0.5 log. The runtime
+must still load the canonical schema-1 DT770 preset, pass the explicit
+`[0,1]`/10-filter capability gates, publish a prepared bank, remain clean,
+and retain zero deadline misses.

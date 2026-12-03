@@ -804,3 +804,33 @@ Source audit had already established that the realtime `processOutputBuffer()`
 and callback-forwarding regions are text-identical to the validated Phase-1
 telemetry v0.4 baseline. A live compatibility check is still required because
 the preset loader/storage and runtime capability gate changed.
+
+
+### Confirmed - Phase 2 preset-schema v0.5 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and was retargeted to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-preset-schema-v0.5\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 91648 bytes
+SHA256: 9C151193E4A9F6397479A1DC6DEBA760510FB24E6F90B73881E353D69B507515
+```
+
+The adjacent canonical preset was:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Both identities exactly match the previously recorded v0.5 build artifacts.
+This proves registration identity only; live runtime compatibility remains a
+separate gate because the preset representation changed from fixed storage to a
+variable-length parsed representation.
