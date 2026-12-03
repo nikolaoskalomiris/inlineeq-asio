@@ -2426,3 +2426,36 @@ Next bounded gate: source-isolation audit followed by a local v0.11 build.
 Require every Phase 2 build gate plus
 `RUNTIME_STATUS_MATH_TESTS=PASS`. Do not register v0.11 until exact artifact
 identities are recorded.
+
+
+### Strongly supported - Phase 3 runtime-status v0.11 pre-build isolation audit
+
+Source audit against the validated v0.10 bypass snapshot confirms:
+
+- `processOutputBuffer()` is byte-for-byte identical;
+- both host callback-forwarding paths are byte-for-byte identical;
+- no runtime-status polling, event signaling, mutex, wait or metadata access was
+  added to the realtime callback;
+- the status worker uses its metadata mutex only from non-realtime host/worker
+  code;
+- the status worker pins the active immutable parameter bank through the
+  existing reader-count protocol before copying generation/source/preamp;
+- the status worker does not read mutable `preset_` fields and therefore does
+  not race the live-preset worker;
+- callback diagnostics are read from the existing lock-free atomics;
+- status-control startup failure is explicitly non-fatal to audio;
+- destructor ordering joins backend/control workers before the bypass mapping is
+  unmapped;
+- dispose ordering stops the status worker before backend buffers are destroyed;
+- the standalone status client and runtime-status math probe are both wired
+  into the v0.11 CMake/build graph;
+- telemetry derivation is a pure non-Windows helper and is exercised by the
+  build-time `RUNTIME_STATUS_MATH_TESTS` gate.
+
+Runtime callback counter fields are documented as monotonic observational
+diagnostics rather than a transactional same-instruction snapshot across all
+relaxed atomics.
+
+Next bounded gate: local v0.11 build. Require every retained Phase 2 gate plus
+`RUNTIME_STATUS_MATH_TESTS=PASS`. Do not register v0.11 until exact artifact
+identities are recorded.
