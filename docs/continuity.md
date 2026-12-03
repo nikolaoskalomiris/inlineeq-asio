@@ -3458,3 +3458,49 @@ All control-services v1 acceptance items are now satisfied:
 
 Current active frontier: **Phase 3 step 4 - native control-panel shell, backend
 selector and explicit restart-required state**.
+
+
+## Phase 3 step 4 implementation status
+
+Native control-panel shell implementation prepared at:
+
+```text
+production/phase3-control-panel-shell-v0.13/
+```
+
+Canonical contract:
+
+```text
+docs/control-panel-shell-v1.md
+```
+
+Status: **implementation prepared; source/build/UI gates pending**.
+
+The new standalone `InlineEqControlPanel.exe` uses only Win32/common controls,
+the validated backend service, a reusable runtime-status v1 client and a pure
+control-panel state model.
+
+Backend selection remains restart-bound:
+
+- unsaved combo changes do not touch HKCU;
+- Apply writes only through `BackendCatalog::writeConfiguration()`;
+- an allocated runtime backend is never retargeted;
+- saved-vs-runtime CLSID mismatch is surfaced as `RESTART REQUIRED`;
+- absence of the runtime-status mapping is surfaced as next-start application,
+  not as an active restart requirement.
+
+The command-line runtime-status client is refactored to share
+`RuntimeStatusClient` with the GUI. The proxy runtime-status server/protocol is
+unchanged.
+
+The v0.13 snapshot intentionally contains no preset editor, response plot, live
+editing, bypass UI or backend hardware-control-panel launcher.
+
+New deterministic build gate:
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+```
+
+Next bounded gate: source-isolation/build-graph audit, then local v0.13 build.
+Do not change ASIO registration for the build gate.
