@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "DT770 Pro Limited Edition - Live PK970 -0.8 dB",
+  "description": "Phase 2 live-switch coefficient fixture: canonical DT770 profile with only the 970 Hz peaking gain changed from -0.7 dB to -0.8 dB.",
+  "channels": [0, 1],
+  "preampDb": -5.8,
+  "filters": [
+    {"type":"PK","frequencyHz":47,"gainDb":-9.9,"q":0.29},
+    {"type":"LSC","frequencyHz":105,"gainDb":5.5,"q":0.71},
+    {"type":"PK","frequencyHz":207,"gainDb":7.0,"q":1.5},
+    {"type":"PK","frequencyHz":970,"gainDb":-0.8,"q":2.0},
+    {"type":"PK","frequencyHz":2600,"gainDb":-2.6,"q":1.7},
+    {"type":"HSC","frequencyHz":3000,"gainDb":1.0,"q":0.35},
+    {"type":"PK","frequencyHz":3650,"gainDb":5.0,"q":1.5},
+    {"type":"PK","frequencyHz":6000,"gainDb":-4.5,"q":1.4},
+    {"type":"PK","frequencyHz":10000,"gainDb":-6.0,"q":1.7},
+    {"type":"HSC","frequencyHz":10000,"gainDb":-4.0,"q":0.71}
+  ]
+}

@@ -1889,3 +1889,37 @@ Next bounded gate: add and validate one coefficient-changing [0,1]/10-filter
 fixture, then exercise exactly one live publication and confirm the signature
 changes, generation advances, `bankSwitches` increments once, deadlines remain
 clean, and playback remains stable.
+
+
+### Phase 2 step 5 next gate - coefficient-change fixture
+
+Added canonical fixture:
+
+```text
+tests/live-preset-v1/DT770-PK970-Minus0p8.json
+```
+
+It keeps:
+
+```text
+schema=1
+channels=0,1
+preampDb=-5.8
+filterCount=10
+```
+
+and changes only:
+
+```text
+PK 970 Hz gain: -0.7 dB -> -0.8 dB
+```
+
+No v0.9 source/binary/registration artifact changed. The currently registered
+v0.9 DLL remains the exact build already recorded.
+
+Next bounded gate: after pulling this fixture, use the already-built
+`InlineEqPresetProbe.exe` to validate it and capture its local byte FNV, then
+start a fresh v0.9 Yamaha session and publish exactly this fixture once while
+audio runs. Require generation 1 -> 2, a changed `filterStateSignature`,
+`bankSwitches=1`, zero deadline misses and artifact-free playback. Do not
+exercise bypass/A-B during this gate.

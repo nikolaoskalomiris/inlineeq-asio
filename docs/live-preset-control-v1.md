@@ -91,3 +91,27 @@ filters and output pair but changes preamp from -5.8 dB to -6.0 dB.
 This fixture exercises a real live parameter/preset change while preserving the
 filter-state signature, so the callback can validate atomic bank generation
 switching without introducing a filter-state reset as a confounding variable.
+
+
+## Coefficient-change validation fixture
+
+`tests/live-preset-v1/DT770-PK970-Minus0p8.json` keeps the canonical output
+pair and preamp but changes only the 970 Hz peaking filter gain from -0.7 dB to
+-0.8 dB.
+
+This fixture is intentionally not copied beside the DLL and does not change the
+v0.9 binary identity. It exists only to validate the coefficient-change branch
+of the already-registered v0.9 control protocol.
+
+Acceptance for that gate:
+
+- schema/current-stream validation succeeds;
+- generation advances by exactly one;
+- the published `filterStateSignature` differs from the initial signature;
+- callback telemetry records exactly one additional `bankSwitches` event;
+- zero callback deadline misses;
+- playback remains clean through the publication.
+
+Because the v0.9 callback source resets IIR state when a newly observed bank
+generation has a different filter-state signature, a changed signature plus
+the registered source identity provides evidence for the state-reset branch.
