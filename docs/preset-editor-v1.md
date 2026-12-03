@@ -123,10 +123,11 @@ Preamp dB    : 1 decimal place
 
 A syntactically valid, in-range value is reformatted to that canonical precision
 when the edit loses focus, but focus loss does not commit or dirty the working
-preset. Update band / Update preamp perform the commit. The model rounds the
-committed value to the same canonical precision before schema validation, so
-the displayed, analyzed and serialized values cannot disagree through hidden
-extra decimals.
+preset. Update band / Update preamp perform the commit. The numeric-editor
+commit path rounds the value to the same canonical precision before passing it
+to the generic preset model, so the displayed, analyzed and serialized values
+cannot disagree through hidden extra decimals. Generic model operations such as
+plot dragging remain precision-preserving for parameters they do not edit.
 
 Normalization is not clamping. Inputs outside the existing schema-v1 range are
 rejected rather than silently moved to the nearest boundary, and a value whose
