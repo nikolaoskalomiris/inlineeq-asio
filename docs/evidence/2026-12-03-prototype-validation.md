@@ -509,3 +509,39 @@ Both hashes exactly match the previously recorded v0.3 build outputs.
 Registration therefore points to the intended parameter-bank DLL and intended
 external preset. No live-audio or callback-publication claim is made from
 registration alone.
+
+
+### Confirmed - Phase 1 parameter-banks v0.3 runtime publication
+
+The registered v0.3 proxy was exercised after a clean restart with
+`VoicemeeterClient.exe` explicitly stopped and verified absent.
+
+The log recorded:
+
+```text
+preset loaded schema=1 name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000 filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+
+backend opened key=Yamaha Steinberg USB ASIO
+sr=96000.000000
+min=64 max=64 pref=64 gran=0
+in=2 out=2
+
+createBuffers ... numChannels=4 bufferSize=64
+
+EQ prepared ... sampleRate=96000 bufferSize=64
+preampDb=-5.800000 filters=10 outputEntries=2,3 sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281 bank=1 generation=1
+
+createBuffers -> rc=0 ... inLatency=224 outLatency=224
+start rc=0
+```
+
+The owner confirmed clean playback, audibly correct DT770 EQ, and artifact-free
+`status -> off -> on` A/B operation.
+
+This confirms the v0.3 prepared-bank path is active in the validated
+96 kHz / 64-sample Yamaha topology and closes Phase 1 step 3. No callback
+duration/headroom claim is made here; that is the separate Phase 1 step-4
+telemetry gate.

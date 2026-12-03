@@ -400,10 +400,47 @@ Length: 991 bytes
 SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 ```
 
-Status: **registration identity confirmed; runtime validation pending**.
+Status: **runtime validation confirmed; Phase 1 step 3 closed**.
 
-Next bounded gate: run the registered v0.3 path at 96 kHz / Yamaha Low Latency /
-64 samples with `VoicemeeterClient.exe` absent, exercise bypass A/B, and
-capture `InlineEQ_ASIO_Phase1_v0_3.log`. The log must show the expected preset
-identity and a prepared `bank=<index> generation=<n>` publication. Do not
-start Phase 1 step 4 until this runtime gate passes.
+### Confirmed - Phase 1 step 3 runtime validation
+
+After a clean restart, `VoicemeeterClient.exe` was explicitly stopped and
+verified absent before the registered v0.3 proxy was exercised.
+
+The runtime log recorded:
+
+```text
+preset loaded ... sourceFnv1a64=7A3D83EE12CE8281
+
+backend opened ... sr=96000.000000
+min=64 max=64 pref=64 gran=0
+in=2 out=2
+
+createBuffers ... bufferSize=64
+
+EQ prepared ... sampleRate=96000 bufferSize=64
+preampDb=-5.800000 filters=10
+outputEntries=2,3 sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+
+createBuffers -> rc=0 ... inLatency=224 outLatency=224
+start rc=0
+```
+
+The owner confirmed that audio remained clean and the DT770 correction remained
+audibly correct. `status -> off -> on` A/B switching also worked without
+artifacts.
+
+This closes Phase 1 step 3: the validated realtime path is now consuming one
+fully prepared immutable parameter bank per audio block, published through the
+atomic bank-index protocol without regressing the 64-sample Yamaha reference
+state.
+
+Current active task: **Phase 1 step 4 - callback-duration/deadline telemetry**.
+
+Next bounded gate: add callback timing telemetry that performs no logging,
+filesystem access, allocation, locks, waits, or blocking IPC from the callback.
+The measurement must cover the live callback path and be readable off-thread
+afterward. Preserve the current DSP, bank publication, buffer topology, and
+96 kHz / 64-sample safety gates.

@@ -21,8 +21,8 @@ Required sequence:
 
 1. **Complete:** Refactor backend identity from hard-coded Yamaha registry name to an externally selected installed ASIO CLSID/name.
 2. **Complete:** Move the DT770 filter definition from C++ constants to a validated external preset representation.
-3. **Active:** Precompute coefficients outside the realtime callback and publish them through immutable double-buffered parameter banks.
-4. Add callback-duration/deadline telemetry that does not perform I/O from the callback.
+3. **Complete:** Precompute coefficients outside the realtime callback and publish them through immutable double-buffered parameter banks.
+4. **Active:** Add callback-duration/deadline telemetry that does not perform I/O from the callback.
 5. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the DT770 preset.
 
 Acceptance gate:
