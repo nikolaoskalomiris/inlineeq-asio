@@ -2936,3 +2936,50 @@ No GUI widgets are added.
 
 Next bounded gate: source isolation audit, then local v0.12 build. Require every
 retained gate plus `CONTROL_SERVICES_TESTS=PASS`.
+
+
+### Strongly supported - Phase 3 control-services v0.12 pre-build audit
+
+The v0.12 source/build graph was audited after correcting an initial CMake
+ownership error before any owner build.
+
+Confirmed source boundaries:
+
+- `InlineEqControlServices` owns `PresetLoader`, `EqApoText`,
+  `HeadroomAnalysis` and `BackendCatalog`;
+- the service target has no ASIO SDK include path or ASIO header dependency;
+- the ASIO proxy no longer compiles private copies of preset/EQAPO/headroom
+  sources and instead links `InlineEqControlServices`;
+- existing preset/EQAPO/headroom validation probes also link the shared
+  service implementation;
+- `BackendSelection` is a thin compatibility adapter over
+  `BackendCatalog::resolveConfiguredBackend()`;
+- backend enumeration retains the existing HKLM 64-bit ASIO registry walk and
+  configured-backend resolution remains CLSID-based in registry enumeration
+  order, preserving the previous first-match behavior;
+- all previous fail-closed errors remain represented: missing/incomplete or
+  invalid HKCU configuration, self-backend selection, unavailable HKLM ASIO
+  root and configured CLSID not installed;
+- the new configuration writer refuses self-selection and verifies the selected
+  registry-key/CLSID pair against the current installed catalog before writing
+  HKCU;
+- `processOutputBuffer()` is byte-for-byte identical to v0.11;
+- both host callback-forwarding paths are byte-for-byte identical to v0.11;
+- no GUI code has been added.
+
+The new build gate is:
+
+```text
+CONTROL_SERVICES_TESTS=PASS
+```
+
+and the reproducible artifact set additionally records:
+
+```text
+InlineEqControlServicesProbe.exe
+InlineEqControlServices.lib
+```
+
+Next bounded gate: local v0.12 build. Require every retained Phase 2/Phase 3
+gate plus `CONTROL_SERVICES_TESTS=PASS`. Do not register v0.12 until exact
+artifact identities are recorded.
