@@ -7691,3 +7691,78 @@ v0.28 standalone panel and repeat the previously accepted graph drag. Confirm
 that the preset summary, status line, Type combo and list-view headers remain
 visually stable while only the selected row / Frequency / Gain fields and
 response curve update. No audible cue is expected or required.
+
+
+### Confirmed - v0.28 drag repaint visual gate PASS
+
+The owner repeated the accepted local graph-drag interaction on the exact v0.28
+standalone panel with Voicemeeter Potato closed.
+
+Result: **clean PASS**.
+
+The previously flickering surfaces are now stable and steady during continuous
+drag:
+
+- preset summary;
+- preset status / sample-rate / headroom / recommended-preamp line;
+- filter Type combo;
+- filter-table header.
+
+The intended dynamic surfaces continue to update during drag: selected-row
+frequency/gain, numeric Frequency/Gain editors and the response curve.
+
+This closes the concrete drag-time repaint defect that reopened the otherwise
+frozen v0.25 presentation baseline. No further presentation work is active.
+
+### Active - Phase 3 step-5 local Save/reload gate
+
+Roadmap acceptance item 14 remains open:
+
+```text
+preset Save writes a schema-v1 JSON file through the reusable preset service,
+reloads it as the clean baseline, and remains local-only
+```
+
+Source audit of v0.28 confirms:
+
+- Save uses the standard Windows Save dialog with path-exists and overwrite
+  confirmation flags;
+- the dialog is initially populated with the currently loaded preset path;
+- Save calls `InlineEqPreset::savePresetFile()` on the current working model;
+- on successful write it calls the normal `loadPresetPath()` loader on the
+  newly written path;
+- that reload establishes the saved file as the clean baseline;
+- preset-combo selection is reconciled only if the saved file belongs to the
+  scanned local preset directory;
+- no live-preset publication, bypass, backend allocation or ASIO work is in the
+  Save path.
+
+Owner safety constraint for this gate: do **not** overwrite the canonical
+`DT770-Oratory1990.json`. Save to a throwaway path outside the build preset
+directory, for example:
+
+```text
+C:\Users\SoR\Downloads\InlineEQ-v028-save-test.json
+```
+
+Bounded test:
+
+1. keep Potato closed and use the exact already-built v0.28 panel;
+2. make one obvious valid local edit to row 4, for example gain -0.7 -> -1.0,
+   and press Update band;
+3. confirm Preset: Modified;
+4. click Save and replace the pre-filled canonical path with the throwaway path;
+5. after Save returns, confirm Preset: Clean, [LOCAL EDITS] absent, Reset
+   disabled and Source points to the throwaway path;
+6. outside the GUI, verify the throwaway file exists and run the existing
+   `InlineEqPresetProbe.exe` against it;
+7. confirm the probe reports schema 1, ten filters, channels 0/1 and row-4 gain
+   -1.0 while the original canonical preset retains its known SHA256
+   `437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0`.
+
+This gate remains local-only and does not require or permit registering v0.28.
+
+If Save/reload passes, the remaining Phase-3 step-5 evidence must be reconciled
+against the roadmap, including the existing playback-clean acceptance versus
+the still-open whole-audio-engine stall stop condition before any step-6 live
+publication testing.
