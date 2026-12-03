@@ -2277,3 +2277,18 @@ SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 ```
 
 UI behavior and local-only editing remain separate runtime acceptance gates.
+
+
+### Confirmed - Phase 3 v0.14 initial editor UI/runtime observation
+
+The v0.14 GUI loaded the canonical DT770 model with channels 0/1, ten filters,
+preamp -5.8 dB, a visible modeled response at runtime 96 kHz, modeled headroom
+0.30 dB and recommended preamp -5.8 dB.
+
+Runtime state remained generation 1 / FNV `7A3D83EE12CE8281` / preamp -5.8 dB,
+with zero bank switches and zero deadline misses while playback remained clean.
+
+The accompanying screenshot also established layout defects: the bottom
+local-only notice is clipped, editor labels/fields are cramped, and the window
+is fixed-size rather than responsive. These are promoted to Phase 3 step-5
+acceptance defects before further edit/drag behavior testing.

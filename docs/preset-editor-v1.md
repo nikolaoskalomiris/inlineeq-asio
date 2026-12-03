@@ -169,6 +169,28 @@ A drag is rejected if the resulting working preset fails schema validation.
 
 Dragging is GUI-local in step 5. It does not publish to audio.
 
+For richer native EQ interaction, mouse-wheel input over the selected/hovered
+band adjusts Q locally while preserving the current frequency/gain/type. This
+remains GUI-local until step 6.
+
+## Window/layout and presentation
+
+Step 5 must be usable as an editor, not merely functionally correct.
+
+The window must:
+
+- open at a size that exposes all required step-5 information without clipped
+  text or controls at the validated Windows desktop DPI;
+- be resizable with a defined minimum client size;
+- reflow/resize the filter table and response plot as the client area grows;
+- keep the selected filter row visible;
+- keep labels, edit fields, status text and the local-only disclosure fully
+  readable rather than overlapping or being cut by the client edge.
+
+The final step-5 presentation uses a restrained neutral-grey palette and follows
+the Windows light/dark application preference dynamically. Theme work is
+control-panel-only and must not add dependencies/work to the ASIO process.
+
 ## Headroom display
 
 After every accepted local edit, the control panel reruns the existing
@@ -231,6 +253,12 @@ Phase 3 step 5 closes only after:
 8. dragging a band updates frequency/gain, table and response locally without
    changing the active runtime bank;
 9. backend configuration remains Yamaha throughout the step-5 UI validation;
-10. playback remains clean while the editor/plot is active.
+10. playback remains clean while the editor/plot is active;
+11. the initial window shows all required controls/status text without clipping,
+    the selected row is visible and the window resizes without control overlap;
+12. light/dark presentation follows the Windows application preference with a
+    neutral-grey palette;
+13. mouse-wheel Q adjustment updates the selected local band/table/response while
+    leaving the active runtime bank unchanged.
 
 No live publication/bypass/hardware-panel behavior belongs to step 5.

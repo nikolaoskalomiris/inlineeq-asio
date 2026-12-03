@@ -73,9 +73,12 @@ Required sequence:
 3. **Complete:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
 4. **Complete:** Add native shell, backend selector and explicit restart-required state.
-5. **Active:** Add preset browser, filter table, response plot and draggable bands.
+5. **Active:** Add preset browser, filter table, response plot and draggable bands,
+   including responsive/no-clipping layout, neutral dynamic light/dark presentation,
+   and local plot interaction with mouse-wheel Q adjustment.
 6. Add staged live editing through the existing live-preset v1 protocol plus
-   requested/applied bypass controls.
+   requested/applied bypass controls, with explicit runtime-capability/error state
+   rather than assuming every backend/runtime accepts live publication.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.
@@ -91,6 +94,8 @@ Required sequence:
 - existing-backend detection.
 - reversible handling of Equalizer APO Voicemeeter startup integration.
 - clean upgrades and rollback.
+- final application resources/branding, including an original InlineEQ audio/EQ
+  icon rather than a derivative third-party vendor logo.
 - no Yamaha binary redistribution.
 
 ## Phase 5 - Broader backend validation

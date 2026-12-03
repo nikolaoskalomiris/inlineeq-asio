@@ -4127,3 +4127,81 @@ Next bounded gate: launch only the v0.14 control panel while a normal v0.12
 Yamaha stream is active and validate canonical DT770 preset load, ten-row
 filter table, 96 kHz runtime plot/headroom display, and local-only edit behavior.
 Do not register the v0.14 proxy and do not publish edits to audio.
+
+
+### Confirmed - Phase 3 v0.14 initial editor UI/runtime gate
+
+The first v0.14 editor launch used only one control-panel process and kept the
+validated v0.12 ASIO proxy registered.
+
+Functional initial state was confirmed:
+
+```text
+old v0.13 GUI closed before launch: YES
+only one InlineEqControlPanel process open: YES
+canonical DT770 preset selected automatically: YES
+channels 0/1 shown: YES
+exactly 10 filter rows: YES
+preamp -5.8 shown: YES
+response curve visible: YES
+plot says 96.0 kHz runtime: YES
+modeled headroom 0.30 dB: YES
+recommended preamp -5.8 dB: YES
+local-only/not-published notice visible: YES
+runtime generation/FNV/preamp unchanged: YES
+bank switches still 0: YES
+deadline misses still 0: YES
+playback clean with v0.14 GUI open: YES
+```
+
+Runtime status during the GUI session remained:
+
+```text
+streamActive=1
+backend=Yamaha Steinberg USB ASIO
+sampleRate=96000
+bufferSize=64
+latency=224/224
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackCount=152956
+callbackAverageUs=100.546
+callbackMaximumUs=238.000
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=35.70
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+### Confirmed UI defects / promoted step-5 requirements
+
+The first editor screenshot exposed presentation defects before behavior testing
+continued:
+
+- bottom local-only disclosure is clipped by the fixed client area;
+- several labels/edit fields are vertically cramped;
+- the fixed-size window does not provide a usable resize path;
+- the selected first filter is not reliably visible in the initial table view;
+- the layout does not yet adapt its table/plot space to client size.
+
+These are now step-5 acceptance defects rather than deferred cosmetic polish.
+
+Owner-requested final behavior has also been assigned:
+
+- **Phase 3 step 5:** responsive/no-clipping native layout; resizable window;
+  restrained neutral-grey dynamic light/dark presentation; local plot drag
+  interaction plus mouse-wheel Q adjustment.
+- **Phase 3 step 6:** actual live editor publication through the existing
+  validated protocol, with explicit capability/error handling and no universal
+  backend assumption.
+- **Phase 4:** final app/installer branding resources using an original
+  InlineEQ audio/EQ icon rather than a derivative third-party vendor mark.
+
+Do not continue table-edit/drag behavior acceptance on the current fixed layout.
+Next bounded task: create a layout-only successor snapshot and validate that the
+initial editor surface is fully visible/resizable before further step-5 behavior
+gates.
