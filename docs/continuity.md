@@ -1753,3 +1753,47 @@ Next bounded gate: register the already-built v0.9 DLL and verify that the
 shared InlineEQ ASIO CLSID resolves to the exact v0.9 DLL and both adjacent
 preset identities above. Do not start Potato or exercise live switching until
 registration identity is confirmed.
+
+
+### Confirmed - Phase 2 live-preset v0.9 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the Phase-2 v0.9 live-preset
+build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-live-preset-v0.9\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 227328 bytes
+SHA256: 759F77125DEB06EF979D9CFF28E6D679769B4B4DFD0A52ACB343C9E5E0601BDF
+```
+
+The adjacent presets are the exact recorded build artifacts:
+
+```text
+DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+Length: 877 bytes
+SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+Status: **registration identity confirmed; live transport/bank-switch runtime
+gate pending**.
+
+Next bounded gate: run the registered v0.9 path at Yamaha 96 kHz / Low Latency /
+fixed 64 samples, confirm the live-preset control reports generation 1 and the
+canonical FNV, then publish only the preamp -6.0 dB fixture while audio is
+running. Confirm generation advances to 2 with fixture FNV
+`2B41513ACACD986F`, audio remains clean, and post-stop telemetry reports at
+least one `bankSwitches` event with zero deadline misses. Do not exercise the
+separate bypass/A-B control during this gate.

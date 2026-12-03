@@ -1294,3 +1294,37 @@ This build gate proves schema/current-stream capability validation and fixture
 construction only. It does not yet prove the interprocess control transport,
 runtime bank generation switch, IIR-state preservation, or artifact-free live
 audio behavior; those remain live acceptance gates.
+
+
+### Confirmed - Phase 2 live-preset v0.9 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-live-preset-v0.9\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 227328 bytes
+SHA256: 759F77125DEB06EF979D9CFF28E6D679769B4B4DFD0A52ACB343C9E5E0601BDF
+```
+
+Adjacent preset identities:
+
+```text
+DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+Length: 877 bytes
+SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+This proves registration identity only. Interprocess live-control transport,
+generation publication, callback bank observation, IIR-state preservation and
+artifact-free live audio remain separate runtime acceptance gates.
