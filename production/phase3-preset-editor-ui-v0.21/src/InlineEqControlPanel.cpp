@@ -389,14 +389,9 @@ void drawDarkButton(
             ? background
             : app.themeSurfaceBrush);
 
-    const bool focused =
-        GetFocus() == combo;
-
     HBRUSH borderBrush =
         CreateSolidBrush(
-            focused
-                ? colors.focusBorder
-                : colors.border);
+            colors.border);
     FrameRect(
         dc,
         &rect,
@@ -619,9 +614,14 @@ void drawDarkCombo(
         &rect,
         app.themeInputBrush);
 
+    const bool focused =
+        GetFocus() == combo;
+
     HBRUSH borderBrush =
         CreateSolidBrush(
-            colors.border);
+            focused
+                ? colors.focusBorder
+                : colors.border);
     FrameRect(
         dc,
         &rect,
