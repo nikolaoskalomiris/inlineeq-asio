@@ -62,15 +62,23 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 Status: **Active**
 
-Single active task: define the native control-panel architecture against the
-now-stable Phase 2 control/preset protocols before adding GUI code.
+Single active task: add a structured read-only runtime-status/telemetry IPC
+surface without weakening the validated Phase 2 callback contract.
 
-- C++ native GUI.
-- response plot and draggable bands.
-- backend selector and hardware control-panel launcher.
-- filter table and preset browser.
-- live sample-rate/block/latency display.
-- realtime deadline diagnostics.
+Required sequence:
+
+1. **Complete:** Define the native control-panel/process architecture.
+2. **Active:** Add read-only runtime-status/telemetry IPC with no callback I/O,
+   waits, locks or allocation.
+3. Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
+   C++ native GUI.
+4. Add native shell, backend selector and explicit restart-required state.
+5. Add preset browser, filter table, response plot and draggable bands.
+6. Add staged live editing through the existing live-preset v1 protocol plus
+   requested/applied bypass controls.
+7. Audit and implement the selected backend hardware control-panel launcher.
+8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
+   panel active and realtime deadline diagnostics unchanged.
 
 ## Phase 4 - Installer / lifecycle
 

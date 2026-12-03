@@ -2335,3 +2335,57 @@ Unknown until Phase 5.
 
 Current active frontier: **Phase 3 - define the native control-panel
 architecture against the stable Phase 2 protocols before adding GUI code**.
+
+
+## Phase 3 architecture audit
+
+Canonical architecture added:
+
+```text
+docs/control-panel-architecture-v1.md
+```
+
+### Confirmed
+
+The stable Phase 2 surfaces already cover:
+
+- live schema-v1 preset publication/status;
+- deterministic requested/applied bypass control;
+- preset/schema validation;
+- Equalizer APO text conversion;
+- headroom analysis;
+- backend selection through the existing installed-ASIO/HKCU configuration
+  contract.
+
+These are sufficient building blocks for preset browsing, filter editing,
+response plotting, bypass controls and backend selection without adding GUI
+work to the ASIO callback.
+
+### Confirmed gap
+
+There is no structured live runtime-status IPC for the Phase 3 display
+requirements. Sample rate, block size, latencies, routing, sample type and
+callback diagnostics currently exist only in proxy process state/log evidence.
+
+Log parsing is explicitly rejected as the production GUI status path.
+
+### Architecture decision
+
+The native control panel will be a separate x64 C++ process. Phase 2 live-preset
+and bypass protocols remain stable. GUI-local preset/EQ/headroom calculation
+stays outside the proxy process.
+
+The first Phase 3 implementation task is a separate versioned **read-only
+runtime-status/telemetry request-response surface**. It will snapshot existing
+stream metadata and callback atomics from non-realtime code. It must add no
+callback I/O, waits, locks, allocation, event signaling or formatting.
+
+Backend selection remains restart-bound: changing the selected backend writes
+the existing HKCU configuration and applies on next proxy/backend
+initialization.
+
+Hardware control-panel launch remains **Unknown** until a dedicated ASIO
+lifecycle/thread-affinity audit establishes a portable invocation path.
+
+Current active frontier: **Phase 3 step 2 - read-only runtime-status/telemetry
+IPC**.
