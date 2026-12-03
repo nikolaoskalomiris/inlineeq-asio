@@ -7124,3 +7124,85 @@ SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
 The v0.26 proxy remains build-only and must not be registered.
 
 Status: **v0.26 clean-build/offline-normalization gate confirmed**.
+
+
+### Active - local editor behavioral gate 2: numeric normalization vs commit
+
+The v0.26 clean build is complete. The next step remains entirely local with
+Voicemeeter Potato closed and the v0.26 proxy unregistered.
+
+Purpose: prove the distinction between text normalization and preset mutation.
+
+Expected behavior:
+
+1. selecting a filter row establishes the existing clean model;
+2. entering an alternate but valid numeric spelling and moving focus away
+   reformats the field to canonical precision;
+3. focus loss alone does not call `Model::updateSelectedFilter()`,
+   does not dirty the preset, does not alter table/plot/headroom state, and does
+   not write the preset file;
+4. pressing `Update band` commits the canonicalized values, updates the
+   table/plot/headroom state and marks the preset modified;
+5. restoring the exact semantic baseline and pressing `Update band` clears
+   dirty state again;
+6. Preamp follows the same rule: focus loss reformats only; `Update preamp`
+   performs the commit;
+7. invalid/out-of-range values are not silently clamped or committed.
+
+Bounded owner test values:
+
+```text
+Filter row 4 baseline:
+PK / 970.0 Hz / -0.7 dB / Q 2.000
+
+Focus-loss-only text:
+Frequency 970
+Gain      -0.70
+Q         2
+Expected display after focus leaves each edit:
+970.0 / -0.7 / 2.000
+Preset remains Clean.
+
+Commit test:
+Frequency 1000.04
+Gain      -1
+Q         1.23456
+Expected canonical commit after Update band:
+1000.0 / -1.0 / 1.235
+Preset becomes Modified.
+
+Restore:
+970 / -0.70 / 2
+then Update band
+Expected:
+970.0 / -0.7 / 2.000
+Preset becomes Clean again.
+
+Preamp baseline:
+-5.8 dB
+
+Focus-loss-only text:
+-5.80
+Expected display:
+-5.8
+Preset remains Clean.
+
+Commit test:
+-6
+Expected after Update preamp:
+-6.0
+Preset becomes Modified.
+
+Restore:
+-5.80
+then Update preamp
+Expected:
+-5.8
+Preset becomes Clean.
+```
+
+The canonical built preset file must retain its pre-test hash, length and
+LastWriteTime throughout this gate.
+
+This gate does not exercise graph drag, mouse-wheel Q, Reset, Save, Open,
+live-preset publication, bypass, ASIO allocation or playback.
