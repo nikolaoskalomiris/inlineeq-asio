@@ -321,7 +321,7 @@ this step.
 Immutable-parameter-bank implementation snapshot added at
 `production/phase1-parameter-banks-v0.3/`.
 
-Status: **implementation committed; local build/semantic validation pending**.
+Status: **local build and semantic validation confirmed; registration/runtime validation pending**.
 
 This snapshot preserves the validated v0.2 ASIO callback topology and all
 96 kHz / Int32 / output-0+1 gates. The external preset is still loaded during
@@ -340,6 +340,41 @@ This step intentionally does **not** add live preset commands, GUI controls,
 telemetry, arbitrary channel routing, additional sample formats, or broader
 backend support.
 
-Next bounded gate: build this v0.3 snapshot with the established ASIO SDK path,
-require `REFERENCE_MATCH=PASS`, and capture DLL/control/probe/preset hashes.
-Do not register v0.3 yet.
+### Confirmed - Phase 1 parameter-banks v0.3 local build
+
+Built successfully on the established Windows/MSVC/CMake toolchain using:
+
+`C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk`
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 86016 bytes
+SHA256 29B987D87374947A8C944B7FE11667F182D2DD857D5F83DD21CA47C95EAE2FDB
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 F46E731755AFC20DAB0CEF4F77FD453EED9E783C9200FF57FDE80B8BCA1DE371
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 E32CD8C5B801522FDBDE59AA70D4F18D9C015EDC34F37FD36FF533EA7EA07548
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The build-time semantic probe again reported
+`sourceFnv1a64=7A3D83EE12CE8281` and `REFERENCE_MATCH=PASS`.
+
+Observed warnings were non-fatal and in the same known classes as prior
+snapshots: duplicate `WIN32_LEAN_AND_MEAN`, intentional control-block alignment
+padding, and module-definition linker warnings.
+
+Next bounded gate: register the already-built v0.3 DLL and verify that the
+shared Phase-1 CLSID resolves to the v0.3 path and exact DLL hash above. Also
+verify the adjacent preset hash remains
+`437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0`.
+Do not switch Potato until registration identity is confirmed.

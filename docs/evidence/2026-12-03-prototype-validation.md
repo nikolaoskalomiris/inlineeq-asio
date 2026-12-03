@@ -405,3 +405,64 @@ This closes the Phase 1 step-2 functional gate: the production DLL is using
 the external validated preset at the same 96 kHz / 64-sample Yamaha operating
 state. Callback-duration headroom is not claimed here; that remains a separate
 Phase 1 telemetry task.
+
+
+## Phase 1 parameter-banks v0.3 build evidence
+
+### Confirmed - local build and preset semantic gate
+
+Repository implementation:
+`production/phase1-parameter-banks-v0.3/`
+
+The snapshot built successfully at repository commit
+`b70ef390386c43bd984419af33e6e64506ce9712` using the established local
+ASIO SDK subset:
+
+```text
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+The build produced:
+
+```text
+InlineEqAsioProxy.dll
+Length 86016 bytes
+SHA256 29B987D87374947A8C944B7FE11667F182D2DD857D5F83DD21CA47C95EAE2FDB
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 F46E731755AFC20DAB0CEF4F77FD453EED9E783C9200FF57FDE80B8BCA1DE371
+
+InlineEqPresetProbe.exe
+Length 57344 bytes
+SHA256 E32CD8C5B801522FDBDE59AA70D4F18D9C015EDC34F37FD36FF533EA7EA07548
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The external preset semantic gate parsed the same frozen profile and reported:
+
+```text
+sourceFnv1a64=7A3D83EE12CE8281
+REFERENCE_MATCH=PASS
+```
+
+This confirms build-time preset semantics and artifact identity only. It does
+not yet prove the parameter-bank publication path under a live ASIO callback.
+
+### Strongly supported - intended realtime publication boundary
+
+Source inspection of v0.3 confirms:
+
+- callback forwarding outside `processOutputBuffer()` remains text-identical
+  to v0.2;
+- `processOutputBuffer()` contains no logging, allocation, filesystem access,
+  registry access, mutex acquisition, waits, or coefficient calculation;
+- the callback acquire-loads one active parameter-bank index, pins that bank
+  with a lock-free atomic reader count, validates the index, uses that immutable
+  bank for the complete block, then releases the reader count;
+- legacy callback reads of mutable `eqCoeffs_` and `preampLinear_` are gone.
+
+Live runtime validation is still required before Phase 1 step 3 can close.
