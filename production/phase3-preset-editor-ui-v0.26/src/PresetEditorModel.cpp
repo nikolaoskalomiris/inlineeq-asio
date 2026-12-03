@@ -340,31 +340,8 @@ bool Model::updateSelectedFilter(
         return false;
     }
 
-    auto normalizedFilter =
-        filter;
-
-    if (!normalizeEditorNumericValue(
-            EditorNumericField::FrequencyHz,
-            filter.frequencyHz,
-            normalizedFilter.frequencyHz,
-            error) ||
-        !normalizeEditorNumericValue(
-            EditorNumericField::GainDb,
-            filter.gainDb,
-            normalizedFilter.gainDb,
-            error) ||
-        !normalizeEditorNumericValue(
-            EditorNumericField::Q,
-            filter.q,
-            normalizedFilter.q,
-            error))
-    {
-        return false;
-    }
-
     auto candidate = working_;
-    candidate.filters[selectedFilter_] =
-        normalizedFilter;
+    candidate.filters[selectedFilter_] = filter;
 
     if (!InlineEqPreset::validatePresetDefinition(
             candidate,
@@ -389,20 +366,8 @@ bool Model::setPreampDb(
         return false;
     }
 
-    double normalizedPreamp = 0.0;
-
-    if (!normalizeEditorNumericValue(
-            EditorNumericField::PreampDb,
-            preampDb,
-            normalizedPreamp,
-            error))
-    {
-        return false;
-    }
-
     auto candidate = working_;
-    candidate.preampDb =
-        normalizedPreamp;
+    candidate.preampDb = preampDb;
 
     if (!InlineEqPreset::validatePresetDefinition(
             candidate,
