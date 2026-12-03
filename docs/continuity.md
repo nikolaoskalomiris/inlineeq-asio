@@ -1067,3 +1067,61 @@ input/output disambiguation.
 Next bounded gate: build v0.7 and require all retained schema/EQAPO gates plus
 `OUTPUT_PAIR_ROUTING_TESTS=PASS`. Do not register v0.7 until artifact
 identities are recorded.
+
+
+### Confirmed - Phase 2 output-routing v0.7 local build and routing gates
+
+The v0.7 routing snapshot built successfully at
+`90b4ede6c08862a692a104eae507c6c6ef8ec3e6`.
+
+All retained gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+```
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 209408 bytes
+SHA256 BF040319ACA7A8521D6B217D1E0F28F23D06F7ABE05C132E59AAFA5F4168A059
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 64A5ADAD11D1F955A7A1A40D79CF1368FE40B4F4A3EC711DB66135C0961C99B6
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 F816FA2AE1C0CF7639146AAF19F8E3FDAB7BDA3BD86EEBCD7BA0CA80080D0BA5
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 8CB0C0031340D73218D25998325B00AEACFCA5090329750CEA04AE74326E7BB0
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 B6DF481E3484029DDCE2F1C6D9D94B799F416978403D71336C5FD84486378200
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The canonical preset hash remains byte-identical to the validated v0.5
+runtime baseline.
+
+The routing probe confirms the off-realtime resolver accepts the canonical
+`[0,1]` pair, arbitrary `[2,3]`, and reversed `[3,2]`, while rejecting
+missing, duplicate, equal-channel, and input-only matches.
+
+Status: **build/routing gates confirmed; registration identity pending**.
+
+Next bounded gate: register the already-built v0.7 DLL and verify that the
+shared InlineEQ ASIO CLSID resolves to the exact v0.7 DLL/preset identities
+above. Do not start Potato until registration identity is confirmed.

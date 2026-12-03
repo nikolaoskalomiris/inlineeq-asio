@@ -946,3 +946,58 @@ without transfer-field changes.
 No audio-runtime claim is made from v0.6. Its ASIO proxy source is unchanged
 from the validated v0.5 baseline and the interchange module is offline-only in
 this step.
+
+
+## Phase 2 output-pair routing v0.7 evidence
+
+### Confirmed - build and offline routing validation
+
+The Phase 2 routing snapshot built successfully at
+`90b4ede6c08862a692a104eae507c6c6ef8ec3e6`.
+
+Validation output:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+```
+
+Built artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 209408 bytes
+SHA256 BF040319ACA7A8521D6B217D1E0F28F23D06F7ABE05C132E59AAFA5F4168A059
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 64A5ADAD11D1F955A7A1A40D79CF1368FE40B4F4A3EC711DB66135C0961C99B6
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 F816FA2AE1C0CF7639146AAF19F8E3FDAB7BDA3BD86EEBCD7BA0CA80080D0BA5
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 8CB0C0031340D73218D25998325B00AEACFCA5090329750CEA04AE74326E7BB0
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 B6DF481E3484029DDCE2F1C6D9D94B799F416978403D71336C5FD84486378200
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The offline routing probe demonstrates the resolver semantics for arbitrary
+requested output-channel numbers without making a hardware claim about any
+particular non-[0,1] backend.
+
+Source audit had already established that `processOutputBuffer()` and callback
+forwarding are unchanged from the validated v0.5 runtime. The live acceptance
+gate therefore remains Yamaha [0,1] non-regression after registration.
