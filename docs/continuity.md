@@ -7841,3 +7841,39 @@ Capture the two Voicemeeter meter states and run the existing read-only stalled-
 state PowerShell block from `docs/runtime-stall-investigation-v1.md`. Return
 that output before any further recovery action.
 
+### Confirmed - first stalled-state capture bounds the callback layer
+
+The first required stalled-state capture was obtained before recovery.
+
+While Chrome playback and Voicemeeter/VAIO metering appeared stuck, the
+registered v0.12 runtime remained `streamActive=1` at 96 kHz / 64 samples.
+Across two snapshots approximately two seconds apart,
+`callbackCount` advanced from 528692 to 531727 (+3035), with
+`callbackDeadlineMisses=0`, unchanged active preset identity, and no
+bank/bypass/reset transitions.
+
+At 96 kHz / 64 samples the nominal callback rate is 1500 callbacks/second, so
+the observed increase is consistent with the Yamaha/InlineEQ callback engine
+continuing to run during the stall.
+
+PnP still showed the Yamaha UR22mkII and Voicemeeter endpoints present/OK;
+Audiosrv and AudioEndpointBuilder were Running; the filtered recent
+System/Application warning/error queries returned no matching events.
+
+**Confirmed:** this captured incident is not an allocated-ASIO-callback-engine
+stall.
+
+**Strongly supported:** the immediate failure is upstream of InlineEQ callback
+processing or in the host/virtual-input data path feeding it. There is no
+capture evidence of an InlineEQ parameter-bank, bypass, deadline or callback
+state-reset failure.
+
+**Unknown:** Chrome/WASAPI vs Voicemeeter VAIO/engine vs broader host/device
+lifecycle interaction.
+
+Next bounded step: with the stalled state still present, use only Voicemeeter
+Menu -> Restart Audio Engine and record whether VAIO input meter, A1 output
+meter and playback recover. Do not change A1/sample rate/buffer first. If it
+does not recover, take one post-restart `InlineEqRuntimeStatus status`
+snapshot before further recovery.
+
