@@ -1553,3 +1553,50 @@ SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
 This proves registration identity only. Requested/applied bypass behavior,
 callback-observed transition counts, state-reset telemetry and artifact-free
 hard bypass remain separate runtime acceptance gates.
+
+
+### Confirmed - Phase 2 bypass v0.10 final runtime acceptance
+
+Requested/callback-applied state sequence:
+
+```text
+ON/ON
+OFF/ON
+OFF/OFF
+ON/OFF
+ON/ON
+```
+
+The transient requested/applied mismatch is the expected block-boundary
+handoff, not an error.
+
+Post-stop callback telemetry:
+
+```text
+count=84891
+avgUs=99.525
+maxUs=248.300
+deadlineUs=666.667
+misses=0
+maxLoadPct=37.25
+bankSwitches=0
+bypassTransitions=2
+bypassedBlocks=13762
+stateResets=1
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before bypass: YES
+ON -> OFF transition artifact-free: YES
+Playback clean while bypassed: YES
+OFF -> ON transition artifact-free: YES
+Playback clean after re-enable: YES
+```
+
+This confirms the deterministic hard-bypass runtime contract on the validated
+Yamaha [0,1] path: exactly two callback-observed transitions, complete bypass
+interval, one re-enable state reset, zero bank switches, zero deadline misses
+and artifact-free audio.

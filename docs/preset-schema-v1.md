@@ -85,18 +85,27 @@ limits, not semantic schema fields.
 
 ## Current validated runtime subset
 
-The Phase-1 telemetry v0.4 baseline, and the Phase-2 step-1 v0.5 snapshot until
-later roadmap steps are validated, support only:
+The current Phase-2 runtime capability is narrower than schema v1, but output
+routing is no longer fixed to `[0,1]`.
+
+Validated runtime rules:
 
 ```text
-channels = [0,1]
+channels = any schema-valid ordered stereo output pair that the host requested
+           and that resolves uniquely in createBuffers()
 filters  = exactly 10
 sample rate = exactly 96000 Hz
 sample format = ASIOSTInt32LSB
+each filter frequency = strictly below the active runtime Nyquist frequency
 ```
 
-A schema-v1 preset outside that subset may parse successfully but must be
-rejected before audio starts.
+A schema-v1 preset outside that runtime capability may parse successfully but
+must be rejected before audio starts or, for a live request, before bank
+publication.
+
+Actual hardware validation of a non-`[0,1]` output pair remains **Unknown**
+until Phase 5 broader-backend/device validation; Phase 2 confirms the generic
+selection/resolution contract and the Yamaha `[0,1]` reference path.
 
 This distinction is intentional:
 

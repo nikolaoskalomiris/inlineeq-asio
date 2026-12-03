@@ -2236,3 +2236,102 @@ controller's requested/applied reporting converges at each state and post-stop
 telemetry reports exactly two callback-observed bypass transitions, at least
 one bypassed block, exactly one state reset, zero bank switches, and zero
 deadline misses.
+
+
+### Confirmed - Phase 2 bypass v0.10 final live acceptance
+
+A fresh isolated Yamaha session exercised exactly one requested
+ON -> OFF -> ON sequence with no live-preset publication.
+
+Controller observations:
+
+```text
+initial status:
+InlineEQ requested: ON
+InlineEQ callback-applied: ON
+
+off command:
+InlineEQ requested: OFF
+InlineEQ callback-applied: ON
+
+settled OFF status:
+InlineEQ requested: OFF
+InlineEQ callback-applied: OFF
+
+on command:
+InlineEQ requested: ON
+InlineEQ callback-applied: OFF
+
+settled ON status:
+InlineEQ requested: ON
+InlineEQ callback-applied: ON
+```
+
+The intermediate requested/applied disagreement is expected and confirms the
+contract: controller requests are asynchronous, while callback-applied state
+changes only when the audio callback observes the request at a block boundary.
+
+Runtime telemetry for the same isolated session:
+
+```text
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+
+callback count=84891
+avgUs=99.525
+maxUs=248.300
+deadlineUs=666.667
+misses=0
+maxLoadPct=37.25
+bankSwitches=0
+bypassTransitions=2
+bypassedBlocks=13762
+stateResets=1
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before bypass: YES
+ON -> OFF transition artifact-free: YES
+Playback clean while bypassed: YES
+OFF -> ON transition artifact-free: YES
+Playback clean after re-enable: YES
+```
+
+Phase 2 step 6 is therefore closed:
+
+- requested state and callback-applied state are distinct and deterministic;
+- bypass changes are applied only at callback block boundaries;
+- OFF leaves complete output blocks untouched by InlineEQ DSP;
+- the isolated ON -> OFF -> ON session produced exactly two callback-observed
+  transitions;
+- 13,762 complete blocks were bypassed;
+- re-enable produced exactly one actual state reset;
+- no parameter-bank switch occurred during the isolated bypass test;
+- zero callback deadline misses were observed across 84,891 callbacks;
+- playback remained artifact-free before, during and after bypass.
+
+### Phase 2 closure
+
+All six Phase 2 tasks are complete. The preset/control contract is now stable
+enough to begin Phase 3 native control-panel architecture work without changing
+the realtime callback contract.
+
+Known documentation contradiction repaired at closure:
+`docs/preset-schema-v1.md` no longer states that runtime output routing is
+fixed to `[0,1]`. It now reflects the closed step-3 contract: any schema-valid
+ordered stereo output pair that the host requested and that resolves uniquely
+may pass the routing gate, while actual non-`[0,1]` hardware validation remains
+Unknown until Phase 5.
+
+Current active frontier: **Phase 3 - define the native control-panel
+architecture against the stable Phase 2 protocols before adding GUI code**.

@@ -39,10 +39,12 @@ Stop condition: if genericization introduces instability at 64 samples, stop and
 
 ## Phase 2 - Control protocol and presets
 
-Status: **Active**
+Status: **Complete**
 
-Single active task: formalize the generic preset/control contract on top of the
-validated Phase 1 realtime core without weakening its callback invariants.
+Phase 2 closed after the schema/control contract, Equalizer APO text transfer,
+output-pair routing, headroom analysis, atomic live preset publication and
+deterministic hard bypass all passed their offline and Yamaha runtime gates
+without weakening the Phase 1 callback invariants.
 
 Required sequence:
 
@@ -51,12 +53,17 @@ Required sequence:
 3. **Complete:** Output-pair routing.
 4. **Complete:** Automatic headroom calculation.
 5. **Complete:** Atomic live parameter/preset switching through the Phase 1 bank publisher.
-6. **Active:** Deterministic bypass/A-B semantics.
+6. **Complete:** Deterministic bypass/A-B semantics.
 
 Do not start the native GUI until this control/preset contract is stable and
 the realtime callback remains free of allocation, locks, waits and I/O.
 
 ## Phase 3 - Native control panel
+
+Status: **Active**
+
+Single active task: define the native control-panel architecture against the
+now-stable Phase 2 control/preset protocols before adding GUI code.
 
 - C++ native GUI.
 - response plot and draggable bands.

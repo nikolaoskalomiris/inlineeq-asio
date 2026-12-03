@@ -115,3 +115,24 @@ comparison:
 No crossfade is performed. A hard switch can theoretically expose a waveform
 discontinuity for adversarial content; runtime acceptance therefore separately
 requires clean switching on the validated Yamaha workload.
+
+
+## Yamaha runtime validation
+
+The isolated v0.10 ON -> OFF -> ON acceptance session produced:
+
+```text
+bypassTransitions=2
+bypassedBlocks=13762
+stateResets=1
+bankSwitches=0
+misses=0
+```
+
+Requested and callback-applied states converged as specified at both
+transitions, with transient mismatch visible immediately after each controller
+request. Playback remained clean before bypass, while bypassed and after
+re-enable.
+
+Status: **runtime validated on Yamaha Steinberg USB ASIO / UR22mkII at
+96 kHz, Low Latency, fixed 64-sample blocks, output pair [0,1]**.
