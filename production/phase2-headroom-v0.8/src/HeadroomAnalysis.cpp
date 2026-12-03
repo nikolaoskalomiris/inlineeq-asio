@@ -328,8 +328,11 @@ double roundedRecommendedPreamp(double filterPeakDb)
         requiredAttenuation /
         InlineEqHeadroom::kRecommendedPreampStepDb;
 
+    // Ignore sub-nanodB-scale evaluation noise at an exact 0.1 dB boundary.
+    // The tolerance is many orders of magnitude below the public 0.1 dB
+    // recommendation step and prevents 5.8000000001 from becoming 5.9.
     const double roundedSteps =
-        std::ceil(steps - 1.0e-9);
+        std::ceil(steps - 1.0e-7);
 
     return
         -roundedSteps *
