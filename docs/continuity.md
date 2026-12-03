@@ -1031,3 +1031,39 @@ Current active frontier: **Phase 2 step 3 - output-pair routing**.
 The validated device baseline remains v0.5. Step 3 must remove only the
 runtime `[0,1]` restriction, preserve schema-v1 channel semantics, and fail
 closed if the requested output pair is unavailable or unsupported.
+
+
+## Phase 2 step 3 implementation status
+
+Output-pair routing snapshot added at
+`production/phase2-output-routing-v0.7/`.
+
+Status: **implementation committed; local build/routing gates pending**.
+
+Canonical routing semantics added at:
+
+```text
+docs/output-pair-routing-v1.md
+```
+
+Step 3 preserves the transparent ASIO topology. Schema-v1 `channels` now
+selects which two output entries in the host's existing `createBuffers()`
+request receive EQ processing. The pair is ordered left/right by the schema,
+not by numeric channel order or buffer-entry order.
+
+The runtime no longer has a hard-coded `[0,1]` gate. Instead it fail-closes
+when a requested output channel is missing or duplicated in the host buffer
+set, then validates the resolved backend channels with `getChannelInfo()`.
+The existing 96 kHz, exactly-10-filter and Int32 gates remain unchanged.
+
+This is output-pair **selection**, not ASIO topology virtualization: the proxy
+does not remap host outputs 0/1 onto arbitrary backend channels and does not
+invent channels the host did not request.
+
+A new offline routing probe covers canonical [0,1], arbitrary [2,3], reversed
+orientation, missing/duplicate channels, same-channel rejection and
+input/output disambiguation.
+
+Next bounded gate: build v0.7 and require all retained schema/EQAPO gates plus
+`OUTPUT_PAIR_ROUTING_TESTS=PASS`. Do not register v0.7 until artifact
+identities are recorded.
