@@ -2093,3 +2093,94 @@ Source audit against the validated v0.9 live-preset snapshot confirms:
 Next bounded gate: local v0.10 build. Require all retained schema/EQAPO/routing/
 headroom/live-preset gates plus `BYPASS_STATE_TESTS=PASS`. Do not register
 v0.10 until exact artifact identities are recorded.
+
+
+### Confirmed - Phase 2 bypass v0.10 local build and semantic gates
+
+The v0.10 deterministic-bypass snapshot built successfully at
+`b5f0ea8c0d4979e0214b1a20521925b9652cf173`.
+
+All retained gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+```
+
+The new deterministic bypass gate also passed:
+
+```text
+BYPASS_STATE_TESTS=PASS
+```
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 227840 bytes
+SHA256 B2DE19D85B144E6AD6C690112944A421DEFF45E3A787EDC3F2F5C13C7200D24F
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 A8280CAC3617FE07B674D94003AB1F1DD54E92EA9C0322FB15833D271F1D099E
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 A851B326A265364433AB1139278C8FA466B1068F5554FB20ADF23FF29BAC8634
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 49F083BAA2BAC130B5C4EE1A9B08DEB3FC8598232DE314A298D1B210CA9C9DCC
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 CD678270702314AAA395BAFB6FE7CFC8BE13A37D782A537B1290107B9C1FFC82
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 E818CBACA013082ADF8F7D38A809CE7FE22F99A73A91776A60D696EE8D8F332C
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 CFE02BF7595BB70AD6701A5294129849AEE494F942859AC856E3D38D2A5CB38A
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 8F23F10052EE1BEE4FBEA1C5EC7D32BF749682E6865370F2C243154B7A91C15E
+
+InlineEqBypassStateProbe.exe
+Length 11264 bytes
+SHA256 C2D024707AC32287EC13FD550EF4DCB15F660C79168E538A5428321E67AD0C53
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The canonical preset and the existing preamp-only live fixture remain
+byte-identical to their previously validated identities.
+
+This build confirms the offline bypass state machine and preserves all previous
+semantic gates. It does not yet prove the requested-vs-applied control state,
+callback-observed transition counts, hard-bypass audio behavior, state-reset
+telemetry or artifact-free ON/OFF switching on the Yamaha runtime.
+
+Status: **build/bypass semantic gates confirmed; registration identity
+pending**.
+
+Next bounded gate: register the already-built v0.10 DLL and verify that the
+shared InlineEQ ASIO CLSID resolves to the exact v0.10 DLL and adjacent preset
+identities above. Do not start Potato or exercise bypass until registration
+identity is confirmed.

@@ -1436,3 +1436,80 @@ confirmed. The one-time IIR reset is **Strongly supported** rather than
 directly observed: the exact registered v0.9 source path resets state when a
 new generation's filter-state signature differs, but reset execution is not
 separately instrumented.
+
+
+## Phase 2 deterministic bypass v0.10 evidence
+
+### Confirmed - build and offline bypass validation
+
+The Phase 2 deterministic-bypass snapshot built successfully at
+`b5f0ea8c0d4979e0214b1a20521925b9652cf173`.
+
+Validation output:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+```
+
+Built artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 227840 bytes
+SHA256 B2DE19D85B144E6AD6C690112944A421DEFF45E3A787EDC3F2F5C13C7200D24F
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 A8280CAC3617FE07B674D94003AB1F1DD54E92EA9C0322FB15833D271F1D099E
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 A851B326A265364433AB1139278C8FA466B1068F5554FB20ADF23FF29BAC8634
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 49F083BAA2BAC130B5C4EE1A9B08DEB3FC8598232DE314A298D1B210CA9C9DCC
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 CD678270702314AAA395BAFB6FE7CFC8BE13A37D782A537B1290107B9C1FFC82
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 E818CBACA013082ADF8F7D38A809CE7FE22F99A73A91776A60D696EE8D8F332C
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 CFE02BF7595BB70AD6701A5294129849AEE494F942859AC856E3D38D2A5CB38A
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 8F23F10052EE1BEE4FBEA1C5EC7D32BF749682E6865370F2C243154B7A91C15E
+
+InlineEqBypassStateProbe.exe
+Length 11264 bytes
+SHA256 C2D024707AC32287EC13FD550EF4DCB15F660C79168E538A5428321E67AD0C53
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+This gate proves the v0.10 code builds with the deterministic bypass state
+machine while retaining every previous offline semantic gate. Runtime
+requested/applied control semantics, callback transition telemetry and
+artifact-free hard bypass remain separate live acceptance gates.
