@@ -3504,3 +3504,41 @@ CONTROL_PANEL_STATE_TESTS=PASS
 
 Next bounded gate: source-isolation/build-graph audit, then local v0.13 build.
 Do not change ASIO registration for the build gate.
+
+
+### Strongly supported - Phase 3 control-panel shell v0.13 pre-build isolation audit
+
+Source/build-graph audit of the step-4 implementation confirms:
+
+- `InlineEqControlPanel.exe` is a standalone Win32 GUI target;
+- the GUI target has no ASIO SDK include path/header dependency;
+- the reusable runtime-status client target has no ASIO SDK dependency;
+- the GUI links the validated `InlineEqControlServices`, the shared
+  `InlineEqRuntimeStatusClient` and the pure `InlineEqControlPanelModel`;
+- the GUI enumerates/writes backend configuration only through the validated
+  backend catalog service;
+- the GUI does not call `CoCreateInstance`, use `IASIO`, instantiate a
+  downstream ASIO driver or call a hardware `controlPanel()`;
+- the GUI contains no preset editor, response plot, live-preset publication,
+  bypass control or hardware-panel launcher;
+- `InlineEqRuntimeStatus.exe` and the GUI share the same new
+  `RuntimeStatusClient::request()` implementation;
+- runtime-status v1 named objects and proxy server layout are unchanged;
+- `processOutputBuffer()` is byte-for-byte identical to v0.12;
+- both host callback-forwarding paths are byte-for-byte identical to v0.12.
+
+The pure backend/restart state model covers active-match, dirty selection,
+restart-required, no-stream, runtime-error and no-selection cases. The new
+deterministic build gate is:
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+```
+
+Registration policy for step 4 is explicit: the already runtime-validated v0.12
+proxy remains the registered ASIO DLL. The v0.13 snapshot retains proxy source
+only for the full regression build; adding a separate GUI process does not
+justify retargeting ASIO registration.
+
+Next bounded gate: local clean v0.13 build. Require every retained semantic gate
+plus `CONTROL_PANEL_STATE_TESTS=PASS`. Do not register the v0.13 proxy.
