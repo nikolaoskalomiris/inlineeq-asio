@@ -7601,3 +7601,93 @@ Next bounded gate: clean-build v0.28 with Potato closed. Do not register the
 v0.28 proxy. If all retained gates remain green, visually repeat the same graph
 drag and confirm the preset summary, status line, Type combo and list header no
 longer flicker.
+
+
+### Confirmed - Phase 3 drag repaint stabilization v0.28 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+8e2c522402affb057fccec3a8dcca0e1ff5da39f
+```
+
+and clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.28/
+```
+
+with the established local ASIO SDK subset.
+
+The build completed successfully. All retained deterministic gates remained
+green:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.28 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 43111E793EABF9501425435AF0124192AF850D635DA4FC0FAD73FF7A9D5FF85D
+
+InlineEqPresetEditorModel.lib
+Length 188354 bytes
+SHA256 F5C3F29F2B2967255444DF2BBDAFF7D6C2F6D0A37730D66913B4D348AA20C624
+
+InlineEqControlPanel.exe
+Length 301056 bytes
+SHA256 0AFBC6086ADE8E014EA69BF2BBDB4755DBFD653036CF278DEB6563747C9C1418
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 2EB196C25B31CA56F462B4C65065EF3898B2D6BBC133014F3354C1BE7D8C2C83
+
+InlineEqPresetEditorModelProbe.exe
+Length 158208 bytes
+SHA256 1615A3D915E1BCD4B01B1CC522994BF8DD4EAFFDFF42265CA915EC90EDEBACAD
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+Known warnings remained non-fatal and unchanged in class: duplicate
+`WIN32_LEAN_AND_MEAN`, intentional control-block alignment padding, existing
+module-definition linker warnings, and the existing control-panel unused
+parameter warning.
+
+The v0.28 proxy remains build-only and must not be registered.
+
+Status: **v0.28 clean-build/offline repaint-stabilization gate confirmed**.
+
+Next bounded owner gate: with Voicemeeter Potato closed, launch only the exact
+v0.28 standalone panel and repeat the previously accepted graph drag. Confirm
+that the preset summary, status line, Type combo and list-view headers remain
+visually stable while only the selected row / Frequency / Gain fields and
+response curve update. No audible cue is expected or required.
