@@ -2170,3 +2170,33 @@ SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 
 UI behavior and persisted backend/restart-required semantics remain separate
 runtime acceptance gates.
+
+
+### Confirmed - Phase 3 v0.13 initial control-panel UI behavior
+
+With the validated v0.12 proxy still registered and an active Yamaha
+96 kHz / 64-sample stream, `InlineEqControlPanel.exe` initially showed:
+
+```text
+combo: Yamaha Steinberg USB ASIO
+saved backend: Yamaha
+runtime backend: Yamaha / stream active
+Apply: disabled
+state: Active backend matches saved configuration.
+```
+
+Selecting ReaRoute without Apply produced GUI dirty state only:
+
+```text
+Apply enabled
+unsaved/restart message displayed
+saved backend remained Yamaha
+runtime backend remained Yamaha
+HKCU remained Yamaha
+```
+
+Refresh restored the Yamaha combo selection and disabled Apply. Playback
+remained clean.
+
+This confirms the no-Apply path does not write backend configuration or
+retarget the allocated stream.

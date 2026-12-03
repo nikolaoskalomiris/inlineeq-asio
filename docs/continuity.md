@@ -3666,3 +3666,61 @@ process.
 Next bounded gate: launch the v0.13 control panel while a normal v0.12 Yamaha
 stream is active and validate initial saved/runtime state plus unsaved combo
 dirty-state behavior. Do not Apply a different backend in the first UI gate.
+
+
+### Confirmed - Phase 3 control-panel shell v0.13 initial live UI / dirty-state gate
+
+The validated v0.12 ASIO proxy remained registered while the separate v0.13
+control-panel executable was launched against an active Yamaha stream.
+
+Initial shell state:
+
+```text
+backend combo selected Yamaha Steinberg USB ASIO: YES
+saved backend Yamaha: YES
+runtime backend Yamaha / stream active: YES
+Apply disabled: YES
+"Active backend matches saved configuration": YES
+```
+
+The operator then selected `ReaRoute ASIO (x64)` in the combo **without**
+pressing Apply.
+
+Observed:
+
+```text
+Apply enabled: YES
+unsaved/restart message correct: YES
+saved backend still Yamaha: YES
+runtime backend still Yamaha: YES
+HKCU backend still Yamaha: YES
+```
+
+Persisted configuration remained:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+After pressing Refresh:
+
+```text
+combo returned to Yamaha: YES
+Apply disabled again: YES
+active-match message restored: YES
+```
+
+Playback remained clean throughout.
+
+**Confirmed:** unsaved backend selection is GUI-local dirty state only. It does
+not mutate HKCU, the active runtime backend, or audio behavior. Refresh
+discards the unsaved selection and reloads the persisted/runtime Yamaha state.
+
+Step-4 acceptance item 6 is satisfied.
+
+Next bounded gate: while the same Yamaha stream remains allocated, select
+ReaRoute and press Apply. Confirm HKCU changes to ReaRoute while runtime status
+remains Yamaha, the shell displays `RESTART REQUIRED`, and playback remains
+clean. Then restore Yamaha through the same GUI Apply path and confirm the
+restart-required state clears because saved/runtime identity matches again.
