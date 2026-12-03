@@ -3992,3 +3992,138 @@ Registration policy remains unchanged: the runtime-validated v0.12 proxy stays
 registered during step-5 editor validation. Do not register the v0.14 proxy.
 
 Next bounded gate: clean local v0.14 build and record all artifact identities.
+
+
+### Confirmed - Phase 3 preset editor v0.14 clean local build
+
+The clean v0.14 build at `c4cb160d70b5be126048f791d48eb046c5237627` succeeded.
+
+All retained semantic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+```
+
+The two new step-5 gates also passed:
+
+```text
+RESPONSE_CURVE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+Generated artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 119296 bytes
+SHA256 8D958A58943AD0F37C9304C8E86CD4AA9E63D5C19CB9C1A803E42FF07AA15C22
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 8F31B8A52262690762A3263A96A2F08D3A19A6E5B4739521A43615CF4C7158F3
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 59F7453AA31DF9951BD1C3FEE1046BC5A8F6D5AD8CB0A411A5E4413010E01735
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 D84637DA71A31C2FCCD5C41FA4CE899E9ED3E494B97C73F557BAB094715DEA47
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 37F9B85D5D326EDCEE729F91C199BBD0CE10E7C8BEA7BFC608D4D5D54CA40AD3
+
+InlineEqHeadroomProbe.exe
+Length 78336 bytes
+SHA256 AAA4A272C4866352EDD9F5DA843615DE91617A42607D63AB6AFBADB2EF0931D8
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 CF49B4FDEDD6ACAFBE0A1A78880F685A27E28C6F37B9C1528A0D3B2346C04B5F
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 C4404310010B6E24D71AF589F4753B7720AC62ADAA5C76F6A1BF52E7166C915F
+
+InlineEqBypassStateProbe.exe
+Length 11264 bytes
+SHA256 60EF59616E5339AD4D92371CA9FC1498FE18D84B6430531866E45F1840A938ED
+
+InlineEqRuntimeStatus.exe
+Length 20480 bytes
+SHA256 6F30A9EC1ED9061064A9740676F09B3153F090B275CA66DA47F4FCADA3BC9942
+
+InlineEqRuntimeStatusProbe.exe
+Length 11776 bytes
+SHA256 BD5B90782560FCAAFAEA08BB06F1820DBCCDA56E6389FFECBD16D6F3400A0D88
+
+InlineEqControlServicesProbe.exe
+Length 195072 bytes
+SHA256 AD04735AEC72BF1BDE59F5E1497CF974284F6BAFB4247525EBE521AACD5C11EE
+
+InlineEqControlServices.lib
+Length 1248472 bytes
+SHA256 0AF5FA03774DB26DD60DD2C1F976F88889110D4D37E4DA346897C4BFEC111E12
+
+InlineEqRuntimeStatusClient.lib
+Length 66898 bytes
+SHA256 1ED62151DBBEA166771737E4A18AE89B8173C90B932AB4B20F7F7567BE9AF00A
+
+InlineEqControlPanelModel.lib
+Length 66646 bytes
+SHA256 D934A78CA4AA3B142234800D76C29F5E010EE5C88690F0D74CD76C339B52A719
+
+InlineEqPresetEditorModel.lib
+Length 177766 bytes
+SHA256 350863CB80BADE35CAE38CF6CBD89418E4AE5B44C1D3C20D6C180C5519943E1B
+
+InlineEqControlPanel.exe
+Length 139776 bytes
+SHA256 B10573A2737EA52F9777EAC1EDE7DDB6C436D99D723F637CB026ACF7580AD551
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 56961AA69BA13CDBD490FB9DFAED0091D29F114C1D28818DC5C1F4B507EDBC88
+
+InlineEqPresetEditorModelProbe.exe
+Length 38400 bytes
+SHA256 5D69400967554EC734E86F56BE57B9BA6E50859669F4EDD55B8F73659B438A46
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The canonical DT770 startup preset remains byte-identical to the validated
+baseline.
+
+**Confirmed:** the standalone preset editor, shared response-curve service and
+pure preset-editor model all build while every prior offline semantic gate
+remains green.
+
+The validated v0.12 ASIO proxy remains the registered runtime proxy. The old
+v0.13 GUI should be closed before v0.14 UI validation so only one control-panel
+process can observe/write backend configuration and UI evidence is unambiguous.
+
+Next bounded gate: launch only the v0.14 control panel while a normal v0.12
+Yamaha stream is active and validate canonical DT770 preset load, ten-row
+filter table, 96 kHz runtime plot/headroom display, and local-only edit behavior.
+Do not register the v0.14 proxy and do not publish edits to audio.

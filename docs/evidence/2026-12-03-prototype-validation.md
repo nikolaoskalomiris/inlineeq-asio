@@ -2240,3 +2240,40 @@ The backend combo and saved backend remained Yamaha.
 
 This closes the final control-panel-shell v1 acceptance condition and therefore
 closes Phase 3 step 4.
+
+
+## Phase 3 preset editor v0.14 evidence
+
+### Confirmed - clean build and offline editor/response validation
+
+The clean v0.14 build at `c4cb160d70b5be126048f791d48eb046c5237627` passed every retained gate plus:
+
+```text
+RESPONSE_CURVE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+Key step-5 artifacts:
+
+```text
+InlineEqPresetEditorModel.lib
+Length 177766
+SHA256 350863CB80BADE35CAE38CF6CBD89418E4AE5B44C1D3C20D6C180C5519943E1B
+
+InlineEqControlPanel.exe
+Length 139776
+SHA256 B10573A2737EA52F9777EAC1EDE7DDB6C436D99D723F637CB026ACF7580AD551
+
+InlineEqPresetEditorModelProbe.exe
+Length 38400
+SHA256 5D69400967554EC734E86F56BE57B9BA6E50859669F4EDD55B8F73659B438A46
+```
+
+The canonical preset remains:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+UI behavior and local-only editing remain separate runtime acceptance gates.
