@@ -2983,3 +2983,28 @@ InlineEqControlServices.lib
 Next bounded gate: local v0.12 build. Require every retained Phase 2/Phase 3
 gate plus `CONTROL_SERVICES_TESTS=PASS`. Do not register v0.12 until exact
 artifact identities are recorded.
+
+
+### Confirmed - Phase 3 control-services v0.12 first local build failure
+
+The first owner build at
+`4a873fd053da04849f0ff82d81ae990fff5d48d6` reached the new reusable
+service target and linked `InlineEqControlServices.lib`, and the proxy plus
+retained probes compiled. The build stopped only in
+`InlineEqControlServicesProbe.cpp`:
+
+```text
+error C3861: 'CLSIDFromString': identifier not found
+```
+
+Cause: the new validation probe called the COM GUID parser without explicitly
+including `<objbase.h>`.
+
+This is a validation-probe build-hygiene defect, not evidence of a realtime or
+service-library semantic failure.
+
+Fix: include `<objbase.h>` in
+`InlineEqControlServicesProbe.cpp`.
+
+Next bounded gate: rerun the same clean v0.12 build. No registration or runtime
+testing until the complete build and all semantic gates pass.

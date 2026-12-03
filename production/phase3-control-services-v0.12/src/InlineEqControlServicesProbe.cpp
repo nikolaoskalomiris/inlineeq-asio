@@ -3,6 +3,8 @@
 #include "HeadroomAnalysis.h"
 #include "PresetLoader.h"
 
+#include <objbase.h>
+
 #include <cstdio>
 #include <cwchar>
 #include <string>
