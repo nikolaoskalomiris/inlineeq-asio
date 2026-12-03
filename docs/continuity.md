@@ -4787,3 +4787,84 @@ Isolation:
 
 Next bounded gate: clean v0.17 build. Do not register its proxy. The validated
 v0.12 ASIO proxy remains the runtime baseline.
+
+
+### Confirmed - Phase 3 editor UI / DPI v0.17 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+5c1a121e93ee8cb084cfb9fe6c4821ef47ad5246
+```
+
+and built:
+
+```text
+production/phase3-preset-editor-ui-v0.17/
+```
+
+with the established local ASIO SDK subset.
+
+CMake configured with MSVC 19.44.35230.0 and Windows SDK 10.0.26100.0.
+The build completed successfully. The observed warnings remain in the known
+non-fatal classes: duplicate `WIN32_LEAN_AND_MEAN`, intentional aligned
+control-block padding, and existing module-definition linker warnings.
+
+All retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+Key build identities from the ordered `build.ps1` artifact/hash output:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 007F2C35A6F9C8D07CE861E7B16DCAA91C57150F8351ACDCB3EB2A69A82C8A8A
+
+InlineEqControlPanel.exe
+Length 283648 bytes
+SHA256 FDFA458A136107413E12AF2FA1E585D2F59A46D72FC72AFB7F895EDBE00FEE32
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.17 clears the clean-build/offline-semantic gate. This evidence
+does not establish the corrected DPI plot visually, Save-dialog behavior,
+mouse interaction, dynamic theme behavior, live publication, bypass behavior,
+or 64-sample runtime behavior.
+
+The v0.17 proxy remains a build artifact only and must not be registered for
+the step-5 GUI validation. The validated v0.12 proxy remains the runtime
+baseline.
+
+Next bounded gate: visual-only launch of `InlineEqControlPanel.exe` from the
+v0.17 build with the validated v0.12 Yamaha stream active. Verify the corrected
+full 5 Hz-to-Nyquist plot surface, engineering/Nyquist labels, ±18 dB vertical
+scale, responsive resize behavior, and the requested control wording/order.
+Do not edit EQ parameters yet. Dynamic light/dark theming and mouse-wheel Q
+remain queued until this corrected visual surface is accepted.
