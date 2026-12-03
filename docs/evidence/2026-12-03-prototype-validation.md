@@ -1070,3 +1070,73 @@ This closes Phase 2 step 3 for the validated Yamaha [0,1] path.
 
 **Unknown:** actual non-[0,1] hardware behavior. No such backend/device path has
 yet been validated, so no broader hardware claim is made.
+
+
+## Phase 2 automatic headroom v0.8 evidence
+
+### Confirmed - build and offline headroom validation
+
+The Phase 2 headroom snapshot built successfully at
+`f08fe20240a107c7fdbb4183c6e3fa6738f9b74b`.
+
+Validation output:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+
+headroom_filterPeakDb=5.500000
+headroom_peakHz=0.000000
+headroom_presetPreampDb=-5.800000
+headroom_modeledPeakDb=-0.300000
+headroom_modeledHeadroomDb=0.300000
+headroom_recommendedPreampDb=-5.800000
+headroom_recommendedHeadroomDb=0.300000
+HEADROOM_REFERENCE_MATCH=PASS
+```
+
+Built artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 218624 bytes
+SHA256 52AB80C6D08320B9885586E298E9767F7741EA533B6F96B4E5E72D1872400392
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 BBB6E84E26FC907B931E76D5A73091495577E06CE52811A1363C4A7BE5854719
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 B31129DF9CFB65A5DBA36171B8759D141B20C80D0324B68A558A1AC429EF58C7
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 A55C8FC5E564D5B18869EF82AEDE17F9B09498FFBF948DD1C53A5F5010FFE52C
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 6206CD3C4972CDF01D5E38DD82658C5220425281560AAC1B699FA0D905D9E637
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 65A109358D3CAFDFBF6994B744C87CC30D0F2769CDE5D540308785AE398BA77B
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+The DT770 cascade deterministically peaks at +5.500000 dB at DC at 96 kHz.
+With the preset's existing -5.800000 dB preamp, the modeled steady-state
+frequency-response peak is -0.300000 dB, leaving +0.300000 dB modeled
+headroom. The automatic recommendation is also -5.800000 dB.
+
+No live-audio claim is made from this build gate. The recommendation remains
+advisory; the runtime continues to prepare gain from the preset's explicit
+`preampDb`.
