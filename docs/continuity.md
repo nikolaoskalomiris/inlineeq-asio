@@ -3912,3 +3912,44 @@ All control-panel-shell v1 acceptance items are now satisfied:
 
 Current active frontier: **Phase 3 step 5 - preset browser, filter table,
 response plot and draggable bands**.
+
+
+## Phase 3 step 5 implementation status
+
+Preset-editor implementation prepared at:
+
+```text
+production/phase3-preset-editor-v0.14/
+```
+
+Canonical contract:
+
+```text
+docs/preset-editor-v1.md
+```
+
+Status: **implementation prepared; source/build/UI gates pending**.
+
+The reusable headroom service now exposes deterministic response-curve points
+using the same PK/LSC/HSC biquad design/evaluation code as the validated
+headroom analyzer.
+
+A pure `InlineEqPresetEditorModel` owns baseline/working preset state,
+selection, dirty tracking and deterministic drag mapping.
+
+The native control panel adds a local preset browser/Open action, ordered filter
+table, band/preamp editors, Direct2D response plot and draggable band handles.
+
+Step-5 isolation remains explicit: local edits are not serialized for the
+proxy, do not call the live-preset protocol, do not touch bypass and do not
+mutate the active parameter bank.
+
+New deterministic build gates:
+
+```text
+RESPONSE_CURVE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+Next bounded gate: source-isolation/build-graph audit, then local clean v0.14
+build. Do not register the v0.14 proxy.
