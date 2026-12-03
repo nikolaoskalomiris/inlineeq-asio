@@ -7310,3 +7310,66 @@ pending**.
 
 Next bounded gate: clean-build v0.27 with Potato closed. Do not register the
 v0.27 proxy.
+
+
+### Confirmed - v0.27 first build failed on MSVC min macro collision; fixed
+
+The owner's first clean-build attempt of v0.27 reached
+`PresetEditorModel.cpp` and failed at the newly added wheel-Q minimum-boundary
+nudge:
+
+```text
+PresetEditorModel.cpp(485,22): error C2589: '(' illegal token on right side of '::'
+PresetEditorModel.cpp(485,22): error C2059: syntax error: ')'
+PresetEditorModel.cpp(484,26): error C2737: 'nudged': const object must be initialized
+```
+
+Source inspection confirmed the failing expression was:
+
+```cpp
+std::min(kMaximumQ, filter.q + 0.001)
+```
+
+The `InlineEqPresetEditorModel` target does not define `NOMINMAX`; therefore
+the Windows `min` macro can expand `std::min(...)`, producing the observed
+MSVC `C2589` signature.
+
+This is a compile-time source regression in the new v0.27 wheel-Q helper, not an
+ASIO SDK, proxy, DSP, runtime, or device failure. The proxy target itself linked
+successfully before the overall build aborted on the preset-editor-model target.
+
+Correction commit:
+
+```text
+9004e871db25b4236c162c328fe8396200a43b6d
+Fix v0.27 wheel-Q MSVC min macro collision
+```
+
+The fix replaces only the macro-sensitive `std::min` expression with an
+equivalent explicit conditional. It does not change:
+
+- the 5% wheel-Q ratio;
+- Q normalization to 3 decimals;
+- Q schema bounds;
+- Q-only mutation semantics;
+- wheel-delta accumulation;
+- graph/table/editor refresh behavior;
+- any CMake/compiler definition;
+- any ASIO/runtime source.
+
+Post-fix audit confirms:
+
+- correction commit changes only
+  `production/phase3-preset-editor-ui-v0.27/src/PresetEditorModel.cpp`;
+- `std::min` is absent from the wheel-Q helper;
+- `std::clamp`, Q normalization and the 1.05 ratio remain present;
+- brace balance is clean;
+- v0.27 `build.ps1` remains blob-identical to v0.26;
+- realtime `YamahaA1InlineEQProxy.cpp` remains byte-identical to validated
+  v0.12.
+
+Status: **owner clean rebuild pending**.
+
+Next bounded gate: rebuild v0.27 only, with Voicemeeter Potato closed. Do not
+register the v0.27 proxy. Expected new deterministic marker:
+`MOUSE_WHEEL_Q_TESTS=PASS`.
