@@ -5557,3 +5557,96 @@ Next bounded gate: dynamic Windows light/dark presentation for the standalone
 control panel only. Preserve v0.19 layout, wording, interaction geometry and
 the v0.12 registered runtime baseline. Behavioral EQ/preset testing remains
 after the theme surface is accepted.
+
+
+### Strongly supported - Phase 3 dynamic light/dark presentation v0.20 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.20/
+```
+
+Implementation commits:
+
+```text
+9d4915b746091b9a37f78d1caf8322a51a7d02a2
+067277e766b800af7daf5d5d04ca934032cb8db4
+```
+
+The theme implementation deliberately preserves the accepted v0.19 light-mode
+path and confines dark rendering to the standalone control-panel process.
+
+Documented Windows interfaces used:
+
+- `AppsUseLightTheme` under the documented Windows Personalize registry key
+  supplies the application light/dark preference;
+- `WM_SETTINGCHANGE` causes the panel to re-read the system setting it consumes;
+- `WM_THEMECHANGED` forces a repaint/reapplication of the current palette;
+- `DWMWA_USE_IMMERSIVE_DARK_MODE` is used for the standard Windows 11 title
+  bar.
+
+Microsoft references:
+
+- https://learn.microsoft.com/windows/apps/develop/settings/settings-common
+- https://learn.microsoft.com/windows/win32/winmsg/wm-settingchange
+- https://learn.microsoft.com/windows/win32/winmsg/wm-themechanged
+- https://learn.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
+- https://learn.microsoft.com/windows/apps/desktop/modernize/ui/apply-windows-themes
+
+The client-area implementation does not call private/ordinal dark-mode
+`uxtheme.dll` APIs and does not use undocumented `DarkMode_Explorer`-style
+theme-class strings.
+
+v0.20 dark-mode coverage includes:
+
+- top-level/background and static/status surfaces;
+- standard title bar through DWM;
+- pushbuttons through a control-panel-only dark subclass while leaving the v6
+  stock renderer untouched in light mode;
+- drop-down-list collapsed surfaces through a dark subclass, with the popup
+  list receiving the dark input palette;
+- edit controls through `WM_CTLCOLOREDIT`;
+- report list view text/background/selection plus a directly subclassed dark
+  header;
+- separator and client-edge/border treatment;
+- Direct2D response plot background/grid/axis/curve/handles.
+
+On a Windows contrast theme, the custom neutral dark palette is not imposed.
+
+Dynamic switching only changes UI palette/border state and invalidates/repaints
+controls. It does not publish presets, change bypass state, touch backend
+selection or execute realtime DSP work.
+
+Relative-tree comparison against v0.19 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.20 snapshot are blob-identical to v0.19.
+The v0.20 `build.ps1` is blob-identical to v0.19.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.20 == v0.12
+```
+
+Source sanity audit also confirmed balanced braces, explicit `dwmapi` linkage,
+theme-message handling, direct table-header subclassing, and absence of the
+private dark-mode hook names checked above.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: sync and clean-build v0.20 using the established local ASIO
+SDK subset. Do not register the v0.20 proxy. After all retained offline gates
+pass, validate the panel in the current Windows app mode and then switch Windows
+between Light and Dark while the panel remains open. Behavioral preset/EQ
+testing remains after the dynamic presentation gate.
