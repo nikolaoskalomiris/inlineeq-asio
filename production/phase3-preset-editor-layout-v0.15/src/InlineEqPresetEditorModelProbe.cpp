@@ -1,0 +1,146 @@
+#include "PresetEditorModel.h"
+
+#include <cmath>
+#include <cstdio>
+#include <string>
+
+namespace
+{
+bool approximatelyEqual(
+    double actual,
+    double expected,
+    double tolerance = 1.0e-9)
+{
+    return std::fabs(actual - expected) <= tolerance;
+}
+
+InlineEqPreset::PresetDefinition makePreset()
+{
+    InlineEqPreset::PresetDefinition preset;
+    preset.schema = InlineEqPreset::kSchemaVersion;
+    preset.name = "Editor test";
+    preset.description = "Preset editor model test";
+    preset.channels = {0, 1};
+    preset.preampDb = -3.0;
+    preset.sourcePath = L"C:\\test\\preset.json";
+    preset.sourceFnv1a64 = 0x1234ull;
+
+    InlineEqPreset::FilterDefinition filter;
+    filter.type = InlineEqPreset::FilterType::Peaking;
+    filter.frequencyHz = 1000.0;
+    filter.gainDb = 3.0;
+    filter.q = 1.25;
+    preset.filters.push_back(filter);
+
+    return preset;
+}
+} // namespace
+
+int main()
+{
+    using namespace InlineEqPresetEditor;
+
+    Model model;
+    std::string error;
+    const auto preset = makePreset();
+
+    if (!model.load(preset, error) ||
+        !model.loaded() ||
+        model.dirty())
+    {
+        std::fprintf(stderr, "load/clean baseline failed: %s\n", error.c_str());
+        return 1;
+    }
+
+    if (!model.selectFilter(0) ||
+        model.dirty())
+    {
+        std::fprintf(stderr, "selection dirtied model\n");
+        return 2;
+    }
+
+    auto edited = model.working().filters[0];
+    edited.gainDb = 4.0;
+
+    if (!model.updateSelectedFilter(edited, error) ||
+        !model.dirty() ||
+        !model.working().sourcePath.empty() ||
+        model.working().sourceFnv1a64 != 0)
+    {
+        std::fprintf(stderr, "filter edit/identity invalidation failed: %s\n", error.c_str());
+        return 3;
+    }
+
+    edited.gainDb = 3.0;
+    if (!model.updateSelectedFilter(edited, error) ||
+        model.dirty() ||
+        model.working().sourcePath != preset.sourcePath ||
+        model.working().sourceFnv1a64 != preset.sourceFnv1a64)
+    {
+        std::fprintf(stderr, "semantic restoration failed: %s\n", error.c_str());
+        return 4;
+    }
+
+    PlotRange range;
+    range.minimumFrequencyHz = 20.0;
+    range.maximumFrequencyHz = 20000.0;
+    range.minimumGainDb = -18.0;
+    range.maximumGainDb = 18.0;
+
+    if (!model.dragSelectedFilter(
+            0.5,
+            0.5,
+            range,
+            error))
+    {
+        std::fprintf(stderr, "drag failed: %s\n", error.c_str());
+        return 5;
+    }
+
+    const auto& dragged = model.working().filters[0];
+
+    if (dragged.type != InlineEqPreset::FilterType::Peaking ||
+        !approximatelyEqual(dragged.frequencyHz, 632.0) ||
+        !approximatelyEqual(dragged.gainDb, 0.0) ||
+        !approximatelyEqual(dragged.q, 1.25) ||
+        !model.dirty())
+    {
+        std::fprintf(
+            stderr,
+            "drag mapping/preservation failed: f=%.6f gain=%.6f q=%.6f\n",
+            dragged.frequencyHz,
+            dragged.gainDb,
+            dragged.q);
+        return 6;
+    }
+
+    if (!approximatelyEqual(
+            frequencyFromNormalizedX(0.0, range),
+            20.0) ||
+        !approximatelyEqual(
+            frequencyFromNormalizedX(1.0, range),
+            20000.0) ||
+        !approximatelyEqual(
+            gainFromNormalizedY(0.0, range),
+            18.0) ||
+        !approximatelyEqual(
+            gainFromNormalizedY(1.0, range),
+            -18.0))
+    {
+        std::fprintf(stderr, "plot endpoint mapping failed\n");
+        return 7;
+    }
+
+    if (!model.resetToBaseline() ||
+        model.dirty() ||
+        !approximatelyEqual(
+            model.working().filters[0].frequencyHz,
+            1000.0))
+    {
+        std::fprintf(stderr, "reset-to-baseline failed\n");
+        return 8;
+    }
+
+    std::printf("PRESET_EDITOR_MODEL_TESTS=PASS\n");
+    return 0;
+}

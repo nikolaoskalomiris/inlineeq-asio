@@ -4205,3 +4205,33 @@ Do not continue table-edit/drag behavior acceptance on the current fixed layout.
 Next bounded task: create a layout-only successor snapshot and validate that the
 initial editor surface is fully visible/resizable before further step-5 behavior
 gates.
+
+
+## Phase 3 step 5 layout successor status
+
+A layout-only successor snapshot is prepared at:
+
+```text
+production/phase3-preset-editor-layout-v0.15/
+```
+
+It preserves v0.14 editor/DSP/control semantics and changes only the native
+window/layout layer to address the first live screenshot defects.
+
+Prepared changes:
+
+- resizable `WS_OVERLAPPEDWINDOW` shell;
+- explicit minimum client size;
+- initial sizing from desired client area at current system DPI;
+- `WM_SIZE` responsive reflow;
+- `WM_DPICHANGED` reflow;
+- filter table and response plot grow with the client;
+- bottom editor/status/local-only disclosure anchor above the client edge;
+- increased control/label vertical spacing;
+- selected first filter is explicitly scrolled/selection-marked visible.
+
+Dynamic light/dark theming and mouse-wheel Q behavior remain queued inside step
+5 after this layout-only validation. Live publication remains step 6.
+
+Next bounded gate: source-isolation audit of v0.15, then clean local build. Keep
+the validated v0.12 ASIO proxy registered.
