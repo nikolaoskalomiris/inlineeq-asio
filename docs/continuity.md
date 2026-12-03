@@ -162,3 +162,29 @@ Do not modify callback topology while externalizing the preset. The next
 implementation must keep coefficient preparation outside the realtime callback
 and preserve the existing 96 kHz / Int32 / L-R guards until separately
 validated.
+
+
+## Phase 1 step 2 implementation status
+
+External-preset implementation snapshot added at
+`production/phase1-preset-file-v0.2/`.
+
+Status: **implementation committed; local build/semantic validation pending**.
+
+The new snapshot loads
+`presets/DT770-Oratory1990.json` during `IASIO::init()` from a
+`presets` directory beside the DLL. The production code no longer contains
+the ten DT770 filter values as its runtime source.
+
+The loader is fail-closed and schema 1 remains intentionally restricted to the
+validated state: channels `[0,1]`, exactly ten PK/LSC/HSC filters, 96 kHz
+runtime, and `ASIOSTInt32LSB`. Coefficient generation still occurs in
+`createBuffers()`, outside the realtime callback.
+
+A separate `InlineEqPresetProbe.exe` duplicates the frozen expected profile
+only as a test oracle. `build.ps1` must report `REFERENCE_MATCH=PASS`
+before registration/runtime testing.
+
+Next bounded gate: build this snapshot only and capture the hashes plus preset
+probe output. Do not unregister/replace the currently validated Phase-1 v0.1
+driver yet.

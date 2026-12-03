@@ -1,0 +1,181 @@
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstdint>
+#include <vector>
+
+#include <windows.h>
+#include <unknwn.h>
+
+#include "asiosys.h"
+#include "asio.h"
+#include "InlineEqControl.h"
+#include "PresetLoader.h"
+
+// Minimal IASIO COM interface definition. This avoids requiring Steinberg's
+// driver-side helper sources and builds against the same host-only SDK subset
+// already used by the earlier probes.
+struct IASIO : public IUnknown
+{
+    virtual ASIOBool init(void* sysHandle) = 0;
+    virtual void getDriverName(char* name) = 0;
+    virtual long getDriverVersion() = 0;
+    virtual void getErrorMessage(char* string) = 0;
+    virtual ASIOError start() = 0;
+    virtual ASIOError stop() = 0;
+    virtual ASIOError getChannels(long* numInputChannels, long* numOutputChannels) = 0;
+    virtual ASIOError getLatencies(long* inputLatency, long* outputLatency) = 0;
+    virtual ASIOError getBufferSize(long* minSize, long* maxSize,
+                                    long* preferredSize, long* granularity) = 0;
+    virtual ASIOError canSampleRate(ASIOSampleRate sampleRate) = 0;
+    virtual ASIOError getSampleRate(ASIOSampleRate* sampleRate) = 0;
+    virtual ASIOError setSampleRate(ASIOSampleRate sampleRate) = 0;
+    virtual ASIOError getClockSources(ASIOClockSource* clocks, long* numSources) = 0;
+    virtual ASIOError setClockSource(long reference) = 0;
+    virtual ASIOError getSamplePosition(ASIOSamples* sPos, ASIOTimeStamp* tStamp) = 0;
+    virtual ASIOError getChannelInfo(ASIOChannelInfo* info) = 0;
+    virtual ASIOError createBuffers(ASIOBufferInfo* bufferInfos, long numChannels,
+                                    long bufferSize, ASIOCallbacks* callbacks) = 0;
+    virtual ASIOError disposeBuffers() = 0;
+    virtual ASIOError controlPanel() = 0;
+    virtual ASIOError future(long selector, void* opt) = 0;
+    virtual ASIOError outputReady() = 0;
+};
+
+class YamahaA1InlineEQProxy final : public IASIO
+{
+public:
+    YamahaA1InlineEQProxy();
+    ~YamahaA1InlineEQProxy();
+
+    // IUnknown
+    HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject) override;
+    ULONG STDMETHODCALLTYPE AddRef() override;
+    ULONG STDMETHODCALLTYPE Release() override;
+
+    // IASIO
+    ASIOBool init(void* sysHandle) override;
+    void getDriverName(char* name) override;
+    long getDriverVersion() override;
+    void getErrorMessage(char* string) override;
+
+    ASIOError start() override;
+    ASIOError stop() override;
+
+    ASIOError getChannels(long* numInputChannels, long* numOutputChannels) override;
+    ASIOError getLatencies(long* inputLatency, long* outputLatency) override;
+    ASIOError getBufferSize(long* minSize, long* maxSize,
+                            long* preferredSize, long* granularity) override;
+
+    ASIOError canSampleRate(ASIOSampleRate sampleRate) override;
+    ASIOError getSampleRate(ASIOSampleRate* sampleRate) override;
+    ASIOError setSampleRate(ASIOSampleRate sampleRate) override;
+    ASIOError getClockSources(ASIOClockSource* clocks, long* numSources) override;
+    ASIOError setClockSource(long reference) override;
+
+    ASIOError getSamplePosition(ASIOSamples* sPos, ASIOTimeStamp* tStamp) override;
+    ASIOError getChannelInfo(ASIOChannelInfo* info) override;
+
+    ASIOError createBuffers(ASIOBufferInfo* bufferInfos, long numChannels,
+                            long bufferSize, ASIOCallbacks* callbacks) override;
+    ASIOError disposeBuffers() override;
+
+    ASIOError controlPanel() override;
+    ASIOError future(long selector, void* opt) override;
+    ASIOError outputReady() override;
+
+private:
+    bool openBackend(void* sysHandle);
+    void closeBackend();
+    void setError(const char* message);
+
+    static void BackendBufferSwitch(long doubleBufferIndex, ASIOBool directProcess);
+    static void BackendSampleRateDidChange(ASIOSampleRate sampleRate);
+    static long BackendAsioMessage(long selector, long value, void* message, double* opt);
+    static ASIOTime* BackendBufferSwitchTimeInfo(ASIOTime* params,
+                                                 long doubleBufferIndex,
+                                                 ASIOBool directProcess);
+
+    void forwardBufferSwitch(long doubleBufferIndex, ASIOBool directProcess);
+    ASIOTime* forwardBufferSwitchTimeInfo(ASIOTime* params,
+                                          long doubleBufferIndex,
+                                          ASIOBool directProcess);
+    long forwardAsioMessage(long selector, long value, void* message, double* opt);
+    void forwardSampleRateDidChange(ASIOSampleRate sampleRate);
+
+    struct BiquadCoefficients
+    {
+        double b0 = 1.0;
+        double b1 = 0.0;
+        double b2 = 0.0;
+        double a1 = 0.0;
+        double a2 = 0.0;
+    };
+
+    struct BiquadState
+    {
+        double x1 = 0.0;
+        double x2 = 0.0;
+        double y1 = 0.0;
+        double y2 = 0.0;
+    };
+
+    bool preparePresetEq(double sampleRate, long bufferSize,
+                        const ASIOBufferInfo* bufferInfos, long numChannels);
+    void resetEqState();
+    void processOutputBuffer(long doubleBufferIndex);
+    bool initializeEqControl();
+    void closeEqControl();
+    bool isEqEnabled() const;
+    static BiquadCoefficients makeBiquad(InlineEqPreset::FilterType type,
+                                         double gainDb, double freqHz,
+                                         double sampleRate, double q);
+    static double processBiquad(double sample,
+                                const BiquadCoefficients& coeffs,
+                                BiquadState& state);
+    static std::int32_t doubleToInt32(double sample);
+
+    // Normal COM/backend state. These members are required by the transparent
+    // ASIO shim and are unrelated to the removed Float64 transport experiment.
+    std::atomic<ULONG> refCount_{1};
+
+    IASIO* backend_ = nullptr;
+    CLSID backendClsid_{};
+    bool comInitializedHere_ = false;
+    bool backendInitialized_ = false;
+    bool buffersCreated_ = false;
+    bool started_ = false;
+
+    ASIOCallbacks* hostCallbacks_ = nullptr;
+    ASIOCallbacks backendCallbacks_{};
+    std::vector<ASIOBufferInfo> backendBufferInfos_;
+
+    // Phase-1 schema-1 preset remains deliberately tied to the exact
+    // 96 kHz / ASIOSTInt32LSB / output-0+1 state already validated.
+    static constexpr std::size_t kEqBandCount = InlineEqPreset::kFilterCount;
+    InlineEqPreset::PresetDefinition preset_{};
+    bool presetLoaded_ = false;
+    std::array<BiquadCoefficients, kEqBandCount> eqCoeffs_{};
+    std::array<std::array<BiquadState, kEqBandCount>, 2> eqState_{};
+    double preampLinear_ = 1.0;
+    long eqBufferSize_ = 0;
+    long outputEntryL_ = -1;
+    long outputEntryR_ = -1;
+    bool eqReady_ = false;
+    bool lastEqEnabled_ = true;
+
+    HANDLE eqControlMapping_ = nullptr;
+    YamahaInlineEqControl::ControlBlock* eqControl_ = nullptr;
+
+    // Some ASIO hosts call outputReady() from inside the buffer callback.
+    // Defer it until after the in-place EQ has completed so Yamaha never sees
+    // a buffer marked ready before correction is applied.
+    bool insideHostCallback_ = false;
+    bool pendingOutputReady_ = false;
+
+    char errorMessage_[256]{};
+};
+
+// {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+extern const CLSID CLSID_YamahaA1InlineEQProxy;
