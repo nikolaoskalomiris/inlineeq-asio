@@ -2066,3 +2066,30 @@ uses an atomic compare-exchange loop.
 Next bounded gate: build v0.10. Require every retained semantic gate plus
 `BYPASS_STATE_TESTS=PASS`. Do not register v0.10 until exact artifact
 identities are recorded.
+
+
+### Strongly supported - Phase 2 bypass v0.10 pre-build isolation audit
+
+Source audit against the validated v0.9 live-preset snapshot confirms:
+
+- callback forwarding is unchanged;
+- `processOutputBuffer()` samples requested bypass state exactly once per
+  output block;
+- OFF returns before parameter-bank pinning or DSP;
+- the callback contains exactly one `resetEqState()` call site;
+- bypass re-enable and coefficient-signature reset requests are coalesced into
+  one `stateResetRequired` decision;
+- no file I/O, preset loading, event wait, sleep, mutex acquisition, logging,
+  headroom analysis or event signaling was added to the callback;
+- callback-observed transitions update `appliedEnabled` and relaxed telemetry
+  only;
+- callback telemetry adds `bypassTransitions`, `bypassedBlocks` and
+  `stateResets` while retaining `bankSwitches` and deadline metrics;
+- the official helper reports requested and callback-applied state separately;
+- `toggle` uses an atomic compare-exchange loop;
+- the v1 shared control block remains exactly 64 bytes by compile-time
+  assertion.
+
+Next bounded gate: local v0.10 build. Require all retained schema/EQAPO/routing/
+headroom/live-preset gates plus `BYPASS_STATE_TESTS=PASS`. Do not register
+v0.10 until exact artifact identities are recorded.
