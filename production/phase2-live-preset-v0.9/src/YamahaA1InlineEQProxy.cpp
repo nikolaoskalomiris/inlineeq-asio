@@ -13,8 +13,9 @@
 // This v0.3 build keeps the same zero-FIFO ASIO shim, then applies the exact
 // DT770 L/R correction in-place after Potato fills the Yamaha output buffer and
 // before the backend callback returns. Coefficients and state are double
-// precision; the Yamaha ASIO boundary remains signed Int32LSB. No shared memory,
-// worker thread, FIFO, or realtime logging exists.
+// precision; the Yamaha ASIO boundary remains signed Int32LSB. Phase 2 v0.9
+// adds a non-realtime control worker for preset preparation/publication; no
+// audio FIFO or realtime logging is introduced.
 
 #include "YamahaA1InlineEQProxy.h"
 #include "HeadroomAnalysis.h"
@@ -29,9 +30,11 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <cwchar>
 #include <new>
 #include <string>
 #include <mutex>
+#include <utility>
 
 #include <objbase.h>
 #include <immintrin.h>
@@ -1322,6 +1325,9 @@ void YamahaA1InlineEQProxy::livePresetControlLoop()
         if (commandValue ==
             static_cast<LONG>(Command::LoadPreset))
         {
+            livePresetControl_->requestPath[
+                InlineEqLivePresetControl::kPathChars - 1] = L'\0';
+
             const std::wstring path(
                 livePresetControl_->requestPath);
 
@@ -1667,7 +1673,8 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         "EQ prepared preset=%s sampleRate=%.0f bufferSize=%ld "
         "preampDb=%.6f filters=%zu outputChannels=%ld,%ld "
         "outputEntries=%ld,%ld sampleType=%ld "
-        "sourceFnv1a64=%016llX bank=%u generation=%llu",
+        "sourceFnv1a64=%016llX bank=%u generation=%llu "
+        "filterStateSignature=%016llX",
         preset_.name.c_str(),
         sampleRate,
         bufferSize,
@@ -1680,7 +1687,9 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         static_cast<long>(left.type),
         static_cast<unsigned long long>(preset_.sourceFnv1a64),
         publishedBankIndex,
-        static_cast<unsigned long long>(publishedGeneration));
+        static_cast<unsigned long long>(publishedGeneration),
+        static_cast<unsigned long long>(
+            prepared.filterStateSignature));
     return true;
 }
 
