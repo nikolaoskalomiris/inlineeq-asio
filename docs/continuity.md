@@ -314,3 +314,32 @@ that prepares all coefficients off the realtime thread and lets the callback
 select a fully prepared immutable bank through an atomic index/pointer swap.
 Do not add GUI, arbitrary routing, telemetry, or broader backend support in
 this step.
+
+
+## Phase 1 step 3 implementation status
+
+Immutable-parameter-bank implementation snapshot added at
+`production/phase1-parameter-banks-v0.3/`.
+
+Status: **implementation committed; local build/semantic validation pending**.
+
+This snapshot preserves the validated v0.2 ASIO callback topology and all
+96 kHz / Int32 / output-0+1 gates. The external preset is still loaded during
+`IASIO::init()`, and all preamp/coefficient calculation remains in
+`createBuffers()`, outside the realtime callback.
+
+Prepared parameters now live in two banks. A non-realtime writer prepares the
+complete inactive bank and release-publishes a single atomic bank index. The
+callback pins the selected bank using lock-free per-bank reader counters,
+revalidates the active index before reading coefficients, and uses that
+immutable bank for the complete block. The publisher will not overwrite an
+inactive bank while it is still pinned by a callback. Writer serialization uses
+a mutex only on the non-realtime side.
+
+This step intentionally does **not** add live preset commands, GUI controls,
+telemetry, arbitrary channel routing, additional sample formats, or broader
+backend support.
+
+Next bounded gate: build this v0.3 snapshot with the established ASIO SDK path,
+require `REFERENCE_MATCH=PASS`, and capture DLL/control/probe/preset hashes.
+Do not register v0.3 yet.
