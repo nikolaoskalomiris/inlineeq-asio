@@ -7898,3 +7898,23 @@ Next bounded step: inspect the Windows/Voicemeeter endpoint state read-only whil
 the stall remains present. Do not restart services, close Voicemeeter, change
 A1, change sample rate/buffer, or reboot first.
 
+### Active - controlled Equalizer APO removal comparison
+
+The next bounded investigation is a system-level A/B comparison, not an
+InlineEQ code change.
+
+Equalizer APO remains installed on the machine even though
+`VoicemeeterClient.exe` is deliberately killed during InlineEQ testing. Since
+the captured failure occurs while the InlineEQ/Yamaha callback engine continues
+normally, the owner will fully remove Equalizer APO and the Voicemeeter client
+integration, including residual installation artifacts, then reboot.
+
+All validated audio variables must remain unchanged after reboot:
+v0.12 registered proxy, Yamaha Steinberg USB ASIO, UR22mkII, 96 kHz, 64 samples,
+Low Latency and canonical DT770 preset. Do not register v0.28.
+
+Next bounded evidence: after reboot, verify Equalizer APO /
+`VoicemeeterClient.exe` are absent, then run the same playback workload with
+the v0.28 standalone panel active and observe whether the full-audio stall
+reproduces.
+
