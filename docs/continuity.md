@@ -5650,3 +5650,90 @@ SDK subset. Do not register the v0.20 proxy. After all retained offline gates
 pass, validate the panel in the current Windows app mode and then switch Windows
 between Light and Dark while the panel remains open. Behavioral preset/EQ
 testing remains after the dynamic presentation gate.
+
+
+### Confirmed - Phase 3 dynamic light/dark presentation v0.20 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+8fe332c55dd446c240dbd5343021f930dcca32f0
+```
+
+and clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.20/
+```
+
+with the established local ASIO SDK subset.
+
+CMake configured with MSVC 19.44.35230.0 and Windows SDK 10.0.26100.0.
+The build completed successfully. The observed warnings remain in the known
+non-fatal classes: duplicate `WIN32_LEAN_AND_MEAN`, intentional aligned
+control-block padding, and existing module-definition linker warnings.
+
+All retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.20 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 A8E0BEF63D2E79EAF3FD6787A7762B3D76CF5B302FEE139577A6401698288F0A
+
+InlineEqControlPanel.exe
+Length 292352 bytes
+SHA256 B1479CEB1193B35ADFD49835A203E5F86B6D38F451FC82CE8231E4ED8E283087
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 05DAE950D9795735205161E53907C9B8C37B5189D8A375953241FCD1884C2319
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 CA4569657A647B7B93B3A5FF5BD20F2B2B6E377E98BF431F851C5A73040C455A
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.20 clears the clean-build/offline-semantic gate and retains
+the canonical preset identities. This build result does not by itself establish
+the initial dark/light appearance or live theme switching.
+
+The v0.20 proxy remains a build artifact only. Do not register it; keep the
+validated v0.12 proxy as the runtime baseline.
+
+Next bounded gate: launch only the exact v0.20 standalone control panel, record
+its current Windows app-mode appearance, switch Windows app mode Light -> Dark
+-> Light (or the inverse depending on the starting state) while the panel stays
+open, and verify complete repaint without restart, stale contrasting surfaces,
+layout regressions or runtime EQ/bypass mutation. Behavioral EQ/preset testing
+remains after this presentation gate.
