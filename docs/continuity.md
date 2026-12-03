@@ -5413,3 +5413,90 @@ subset. Require all retained semantic gates to stay green. Do not register the
 v0.19 proxy. After build identity is recorded, visually validate centered
 `48k`, arrow/background + move/handle cursor behavior, and resize
 larger/minimum before proceeding to dynamic light/dark presentation.
+
+
+### Confirmed - Phase 3 plot-edge / cursor polish v0.19 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+aa46989e020d728aaafc20932f132cba197f7c8c
+```
+
+and clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.19/
+```
+
+with the established local ASIO SDK subset.
+
+CMake configured with MSVC 19.44.35230.0 and Windows SDK 10.0.26100.0.
+The build completed successfully. The observed warnings remain in the known
+non-fatal classes: duplicate `WIN32_LEAN_AND_MEAN`, intentional aligned
+control-block padding, and existing module-definition linker warnings.
+
+All retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.19 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 E832E15412DF0D605046E099A74B14D7349A3971A45EF9C4C1D6292EE47BF314
+
+InlineEqControlPanel.exe
+Length 284160 bytes
+SHA256 F6E031FBD2408492BF4BCB73865BA4BC2424DC4ED7624FD5EADAA4E7C7778953
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 2EC25DFBF3F9F3E7A67B46C042FF88F552A31105075D34DFE2817586AEFAA073
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 32224711F65F1EC258186958D3170862444A54A8D63A601F6553FE270AF71A41
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.19 clears the clean-build/offline-semantic gate and retains
+the canonical preset identities. This build result does not by itself establish
+the centered Nyquist label, dynamic cursor affordance, resize behavior, or any
+editor behavior.
+
+The v0.19 proxy remains a build artifact only. Do not register it; keep the
+validated v0.12 proxy as the runtime baseline.
+
+Next bounded gate: launch only the exact v0.19 standalone control panel and
+perform visual/layout observation. Verify that `48k` is centered on the
+right-edge Nyquist line, the plot background uses the normal arrow, band handles
+switch to the standard 2D move cursor, and resize larger/back to the enforced
+minimum remains unclipped. Do not edit EQ state or exercise wheel-Q yet.
