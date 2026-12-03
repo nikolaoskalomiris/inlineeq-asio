@@ -831,3 +831,63 @@ exercise A/B, then stop normally and capture the Phase-2 v0.5 log. The runtime
 must still load the canonical schema-1 DT770 preset, pass the explicit
 `[0,1]`/10-filter capability gates, publish a prepared bank, remain clean,
 and retain zero deadline misses.
+
+
+### Confirmed - Phase 2 preset-schema v0.5 objective runtime compatibility
+
+With `VoicemeeterClient.exe` explicitly stopped and absent, the registered
+v0.5 proxy loaded the canonical DT770 schema-1 preset and opened the configured
+Yamaha backend at the validated fixed-64 operating state.
+
+Runtime log:
+
+```text
+preset loaded schema=1
+name=DT770 Pro Limited Edition - Oratory1990
+preampDb=-5.800000
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+
+backend opened ... sr=96000.000000
+min=64 max=64 pref=64 gran=0
+in=2 out=2
+
+createBuffers ... bufferSize=64
+
+telemetry configured qpcFrequency=10000000
+deadlineTicks=6667 deadlineUs=666.667
+
+EQ prepared ... sampleRate=96000 bufferSize=64
+preampDb=-5.800000 filters=10
+outputEntries=2,3 sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+
+createBuffers -> rc=0 ... inLatency=224 outLatency=224
+start rc=0
+
+callback telemetry count=78818
+avgUs=102.057
+maxUs=543.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=81.59
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+This confirms that the new variable-length schema representation still reaches
+the exact validated `[0,1]` / 10-filter runtime path and publishes a prepared
+bank successfully.
+
+The measured average callback duration was lower than the Phase-1 reference
+run (102.057 us versus 114.151 us), while the single-run maximum was materially
+higher (543.900 us versus 240.900 us). There were still zero deadline misses.
+Because the timed callback and callback-forwarding source regions are
+text-identical between v0.4 and v0.5, the cause of the higher maximum is
+**Unknown**; it is not attributed to the schema change without additional
+evidence.
+
+Status: **objective runtime compatibility confirmed; owner clean-playback/A-B
+observation still required before Phase 2 step 1 closes**.

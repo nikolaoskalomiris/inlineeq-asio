@@ -834,3 +834,41 @@ Both identities exactly match the previously recorded v0.5 build artifacts.
 This proves registration identity only; live runtime compatibility remains a
 separate gate because the preset representation changed from fixed storage to a
 variable-length parsed representation.
+
+
+### Confirmed - Phase 2 preset-schema v0.5 objective runtime compatibility
+
+The v0.5 runtime log confirms:
+
+```text
+schema=1
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+sr=96000.000000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+sampleType=18
+bank=1 generation=1
+inLatency=224 outLatency=224
+```
+
+Post-stop telemetry:
+
+```text
+count=78818
+avgUs=102.057
+maxUs=543.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=81.59
+```
+
+The parser/storage generalization therefore did not prevent the canonical
+DT770 preset from entering the validated runtime subset, and no deadline misses
+were observed.
+
+**Unknown:** the reason for the higher v0.5 maximum callback duration
+(543.900 us) relative to the Phase-1 reference maximum (240.900 us). The average
+duration was lower, and source comparison shows the timed callback and callback
+forwarding regions are identical, so this single maximum is not evidence by
+itself that the schema change caused a realtime regression.
