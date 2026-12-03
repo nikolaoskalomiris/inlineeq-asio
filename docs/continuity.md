@@ -3542,3 +3542,127 @@ justify retargeting ASIO registration.
 
 Next bounded gate: local clean v0.13 build. Require every retained semantic gate
 plus `CONTROL_PANEL_STATE_TESTS=PASS`. Do not register the v0.13 proxy.
+
+
+### Confirmed - Phase 3 control-panel shell v0.13 clean local build
+
+The clean v0.13 build at `f6e8590be2ebdfd415818d4ba260b98db0af03f0` succeeded.
+
+All retained semantic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+```
+
+The new step-4 state-model gate also passed:
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+```
+
+Generated artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 119808 bytes
+SHA256 90A0AA5E54E1836EB7D6CA1DD1379A55B21E8CB9EE50057EFFF0CDB275EB62C6
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 9C10C29BEECB66C16EB17DB577A51E52B0529867BF379E23D0B765A3FD781B7C
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 3A5AD1F18A92FF91DE7D9CF788E466B2E25E3EE7F914B6E5AE88D4746156CD05
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 04C505DD236999125F8A7EF94ED7BBEC6758C0679A697901368E78047F3E715C
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 F8B60C05DFC428B16D8E7B3FBACA259FAE60369448344A1D0C3C20981C83FC4C
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 BCE09C3E17A308E0CA9BE511B93DE4A297C5CA73F40DDEFA0FB4FDE2F80C11D7
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 A853C36E48BB042316A5F0C78D1920E40670BB44D916C6E78C37D639BE928A2A
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 1029E3BAE2CF0926B44BA697C238B719D865040E9FAB02ED5D578B9BF97343D1
+
+InlineEqBypassStateProbe.exe
+Length 11264 bytes
+SHA256 D5709456191DE2373244A9ABFC618BAE9BC9C495D2558B7B92E8C4FA1C290D10
+
+InlineEqRuntimeStatus.exe
+Length 20480 bytes
+SHA256 09E441A993EA9430FD8DEA2A291B08164D619CA11AF11BC3848B3570EFB3CB55
+
+InlineEqRuntimeStatusProbe.exe
+Length 11776 bytes
+SHA256 2BB8F38FEC219A1D4D43FE89DBFAFB2C74A0A3AECC1D50056DF8202EED85F282
+
+InlineEqControlServicesProbe.exe
+Length 195584 bytes
+SHA256 4CF22C2DD661F94896457C999D69BFDD4A9ED33C80086929AEB65AB872643CF7
+
+InlineEqControlServices.lib
+Length 1200198 bytes
+SHA256 2C3A28685C04D231FE8140CD6B28D2B041E799C3199D5D5656D6C485132D2CE3
+
+InlineEqRuntimeStatusClient.lib
+Length 66902 bytes
+SHA256 153B437B485F7BCEA844195C341485A527571E94D9EED27225A183191B88878A
+
+InlineEqControlPanelModel.lib
+Length 66650 bytes
+SHA256 F9573C30D3C3449E1A073E3F7F952143A648AC58118EF44915A47DEDAE8CB383
+
+InlineEqControlPanel.exe
+Length 47616 bytes
+SHA256 62E9FFFFD6A3C20352887161F37C058F424F92766F5EADEF556474661229DE2A
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 3C4C82E62730F164B14E9287DAE1D0CC4CC31C4C3903F76639DFCC2B4D76F21C
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The canonical DT770 startup preset remains byte-identical to the validated
+baseline.
+
+**Confirmed:** the standalone Win32 control panel, shared runtime-status client
+and pure control-panel model all build while every prior offline semantic gate
+remains green.
+
+The registered ASIO proxy remains the validated v0.12 DLL by design; this build
+does not justify retargeting the audio proxy merely to validate a separate GUI
+process.
+
+Next bounded gate: launch the v0.13 control panel while a normal v0.12 Yamaha
+stream is active and validate initial saved/runtime state plus unsaved combo
+dirty-state behavior. Do not Apply a different backend in the first UI gate.

@@ -2129,3 +2129,44 @@ stateResets=0
 Playback remained clean before, during and through normal shutdown.
 
 This closes Phase 3 step 3.
+
+
+## Phase 3 control-panel shell v0.13 evidence
+
+### Confirmed - clean build and offline state validation
+
+The clean v0.13 build at `f6e8590be2ebdfd415818d4ba260b98db0af03f0` passed every retained gate and the new:
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+```
+
+Key step-4 artifacts:
+
+```text
+InlineEqRuntimeStatusClient.lib
+Length 66902
+SHA256 153B437B485F7BCEA844195C341485A527571E94D9EED27225A183191B88878A
+
+InlineEqControlPanelModel.lib
+Length 66650
+SHA256 F9573C30D3C3449E1A073E3F7F952143A648AC58118EF44915A47DEDAE8CB383
+
+InlineEqControlPanel.exe
+Length 47616
+SHA256 62E9FFFFD6A3C20352887161F37C058F424F92766F5EADEF556474661229DE2A
+
+InlineEqControlPanelStateProbe.exe
+Length 21504
+SHA256 3C4C82E62730F164B14E9287DAE1D0CC4CC31C4C3903F76639DFCC2B4D76F21C
+```
+
+The canonical preset remains:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+UI behavior and persisted backend/restart-required semantics remain separate
+runtime acceptance gates.
