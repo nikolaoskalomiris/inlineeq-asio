@@ -286,10 +286,41 @@ bool writeConfiguration(
         return false;
     }
 
+    std::vector<BackendDescriptor> installed;
+    if (!enumerateInstalledBackends(
+            proxyClsid,
+            installed,
+            error))
+    {
+        return false;
+    }
+
+    const BackendDescriptor* verified = nullptr;
+    for (const BackendDescriptor& candidate :
+         installed)
+    {
+        if (IsEqualCLSID(
+                candidate.clsid,
+                backend.clsid) &&
+            candidate.registryKey ==
+                backend.registryKey)
+        {
+            verified = &candidate;
+            break;
+        }
+    }
+
+    if (!verified)
+    {
+        error =
+            "Selected ASIO backend is not installed";
+        return false;
+    }
+
     const std::wstring clsidText =
-        backend.clsidText.empty()
-            ? formatClsid(backend.clsid)
-            : backend.clsidText;
+        verified->clsidText.empty()
+            ? formatClsid(verified->clsid)
+            : verified->clsidText;
 
     if (clsidText.empty())
     {
@@ -328,7 +359,7 @@ bool writeConfiguration(
         setStringValue(
             key,
             kBackendNameValue,
-            backend.registryKey);
+            verified->registryKey);
 
     RegCloseKey(key);
 
