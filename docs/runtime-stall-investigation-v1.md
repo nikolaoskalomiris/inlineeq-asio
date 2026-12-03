@@ -476,3 +476,20 @@ Interpretation:
 After reboot, first verify that Equalizer APO / VoicemeeterClient processes and
 installation entries are absent before starting the listening comparison.
 
+### External Equalizer APO / Voicemeeter integration evidence
+
+Equalizer APO's official documentation describes it as a Windows system-effect
+APO and documents device installation through its Configurator/Device Selector.
+Maintainer guidance states that normal Equalizer APO uninstallation undoes the
+audio-device changes made during installation/configuration.
+
+Current Equalizer APO maintainer guidance also states that its Voicemeeter
+A1/A2/A3 integration depends on `VoicemeeterClient.exe`; if that client is not
+running, the Equalizer APO connection to those Voicemeeter outputs does not
+operate normally.
+
+Therefore the installed-but-client-killed state is a legitimate external
+confounder for the captured Windows/VAIO-side stall. The controlled comparison
+must use Equalizer APO's own uninstall path first so device/APO registration is
+restored, then residual-file cleanup may follow before reboot.
+
