@@ -5350,3 +5350,66 @@ Key results:
 Roadmap Phase 5 now carries the explicit multi-rate/filter-fidelity acceptance
 work. No realtime DSP change is authorized during the active Phase 3 step-5 UI
 task.
+
+
+### Strongly supported - Phase 3 plot-edge / cursor polish v0.19 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.19/
+```
+
+Implementation commit:
+
+```text
+25f6e13b554d4c2b1e23820502230e099bc74836
+```
+
+The v0.19 presentation change is limited to:
+
+1. center the numeric Nyquist label on the exact right-edge plot line using the
+   same ±28-DIP label geometry used for ordinary frequency ticks; at 96 kHz the
+   `48k` text is therefore centered on the Nyquist boundary rather than left
+   of it;
+2. replace the plot-wide `IDC_CROSS` cursor with an ordinary arrow over inert
+   plot background;
+3. return `IDC_SIZEALL` only when the pointer is within the existing 12-DIP
+   band-handle hit radius or while a handle drag owns mouse capture.
+
+The cursor path performs only hit-testing and `SetCursor`; it does not modify
+preset/editor state. Existing `WM_LBUTTONDOWN` selection/drag semantics remain
+unchanged.
+
+Relative-tree comparison against v0.18 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.19 snapshot are blob-identical to v0.18.
+The v0.19 build script is blob-identical to v0.18.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.19 == v0.12
+```
+
+The step-5 preset-editor contract now records the cursor affordance: normal
+arrow over non-actionable plot background and standard two-dimensional move
+cursor over draggable handles / during drag.
+
+Status: **implementation and source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: sync and clean-build v0.19 with the established ASIO SDK
+subset. Require all retained semantic gates to stay green. Do not register the
+v0.19 proxy. After build identity is recorded, visually validate centered
+`48k`, arrow/background + move/handle cursor behavior, and resize
+larger/minimum before proceeding to dynamic light/dark presentation.
