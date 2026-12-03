@@ -26,6 +26,12 @@ if (NOT EXISTS "${LIVE_PRESET_SOURCE}")
 endif()
 
 add_library(InlineEqControlServices STATIC
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+    src/EqApoText.cpp
+    src/EqApoText.h
+    src/HeadroomAnalysis.cpp
+    src/HeadroomAnalysis.h
     src/BackendCatalog.cpp
     src/BackendCatalog.h
 )
@@ -48,14 +54,8 @@ add_library(InlineEqAsioProxy SHARED
     src/YamahaA1InlineEQProxy.h
     src/BackendSelection.cpp
     src/BackendSelection.h
-    src/PresetLoader.cpp
-    src/PresetLoader.h
-    src/EqApoText.cpp
-    src/EqApoText.h
     src/OutputPairRouting.cpp
     src/OutputPairRouting.h
-    src/HeadroomAnalysis.cpp
-    src/HeadroomAnalysis.h
     src/LivePresetValidation.cpp
     src/LivePresetValidation.h
     src/LivePresetControl.h

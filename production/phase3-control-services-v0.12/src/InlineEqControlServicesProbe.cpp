@@ -4,6 +4,7 @@
 #include "PresetLoader.h"
 
 #include <cstdio>
+#include <cwchar>
 #include <string>
 #include <vector>
 
