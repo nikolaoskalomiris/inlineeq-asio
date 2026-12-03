@@ -4393,3 +4393,39 @@ Next bounded gate: visual/layout-only launch of the v0.15 control panel with the
 validated v0.12 ASIO proxy still registered. Verify initial no-clipping state,
 first-filter visibility, resize larger/smaller above the minimum, and absence
 of overlap. Do not edit EQ parameters yet.
+
+
+### Confirmed - v0.15 outer-layout gate and remaining plot-surface defect
+
+The v0.15 responsive outer-window layout passed the reported visual checks for:
+
+```text
+all general information visible: YES
+bottom local-only notice fully visible: YES
+labels/edit fields unobstructed: YES
+filter row 1 visible/selected: YES
+all ten rows reachable: YES
+table expands: YES
+minimum-size guard usable: YES
+no minimum-size control overlap: YES
+playback clean throughout: YES (approximately 30 minutes)
+```
+
+The remaining blocker is specifically the response-plot surface:
+
+```text
+response plot fully visible/useful: NO
+plot expands as expected: NO
+```
+
+Owner requirement is promoted into the canonical step-5 plot contract:
+
+- full logarithmic display from 5 Hz through active/reference Nyquist;
+- draggable filter centers remain strictly below Nyquist;
+- familiar labeled 1-2-5 engineering frequency ticks;
+- explicit Nyquist label at the right boundary;
+- visible +18, +12, +6, 0, -6, -12 and -18 dB labels;
+- response geometry/labels scale with the resized plot pane.
+
+Next bounded task: create a plot-surface-only successor snapshot. Dynamic
+light/dark theming and mouse-wheel Q remain queued after the plot gate.

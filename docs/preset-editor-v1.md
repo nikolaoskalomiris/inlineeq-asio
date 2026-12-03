@@ -116,6 +116,7 @@ The response API:
 - validates the schema-v1 working preset;
 - rejects a non-positive/non-finite sample rate;
 - rejects filters at or above Nyquist;
+- accepts a response display endpoint up to and including Nyquist;
 - uses a logarithmic frequency grid;
 - performs no registry, IPC or audio work.
 
@@ -136,16 +137,31 @@ visualization choice, not a claim that every backend runs at 96 kHz.
 
 ## Plot range
 
-The initial visible range is:
+The visible engineering range is:
 
 ```text
-frequency: 20 Hz through min(20000 Hz, 0.98 * Nyquist)
+frequency: 5 Hz through Nyquist
 gain:      -18 dB through +18 dB
 ```
 
 Frequency is logarithmic; gain is linear.
 
-The response calculation itself is not restricted to this display range.
+The 5 Hz lower bound is used because a logarithmic axis cannot include 0 Hz.
+The right edge is the exact Nyquist boundary for the active/reference sample
+rate.
+
+The response curve is evaluated through Nyquist. Filter-center editing remains
+strictly below Nyquist; the highest draggable integer-Hz center is the greatest
+integer Hz below the Nyquist boundary.
+
+The graph provides an engineer-oriented frequency scale:
+
+- labeled 1-2-5 logarithmic ticks where they fit, beginning at 5 Hz;
+- a labeled Nyquist boundary at the right edge;
+- horizontal labels at +18, +12, +6, 0, -6, -12 and -18 dB.
+
+Axis labels must remain inside the plot client area and scale with the resized
+plot surface.
 
 ## Draggable bands
 
@@ -163,7 +179,9 @@ Dragging a handle changes only frequency and gain:
 - frequency is rounded to the nearest 1 Hz;
 - gain is rounded to the nearest 0.1 dB;
 - Q and type are unchanged;
-- values remain clamped to schema-v1 limits and the visible plot range.
+- values remain clamped to schema-v1 limits and the visible plot range;
+- the right-edge display can represent Nyquist while the draggable filter center
+  is capped strictly below Nyquist.
 
 A drag is rejected if the resulting working preset fails schema validation.
 
@@ -256,9 +274,12 @@ Phase 3 step 5 closes only after:
 10. playback remains clean while the editor/plot is active;
 11. the initial window shows all required controls/status text without clipping,
     the selected row is visible and the window resizes without control overlap;
-12. light/dark presentation follows the Windows application preference with a
+12. the response plot grows with its pane, spans 5 Hz through the active/reference
+    Nyquist boundary, labels the 1-2-5 engineering frequency grid/Nyquist and
+    shows the +18 through -18 dB vertical scale;
+13. light/dark presentation follows the Windows application preference with a
     neutral-grey palette;
-13. mouse-wheel Q adjustment updates the selected local band/table/response while
+14. mouse-wheel Q adjustment updates the selected local band/table/response while
     leaving the active runtime bank unchanged.
 
 No live publication/bypass/hardware-panel behavior belongs to step 5.
