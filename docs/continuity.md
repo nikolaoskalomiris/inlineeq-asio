@@ -1662,3 +1662,94 @@ a new generation with the same filter-state signature.
 Next bounded gate: local v0.9 build. Require all retained schema/EQAPO/routing/
 headroom gates plus `LIVE_PRESET_VALIDATION_TESTS=PASS` and
 `LIVE_PRESET_FIXTURE=PASS`. Do not register v0.9 yet.
+
+
+### Confirmed - Phase 2 live-preset v0.9 local build and semantic gates
+
+The v0.9 live-preset snapshot built successfully at
+`120cecf5c5a0f416e6ac9e4432e78c55f4233abd`.
+
+All retained gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+```
+
+All new live-preset gates passed:
+
+```text
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+```
+
+The live fixture parsed as:
+
+```text
+name=DT770 Pro Limited Edition - Live preamp -6.0 dB
+preampDb=-6.000000
+channels=0,1
+filters=10
+sourceFnv1a64=2B41513ACACD986F
+```
+
+Generated artifacts:
+
+```text
+InlineEqAsioProxy.dll
+Length 227328 bytes
+SHA256 759F77125DEB06EF979D9CFF28E6D679769B4B4DFD0A52ACB343C9E5E0601BDF
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 09A985E590E6C1BED1A8EBA7C135EC4FC49C8437D33A76B66BC81BB7E3BB3D0E
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 8386264B6CC70BEB065A8FBEABE9A5C4CDE0FB57980E6A43F5ADE7490AFAB883
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 9F17DCEB3F39047A0C5FF9026A3B7F024B2393472E1FA17A7BDD74C26DB36C7C
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 F6451C2E687090815B4740E1DB4B624C6D38D84AA55670D09B12AC8275C21326
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 719BEC75D5F5C17B30348F5F26A046A68357575E4F744F90A761F610F3D361C3
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 F78CD3D09D35B6E8BC747507B73FA29E685B8A913A4754115525D058DD7AD86F
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 2AF4045F11EBDA0C6366BEC717AC3B3D6DBE300CBA38D93E792D95544B20EABE
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+The canonical preset remains byte-identical to the validated v0.8 runtime
+baseline. The new fixture is a distinct, schema-valid [0,1] / 10-filter preset
+whose only transfer-field difference is preamp -6.0 dB.
+
+Status: **build/live-preset gates confirmed; registration identity pending**.
+
+Next bounded gate: register the already-built v0.9 DLL and verify that the
+shared InlineEQ ASIO CLSID resolves to the exact v0.9 DLL and both adjacent
+preset identities above. Do not start Potato or exercise live switching until
+registration identity is confirmed.

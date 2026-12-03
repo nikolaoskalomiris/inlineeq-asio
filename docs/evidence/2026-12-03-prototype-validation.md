@@ -1212,3 +1212,85 @@ A/B OFF->ON artifact-free: YES
 This closes Phase 2 step 4 for the validated Yamaha [0,1] path. The headroom
 recommendation remains advisory; the applied runtime gain continues to come
 from the preset's explicit `preampDb`.
+
+
+## Phase 2 live-preset v0.9 evidence
+
+### Confirmed - build and offline live-preset validation
+
+The Phase 2 live-preset snapshot built successfully at
+`120cecf5c5a0f416e6ac9e4432e78c55f4233abd`.
+
+Validation output:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+```
+
+Live fixture identity:
+
+```text
+name=DT770 Pro Limited Edition - Live preamp -6.0 dB
+preampDb=-6.000000
+channels=0,1
+filters=10
+sourceFnv1a64=2B41513ACACD986F
+```
+
+Built artifact identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 227328 bytes
+SHA256 759F77125DEB06EF979D9CFF28E6D679769B4B4DFD0A52ACB343C9E5E0601BDF
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 09A985E590E6C1BED1A8EBA7C135EC4FC49C8437D33A76B66BC81BB7E3BB3D0E
+
+InlineEqPresetProbe.exe
+Length 60928 bytes
+SHA256 8386264B6CC70BEB065A8FBEABE9A5C4CDE0FB57980E6A43F5ADE7490AFAB883
+
+InlineEqEqApoProbe.exe
+Length 200192 bytes
+SHA256 9F17DCEB3F39047A0C5FF9026A3B7F024B2393472E1FA17A7BDD74C26DB36C7C
+
+InlineEqOutputPairProbe.exe
+Length 12800 bytes
+SHA256 F6451C2E687090815B4740E1DB4B624C6D38D84AA55670D09B12AC8275C21326
+
+InlineEqHeadroomProbe.exe
+Length 73728 bytes
+SHA256 719BEC75D5F5C17B30348F5F26A046A68357575E4F744F90A761F610F3D361C3
+
+InlineEqPresetControl.exe
+Length 18432 bytes
+SHA256 F78CD3D09D35B6E8BC747507B73FA29E685B8A913A4754115525D058DD7AD86F
+
+InlineEqLivePresetProbe.exe
+Length 30720 bytes
+SHA256 2AF4045F11EBDA0C6366BEC717AC3B3D6DBE300CBA38D93E792D95544B20EABE
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+This build gate proves schema/current-stream capability validation and fixture
+construction only. It does not yet prove the interprocess control transport,
+runtime bank generation switch, IIR-state preservation, or artifact-free live
+audio behavior; those remain live acceptance gates.
