@@ -867,6 +867,186 @@ LRESULT CALLBACK themedComboSubclassProc(
         lParam);
 }
 
+LRESULT CALLBACK themedHeaderSubclassProc(
+    HWND window,
+    UINT message,
+    WPARAM wParam,
+    LPARAM lParam,
+    UINT_PTR subclassId,
+    DWORD_PTR referenceData)
+{
+    App* app =
+        reinterpret_cast<App*>(
+            referenceData);
+
+    if (message == WM_NCDESTROY)
+    {
+        RemoveWindowSubclass(
+            window,
+            themedHeaderSubclassProc,
+            subclassId);
+    }
+
+    if (app &&
+        app->darkMode &&
+        message == WM_PAINT)
+    {
+        PAINTSTRUCT paint{};
+        HDC dc =
+            BeginPaint(
+                window,
+                &paint);
+
+        RECT client{};
+        GetClientRect(
+            window,
+            &client);
+
+        FillRect(
+            dc,
+            &client,
+            app->themeSurfaceBrush);
+
+        const DarkThemeColors colors =
+            darkThemeColors();
+
+        HFONT font =
+            reinterpret_cast<HFONT>(
+                SendMessageW(
+                    window,
+                    WM_GETFONT,
+                    0,
+                    0));
+
+        HGDIOBJ oldFont =
+            font
+                ? SelectObject(
+                      dc,
+                      font)
+                : nullptr;
+
+        SetBkMode(
+            dc,
+            TRANSPARENT);
+        SetTextColor(
+            dc,
+            colors.text);
+
+        const int count =
+            Header_GetItemCount(
+                window);
+
+        for (int i = 0;
+             i < count;
+             ++i)
+        {
+            RECT rect{};
+            if (!Header_GetItemRect(
+                    window,
+                    i,
+                    &rect))
+            {
+                continue;
+            }
+
+            wchar_t text[128]{};
+            HDITEMW item{};
+            item.mask =
+                HDI_TEXT;
+            item.pszText =
+                text;
+            item.cchTextMax =
+                static_cast<int>(
+                    std::size(text));
+
+            Header_GetItem(
+                window,
+                i,
+                &item);
+
+            RECT textRect =
+                rect;
+            textRect.left +=
+                6;
+            textRect.right -=
+                4;
+
+            DrawTextW(
+                dc,
+                text,
+                -1,
+                &textRect,
+                DT_LEFT |
+                    DT_VCENTER |
+                    DT_SINGLELINE |
+                    DT_END_ELLIPSIS |
+                    DT_NOPREFIX);
+
+            HPEN pen =
+                CreatePen(
+                    PS_SOLID,
+                    1,
+                    colors.border);
+
+            HGDIOBJ oldPen =
+                SelectObject(
+                    dc,
+                    pen);
+
+            MoveToEx(
+                dc,
+                rect.right - 1,
+                rect.top,
+                nullptr);
+            LineTo(
+                dc,
+                rect.right - 1,
+                rect.bottom);
+
+            MoveToEx(
+                dc,
+                rect.left,
+                rect.bottom - 1,
+                nullptr);
+            LineTo(
+                dc,
+                rect.right,
+                rect.bottom - 1);
+
+            SelectObject(
+                dc,
+                oldPen);
+            DeleteObject(
+                pen);
+        }
+
+        if (oldFont)
+        {
+            SelectObject(
+                dc,
+                oldFont);
+        }
+
+        EndPaint(
+            window,
+            &paint);
+        return 0;
+    }
+
+    if (app &&
+        app->darkMode &&
+        message == WM_ERASEBKGND)
+    {
+        return 1;
+    }
+
+    return DefSubclassProc(
+        window,
+        message,
+        wParam,
+        lParam);
+}
+
 LRESULT CALLBACK themedSeparatorSubclassProc(
     HWND window,
     UINT message,
@@ -1000,6 +1180,22 @@ void installThemeSubclasses(
                 reinterpret_cast<DWORD_PTR>(
                     &app));
         }
+    }
+
+    HWND listHeader =
+        app.filterList
+            ? ListView_GetHeader(
+                  app.filterList)
+            : nullptr;
+
+    if (listHeader)
+    {
+        SetWindowSubclass(
+            listHeader,
+            themedHeaderSubclassProc,
+            id++,
+            reinterpret_cast<DWORD_PTR>(
+                &app));
     }
 
     if (app.separator)
@@ -5148,138 +5344,7 @@ LRESULT CALLBACK windowProc(
                     }
                 }
 
-                HWND listHeader =
-                    app->filterList
-                        ? ListView_GetHeader(
-                              app->filterList)
-                        : nullptr;
 
-                if (listHeader &&
-                    header->hwndFrom ==
-                        listHeader)
-                {
-                    auto* draw =
-                        reinterpret_cast<NMCUSTOMDRAW*>(
-                            lParam);
-
-                    if (draw->dwDrawStage ==
-                        CDDS_PREPAINT)
-                    {
-                        return
-                            CDRF_NOTIFYITEMDRAW;
-                    }
-
-                    if (draw->dwDrawStage ==
-                        CDDS_ITEMPREPAINT)
-                    {
-                        RECT rect =
-                            draw->rc;
-
-                        FillRect(
-                            draw->hdc,
-                            &rect,
-                            app->themeSurfaceBrush);
-
-                        HPEN pen =
-                            CreatePen(
-                                PS_SOLID,
-                                1,
-                                colors.border);
-                        HGDIOBJ oldPen =
-                            SelectObject(
-                                draw->hdc,
-                                pen);
-
-                        MoveToEx(
-                            draw->hdc,
-                            rect.right - 1,
-                            rect.top,
-                            nullptr);
-                        LineTo(
-                            draw->hdc,
-                            rect.right - 1,
-                            rect.bottom);
-                        MoveToEx(
-                            draw->hdc,
-                            rect.left,
-                            rect.bottom - 1,
-                            nullptr);
-                        LineTo(
-                            draw->hdc,
-                            rect.right,
-                            rect.bottom - 1);
-
-                        SelectObject(
-                            draw->hdc,
-                            oldPen);
-                        DeleteObject(
-                            pen);
-
-                        wchar_t text[128]{};
-                        HDITEMW item{};
-                        item.mask =
-                            HDI_TEXT;
-                        item.pszText =
-                            text;
-                        item.cchTextMax =
-                            static_cast<int>(
-                                std::size(text));
-
-                        Header_GetItem(
-                            listHeader,
-                            static_cast<int>(
-                                draw->dwItemSpec),
-                            &item);
-
-                        HFONT font =
-                            reinterpret_cast<HFONT>(
-                                SendMessageW(
-                                    listHeader,
-                                    WM_GETFONT,
-                                    0,
-                                    0));
-
-                        HGDIOBJ oldFont =
-                            font
-                                ? SelectObject(
-                                      draw->hdc,
-                                      font)
-                                : nullptr;
-
-                        SetBkMode(
-                            draw->hdc,
-                            TRANSPARENT);
-                        SetTextColor(
-                            draw->hdc,
-                            colors.text);
-
-                        RECT textRect =
-                            rect;
-                        textRect.left +=
-                            6;
-                        textRect.right -=
-                            4;
-
-                        DrawTextW(
-                            draw->hdc,
-                            text,
-                            -1,
-                            &textRect,
-                            DT_LEFT |
-                                DT_VCENTER |
-                                DT_SINGLELINE |
-                                DT_END_ELLIPSIS |
-                                DT_NOPREFIX);
-
-                        if (oldFont)
-                            SelectObject(
-                                draw->hdc,
-                                oldFont);
-
-                        return
-                            CDRF_SKIPDEFAULT;
-                    }
-                }
             }
 
             if (header &&
