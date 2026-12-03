@@ -56,7 +56,7 @@ Do not build the GUI first. Preserve the realtime architecture and generalize ba
 Backend-selection implementation snapshot added at
 `production/phase1-backend-config-v0.1/`.
 
-Status: **implementation committed; local build/runtime validation pending**.
+Status: **implementation committed; local build confirmed; runtime validation pending**.
 
 This snapshot changes backend discovery/identity only. The realtime callback,
 fixed DT770 DSP, 96 kHz guard, Int32 sample-format guard, and zero-FIFO
@@ -64,3 +64,28 @@ architecture are intentionally unchanged. Do not mark Phase 1 step 1 closed
 until the Yamaha backend is explicitly selected through
 `configure-backend.ps1` and the same 96 kHz / 64-sample / Low Latency path is
 rebuilt and verified clean.
+
+
+### Confirmed - Phase 1 backend-config v0.1 local build
+
+Built successfully on the established Windows/MSVC/CMake toolchain using the
+local ASIO SDK subset at
+`C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk`.
+
+Produced:
+
+```text
+InlineEqAsioProxy.dll
+SHA256 254FAF768E334FB2D749DF2A575F6E92939F215F21CA23AD33757603A4525AEC
+
+YamahaInlineEQControl.exe
+SHA256 CE4091B253A6F86CE61ABC168C51E053ABFA0CF15CC3CC427A97896B45058147
+```
+
+Compiler/linker warnings were non-fatal: duplicate `WIN32_LEAN_AND_MEAN`,
+intentional alignment padding on the control block, and existing module-definition
+linker warnings. No build error occurred.
+
+Next bounded gate: configure the Yamaha backend through
+`configure-backend.ps1` and run `preflight.ps1`. Do not register/switch the
+production proxy until that configuration identity is confirmed.

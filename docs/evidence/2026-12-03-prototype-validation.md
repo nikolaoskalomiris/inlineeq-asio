@@ -102,3 +102,32 @@ The prototype is hard-gated to the tested state:
 - fixed DT770 profile.
 
 Do not silently remove these guards during genericization. Replace each guard only when the corresponding generic behavior has a validation test.
+
+
+## Phase 1 backend-config v0.1 build evidence
+
+### Confirmed - local build succeeded
+
+Repository implementation:
+`production/phase1-backend-config-v0.1/`
+
+Build command used the established local ASIO SDK subset:
+
+```text
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+Generated binary identities:
+
+```text
+InlineEqAsioProxy.dll
+Length 41984 bytes
+SHA256 254FAF768E334FB2D749DF2A575F6E92939F215F21CA23AD33757603A4525AEC
+
+YamahaInlineEQControl.exe
+Length 12288 bytes
+SHA256 CE4091B253A6F86CE61ABC168C51E053ABFA0CF15CC3CC427A97896B45058147
+```
+
+Observed build warnings were non-fatal and did not prevent either target from
+linking. Runtime/backend-selection behavior remains unvalidated at this point.
