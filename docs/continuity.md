@@ -6668,3 +6668,112 @@ standalone panel and validate the final presentation details:
 
 If accepted, close presentation work and begin the local editor behavioral gate
 while Potato remains closed.
+
+
+### Confirmed - Phase 3 v0.24 light-mode visual finding
+
+The owner launched the exact clean-built v0.24 standalone control panel with
+Voicemeeter Potato closed.
+
+The v0.24 control-metrics work is visually effective:
+
+- combo/popup borders are neutral rather than Windows accent-blue;
+- static/status-band text uses the requested inset/vertical centering;
+- the simplified status/playback wording and layout remain clean.
+
+One light-mode palette inconsistency remains. The accepted dark mode is coherent,
+but light mode mixes two different interaction languages:
+
+- enabled/focused stock buttons still use the bright Windows blue treatment;
+- selected table/combo items use a near-black/charcoal fill;
+- the response curve, selected EQ handle and handle outlines are near-black.
+
+The owner requested a more pleasing and coherent light-mode interaction palette
+without disturbing the accepted dark skin.
+
+### Strongly supported - Phase 3 light-mode accent polish v0.25 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.25/
+```
+
+Implementation commit:
+
+```text
+ed9d8fe9931cbf1002560a5edd04bfc2be088a55
+```
+
+Design rule:
+
+- **dark mode remains unchanged**;
+- light mode uses a restrained slate-blue accent family only for interaction
+  state, while resting controls remain neutral grey/white.
+
+The light-mode palette is:
+
+```text
+accent            RGB(67, 94, 121)
+selection surface RGB(221, 230, 239)
+selection text    RGB(31, 43, 56)
+button normal     RGB(246, 247, 248)
+button hover/focus RGB(229, 236, 243)
+button pressed    RGB(210, 222, 233)
+button border     RGB(181, 187, 193)
+```
+
+Application of the palette:
+
+1. light-mode buttons are now custom-painted by the existing button subclass.
+   Enabled buttons remain neutral at rest; hover/focus/press states use the
+   slate tint and muted slate border instead of the bright Windows accent-blue
+   renderer;
+2. selected filter-table rows and combo popup items use the pale slate selection
+   surface with dark slate text rather than the previous charcoal/white pair;
+3. the light-mode response curve and selected EQ handle use the same slate-blue
+   accent;
+4. unselected EQ handles remain light-filled, so the selected handle is still
+   visually unambiguous;
+5. grid, axes, plot background, combo neutral frames and all dark-mode values
+   remain unchanged.
+
+Relative-tree comparison against v0.24 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.25 snapshot are blob-identical to v0.24.
+The v0.25 `build.ps1` is blob-identical to v0.24.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.25 == v0.12
+```
+
+Source sanity audit confirms:
+
+- the exact `DarkThemeColors` struct is unchanged from v0.24;
+- `LightThemeColors` is defined before all light-palette call sites;
+- dark button painting, including its existing focus behavior, is unchanged;
+- the light button painter is reached only through the presentation subclass;
+- the old light charcoal selection constant `RGB(38, 38, 42)` is gone;
+- response-curve/selected-handle light colors use the slate accent;
+- brace balance is clean;
+- no DSP/control-protocol source changed.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.25 with Voicemeeter Potato closed. If all
+retained offline gates stay green, visually validate the light skin only:
+neutral resting buttons, slate hover/focus state, pale slate data selection,
+slate response curve/selected handle, and no dark-mode regression. If accepted,
+close presentation work and begin local editor behavioral testing.
