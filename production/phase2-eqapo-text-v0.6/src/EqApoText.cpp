@@ -7,6 +7,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace
@@ -211,7 +212,7 @@ bool appendNumber(double value, std::string& output)
 
     char buffer[128]{};
     const auto result =
-        std::to_chars(std::begin(buffer), std::end(buffer), value);
+        std::to_chars(buffer, buffer + sizeof(buffer), value);
 
     if (result.ec != std::errc{})
         return false;
