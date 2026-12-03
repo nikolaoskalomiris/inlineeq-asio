@@ -74,7 +74,7 @@ rate and must then be rejected by the runtime capability gate.
 ## JSON encoding
 
 Files are JSON text. The current loader accepts an optional UTF-8 BOM, ordinary
-UTF-8 text, standard JSON string escapes, and `\\uXXXX` Unicode escapes
+UTF-8 text, standard JSON string escapes, and `\uXXXX` Unicode escapes
 including valid surrogate pairs.
 
 Duplicate object keys are rejected.

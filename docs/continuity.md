@@ -688,7 +688,7 @@ The parser now treats schema validity separately from runtime capability:
 - schema v1 accepts any two distinct non-negative output-channel indices;
 - schema v1 accepts a variable-length PK/LSC/HSC filter array;
 - unknown schema versions and unknown keys fail closed;
-- standard `\\uXXXX` Unicode escapes, including valid surrogate pairs, are
+- standard `\uXXXX` Unicode escapes, including valid surrogate pairs, are
   decoded by the off-realtime parser;
 - the current runtime still explicitly rejects channels other than `[0,1]`
   and filter counts other than 10 before coefficient preparation/audio start.

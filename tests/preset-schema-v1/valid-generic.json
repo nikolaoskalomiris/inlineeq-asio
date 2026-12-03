@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "name": "Schema \\u0041 generic",
+  "name": "Schema \u0041 generic",
   "description": "Valid schema-1 preset outside the current runtime subset.",
   "channels": [2, 3],
   "preampDb": -3.0,
