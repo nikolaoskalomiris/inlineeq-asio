@@ -3572,19 +3572,48 @@ void applyBandEditors(App& app)
         return;
     }
 
+    std::string error;
+
+    double normalizedFrequency = 0.0;
+    double normalizedGain = 0.0;
+    double normalizedQ = 0.0;
+
+    if (!InlineEqPresetEditor::normalizeEditorNumericValue(
+            InlineEqPresetEditor::EditorNumericField::FrequencyHz,
+            frequency,
+            normalizedFrequency,
+            error) ||
+        !InlineEqPresetEditor::normalizeEditorNumericValue(
+            InlineEqPresetEditor::EditorNumericField::GainDb,
+            gain,
+            normalizedGain,
+            error) ||
+        !InlineEqPresetEditor::normalizeEditorNumericValue(
+            InlineEqPresetEditor::EditorNumericField::Q,
+            q,
+            normalizedQ,
+            error))
+    {
+        MessageBoxA(
+            app.window,
+            error.c_str(),
+            "InlineEQ band edit",
+            MB_OK | MB_ICONWARNING);
+        return;
+    }
+
     InlineEqPreset::FilterDefinition filter;
     filter.type =
         filterTypeFromIndex(
             static_cast<int>(
                 typeIndex));
     filter.frequencyHz =
-        frequency;
+        normalizedFrequency;
     filter.gainDb =
-        gain;
+        normalizedGain;
     filter.q =
-        q;
+        normalizedQ;
 
-    std::string error;
     if (!app.presetModel.updateSelectedFilter(
             filter,
             error))
@@ -3619,8 +3648,24 @@ void applyPreampEditor(App& app)
     }
 
     std::string error;
-    if (!app.presetModel.setPreampDb(
+    double normalizedPreamp = 0.0;
+
+    if (!InlineEqPresetEditor::normalizeEditorNumericValue(
+            InlineEqPresetEditor::EditorNumericField::PreampDb,
             preamp,
+            normalizedPreamp,
+            error))
+    {
+        MessageBoxA(
+            app.window,
+            error.c_str(),
+            "InlineEQ preamp edit",
+            MB_OK | MB_ICONWARNING);
+        return;
+    }
+
+    if (!app.presetModel.setPreampDb(
+            normalizedPreamp,
             error))
     {
         MessageBoxA(
