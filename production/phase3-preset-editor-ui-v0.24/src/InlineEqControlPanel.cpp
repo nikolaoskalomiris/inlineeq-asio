@@ -940,6 +940,228 @@ HWND comboListWindow(
     return info.hwndList;
 }
 
+struct SelectionColors
+{
+    COLORREF background = RGB(0, 0, 0);
+    COLORREF text = RGB(255, 255, 255);
+};
+
+SelectionColors editorSelectionColors(
+    const App& app)
+{
+    if (app.darkMode)
+    {
+        const DarkThemeColors colors =
+            darkThemeColors();
+
+        return {
+            colors.selection,
+            colors.selectionText
+        };
+    }
+
+    // Mirror the response-plot selected handle: dark on a light surface.
+    return {
+        RGB(38, 38, 42),
+        RGB(255, 255, 255)
+    };
+}
+
+bool isEditorComboId(
+    UINT controlId)
+{
+    return
+        controlId ==
+            static_cast<UINT>(
+                kComboBackend) ||
+        controlId ==
+            static_cast<UINT>(
+                kComboPreset) ||
+        controlId ==
+            static_cast<UINT>(
+                kComboFilterType);
+}
+
+void drawEditorComboItem(
+    App& app,
+    const DRAWITEMSTRUCT& draw)
+{
+    if (draw.CtlType != ODT_COMBOBOX ||
+        !draw.hwndItem)
+    {
+        return;
+    }
+
+    RECT rect =
+        draw.rcItem;
+
+    const bool selectionField =
+        (draw.itemState &
+         ODS_COMBOBOXEDIT) != 0;
+
+    const bool selected =
+        !selectionField &&
+        (draw.itemState &
+         ODS_SELECTED) != 0;
+
+    const bool disabled =
+        (draw.itemState &
+         ODS_DISABLED) != 0 ||
+        IsWindowEnabled(
+            draw.hwndItem) == FALSE;
+
+    COLORREF background =
+        app.darkMode
+            ? darkThemeColors().input
+            : GetSysColor(
+                  COLOR_WINDOW);
+
+    COLORREF textColor =
+        app.darkMode
+            ? darkThemeColors().text
+            : GetSysColor(
+                  COLOR_WINDOWTEXT);
+
+    if (disabled)
+    {
+        textColor =
+            app.darkMode
+                ? darkThemeColors().disabledText
+                : GetSysColor(
+                      COLOR_GRAYTEXT);
+    }
+    else if (selected)
+    {
+        const SelectionColors selection =
+            editorSelectionColors(app);
+
+        background =
+            selection.background;
+        textColor =
+            selection.text;
+    }
+
+    HBRUSH backgroundBrush =
+        CreateSolidBrush(
+            background);
+
+    FillRect(
+        draw.hDC,
+        &rect,
+        backgroundBrush);
+
+    DeleteObject(
+        backgroundBrush);
+
+    int item =
+        static_cast<int>(
+            draw.itemID);
+
+    if (item < 0)
+    {
+        item =
+            static_cast<int>(
+                SendMessageW(
+                    draw.hwndItem,
+                    CB_GETCURSEL,
+                    0,
+                    0));
+    }
+
+    std::wstring text;
+
+    if (item >= 0)
+    {
+        const LRESULT length =
+            SendMessageW(
+                draw.hwndItem,
+                CB_GETLBTEXTLEN,
+                static_cast<WPARAM>(
+                    item),
+                0);
+
+        if (length >= 0)
+        {
+            text.resize(
+                static_cast<std::size_t>(
+                    length) +
+                1);
+
+            const LRESULT copied =
+                SendMessageW(
+                    draw.hwndItem,
+                    CB_GETLBTEXT,
+                    static_cast<WPARAM>(
+                        item),
+                    reinterpret_cast<LPARAM>(
+                        text.data()));
+
+            if (copied >= 0)
+            {
+                text.resize(
+                    static_cast<std::size_t>(
+                        copied));
+            }
+            else
+            {
+                text.clear();
+            }
+        }
+    }
+
+    HFONT font =
+        reinterpret_cast<HFONT>(
+            SendMessageW(
+                draw.hwndItem,
+                WM_GETFONT,
+                0,
+                0));
+
+    HGDIOBJ oldFont =
+        font
+            ? SelectObject(
+                  draw.hDC,
+                  font)
+            : nullptr;
+
+    SetBkMode(
+        draw.hDC,
+        TRANSPARENT);
+
+    SetTextColor(
+        draw.hDC,
+        textColor);
+
+    RECT textRect =
+        rect;
+    textRect.left +=
+        6;
+    textRect.right -=
+        4;
+
+    DrawTextW(
+        draw.hDC,
+        text.c_str(),
+        static_cast<int>(
+            text.size()),
+        &textRect,
+        DT_LEFT |
+            DT_VCENTER |
+            DT_SINGLELINE |
+            DT_END_ELLIPSIS |
+            DT_NOPREFIX);
+
+    if (oldFont)
+    {
+        SelectObject(
+            draw.hDC,
+            oldFont);
+    }
+
+    // The popup selection itself is the focus cue. Avoid XOR/accent focus
+    // rectangles so the editor keeps one monochrome selection language.
+}
+
 LRESULT CALLBACK themedComboSubclassProc(
     HWND window,
     UINT message,
