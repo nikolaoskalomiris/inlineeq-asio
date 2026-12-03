@@ -6777,3 +6777,89 @@ retained offline gates stay green, visually validate the light skin only:
 neutral resting buttons, slate hover/focus state, pale slate data selection,
 slate response curve/selected handle, and no dark-mode regression. If accepted,
 close presentation work and begin local editor behavioral testing.
+
+
+### Confirmed - Phase 3 light-mode accent polish v0.25 clean build
+
+The owner clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.25/
+```
+
+from:
+
+```text
+8c6a38629e39f7608eae1646372f8b3ea83051f6
+```
+
+The build completed successfully and all retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.25 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 23DD0978377C2617968A481D53D333CF5C1090B99E374F7A1729C27FACF6CCC1
+
+InlineEqControlPanel.exe
+Length 295424 bytes
+SHA256 D8432ABC4CED3DA57508A9F439E4C1CD9D52923C93221BF1C0C71FDAC937CC62
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 B4A202EBFDC88D2661A67AE41C0D3C2762931BDDC53B6EBB17E33DDEE1D25EFA
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 C52E343CED0F732C62278070003CBC2BD8B1C8218D18DFCEB1E529E1A49DAAF2
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.25 clears the clean-build/offline-semantic gate and retains
+the canonical preset identities.
+
+The v0.25 proxy remains build-only and must not be registered.
+
+Next bounded gate: with Voicemeeter Potato closed, launch only the exact v0.25
+standalone panel and validate the light skin:
+
+- resting enabled buttons are neutral rather than bright Windows blue;
+- hover/focus/press states use the muted slate interaction tint/border;
+- selected filter rows and combo popup items use the pale slate selection
+  surface rather than charcoal/black;
+- light-mode response curve and selected EQ handle use the same slate accent;
+- graph grid/axes/background and unselected handle fill remain restrained;
+- dark mode remains visually identical to the already accepted v0.24 dark
+  presentation.
+
+If accepted, close Phase 3 step-5 presentation work and begin the local editor
+behavioral gate while Potato remains closed.
