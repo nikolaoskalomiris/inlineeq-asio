@@ -1328,3 +1328,57 @@ SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
 This proves registration identity only. Interprocess live-control transport,
 generation publication, callback bank observation, IIR-state preservation and
 artifact-free live audio remain separate runtime acceptance gates.
+
+
+### Confirmed - Phase 2 live-preset v0.9 preamp-only runtime publication
+
+Live control transport returned:
+
+```text
+before:
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.800000
+
+after load:
+generation=2
+sourceFnv1a64=2B41513ACACD986F
+preampDb=-6.000000
+```
+
+Runtime bank evidence:
+
+```text
+generation=1 filterStateSignature=657F9CCA359A36AE
+generation=2 filterStateSignature=657F9CCA359A36AE
+bankSwitches=1
+```
+
+The identical filter-state signature is expected for the preamp-only fixture
+and demonstrates that the live generation change did not require a coefficient
+state reset.
+
+Callback telemetry:
+
+```text
+count=195776
+avgUs=100.189
+maxUs=322.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=48.38
+bankSwitches=1
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before live switch: YES
+Live -5.8 -> -6.0 publication artifact-free: YES
+Playback remained clean after live switch: YES
+```
+
+This confirms the preamp-only live publication path. The filter-coefficient
+change / one-time IIR-reset branch remains **Strongly supported by source but
+runtime-unvalidated**, so Phase 2 step 5 is not yet closed.

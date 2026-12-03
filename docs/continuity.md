@@ -1797,3 +1797,95 @@ running. Confirm generation advances to 2 with fixture FNV
 `2B41513ACACD986F`, audio remains clean, and post-stop telemetry reports at
 least one `bankSwitches` event with zero deadline misses. Do not exercise the
 separate bypass/A-B control during this gate.
+
+
+### Confirmed - Phase 2 live-preset v0.9 preamp-only runtime publication
+
+The first live-switch runtime gate passed on the exact registered v0.9 build.
+
+Control transport before publication:
+
+```text
+Live preset control ready
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.800000
+```
+
+The preamp-only fixture was then published while audio was running:
+
+```text
+Live preset published
+generation=2
+sourceFnv1a64=2B41513ACACD986F
+preampDb=-6.000000
+```
+
+A subsequent status request returned the same generation/FNV/preamp state.
+
+The runtime log confirmed:
+
+```text
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+
+initial:
+bank=1
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+filterStateSignature=657F9CCA359A36AE
+preampDb=-5.800000
+
+live publication:
+bank=0
+generation=2
+sourceFnv1a64=2B41513ACACD986F
+previousFnv1a64=7A3D83EE12CE8281
+filterStateSignature=657F9CCA359A36AE
+preampDb=-6.000000
+filterPeakDb=5.500000
+modeledHeadroomDb=0.500000
+
+callback count=195776
+avgUs=100.189
+maxUs=322.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=48.38
+bankSwitches=1
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Because the initial and live `filterStateSignature` values were identical,
+this confirms the preamp-only path published a new immutable generation without
+requiring a filter-state reset.
+
+Owner confirmation for the same session:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before live switch: YES
+Live -5.8 -> -6.0 publication artifact-free: YES
+Playback remained clean after live switch: YES
+```
+
+**Confirmed:** interprocess live-control transport, generation 1 -> 2
+publication, callback observation of the published bank, preamp-only
+filter-state-signature preservation, zero deadline misses and artifact-free
+audio.
+
+Step 5 remains active because the canonical contract also specifies the
+coefficient-change branch: a live filter-coefficient change must produce a
+different filter-state signature and reset IIR history once when the new bank
+is first observed. That branch is still runtime-unvalidated.
+
+Next bounded gate: add and validate one coefficient-changing [0,1]/10-filter
+fixture, then exercise exactly one live publication and confirm the signature
+changes, generation advances, `bankSwitches` increments once, deadlines remain
+clean, and playback remains stable.
