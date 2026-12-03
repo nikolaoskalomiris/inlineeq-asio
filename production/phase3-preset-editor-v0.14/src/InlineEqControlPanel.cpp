@@ -77,6 +77,7 @@ struct App
     HWND presetSummaryText = nullptr;
     HWND presetPathText = nullptr;
     HWND presetStatusText = nullptr;
+    HWND plotRangeText = nullptr;
     HWND localEditNotice = nullptr;
 
     HWND filterList = nullptr;
@@ -603,12 +604,14 @@ std::wstring formatDouble(
     wchar_t format[32]{};
     swprintf_s(
         format,
+        _countof(format),
         L"%%.%df",
         precision);
 
     wchar_t text[128]{};
     swprintf_s(
         text,
+        _countof(text),
         format,
         value);
 
@@ -1004,6 +1007,29 @@ void refreshPresetAnalysis(
     SetWindowTextW(
         app.presetStatusText,
         status.c_str());
+
+    if (app.plotRangeText)
+    {
+        std::wstring rangeText = L"20 Hz - ";
+        if (app.plotRange.maximumFrequencyHz >= 1000.0)
+        {
+            rangeText += formatDouble(
+                app.plotRange.maximumFrequencyHz / 1000.0,
+                1);
+            rangeText += L" kHz";
+        }
+        else
+        {
+            rangeText += formatDouble(
+                app.plotRange.maximumFrequencyHz,
+                0);
+            rangeText += L" Hz";
+        }
+        rangeText += L" (log)    vertical range -18 to +18 dB";
+        SetWindowTextW(
+            app.plotRangeText,
+            rangeText.c_str());
+    }
 
     InvalidateRect(
         app.plotWindow,
@@ -2678,7 +2704,7 @@ LRESULT CALLBACK windowProc(
                 instance,
                 app);
 
-        HWND plotRangeText =
+        app->plotRangeText =
             createControl(
                 0,
                 L"STATIC",
@@ -2754,7 +2780,7 @@ LRESULT CALLBACK windowProc(
             app->preampEdit,
             app->updatePreampButton,
             plotLabel,
-            plotRangeText,
+            app->plotRangeText,
             app->presetStatusText,
             app->localEditNotice
         };
