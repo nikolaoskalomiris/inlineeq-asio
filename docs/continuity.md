@@ -4465,3 +4465,36 @@ Live publication remains Phase 3 step 6.
 
 Next bounded gate: source-isolation/build audit, then clean v0.16 build. Keep the
 validated v0.12 ASIO proxy registered.
+
+
+### Strongly supported - Phase 3 response-plot v0.16 pre-build isolation audit
+
+The v0.16 plot-surface successor was audited before owner build.
+
+Confirmed by source/build-graph comparison:
+
+- `InlineEqControlPanel.exe` still has no ASIO SDK dependency;
+- DirectWrite is linked only into the standalone control-panel target;
+- response display range is 5 Hz through exact active/reference Nyquist;
+- the editor model carries a separate strict
+  `maximumEditableFrequencyHz` and the GUI sets it to the greatest integer Hz
+  below Nyquist;
+- the reusable response service accepts a display endpoint equal to Nyquist
+  while continuing to reject filter centers at or above Nyquist;
+- the headroom probe contains an exact-Nyquist response endpoint test;
+- the editor-model probe emits `PLOT_RANGE_TESTS=PASS` and validates a
+  48 kHz display edge / 47,999 Hz editable cap at 96 kHz;
+- the renderer labels the 1-2-5 engineering frequency grid and explicit
+  Nyquist boundary;
+- the renderer labels +18, +12, +6, 0, -6, -12 and -18 dB;
+- plot-child `WM_SIZE` explicitly invalidates the response surface;
+- no live-preset protocol or bypass protocol was added;
+- `processOutputBuffer()` remains byte-for-byte identical to validated v0.12;
+- both host callback-forwarding paths remain byte-for-byte identical to v0.12.
+
+A pre-build Direct2D method-name issue was found and corrected before owner
+compilation; the renderer now calls the native `ID2D1RenderTarget::DrawText`
+member.
+
+Next bounded gate: clean v0.16 build. Require all retained semantic gates plus
+`PLOT_RANGE_TESTS=PASS`. Keep the validated v0.12 ASIO proxy registered.
