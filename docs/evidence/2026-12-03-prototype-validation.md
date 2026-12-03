@@ -2036,3 +2036,26 @@ clsid={A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
 ```
 
 Its provenance is **Unknown** pending a read-only registry/COM target audit.
+
+
+### Confirmed - legacy installed entry identity
+
+Read-only registry/COM inspection established that:
+
+```text
+Yamaha A1 Inline EQ Proxy
+{A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+```
+
+maps to:
+
+```text
+C:\Users\SoR\Downloads\Yamaha_A1_InlineEQ_Proxy_v0_4\build-x64\Release\YamahaA1InlineEQProxy.dll
+SHA256 9B921A3849624C8CC6DE0232F8A80E391DEAE8C5BFA3469B08DC4FC4AC21D18E
+```
+
+This hash exactly matches the canonical frozen v0.4 prototype artifact.
+Therefore the installed catalog entry is **Confirmed** legacy InlineEQ
+prototype state rather than an unrelated ASIO backend.
+
+Owner authorized removing the stale registration.

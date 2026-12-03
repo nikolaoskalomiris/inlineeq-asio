@@ -3251,3 +3251,35 @@ visible.
 Next bounded gate: read-only registry identity audit of that installed entry
 and its COM InprocServer32 target. Do not remove or modify it during this gate.
 The Yamaha runtime acceptance gate follows after classification.
+
+
+### Confirmed - installed legacy catalog entry is frozen prototype v0.4
+
+The previously unclassified installed ASIO entry:
+
+```text
+Yamaha A1 Inline EQ Proxy
+CLSID {A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+```
+
+resolves to:
+
+```text
+C:\Users\SoR\Downloads\Yamaha_A1_InlineEQ_Proxy_v0_4\build-x64\Release\YamahaA1InlineEQProxy.dll
+ThreadingModel: Apartment
+Length: 40448 bytes
+SHA256: 9B921A3849624C8CC6DE0232F8A80E391DEAE8C5BFA3469B08DC4FC4AC21D18E
+```
+
+That SHA256 is the exact canonical hash of the frozen
+`prototype/yamaha-a1-inlineeq-v0.4/` DLL.
+
+Classification: **Confirmed legacy InlineEQ prototype registration**.
+
+The owner explicitly authorized removal of this legacy backup registration to
+avoid confusing the reusable backend catalog and future control-panel selector.
+
+Next bounded gate: remove only the stale v0.4 ASIO registry entry and matching
+COM CLSID registration, then rerun the v0.12 catalog probe and confirm the
+legacy CLSID is absent while Yamaha remains present and HKCU backend selection
+is unchanged.
