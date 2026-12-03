@@ -61,6 +61,13 @@ EQ/bypass state transition caused the later stall.
 The Phase 3 control panel is a separate process. The v0.20/v0.21 GUI snapshots
 do not replace the registered runtime proxy.
 
+Source audit also confirms that the control panel has no timer-based runtime
+status polling. `refreshRuntime()` is reached through backend-state reload
+(initial population / explicit Refresh), not a periodic `WM_TIMER` loop.
+Dynamic theme switching only changes client/non-client presentation and
+invalidates controls. Therefore a delayed stall is not currently explained by
+continuous control-panel IPC.
+
 The registered v0.12 proxy writes non-realtime lifecycle diagnostics to:
 
 ```text
