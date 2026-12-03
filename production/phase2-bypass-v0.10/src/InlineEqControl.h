@@ -15,4 +15,8 @@ namespace YamahaInlineEqControl
         volatile LONG enabled;
         volatile LONG appliedEnabled;
     };
+
+    static_assert(
+        sizeof(ControlBlock) == 64,
+        "InlineEQ bypass control v1 ABI must remain one 64-byte cache line");
 }
