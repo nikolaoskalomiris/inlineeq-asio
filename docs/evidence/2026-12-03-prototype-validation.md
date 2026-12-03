@@ -2221,3 +2221,22 @@ active-match message returned.
 
 This confirms Apply persists future backend selection without retargeting the
 allocated stream.
+
+
+### Confirmed - Phase 3 v0.13 no-stream UI semantics
+
+With Potato fully closed and Yamaha still persisted, runtime-status returned the
+normal no-server condition with exit code 5.
+
+The control panel showed:
+
+```text
+Runtime backend: no allocated InlineEQ stream
+Apply: disabled
+No allocated InlineEQ stream. Saved backend will apply on next start.
+```
+
+The backend combo and saved backend remained Yamaha.
+
+This closes the final control-panel-shell v1 acceptance condition and therefore
+closes Phase 3 step 4.

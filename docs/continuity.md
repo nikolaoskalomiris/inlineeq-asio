@@ -3833,3 +3833,82 @@ refresh/relaunch the control panel with Yamaha still persisted, and confirm the
 UI reports `No allocated InlineEQ stream. Saved backend will apply on next
 start.` with Apply disabled. No backend mutation is needed for this final
 step-4 closure gate.
+
+
+### Confirmed - Phase 3 control-panel shell v0.13 no-stream / next-start closure gate
+
+After Yamaha had been restored as the persisted backend, Potato was fully
+closed so no InlineEQ stream remained allocated.
+
+Persisted configuration remained canonical:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The shared runtime-status client correctly reported normal unavailability:
+
+```text
+Runtime status is unavailable. Is the InlineEQ ASIO stream allocated?
+RuntimeStatusExitCode=5
+```
+
+The v0.13 control panel then showed:
+
+```text
+Backend combo:
+Yamaha Steinberg USB ASIO
+
+Saved backend:
+Yamaha Steinberg USB ASIO
+
+Runtime backend:
+no allocated InlineEQ stream
+
+Apply:
+disabled
+
+Status:
+No allocated InlineEQ stream. Saved backend will apply on next start.
+```
+
+Operator confirmation:
+
+```text
+Potato fully closed: YES
+Runtime-status unavailable: YES
+RuntimeStatusExitCode=5: YES
+Combo selected Yamaha: YES
+Saved backend Yamaha: YES
+Runtime says no allocated stream: YES
+Apply disabled: YES
+"Saved backend will apply on next start" message correct: YES
+```
+
+**Confirmed:** normal absence of an allocated stream is distinguished from a
+runtime error and from an active persisted-vs-runtime mismatch. The saved
+backend is presented as a next-start setting, not as an active restart-required
+condition.
+
+### Phase 3 step 4 closure
+
+All control-panel-shell v1 acceptance items are now satisfied:
+
+- standalone Win32 x64 control panel builds without ASIO SDK include paths;
+- all retained Phase 2/Phase 3 offline gates remain green;
+- `CONTROL_PANEL_STATE_TESTS=PASS`;
+- callback and host-forwarding bodies remain byte-for-byte identical to v0.12;
+- launch enumerates the installed catalog and selects the persisted Yamaha
+  backend;
+- unsaved backend selection is GUI-local dirty state only;
+- Apply persists through the validated backend service and never retargets an
+  allocated stream;
+- saved/runtime mismatch is explicitly displayed as `RESTART REQUIRED`;
+- no allocated stream is explicitly displayed as next-start application;
+- Yamaha was restored as the canonical persisted backend;
+- playback remained clean during active-stream GUI validation with zero
+  deadline misses.
+
+Current active frontier: **Phase 3 step 5 - preset browser, filter table,
+response plot and draggable bands**.

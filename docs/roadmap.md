@@ -62,8 +62,8 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 Status: **Active**
 
-Single active task: add the standalone native control-panel shell, backend selector
-and explicit restart-required state using the validated reusable services.
+Single active task: add the preset browser, filter table, response plot and draggable bands
+inside the standalone native control panel using the validated preset/headroom services.
 
 Required sequence:
 
@@ -72,8 +72,8 @@ Required sequence:
    waits, locks or allocation.
 3. **Complete:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
-4. **Active:** Add native shell, backend selector and explicit restart-required state.
-5. Add preset browser, filter table, response plot and draggable bands.
+4. **Complete:** Add native shell, backend selector and explicit restart-required state.
+5. **Active:** Add preset browser, filter table, response plot and draggable bands.
 6. Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls.
 7. Audit and implement the selected backend hardware control-panel launcher.

@@ -1,6 +1,6 @@
 # Native control-panel shell / backend selection v1
 
-Status: **Phase 3 step 4 canonical contract**
+Status: **Phase 3 step 4 canonical contract — runtime validated**
 
 This contract implements only the native control-panel shell, installed-ASIO
 backend selector and explicit restart-required state.
