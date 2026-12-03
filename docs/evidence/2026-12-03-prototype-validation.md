@@ -1686,3 +1686,42 @@ This gate confirms the standalone status client/probe build and telemetry math
 while preserving every earlier semantic gate. Live request/response transport,
 stream metadata values and read-only reflection of live counters remain
 separate runtime acceptance gates.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-runtime-status-v0.11\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 231936 bytes
+SHA256: A71562180FAA00AAC3DB89B11E85E5C320B1D0E9177493A9A99E5C9B51D1853C
+```
+
+Runtime-status client/probe identities:
+
+```text
+InlineEqRuntimeStatus.exe
+SHA256: 82DCDC5E946F701B448C72F34284062A6043CD7A3AD6540CF0180FA342F9556A
+
+InlineEqRuntimeStatusProbe.exe
+SHA256: A588DB02215B8C920BEBA20AD80D81F018322B58CD49710261854699683FA9CC
+```
+
+Canonical preset identity remains:
+
+```text
+DT770-Oratory1990.json
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+This proves registration identity only. Live request/response transport,
+structured stream metadata and live callback counter reflection remain separate
+runtime acceptance gates.

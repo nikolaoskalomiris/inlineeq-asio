@@ -2554,3 +2554,59 @@ Next bounded gate: register the already-built v0.11 DLL and verify that the
 shared InlineEQ ASIO CLSID resolves to the exact v0.11 DLL. Also verify the
 runtime-status client/probe and adjacent preset identities. Do not start Potato
 or exercise runtime-status IPC until registration identity is confirmed.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+InlineEQ ASIO entry retained:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID resolves to the exact recorded v0.11
+runtime-status build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-runtime-status-v0.11\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 231936 bytes
+SHA256: A71562180FAA00AAC3DB89B11E85E5C320B1D0E9177493A9A99E5C9B51D1853C
+```
+
+The runtime-status validation executables are the exact recorded build
+artifacts:
+
+```text
+InlineEqRuntimeStatus.exe
+Length: 15872 bytes
+SHA256: 82DCDC5E946F701B448C72F34284062A6043CD7A3AD6540CF0180FA342F9556A
+
+InlineEqRuntimeStatusProbe.exe
+Length: 11776 bytes
+SHA256: A588DB02215B8C920BEBA20AD80D81F018322B58CD49710261854699683FA9CC
+```
+
+Adjacent preset identities remain unchanged:
+
+```text
+DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+DT770-PreampMinus6.json
+Length: 877 bytes
+SHA256: 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+Status: **registration identity confirmed; live read-only runtime-status
+transport gate pending**.
+
+Next bounded gate: fresh Yamaha 96 kHz / Low Latency / fixed-64 session with
+continuous audio. Query `InlineEqRuntimeStatus.exe status` repeatedly and
+confirm 96 kHz, buffer 64, 224/224 latency, [0,1] -> entries [2,3], Int32LSB,
+canonical generation/source/preamp, requested/applied ON, monotonically
+increasing callback count and zero deadline misses. Do not mutate live preset
+or bypass during this first runtime-status gate.
