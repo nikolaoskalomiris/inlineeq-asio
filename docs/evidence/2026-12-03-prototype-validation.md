@@ -1725,3 +1725,54 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 This proves registration identity only. Live request/response transport,
 structured stream metadata and live callback counter reflection remain separate
 runtime acceptance gates.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 live static/read-only transport
+
+Stable structured fields reported by three live status requests:
+
+```text
+protocolVersion=1
+streamActive=1
+backend=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000
+bufferSize=64
+latency=224/224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.8
+requestedEnabled=1
+appliedEnabled=1
+```
+
+Callback count advanced:
+
+```text
+39464 -> 42488 -> 49335
+```
+
+Each live snapshot reported zero deadline misses, and final post-stop telemetry
+reported:
+
+```text
+count=75473
+avgUs=100.180
+maxUs=231.300
+deadlineUs=666.667
+misses=0
+maxLoadPct=34.70
+bankSwitches=0
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+```
+
+Playback remained clean before, during and after repeated status requests.
+
+This confirms the static/read-only transport and telemetry path. Reflection of
+externally initiated live-preset and bypass mutations remains pending under
+runtime-status v1 acceptance item 6.

@@ -2610,3 +2610,101 @@ confirm 96 kHz, buffer 64, 224/224 latency, [0,1] -> entries [2,3], Int32LSB,
 canonical generation/source/preamp, requested/applied ON, monotonically
 increasing callback count and zero deadline misses. Do not mutate live preset
 or bypass during this first runtime-status gate.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 live static/read-only transport gate
+
+A fresh Yamaha session exercised the v0.11 runtime-status client three times
+while continuous audio was playing. No live-preset or bypass mutation was
+performed during this gate.
+
+All three snapshots reported the expected stable stream/runtime identity:
+
+```text
+protocolVersion=1
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Callback count advanced monotonically across the three status requests:
+
+```text
+39464 -> 42488 -> 49335
+```
+
+Observed live telemetry samples remained finite/plausible:
+
+```text
+snapshot 1: avgUs=100.300 maxUs=149.100 maxLoadPct=22.37
+snapshot 2: avgUs=100.305 maxUs=152.400 maxLoadPct=22.86
+snapshot 3: avgUs=100.244 maxUs=152.400 maxLoadPct=22.86
+```
+
+The proxy log confirmed the status server was active:
+
+```text
+runtime status control ready mapping=Local\InlineEQRuntimeStatusControl_v1
+```
+
+Final post-stop telemetry for the same session:
+
+```text
+callback count=75473
+avgUs=100.180
+maxUs=231.300
+deadlineUs=666.667
+misses=0
+maxLoadPct=34.70
+bankSwitches=0
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before status queries: YES
+Playback remained clean during repeated status queries: YES
+Playback clean after status queries: YES
+```
+
+**Confirmed:** runtime-status request/response transport, structured Yamaha
+stream metadata, canonical active-bank identity, requested/applied ON state,
+monotonically advancing callback telemetry, zero deadline misses and
+artifact-free playback while repeatedly querying status.
+
+Phase 3 step 2 remains active because protocol acceptance item 6 still requires
+the read-only status surface to reflect externally initiated live-preset and
+bypass state changes without the status client mutating them.
+
+Next bounded gate: in a fresh v0.11 session, publish only the existing
+`DT770-PreampMinus6.json` fixture through `InlineEqPresetControl.exe`, then
+query `InlineEqRuntimeStatus.exe status` and confirm generation/FNV/preamp and
+bank-switch telemetry reflect the external change. Do not exercise bypass in
+that gate.
