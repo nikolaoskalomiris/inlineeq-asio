@@ -242,6 +242,13 @@ A drag is rejected if the resulting working preset fails schema validation.
 
 Dragging is GUI-local in step 5. It does not publish to audio.
 
+The high-frequency drag repaint path must not rebuild unrelated controls on each
+mouse-move event. During drag, only the affected filter-table row and changed
+numeric editor text are updated; unchanged Type/preset-summary text is not
+rewritten. Response-curve rendering remains live, while full headroom/status
+text is refreshed on the final mouse-release update. The list-view header and
+other static editor chrome must remain stable during continuous drag.
+
 For richer native EQ interaction, mouse-wheel input over a hovered band handle
 selects that band and adjusts Q locally while preserving frequency, gain and
 type. One standard wheel step uses a 5% multiplicative Q change: wheel up
