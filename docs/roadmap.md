@@ -98,10 +98,28 @@ Required sequence:
   icon rather than a derivative third-party vendor logo.
 - no Yamaha binary redistribution.
 
-## Phase 5 - Broader backend validation
+## Phase 5 - Broader sample-rate / backend validation
 
-Only after Yamaha/UR22mkII remains stable:
+Only after Yamaha/UR22mkII remains stable and the Phase 3 control panel is
+closed:
 
-- validate additional ASIO devices one at a time;
-- add per-device presets/output-pair mappings;
-- document unsupported backend behavior explicitly.
+1. Generalize the realtime runtime beyond the currently validated exact
+   96 kHz gate only through an explicit non-realtime reconfiguration path.
+   Enumerate/test backend-supported rates one at a time rather than assuming
+   arbitrary sample-rate support.
+2. On sample-rate change/reset, rebuild coefficients, headroom state and
+   telemetry outside the audio callback, reset/reconcile IIR state, and never
+   process a block with coefficients prepared for a stale sample rate.
+3. Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
+   an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
+   if a de-cramped design is added, expose it as a distinct mode rather than
+   silently changing imported Equalizer APO preset semantics.
+4. Define the clipping/headroom claim precisely: the current analysis models
+   steady-state digital frequency-response peaks plus a safety margin; it is
+   not a true-peak/intersample guarantee.
+5. Validate additional ASIO devices one at a time.
+6. Add per-device presets/output-pair mappings.
+7. Document unsupported backend/rate behavior explicitly.
+
+Canonical capability/fidelity contract:
+`docs/sample-rate-filter-fidelity-v1.md`.

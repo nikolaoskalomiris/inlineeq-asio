@@ -5265,3 +5265,88 @@ the legacy blocky appearance, the Nyquist boundary label is numeric-only
 back to the enforced minimum without overlap. Do not edit EQ state, change
 backend selection, press Apply/Open/Reset/Save, drag plot handles, or use
 mouse-wheel Q.
+
+
+### Confirmed - Phase 3 v0.18 visual polish acceptance and remaining micro-layout item
+
+The owner launched the exact clean-built v0.18 control panel
+(`InlineEqControlPanel.exe` length 284160 bytes, SHA256
+`7687CDD501B0D672E6A47FD9D13E05DCADD069890D1588546F705529588C8212`)
+with the validated v0.12 proxy still registered.
+
+The screenshot confirms:
+
+- Common Controls v6 corrected the previously blocky disabled `Apply` and
+  `Reset` caption rendering; owner assessment: disabled fonts are now correct;
+- the Nyquist label is numeric-only as requested (`48k` at 96 kHz);
+- the full +18 through -18 dB plot remains visible and unclipped;
+- the local-only disclosure remains visible;
+- canonical DT770 preset state remains visible with ten bands.
+
+One micro-layout defect remains: the `48k` label is centered left of the
+right-edge Nyquist line instead of being centered on that line like the `5`
+label is centered on the left-edge line.
+
+The v0.18 plot window also still uses `IDC_CROSS` as its class cursor over the
+entire plot. Source review confirms only band handles are actionable. The chosen
+next visual affordance is therefore normal arrow over inert plot background and
+the standard two-dimensional move cursor (`IDC_SIZEALL`) over a draggable
+handle / during a drag.
+
+The read-only runtime snapshot while v0.18 was open remained clean:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackAverageUs=100.531
+callbackMaximumUs=171.500
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=25.73
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** v0.18 visual-style activation did not mutate the active EQ bank
+or bypass state and showed comfortable callback timing in this observation.
+
+Resize-larger/minimum-size evidence remains pending and will be collected on the
+micro-polish successor.
+
+### Confirmed - current sample-rate and headroom capability boundary
+
+A source-level audio audit was performed in response to the owner's explicit
+sample-rate, overshoot and Nyquist-cramping questions.
+
+The detailed contract is:
+
+```text
+docs/sample-rate-filter-fidelity-v1.md
+```
+
+Key results:
+
+- current realtime EQ runtime remains intentionally **96 kHz only**;
+- backend `can/get/setSampleRate` methods are forwarded, but
+  `preparePresetEq()` rejects any runtime rate other than 96 kHz;
+- backend `sampleRateDidChange` is forwarded to the host but does not itself
+  rebuild InlineEQ coefficients;
+- response/headroom services are already sample-rate-aware and reject filters
+  at/above runtime Nyquist;
+- steady-state cascade peak/headroom analysis is comprehensive for the
+  implemented digital response and includes a 0.3 dB recommendation margin;
+- it is not a true-peak/intersample guarantee;
+- the current Q-based PK/LSC/HSC coefficient equations intentionally match the
+  inspected Equalizer APO RBJ-style implementation;
+- a separate de-cramped/Orfanidis filter design is not currently implemented
+  and must not silently replace Equalizer APO-compatible semantics.
+
+Roadmap Phase 5 now carries the explicit multi-rate/filter-fidelity acceptance
+work. No realtime DSP change is authorized during the active Phase 3 step-5 UI
+task.
