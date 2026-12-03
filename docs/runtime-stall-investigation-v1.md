@@ -271,3 +271,87 @@ Get-WinEvent -FilterHashtable @{
 Do not start Phase 3 step-6 live publication testing until at least one stalled
 state is captured or the problem is otherwise reproduced in a controlled
 comparison that bounds the responsible layer.
+
+## Confirmed stalled-state capture - 2026-12-04 01:35 +02:00
+
+A stalled playback state was captured before recovery/reconfiguration.
+
+Owner observation:
+
+- Chrome behaved as though the audio device/path was unavailable or stalled;
+- the Voicemeeter/VAIO input and output indicators appeared stuck rather than
+  actively metering audio.
+
+The registered validated v0.12 runtime remained allocated and reported:
+
+```text
+streamActive=1
+sampleRate=96000
+bufferSize=64
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.8
+requestedEnabled=1
+appliedEnabled=1
+```
+
+Two runtime snapshots separated by approximately two seconds reported:
+
+```text
+snapshot 1:
+callbackCount=528692
+callbackAverageUs=100.566
+callbackMaximumUs=406.300
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+
+snapshot 2:
+callbackCount=531727
+callbackAverageUs=100.564
+callbackMaximumUs=406.300
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+```
+
+The callback count increased by 3035 over the capture interval. At 96 kHz with
+64-sample blocks, the nominal callback rate is 1500 callbacks/second, so this is
+consistent with the Yamaha/InlineEQ callback engine continuing to run during the
+audible stall.
+
+No bank switches, bypass transitions, bypassed blocks or callback state resets
+were reported in either snapshot.
+
+PnP enumeration reported the Yamaha UR22mkII media device and relevant
+Voicemeeter endpoints as present/OK. Windows AudioEndpointBuilder and Audiosrv
+were both Running. The filtered recent System/Application warning/error queries
+returned no matching events.
+
+The lifecycle log showed the current stream had opened the Yamaha backend,
+prepared the canonical DT770 bank, created buffers, exposed live/status control
+mappings and returned `start rc=0`. No stop/dispose/destructor was present for
+the current stream before the capture.
+
+### Interpretation
+
+**Confirmed:** this incident is not an allocated-ASIO-callback-engine stall.
+Callbacks continued at the expected rate while playback/UI metering was stuck.
+
+**Strongly supported:** the immediate failure is upstream of the InlineEQ
+callback processing or in the host/virtual-input data path feeding the ASIO
+buffers. A callback can continue while receiving silence/unchanged host output,
+so continued callbacks do not by themselves prove the Yamaha hardware output
+path is healthy.
+
+**Strongly supported:** no evidence in this capture points to parameter-bank,
+bypass-transition, realtime-deadline or callback-state-reset failure in InlineEQ.
+
+**Unknown:** whether the stuck source is specifically Chrome/WASAPI, the
+Voicemeeter VAIO virtual endpoint/engine, or a host/device lifecycle interaction
+between Voicemeeter and the lower audio stack.
+
+The next bounded recovery discriminator is now permitted because the pre-recovery
+capture is complete: use Voicemeeter **Menu -> Restart Audio Engine** without
+changing A1, sample rate or buffer size. Record whether the VAIO input meter,
+A1 output meter and audible playback recover. If recovery fails, capture one
+post-restart runtime-status snapshot before any process or Windows restart.
+
