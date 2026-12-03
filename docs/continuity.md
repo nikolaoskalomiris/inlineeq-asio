@@ -6026,3 +6026,114 @@ Potato closed. Verify in dark mode that focused combo boxes retain only the
 subdued neutral focus border and that the separator above `EQ Preset` is a
 single neutral line; then switch Light -> Dark -> Light while the panel remains
 open. Do not start the ASIO stream during this visual-only gate.
+
+
+### Confirmed - Phase 3 v0.21 dark-mode focus/separator acceptance
+
+The owner launched the exact clean-built v0.21 standalone panel with
+Voicemeeter Potato closed, intentionally isolating UI validation from the open
+runtime-stall investigation.
+
+Owner assessment:
+
+```text
+Now the GUI is good overall.
+```
+
+The v0.21 corrections are visually accepted:
+
+- the former bright/XOR combo focus rectangle is gone;
+- focused dark combo boxes retain a subdued neutral border;
+- the separator above `EQ Preset` is a single neutral line rather than a
+  bright etched highlight;
+- the dynamic dark/light surface otherwise remains coherent.
+
+One final presentation inconsistency was identified before behavioral testing:
+data selection still mixes Windows accent-blue and monochrome selection.
+
+Observed examples:
+
+- the selected filter-table row can appear white/inactive and blue/active;
+- combo popup selections use the Windows blue selection;
+- this conflicts visually with the EQ graph, whose selected handle already uses
+  theme-relative monochrome inversion.
+
+### Strongly supported - Phase 3 monochrome selection polish v0.22 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.22/
+```
+
+Implementation commit:
+
+```text
+fe792c91ad4b55691cda558fcbaa4a4c7b13c063
+```
+
+The selected-data visual rule is now explicit:
+
+- **dark mode:** near-white selection background with dark text;
+- **light mode:** charcoal selection background with white text.
+
+This intentionally mirrors the selected EQ-plot handle in each theme rather
+than forcing literal white in light mode, where white-on-white would not provide
+a reliable selection cue.
+
+The rule applies to:
+
+```text
+filter table
+ASIO Device popup list
+EQ Preset popup list
+filter Type popup list
+```
+
+All three combo boxes use standard Win32 `CBS_OWNERDRAWFIXED |
+CBS_HASSTRINGS` item drawing for their list items. Their existing collapsed
+surfaces/focus treatment and selection-change behavior remain unchanged.
+The popup selection itself is the focus cue; no XOR/accent focus rectangle is
+drawn.
+
+The filter list now handles its existing `NM_CUSTOMDRAW` selection palette in
+both light and dark modes, so selection no longer falls back to the Windows
+accent-blue path in light mode.
+
+Relative-tree comparison against v0.21 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.22 snapshot are blob-identical to v0.21.
+The v0.22 `build.ps1` is blob-identical to v0.21.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.22 == v0.12
+```
+
+Source sanity audit confirms:
+
+- exactly three owner-draw editor combos;
+- exactly three `CBS_HASSTRINGS` owner-draw string stores;
+- explicit `WM_MEASUREITEM` and `WM_DRAWITEM` handling only for the editor
+  combo IDs;
+- no remaining old blue selection constant `RGB(70, 82, 102)`;
+- balanced braces;
+- no DSP/proxy source change.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.22 with Potato closed. If all retained gates
+remain green, visually validate the filter-table and all three popup-list
+selection states in both light and dark modes before starting local editor
+behavior testing.
