@@ -1,0 +1,12 @@
+89ca48c197399ca1dd3e44a68d84265ab778aaec67188628e6e95904ad4e034e  prototype/yamaha-a1-inlineeq-v0.4/ARCHITECTURE.md
+108e714ddcab74cf970e8b1d0186c237419fbeaf0e157e71eeac1c2c98799813  prototype/yamaha-a1-inlineeq-v0.4/CMakeLists.txt
+2b6273f9b710c76705f930c139fadf4c2d3107c83bf7bdc4b39b6628020e443f  prototype/yamaha-a1-inlineeq-v0.4/README.md
+ded0a6dcf4f4d064834fac5f502529215a4f10fe39e3706219b9cb29c8f26585  prototype/yamaha-a1-inlineeq-v0.4/build.ps1
+ccd11e60f03a8e51bbd44ecbc90fe35e75901d9d9933109b04d8e2807d26520e  prototype/yamaha-a1-inlineeq-v0.4/preflight.ps1
+dd182c1fecb0aaf4bb10603a44e40711efac79f02077c3365304c0a6fb4be715  prototype/yamaha-a1-inlineeq-v0.4/register-proxy.ps1
+6729cfdb8752dfade0b97385abf48348c1d6f4f815fd3fc24a0b39c9954dbec1  prototype/yamaha-a1-inlineeq-v0.4/src/InlineEqControl.h
+dd6eab3b84c9ec55c36069ed9ed69063cf59c15353e564fc70b7ff802575c358  prototype/yamaha-a1-inlineeq-v0.4/src/YamahaA1InlineEQProxy.cpp
+da75040f62f6e4b1600eb304f29306d45c4b2e7888e7c8c08802a7bbb6f9738c  prototype/yamaha-a1-inlineeq-v0.4/src/YamahaA1InlineEQProxy.def
+6340361d0b3a0995f2177afdeb34475ee843e3a1c93d49f84a563f3e5a3742bc  prototype/yamaha-a1-inlineeq-v0.4/src/YamahaA1InlineEQProxy.h
+6ca5d762f493c9c9a7ea7a474026e7de031b7fae6968d2441c17c0402d530357  prototype/yamaha-a1-inlineeq-v0.4/src/YamahaInlineEQControl.cpp
+07e9fbfcf0c2465b26bba744c6c9cf618be3a95a746638d7c4a9e5a7f77e0290  prototype/yamaha-a1-inlineeq-v0.4/unregister-proxy.ps1

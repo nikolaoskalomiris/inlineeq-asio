@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "DT770 Pro Limited Edition - Oratory1990",
+  "description": "Prototype reference preset matching the validated 2026-12-03 inline-EQ profile.",
+  "channels": [0, 1],
+  "preampDb": -5.8,
+  "filters": [
+    { "type": "PK",  "frequencyHz": 47.0,    "gainDb": -9.9, "q": 0.29 },
+    { "type": "LSC", "frequencyHz": 105.0,   "gainDb":  5.5, "q": 0.71 },
+    { "type": "PK",  "frequencyHz": 207.0,   "gainDb":  7.0, "q": 1.50 },
+    { "type": "PK",  "frequencyHz": 970.0,   "gainDb": -0.7, "q": 2.00 },
+    { "type": "PK",  "frequencyHz": 2600.0,  "gainDb": -2.6, "q": 1.70 },
+    { "type": "HSC", "frequencyHz": 3000.0,  "gainDb":  1.0, "q": 0.35 },
+    { "type": "PK",  "frequencyHz": 3650.0,  "gainDb":  5.0, "q": 1.50 },
+    { "type": "PK",  "frequencyHz": 6000.0,  "gainDb": -4.5, "q": 1.40 },
+    { "type": "PK",  "frequencyHz": 10000.0, "gainDb": -6.0, "q": 1.70 },
+    { "type": "HSC", "frequencyHz": 10000.0, "gainDb": -4.0, "q": 0.71 }
+  ]
+}

@@ -1,0 +1,104 @@
+# Prototype validation evidence - 2026-12-03
+
+## Evidence labels
+
+### Confirmed - 64-sample Yamaha path without Remote output insert
+
+With Voicemeeter Potato A1 using Yamaha Steinberg USB ASIO at 96 kHz / Low Latency, playback was clean at 64 samples when the Mixomo `VoicemeeterClient.exe` output-insert client was stopped.
+
+### Confirmed - Remote output-insert boundary causes artifacts at 64
+
+A custom minimal output-insert probe registered the same `VBVMR_AUDIOCALLBACK_OUT` callback but performed only pass-through copying. It reported:
+
+```text
+sampleRate=96000
+blockSize=64
+```
+
+Playback was not clean while that callback was active and became clean again as soon as the probe stopped.
+
+This isolated the failure away from EqAPO native filters and Float64 DSP.
+
+### Confirmed - transparent ASIO proxy remains clean at 64
+
+`Yamaha A1 Inline EQ Proxy v0.2` opened the Yamaha backend first at 256, then after a live control-panel change reopened at 64:
+
+```text
+backend opened ... sr=96000 ... min=64 max=64 pref=64 gran=0 ... in=2 out=2
+createBuffers ... bufferSize=64
+createBuffers -> rc=0 ... inLatency=224 outLatency=224
+start rc=0
+```
+
+Playback remained clean.
+
+### Confirmed - v0.4 DT770 EQ A/B
+
+`Yamaha A1 Inline EQ Proxy v0.4` initialized at:
+
+```text
+sr=96000
+min=max=pref=64
+gran=0
+bufferSize=64
+input/output latency=224/224
+sampleType=18 (ASIOSTInt32LSB)
+output entries=2,3
+```
+
+The control utility reported `DT770 inline EQ: ON/OFF`, and the user confirmed an audible EQ change during live A/B switching while the 64-sample stream remained clean.
+
+## Validated binary identities
+
+### v0.4 ASIO proxy DLL
+
+```text
+YamahaA1InlineEQProxy.dll
+SHA256 9B921A3849624C8CC6DE0232F8A80E391DEAE8C5BFA3469B08DC4FC4AC21D18E
+```
+
+### v0.4 control utility
+
+```text
+YamahaInlineEQControl.exe
+SHA256 4816212139E4152E652A804190763C509D61BBD42E53052CB67A2BD82225B0EE
+```
+
+### v0.4 source package originally supplied
+
+```text
+Yamaha_A1_InlineEQ_Proxy_v0_4.zip
+SHA256 7AD1BB830FDCA1059680BF42349B44189A6BFCC620B0F5C0B4EC8B260349A89A
+```
+
+The repository prototype snapshot incorporates two script-only corrections discovered after that package was built: the control-EXE reporting path in `build.ps1` and v0.4 log cleanup in `register-proxy.ps1`. These do not alter the validated audio/DSP source used for the pinned binaries.
+
+## DT770 profile in the proven prototype
+
+```text
+Preamp: -5.8 dB
+Filter 1:  PK  47 Hz     -9.9 dB  Q 0.29
+Filter 2:  LSC 105 Hz    +5.5 dB  Q 0.71
+Filter 3:  PK  207 Hz    +7.0 dB  Q 1.50
+Filter 4:  PK  970 Hz    -0.7 dB  Q 2.00
+Filter 5:  PK  2600 Hz   -2.6 dB  Q 1.70
+Filter 6:  HSC 3000 Hz   +1.0 dB  Q 0.35
+Filter 7:  PK  3650 Hz   +5.0 dB  Q 1.50
+Filter 8:  PK  6000 Hz   -4.5 dB  Q 1.40
+Filter 9:  PK  10000 Hz  -6.0 dB  Q 1.70
+Filter 10: HSC 10000 Hz  -4.0 dB  Q 0.71
+```
+
+The combined filter response was calculated to peak at about +5.44 dB before preamp. The -5.8 dB preamp therefore preserves approximately 0.36 dB digital headroom at the final Int32 conversion boundary.
+
+## Current restrictions
+
+The prototype is hard-gated to the tested state:
+
+- 96 kHz;
+- Yamaha backend;
+- output channels L/R;
+- `ASIOSTInt32LSB`;
+- fixed DT770 profile.
+
+Do not silently remove these guards during genericization. Replace each guard only when the corresponding generic behavior has a validation test.

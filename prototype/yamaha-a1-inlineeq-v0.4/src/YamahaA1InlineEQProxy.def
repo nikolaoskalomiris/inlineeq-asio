@@ -1,0 +1,7 @@
+LIBRARY YamahaA1InlineEQProxy
+DESCRIPTION 'Float64 A1 Yamaha ASIO pass-through proxy'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer

@@ -1,0 +1,43 @@
+# Build products
+build/
+build-*/
+**/build/
+**/build-*/
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.exp
+*.dll
+*.exe
+*.msi
+*.zip
+
+# IDE / CMake
+.vs/
+.vscode/
+.idea/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.sln
+*.vcxproj*
+
+# Logs / captures
+*.log
+*.dmp
+*.wav
+*.flac
+*.csv
+
+# Local third-party SDKs and proprietary drivers
+third_party/asiosdk/
+third_party/yamaha/
+ASIO_SDK*/
+Yamaha*/
+
+# Local/user files
+*.user
+*.suo
+.DS_Store
+Thumbs.db

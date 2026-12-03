@@ -1,0 +1,51 @@
+# Continuity
+
+Date: 2026-12-03
+
+## Current state
+
+The project has a proven user-mode ASIO proxy architecture for the tested Yamaha/Voicemeeter topology.
+
+Current validated path:
+
+```text
+Voicemeeter Potato A1
+  -> Yamaha A1 Inline EQ Proxy v0.4
+  -> Yamaha Steinberg USB ASIO
+  -> UR22mkII
+```
+
+At 96 kHz / 64 samples / Yamaha Low Latency, playback is clean with the inline DT770 correction enabled.
+
+The proxy is intentionally not an asynchronous bridge. Potato receives the Yamaha backend buffers through the proxy, fills them, the proxy applies L/R EQ in-place, and Yamaha consumes the same block. There is no deliberate FIFO/block latency.
+
+## Closed work
+
+### Voicemeeter Remote output-insert path
+
+Closed as unsuitable for the 64-sample target in the tested topology.
+
+Evidence:
+
+- Yamaha + Potato without `VoicemeeterClient.exe`: clean at 64 samples.
+- Mixomo EqAPO64 Voicemeeter client active: artifacts at 64; intermittent artifacts at 128; clean at 256.
+- EqAPO filters disabled while client remains active: artifacts remain.
+- custom minimal `VBVMR_AUDIOCALLBACK_OUT` pass-through callback: artifacts at 64 while callback runs; clean immediately when callback stops.
+
+Conclusion: the synchronous Remote output-insert boundary itself is sufficient to destabilize the tested 0.6667 ms period. Optimizing the EQ graph alone cannot solve the 64-sample target.
+
+### Float64 asynchronous egress/A1 substitution
+
+Closed as unsuitable for A1 monitoring because safe asynchronous consumption required additional buffering. Recording-path experiments proved Float64 transport, but the added monitor latency defeats the A1 objective.
+
+### Yamaha ASIO capability
+
+Confirmed that the Yamaha control panel can select 64/128/256 and that `getBufferSize()` reports the currently selected operating block as fixed (`min=max=preferred`, granularity 0) after reopen.
+
+At 64 samples, Yamaha reported input/output latency 224/224 samples. At 256, it reported 512/512.
+
+## Active frontier
+
+Phase 1 / Generic realtime core.
+
+Do not build the GUI first. Preserve the realtime architecture and generalize backend/preset handling with objective 64-sample revalidation after each material change.
