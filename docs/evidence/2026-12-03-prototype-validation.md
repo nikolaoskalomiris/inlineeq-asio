@@ -311,3 +311,46 @@ CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
 The DLL hash exactly matches the previously recorded v0.1 build identity.
 This establishes an explicit rollback target before the v0.2 registration
 retargets the same COM CLSID.
+
+
+### Confirmed - Phase 1 preset-file v0.2 registered artifact identity
+
+After `register-proxy.ps1` completed successfully, the shared Phase-1 ASIO
+entry remained:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+The COM `InprocServer32` value for that CLSID was retargeted from the
+validated v0.1 DLL to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-preset-file-v0.2\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 84480 bytes
+SHA256: FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26
+```
+
+The runtime preset resolved beside that DLL at:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-preset-file-v0.2\build-x64\Release\presets\DT770-Oratory1990.json
+```
+
+with:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Both hashes exactly match the previously recorded v0.2 build outputs.
+Registration therefore points to the intended DLL and intended external preset.
+No runtime-audio claim is made from registration alone.

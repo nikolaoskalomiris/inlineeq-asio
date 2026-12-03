@@ -246,8 +246,36 @@ SHA256: 254FAF768E334FB2D749DF2A575F6E92939F215F21CA23AD33757603A4525AEC
 That hash exactly matches the previously recorded Phase-1 v0.1 build identity,
 so the rollback baseline is now explicit and reproducible.
 
-Next bounded gate: register the already-built v0.2 DLL and verify that the same
-Phase-1 CLSID now resolves to the v0.2 DLL with SHA256
-`FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26`.
-Do not switch Potato or start runtime validation until that registration
-identity is confirmed.
+### Confirmed - Phase 1 preset-file v0.2 registration identity
+
+`register-proxy.ps1` completed successfully after preflight. The existing
+Phase-1 ASIO entry retained the same CLSID and description:
+
+```text
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+The COM server for that CLSID now resolves to the v0.2 build:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-preset-file-v0.2\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel: Apartment
+Length: 84480 bytes
+SHA256: FE7F9A794D2AD25EB8EC1C0437FAEE4528CEC92F0DE001017228388F6BF8ED26
+```
+
+The adjacent runtime preset is also the exact built artifact:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase1-preset-file-v0.2\build-x64\Release\presets\DT770-Oratory1990.json
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Status: **registration identity confirmed; runtime validation pending**.
+
+Next bounded gate: establish a clean process baseline, then validate the
+registered v0.2 path in Voicemeeter Potato at 96 kHz / Yamaha Low Latency /
+64 samples with `VoicemeeterClient.exe` absent. Do not start Phase 1 step 3
+until this runtime gate passes.
