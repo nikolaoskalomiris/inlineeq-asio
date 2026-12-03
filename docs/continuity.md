@@ -6223,3 +6223,108 @@ Expected visual rule:
 
 If this passes, close the visual/theme presentation gate and proceed to local
 editor behavior testing while Potato remains closed.
+
+
+### Confirmed - Phase 3 v0.22 visual findings
+
+The owner launched the exact clean-built v0.22 standalone control panel with
+Voicemeeter Potato closed.
+
+The v0.22 owner-drawn combo popup selection behaves as intended in dark mode:
+opening a dropdown produces the requested monochrome near-white selection rather
+than Windows accent blue.
+
+One filter-table inconsistency remains: clicking a filter row while the report
+list owns focus still produces the native Windows blue focused selection. The
+same row can appear near-white when the list does not own focus.
+
+Source review identifies the cause: v0.22 sets `NMLVCUSTOMDRAW::clrText` and
+`clrTextBk`, but leaves the themed list-view `CDIS_SELECTED/CDIS_FOCUS`
+state intact. The native focused-selection renderer can therefore paint its
+accent color over the requested background.
+
+The owner also requested final status-language cleanup:
+
+- remove the redundant textual plot-range strip beneath the response graph,
+  because the graph axes already communicate the frequency/gain range;
+- replace `Plot: 96.0 kHz (96 kHz reference)` with the engineering label
+  `Sample Rate`;
+- remove implementation-oriented `Local model` terminology;
+- replace the ambiguous `published to audio` notice with a concise operational
+  statement.
+
+### Strongly supported - Phase 3 final editor presentation polish v0.23 pre-build audit
+
+A bounded successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.23/
+```
+
+Implementation commit:
+
+```text
+d411d80e00aec7fc03c3e6e6901aa2002bfd30e6
+```
+
+The v0.23 changes are presentation-only:
+
+1. when the filter-table row is selected, the custom-draw handler clears
+   `CDIS_SELECTED | CDIS_FOCUS` before the native themed renderer runs, then
+   supplies the existing theme-relative monochrome text/background colors.
+   This prevents a click/focus transition from reintroducing Windows accent
+   blue while preserving the underlying `LVIS_SELECTED` editor state;
+2. the separate `plotRangeText` control is removed completely from App state,
+   creation, refresh, font assignment and responsive layout;
+3. the graph remains the authoritative frequency/gain range display;
+4. the status line now uses:
+   `Preset: Clean|Modified`,
+   `Sample Rate: <rate> kHz [(reference)]`,
+   `Headroom: <dB>`,
+   `Recommended Preamp: <dB>`;
+5. the playback-boundary notice is now:
+   `Preset editing only - changes are not applied to playback.`
+
+The response plot retains the vertical space previously reserved around the
+status band without leaving an orphaned range-text strip.
+
+Source audit confirms no remaining occurrences of:
+
+```text
+plotRangeText
+Local model:
+Plot:
+vertical range -18 to +18 dB
+Local preset edits only - not published to audio.
+```
+
+Relative-tree comparison against v0.22 found exactly three changed snapshot
+blobs:
+
+```text
+CMakeLists.txt
+README.md
+src/InlineEqControlPanel.cpp
+```
+
+The other 48 files in the 51-file v0.23 snapshot are blob-identical to v0.22.
+The v0.23 `build.ps1` is blob-identical to v0.22.
+
+The realtime proxy source remains byte-identical to the validated v0.12 source:
+
+```text
+YamahaA1InlineEQProxy.cpp
+Git blob 95ea0c88a71ef9233717d1d5be8f2c22773167ab
+v0.23 == v0.12
+```
+
+Brace balance is clean and no DSP/control-protocol source changed.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.23 with Voicemeeter Potato closed. If all
+retained offline gates stay green, visually confirm the focused filter-table row
+never becomes blue and the simplified status/playback wording/layout is clean
+in both dark and light modes. If accepted, close presentation work and begin
+the local editor behavioral gate.
