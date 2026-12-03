@@ -426,3 +426,53 @@ The next investigation should remain read-only and inspect the Windows endpoint
 state/routing while the fault is present before any service/device/process
 restart.
 
+## Controlled comparison plan - remove Equalizer APO / VoicemeeterClient integration
+
+The owner identified an external-system confounder that remains installed during
+the failing topology:
+
+- Equalizer APO is installed on the Windows system;
+- its Voicemeeter integration had previously used `VoicemeeterClient.exe`;
+- `VoicemeeterClient.exe` is deliberately killed during InlineEQ tests, but the
+  Equalizer APO installation and its device/APO registration remain present;
+- Equalizer APO had been configured for the A1/Yamaha path.
+
+Because the captured failure is strongly supported to be above healthy ASIO
+callback execution, a clean removal comparison is justified before modifying
+InlineEQ realtime code.
+
+The owner will use Revo Uninstaller Pro to remove Equalizer APO and the
+Voicemeeter client/integration completely, including residual installation
+artifacts, then reboot Windows.
+
+This comparison must keep all InlineEQ/Yamaha/Voicemeeter variables unchanged:
+
+```text
+Registered runtime: validated phase3-control-services-v0.12
+ASIO display name:  InlineEQ ASIO Phase1
+Backend:            Yamaha Steinberg USB ASIO
+Interface:          Steinberg UR22mkII
+Sample rate:        96 kHz
+ASIO block:         64 samples
+Yamaha mode:        Low Latency
+Preset:             canonical DT770-Oratory1990
+Standalone panel:   v0.28 may be open for step-5 playback acceptance
+```
+
+No v0.28 proxy registration, no InlineEQ realtime-code change, no Yamaha driver
+change and no sample-rate/buffer change belong to this comparison.
+
+Interpretation:
+
+- if the stall no longer reproduces under the same workload for a materially
+  longer interval than the previously observed failure window, that strongly
+  supports an Equalizer APO / Voicemeeter integration interaction as the trigger;
+- if the stall reproduces after complete removal, Equalizer APO becomes a weak
+  candidate and the investigation remains focused on Windows audio / Voicemeeter
+  VAIO / host-device lifecycle;
+- absence of a stall in one short run is not proof of causality; this is a
+  comparative stability test, not a single-pass exoneration.
+
+After reboot, first verify that Equalizer APO / VoicemeeterClient processes and
+installation entries are absent before starting the listening comparison.
+
