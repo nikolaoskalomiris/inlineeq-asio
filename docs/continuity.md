@@ -3283,3 +3283,61 @@ Next bounded gate: remove only the stale v0.4 ASIO registry entry and matching
 COM CLSID registration, then rerun the v0.12 catalog probe and confirm the
 legacy CLSID is absent while Yamaha remains present and HKCU backend selection
 is unchanged.
+
+
+### Confirmed - stale v0.4 prototype registration/local backup removed
+
+Owner-authorized cleanup removed only the legacy frozen-v0.4 registration and
+redundant standalone backup:
+
+```text
+HKLM\SOFTWARE\ASIO\Yamaha A1 Inline EQ Proxy
+CLSID {A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+COM CLSID {A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}
+C:\Users\SoR\Downloads\Yamaha_A1_InlineEQ_Proxy_v0_4
+```
+
+Post-removal checks:
+
+```text
+Legacy ASIO exists: False
+Legacy COM exists:  False
+Legacy folder exists: False
+```
+
+The reusable catalog then returned only the remaining installed third-party
+ASIO backends plus Yamaha and exited successfully:
+
+```text
+Catalog ExitCode=0
+...
+key=Yamaha Steinberg USB ASIO
+description=Yamaha Steinberg USB ASIO
+clsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The stale v0.4 proxy identity is absent.
+
+Production configuration remained unchanged:
+
+```text
+HKCU\Software\InlineEQ ASIO
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+Production InlineEQ registration also remained unchanged:
+
+```text
+HKLM\SOFTWARE\ASIO\InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description : InlineEQ ASIO Phase1
+```
+
+**Confirmed:** legacy prototype state no longer pollutes the reusable backend
+catalog or local Downloads tree.
+
+Next bounded gate: fresh v0.12 Yamaha runtime validation at 96 kHz / Low
+Latency / fixed 64 samples. Confirm configured backend resolution, clean
+playback, structured runtime status and zero deadline misses. No preset or
+bypass mutation is required for this step-3 closure gate.

@@ -2059,3 +2059,28 @@ Therefore the installed catalog entry is **Confirmed** legacy InlineEQ
 prototype state rather than an unrelated ASIO backend.
 
 Owner authorized removing the stale registration.
+
+
+### Confirmed - legacy v0.4 cleanup and clean backend catalog
+
+The owner-authorized stale-v0.4 cleanup produced:
+
+```text
+Legacy ASIO exists: False
+Legacy COM exists:  False
+Legacy folder exists: False
+Catalog ExitCode=0
+```
+
+The reusable catalog still reports Yamaha:
+
+```text
+key=Yamaha Steinberg USB ASIO
+description=Yamaha Steinberg USB ASIO
+clsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+and no longer reports the legacy v0.4 proxy CLSID
+`{A7C1D55B-0C4F-4F86-9D8A-6E2C20A9D641}`.
+
+Configured backend and production InlineEQ registration remained unchanged.
