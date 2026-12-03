@@ -5132,3 +5132,90 @@ subset. Require all retained semantic gates to stay green. Do not register the
 v0.18 proxy. After build identity is recorded, visually recheck the disabled
 button captions, numeric-only 48k boundary and resize behavior before starting
 dynamic light/dark or editor behavior validation.
+
+
+### Confirmed - Phase 3 editor visual polish v0.18 clean build
+
+The owner fast-forwarded the Windows checkout to:
+
+```text
+46986735afcf2e49b1fd601a307ac14c1b6e6468
+```
+
+and clean-built:
+
+```text
+production/phase3-preset-editor-ui-v0.18/
+```
+
+with the established local ASIO SDK subset.
+
+CMake configured with MSVC 19.44.35230.0 and Windows SDK 10.0.26100.0.
+The build completed successfully. The observed warnings remain in the known
+non-fatal classes: duplicate `WIN32_LEAN_AND_MEAN`, intentional aligned
+control-block padding, and existing module-definition linker warnings.
+
+All retained deterministic gates passed:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The ordered `build.ps1` artifact/hash output maps the key v0.18 artifacts to:
+
+```text
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 EE71615648FD9CC1B27604E15D94A1FA561208E1C30C3298D8B62B8BA7889975
+
+InlineEqControlPanel.exe
+Length 284160 bytes
+SHA256 7687CDD501B0D672E6A47FD9D13E05DCADD069890D1588546F705529588C8212
+
+InlineEqControlPanelStateProbe.exe
+Length 21504 bytes
+SHA256 A3A80AB7C2D96CBBA28AE6D653288EB64029526F2BF27FBCC178E615458FB270
+
+InlineEqPresetEditorModelProbe.exe
+Length 154112 bytes
+SHA256 861D964206D6905EEE5F17D43EABB661F5525B1D71126A0D0FF90518BE2E8313
+
+presets\DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+presets\DT770-PreampMinus6.json
+Length 877 bytes
+SHA256 3A007BA34FBA29AA2C493A88A9C46EA5E5F65CEDE2AC826540273E8D0C1A1180
+```
+
+**Confirmed:** v0.18 clears the clean-build/offline-semantic gate and retains
+the canonical preset identities. This build result does not by itself prove
+that the Common Controls v6 dependency is embedded in the final EXE or that the
+disabled captions render correctly on the owner's desktop.
+
+The v0.18 proxy remains a build artifact only. Do not register it; keep the
+validated v0.12 proxy as the runtime baseline.
+
+Next bounded gate: extract/inspect resource #1 from the exact v0.18
+`InlineEqControlPanel.exe` and confirm that the embedded manifest contains
+`Microsoft.Windows.Common-Controls` version `6.0.0.0`. Only after that
+artifact-level check passes, launch v0.18 for visual validation of disabled
+caption rendering, numeric-only Nyquist label and resize behavior.
