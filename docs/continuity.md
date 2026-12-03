@@ -1282,3 +1282,32 @@ callback and applied DSP remain unchanged from v0.7.
 Next bounded gate: build v0.8. Require all retained schema/EQAPO/routing gates
 plus `HEADROOM_TESTS=PASS` and `HEADROOM_REFERENCE_MATCH=PASS`. Do not
 register v0.8 until exact artifact identities are recorded.
+
+
+### Strongly supported - Phase 2 headroom v0.8 pre-build realtime isolation audit
+
+Source comparison against the validated v0.7 routing snapshot confirms:
+
+```text
+processOutputBuffer(): byte-identical
+callback-forwarding region: byte-identical
+```
+
+The new `InlineEqHeadroom::analyzePreset()` call exists only in
+`preparePresetEq()`, after runtime Nyquist validation and before immutable bank
+publication.
+
+The production applied gain remains:
+
+```cpp
+prepared.preampLinear = std::pow(10.0, preset_.preampDb / 20.0);
+```
+
+No `recommendedPreampDb` value is substituted into the prepared bank.
+
+Therefore v0.8 changes off-realtime validation/calculation/logging only; it does
+not change callback topology, callback DSP, preset transfer semantics, FIFO
+behavior or bank publication mechanics.
+
+Next bounded gate: local v0.8 build with all retained semantic gates plus the
+new headroom self-test/reference gate. Do not register v0.8 yet.
