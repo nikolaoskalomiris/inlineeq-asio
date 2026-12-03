@@ -929,3 +929,40 @@ Current active frontier: **Phase 2 step 2 - Equalizer APO `Preamp` /
 The v0.5 preset-schema snapshot is now the validated parser/runtime baseline.
 Step 2 must treat the schema-v1 model as canonical and keep all text parsing and
 serialization off the realtime callback.
+
+
+## Phase 2 step 2 implementation status
+
+Equalizer APO text interoperability snapshot added at
+`production/phase2-eqapo-text-v0.6/`.
+
+Status: **implementation committed; local build/import-export gates pending**.
+
+Canonical subset contract:
+
+```text
+docs/equalizer-apo-text-v1.md
+```
+
+The implementation adds an off-realtime `EqApoText` module with:
+
+- strict import of zero/one `Preamp` and ordered Q-form
+  `PK`/`LSC`/`HSC` filters;
+- optional/ignored Equalizer APO filter numbers while preserving text line order;
+- explicit import context for schema `name`, `description`, and `channels`;
+- canonical export using one preamp line and sequentially numbered Q-form filters;
+- locale-independent shortest round-trip numeric formatting;
+- fail-closed rejection of unsupported commands, OFF filters, BW forms,
+  alternate shelf forms, multiple preamps and malformed lines.
+
+The shared schema semantic validator is now exposed so JSON and Equalizer APO
+imports use the same schema-v1 numeric/type/routing-metadata invariants.
+
+This step does not wire Equalizer APO parsing into IASIO initialization or the
+realtime callback. The v0.5 realtime path remains the validated device baseline,
+and the v0.6 registration script intentionally refuses registration.
+
+Next bounded gate: build v0.6. Require the existing
+`REFERENCE_MATCH=PASS` and `SCHEMA_V1_TESTS=PASS` gates plus
+`EQAPO_TEXT_TESTS=PASS`, `EQAPO_REFERENCE_MATCH=PASS`, and
+`EQAPO_ROUNDTRIP=PASS`. Do not register v0.6.

@@ -1,0 +1,1522 @@
+// InlineEQ ASIO Phase 2 v0.5 - portable preset schema/version contract
+//
+// The validated Phase-1 realtime callback, immutable parameter banks and
+// telemetry remain unchanged. This step separates portable schema validity
+// from runtime capability validation. Schema 1 can describe any stereo output
+// pair and variable filter count; the current runtime still fail-closes to the
+// validated [0,1] / 10-filter / 96 kHz / Int32 state.
+//
+// Milestone purpose:
+//   Prove that a minimal in-process ASIO shim between Potato A1 and the real
+//   Yamaha Steinberg USB ASIO driver remains artifact-free at 96 kHz / 64 samples.
+//
+// This v0.3 build keeps the same zero-FIFO ASIO shim, then applies the exact
+// DT770 L/R correction in-place after Potato fills the Yamaha output buffer and
+// before the backend callback returns. Coefficients and state are double
+// precision; the Yamaha ASIO boundary remains signed Int32LSB. No shared memory,
+// worker thread, FIFO, or realtime logging exists.
+
+#include "YamahaA1InlineEQProxy.h"
+#include "BackendSelection.h"
+#include "PresetLoader.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <new>
+#include <string>
+#include <mutex>
+
+#include <objbase.h>
+#include <immintrin.h>
+
+const CLSID CLSID_YamahaA1InlineEQProxy = {
+    0x2cf1e84c, 0x3ac5, 0x4a4d,
+    {0x9b, 0x9f, 0x7c, 0x39, 0xda, 0x21, 0xe8, 0x01}
+};
+
+namespace
+{
+std::atomic<long> g_objectCount{0};
+std::atomic<long> g_serverLocks{0};
+std::atomic<YamahaA1InlineEQProxy*> g_activeProxy{nullptr};
+HMODULE g_module = nullptr;
+
+constexpr wchar_t kAsioRegistryName[] = L"InlineEQ ASIO Phase1";
+constexpr wchar_t kDescription[] = L"InlineEQ ASIO Phase1";
+
+void appendLog(const char* fmt, ...)
+{
+    char tempPath[MAX_PATH]{};
+    if (!GetTempPathA(MAX_PATH, tempPath))
+        return;
+
+    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase2_v0_5.log";
+    HANDLE h = CreateFileA(path.c_str(), FILE_APPEND_DATA,
+                           FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                           OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+
+    char line[1200]{};
+    const int prefix = std::snprintf(
+        line, sizeof(line), "[%llu][tid=%lu] ",
+        static_cast<unsigned long long>(GetTickCount64()),
+        static_cast<unsigned long>(GetCurrentThreadId()));
+
+    if (prefix < 0 || prefix >= static_cast<int>(sizeof(line)))
+    {
+        CloseHandle(h);
+        return;
+    }
+
+    va_list args;
+    va_start(args, fmt);
+    int body = std::vsnprintf(
+        line + prefix, sizeof(line) - static_cast<size_t>(prefix), fmt, args);
+    va_end(args);
+
+    if (body < 0)
+        body = 0;
+
+    size_t used = static_cast<size_t>(prefix) + static_cast<size_t>(body);
+    if (used > sizeof(line) - 3)
+        used = sizeof(line) - 3;
+
+    line[used++] = '\r';
+    line[used++] = '\n';
+
+    DWORD written = 0;
+    WriteFile(h, line, static_cast<DWORD>(used), &written, nullptr);
+    CloseHandle(h);
+}
+
+std::wstring clsidString(REFCLSID clsid)
+{
+    wchar_t text[64]{};
+    if (StringFromGUID2(clsid, text,
+                        static_cast<int>(sizeof(text) / sizeof(text[0]))) <= 0)
+    {
+        return {};
+    }
+    return text;
+}
+
+bool setStringValue(HKEY root, const std::wstring& subKey,
+                    const wchar_t* valueName, const std::wstring& value)
+{
+    HKEY key = nullptr;
+    DWORD disposition = 0;
+    const LONG rc = RegCreateKeyExW(
+        root, subKey.c_str(), 0, nullptr, REG_OPTION_NON_VOLATILE,
+        KEY_WRITE, nullptr, &key, &disposition);
+
+    if (rc != ERROR_SUCCESS)
+        return false;
+
+    const DWORD bytes =
+        static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t));
+
+    const LONG setRc = RegSetValueExW(
+        key, valueName, 0, REG_SZ,
+        reinterpret_cast<const BYTE*>(value.c_str()), bytes);
+
+    RegCloseKey(key);
+    return setRc == ERROR_SUCCESS;
+}
+
+HRESULT registerDriver()
+{
+    wchar_t modulePath[MAX_PATH]{};
+    const DWORD len = GetModuleFileNameW(g_module, modulePath, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH)
+        return E_FAIL;
+
+    const std::wstring clsid = clsidString(CLSID_YamahaA1InlineEQProxy);
+    if (clsid.empty())
+        return E_FAIL;
+
+    const std::wstring clsidBase = L"CLSID\\" + clsid;
+    const std::wstring inproc = clsidBase + L"\\InprocServer32";
+    const std::wstring asioKey =
+        L"SOFTWARE\\ASIO\\" + std::wstring(kAsioRegistryName);
+
+    if (!setStringValue(HKEY_CLASSES_ROOT, clsidBase, nullptr, kDescription) ||
+        !setStringValue(HKEY_CLASSES_ROOT, inproc, nullptr, modulePath) ||
+        !setStringValue(HKEY_CLASSES_ROOT, inproc, L"ThreadingModel", L"Apartment") ||
+        !setStringValue(HKEY_LOCAL_MACHINE, asioKey, L"CLSID", clsid) ||
+        !setStringValue(HKEY_LOCAL_MACHINE, asioKey, L"Description", kDescription))
+    {
+        return E_FAIL;
+    }
+
+    return S_OK;
+}
+
+HRESULT unregisterDriver()
+{
+    const std::wstring clsid = clsidString(CLSID_YamahaA1InlineEQProxy);
+    if (!clsid.empty())
+    {
+        const std::wstring clsidBase = L"CLSID\\" + clsid;
+        RegDeleteTreeW(HKEY_CLASSES_ROOT, clsidBase.c_str());
+    }
+
+    const std::wstring asioKey =
+        L"SOFTWARE\\ASIO\\" + std::wstring(kAsioRegistryName);
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, asioKey.c_str());
+    return S_OK;
+}
+
+class ProxyClassFactory final : public IClassFactory
+{
+public:
+    HRESULT STDMETHODCALLTYPE QueryInterface(
+        REFIID riid, void** ppvObject) override
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = nullptr;
+
+        if (IsEqualIID(riid, IID_IUnknown) ||
+            IsEqualIID(riid, IID_IClassFactory))
+        {
+            *ppvObject = static_cast<IClassFactory*>(this);
+            AddRef();
+            return S_OK;
+        }
+
+        return E_NOINTERFACE;
+    }
+
+    ULONG STDMETHODCALLTYPE AddRef() override
+    {
+        return ++refCount_;
+    }
+
+    ULONG STDMETHODCALLTYPE Release() override
+    {
+        const ULONG value = --refCount_;
+        if (value == 0)
+            delete this;
+        return value;
+    }
+
+    HRESULT STDMETHODCALLTYPE CreateInstance(
+        IUnknown* outer, REFIID riid, void** ppvObject) override
+    {
+        if (!ppvObject)
+            return E_POINTER;
+
+        *ppvObject = nullptr;
+
+        if (outer)
+            return CLASS_E_NOAGGREGATION;
+
+        auto* driver = new (std::nothrow) YamahaA1InlineEQProxy();
+        if (!driver)
+            return E_OUTOFMEMORY;
+
+        const HRESULT hr = driver->QueryInterface(riid, ppvObject);
+        driver->Release();
+        return hr;
+    }
+
+    HRESULT STDMETHODCALLTYPE LockServer(BOOL lock) override
+    {
+        if (lock)
+            ++g_serverLocks;
+        else
+            --g_serverLocks;
+
+        return S_OK;
+    }
+
+private:
+    std::atomic<ULONG> refCount_{1};
+};
+
+} // namespace
+
+extern "C" BOOL WINAPI DllMain(
+    HINSTANCE instance, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        g_module = instance;
+        DisableThreadLibraryCalls(instance);
+    }
+    return TRUE;
+}
+
+extern "C" HRESULT __stdcall DllGetClassObject(
+    REFCLSID rclsid, REFIID riid, void** ppv)
+{
+    if (!ppv)
+        return E_POINTER;
+
+    *ppv = nullptr;
+
+    if (!IsEqualCLSID(rclsid, CLSID_YamahaA1InlineEQProxy))
+        return CLASS_E_CLASSNOTAVAILABLE;
+
+    auto* factory = new (std::nothrow) ProxyClassFactory();
+    if (!factory)
+        return E_OUTOFMEMORY;
+
+    const HRESULT hr = factory->QueryInterface(riid, ppv);
+    factory->Release();
+    return hr;
+}
+
+extern "C" HRESULT __stdcall DllCanUnloadNow()
+{
+    return (g_objectCount.load() == 0 &&
+            g_serverLocks.load() == 0)
+               ? S_OK
+               : S_FALSE;
+}
+
+extern "C" HRESULT __stdcall DllRegisterServer()
+{
+    return registerDriver();
+}
+
+extern "C" HRESULT __stdcall DllUnregisterServer()
+{
+    return unregisterDriver();
+}
+
+YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()
+{
+    ++g_objectCount;
+    initializeEqControl();
+    std::strcpy(errorMessage_, "No error");
+
+    backendCallbacks_.bufferSwitch =
+        &YamahaA1InlineEQProxy::BackendBufferSwitch;
+    backendCallbacks_.sampleRateDidChange =
+        &YamahaA1InlineEQProxy::BackendSampleRateDidChange;
+    backendCallbacks_.asioMessage =
+        &YamahaA1InlineEQProxy::BackendAsioMessage;
+    backendCallbacks_.bufferSwitchTimeInfo =
+        &YamahaA1InlineEQProxy::BackendBufferSwitchTimeInfo;
+
+    appendLog("constructor this=%p", this);
+}
+
+YamahaA1InlineEQProxy::~YamahaA1InlineEQProxy()
+{
+    appendLog("destructor this=%p", this);
+    closeEqControl();
+    closeBackend();
+    --g_objectCount;
+}
+
+HRESULT STDMETHODCALLTYPE YamahaA1InlineEQProxy::QueryInterface(
+    REFIID riid, void** ppvObject)
+{
+    if (!ppvObject)
+        return E_POINTER;
+
+    *ppvObject = nullptr;
+
+    if (IsEqualIID(riid, IID_IUnknown) ||
+        IsEqualIID(riid, CLSID_YamahaA1InlineEQProxy))
+    {
+        *ppvObject = static_cast<IASIO*>(this);
+        AddRef();
+        return S_OK;
+    }
+
+    return E_NOINTERFACE;
+}
+
+ULONG STDMETHODCALLTYPE YamahaA1InlineEQProxy::AddRef()
+{
+    return ++refCount_;
+}
+
+ULONG STDMETHODCALLTYPE YamahaA1InlineEQProxy::Release()
+{
+    const ULONG value = --refCount_;
+    if (value == 0)
+        delete this;
+    return value;
+}
+
+void YamahaA1InlineEQProxy::setError(const char* message)
+{
+    if (!message)
+        message = "Unknown error";
+
+    strncpy_s(errorMessage_, message, _TRUNCATE);
+}
+
+bool YamahaA1InlineEQProxy::openBackend(void* sysHandle)
+{
+    closeBackend();
+
+    const HRESULT coRc =
+        CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+
+    if (coRc == S_OK || coRc == S_FALSE)
+        comInitializedHere_ = true;
+    else if (coRc != RPC_E_CHANGED_MODE)
+    {
+        setError("CoInitializeEx failed");
+        appendLog("CoInitializeEx failed hr=0x%08lX",
+                  static_cast<unsigned long>(coRc));
+        return false;
+    }
+
+    InlineEqBackend::BackendSelection selection;
+    std::string selectionError;
+    if (!InlineEqBackend::resolveConfiguredBackend(
+            CLSID_YamahaA1InlineEQProxy, selection, selectionError))
+    {
+        setError(selectionError.c_str());
+        appendLog("backend selection failed error=%s", selectionError.c_str());
+        closeBackend();
+        return false;
+    }
+
+    backendClsid_ = selection.clsid;
+
+    const HRESULT createRc = CoCreateInstance(
+        backendClsid_, nullptr, CLSCTX_INPROC_SERVER,
+        backendClsid_, reinterpret_cast<void**>(&backend_));
+
+    if (createRc != S_OK || !backend_)
+    {
+        setError("Could not instantiate configured ASIO backend");
+        appendLog(
+            "CoCreateInstance backend failed hr=0x%08lX key=%ls configuredName=%ls",
+            static_cast<unsigned long>(createRc),
+            selection.registryKey.c_str(),
+            selection.configuredName.c_str());
+        closeBackend();
+        return false;
+    }
+
+    if (backend_->init(sysHandle) != ASIOTrue)
+    {
+        char backendError[256]{};
+        backend_->getErrorMessage(backendError);
+        setError(
+            backendError[0] ? backendError :
+                              "Configured ASIO backend init failed");
+        appendLog(
+            "backend init failed key=%ls configuredName=%ls error=%s",
+            selection.registryKey.c_str(),
+            selection.configuredName.c_str(),
+            errorMessage_);
+        closeBackend();
+        return false;
+    }
+
+    backendInitialized_ = true;
+
+    char backendName[128]{};
+    backend_->getDriverName(backendName);
+
+    ASIOSampleRate sr = 0.0;
+    const ASIOError srRc = backend_->getSampleRate(&sr);
+
+    long minSize = 0;
+    long maxSize = 0;
+    long preferred = 0;
+    long granularity = 0;
+    const ASIOError bufRc = backend_->getBufferSize(
+        &minSize, &maxSize, &preferred, &granularity);
+
+    long inputs = 0;
+    long outputs = 0;
+    const ASIOError channelRc =
+        backend_->getChannels(&inputs, &outputs);
+
+    appendLog(
+        "backend opened key=%ls configuredName=%ls description=%ls name=%s version=%ld "
+        "srRc=%ld sr=%.6f bufRc=%ld min=%ld max=%ld pref=%ld gran=%ld "
+        "channelsRc=%ld in=%ld out=%ld",
+        selection.registryKey.c_str(),
+        selection.configuredName.c_str(),
+        selection.description.c_str(),
+        backendName,
+        backend_->getDriverVersion(),
+        static_cast<long>(srRc),
+        static_cast<double>(sr),
+        static_cast<long>(bufRc),
+        minSize, maxSize, preferred, granularity,
+        static_cast<long>(channelRc),
+        inputs, outputs);
+
+    setError("No error");
+    return true;
+}
+
+void YamahaA1InlineEQProxy::closeBackend()
+{
+    if (started_)
+        stop();
+
+    if (buffersCreated_)
+        disposeBuffers();
+
+    if (backend_)
+    {
+        backend_->Release();
+        backend_ = nullptr;
+    }
+
+    backendInitialized_ = false;
+
+    if (comInitializedHere_)
+    {
+        CoUninitialize();
+        comInitializedHere_ = false;
+    }
+}
+
+ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)
+{
+    appendLog("init this=%p sysHandle=%p", this, sysHandle);
+
+    preset_ = InlineEqPreset::PresetDefinition{};
+    presetLoaded_ = false;
+
+    std::string presetError;
+    if (!InlineEqPreset::loadPresetNextToModule(
+            g_module, L"presets\\DT770-Oratory1990.json",
+            preset_, presetError))
+    {
+        setError(presetError.c_str());
+        appendLog("preset load failed error=%s", presetError.c_str());
+        return ASIOFalse;
+    }
+
+    presetLoaded_ = true;
+    appendLog(
+        "preset loaded schema=%d name=%s preampDb=%.6f filters=%zu "
+        "sourceFnv1a64=%016llX path=%ls",
+        preset_.schema,
+        preset_.name.c_str(),
+        preset_.preampDb,
+        preset_.filters.size(),
+        static_cast<unsigned long long>(preset_.sourceFnv1a64),
+        preset_.sourcePath.c_str());
+
+    return openBackend(sysHandle) ? ASIOTrue : ASIOFalse;
+}
+
+void YamahaA1InlineEQProxy::getDriverName(char* name)
+{
+    if (name)
+        std::strcpy(name, "InlineEQ ASIO Phase1");
+}
+
+long YamahaA1InlineEQProxy::getDriverVersion()
+{
+    return backend_ ? backend_->getDriverVersion() : 0x00000100L;
+}
+
+void YamahaA1InlineEQProxy::getErrorMessage(char* string)
+{
+    if (!string)
+        return;
+
+    if (backend_ && std::strcmp(errorMessage_, "No error") == 0)
+    {
+        char backendError[256]{};
+        backend_->getErrorMessage(backendError);
+        if (backendError[0])
+        {
+            strncpy_s(string, 124, backendError, _TRUNCATE);
+            return;
+        }
+    }
+
+    strncpy_s(string, 124, errorMessage_, _TRUNCATE);
+}
+
+ASIOError YamahaA1InlineEQProxy::start()
+{
+    if (!backend_)
+        return ASE_NotPresent;
+
+    resetCallbackTelemetry();
+
+    const ASIOError rc = backend_->start();
+    started_ = (rc == ASE_OK || rc == ASE_SUCCESS);
+    appendLog("start rc=%ld", static_cast<long>(rc));
+    return rc;
+}
+
+ASIOError YamahaA1InlineEQProxy::stop()
+{
+    if (!backend_)
+        return ASE_NotPresent;
+
+    const ASIOError rc = backend_->stop();
+    started_ = false;
+
+    // backend_->stop() has returned, so realtime callback activity has ended.
+    // It is now safe to format and write the aggregate telemetry summary.
+    logCallbackTelemetry();
+    appendLog("stop rc=%ld", static_cast<long>(rc));
+    return rc;
+}
+
+ASIOError YamahaA1InlineEQProxy::getChannels(
+    long* numInputChannels, long* numOutputChannels)
+{
+    return backend_
+        ? backend_->getChannels(numInputChannels, numOutputChannels)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getLatencies(
+    long* inputLatency, long* outputLatency)
+{
+    return backend_
+        ? backend_->getLatencies(inputLatency, outputLatency)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getBufferSize(
+    long* minSize, long* maxSize,
+    long* preferredSize, long* granularity)
+{
+    return backend_
+        ? backend_->getBufferSize(
+              minSize, maxSize, preferredSize, granularity)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::canSampleRate(
+    ASIOSampleRate sampleRate)
+{
+    return backend_
+        ? backend_->canSampleRate(sampleRate)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getSampleRate(
+    ASIOSampleRate* sampleRate)
+{
+    return backend_
+        ? backend_->getSampleRate(sampleRate)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::setSampleRate(
+    ASIOSampleRate sampleRate)
+{
+    return backend_
+        ? backend_->setSampleRate(sampleRate)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getClockSources(
+    ASIOClockSource* clocks, long* numSources)
+{
+    return backend_
+        ? backend_->getClockSources(clocks, numSources)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::setClockSource(long reference)
+{
+    return backend_
+        ? backend_->setClockSource(reference)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getSamplePosition(
+    ASIOSamples* sPos, ASIOTimeStamp* tStamp)
+{
+    return backend_
+        ? backend_->getSamplePosition(sPos, tStamp)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::getChannelInfo(
+    ASIOChannelInfo* info)
+{
+    return backend_
+        ? backend_->getChannelInfo(info)
+        : ASE_NotPresent;
+}
+
+
+bool YamahaA1InlineEQProxy::initializeEqControl()
+{
+    using namespace YamahaInlineEqControl;
+
+    eqControlMapping_ = CreateFileMappingW(
+        INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
+        0, static_cast<DWORD>(sizeof(ControlBlock)), kMappingName);
+
+    if (!eqControlMapping_)
+    {
+        appendLog("EQ control mapping create failed error=%lu; defaulting enabled",
+                  GetLastError());
+        return false;
+    }
+
+    const bool created = (GetLastError() != ERROR_ALREADY_EXISTS);
+
+    eqControl_ = static_cast<ControlBlock*>(
+        MapViewOfFile(eqControlMapping_, FILE_MAP_ALL_ACCESS, 0, 0,
+                      sizeof(ControlBlock)));
+
+    if (!eqControl_)
+    {
+        appendLog("EQ control mapping view failed error=%lu; defaulting enabled",
+                  GetLastError());
+        CloseHandle(eqControlMapping_);
+        eqControlMapping_ = nullptr;
+        return false;
+    }
+
+    if (created || eqControl_->magic != kMagic ||
+        eqControl_->version != kVersion)
+    {
+        eqControl_->magic = kMagic;
+        eqControl_->version = kVersion;
+        InterlockedExchange(&eqControl_->enabled, 1);
+        eqControl_->reserved = 0;
+    }
+
+    lastEqEnabled_ = (eqControl_->enabled != 0);
+
+    appendLog("EQ control ready mapping=Local\\\\YamahaA1InlineEQControl_v1 enabled=%ld",
+              eqControl_->enabled);
+    return true;
+}
+
+void YamahaA1InlineEQProxy::closeEqControl()
+{
+    if (eqControl_)
+    {
+        UnmapViewOfFile(eqControl_);
+        eqControl_ = nullptr;
+    }
+
+    if (eqControlMapping_)
+    {
+        CloseHandle(eqControlMapping_);
+        eqControlMapping_ = nullptr;
+    }
+}
+
+bool YamahaA1InlineEQProxy::isEqEnabled() const
+{
+    // One aligned 32-bit read per Yamaha callback. The controller writes this
+    // value with InterlockedExchange; no synchronization object or OS call is
+    // made from the real-time callback.
+    return !eqControl_ || eqControl_->enabled != 0;
+}
+
+YamahaA1InlineEQProxy::BiquadCoefficients
+YamahaA1InlineEQProxy::makeBiquad(
+    InlineEqPreset::FilterType type, double gainDb, double freqHz,
+    double sampleRate, double q)
+{
+    const double pi = 3.141592653589793238462643383279502884;
+    const double A = std::pow(10.0, gainDb / 40.0);
+    const double omega = 2.0 * pi * freqHz / sampleRate;
+    const double sn = std::sin(omega);
+    const double cs = std::cos(omega);
+
+    // Exact Equalizer APO semantics for the supplied profile: all ten bands
+    // specify Q (not BW/S). LSC/HSC use the 'C' form, so no corner-frequency
+    // conversion is applied before this coefficient calculation.
+    const double alpha = sn / (2.0 * q);
+    const double beta = 2.0 * std::sqrt(A) * alpha;
+
+    double b0 = 1.0;
+    double b1 = 0.0;
+    double b2 = 0.0;
+    double a0 = 1.0;
+    double a1 = 0.0;
+    double a2 = 0.0;
+
+    switch (type)
+    {
+    case InlineEqPreset::FilterType::Peaking:
+        b0 = 1.0 + alpha * A;
+        b1 = -2.0 * cs;
+        b2 = 1.0 - alpha * A;
+        a0 = 1.0 + alpha / A;
+        a1 = -2.0 * cs;
+        a2 = 1.0 - alpha / A;
+        break;
+
+    case InlineEqPreset::FilterType::LowShelf:
+        b0 = A * ((A + 1.0) - (A - 1.0) * cs + beta);
+        b1 = 2.0 * A * ((A - 1.0) - (A + 1.0) * cs);
+        b2 = A * ((A + 1.0) - (A - 1.0) * cs - beta);
+        a0 = (A + 1.0) + (A - 1.0) * cs + beta;
+        a1 = -2.0 * ((A - 1.0) + (A + 1.0) * cs);
+        a2 = (A + 1.0) + (A - 1.0) * cs - beta;
+        break;
+
+    case InlineEqPreset::FilterType::HighShelf:
+        b0 = A * ((A + 1.0) + (A - 1.0) * cs + beta);
+        b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cs);
+        b2 = A * ((A + 1.0) + (A - 1.0) * cs - beta);
+        a0 = (A + 1.0) - (A - 1.0) * cs + beta;
+        a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cs);
+        a2 = (A + 1.0) - (A - 1.0) * cs - beta;
+        break;
+    }
+
+    BiquadCoefficients result{};
+    result.b0 = b0 / a0;
+    result.b1 = b1 / a0;
+    result.b2 = b2 / a0;
+    result.a1 = a1 / a0;
+    result.a2 = a2 / a0;
+    return result;
+}
+
+double YamahaA1InlineEQProxy::processBiquad(
+    double sample, const BiquadCoefficients& c, BiquadState& s)
+{
+    const double result =
+        c.b0 * sample + c.b1 * s.x1 + c.b2 * s.x2
+        - c.a1 * s.y1 - c.a2 * s.y2;
+
+    s.x2 = s.x1;
+    s.x1 = sample;
+    s.y2 = s.y1;
+    s.y1 = result;
+    return result;
+}
+
+std::int32_t YamahaA1InlineEQProxy::doubleToInt32(double sample)
+{
+    // Full-scale signed Int32 normalization. Saturate explicitly at the final
+    // hardware boundary. The -5.8 dB profile preamp supplies the intended EQ
+    // headroom; saturation is only a final safety guard.
+    if (sample >= 1.0)
+        return INT32_MAX;
+    if (sample <= -1.0)
+        return INT32_MIN;
+
+    const double scaled = sample * 2147483648.0;
+    const double rounded = scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5;
+    const long long value = static_cast<long long>(rounded);
+
+    if (value > INT32_MAX)
+        return INT32_MAX;
+    if (value < INT32_MIN)
+        return INT32_MIN;
+    return static_cast<std::int32_t>(value);
+}
+
+void YamahaA1InlineEQProxy::resetEqState()
+{
+    for (auto& channel : eqState_)
+        for (auto& band : channel)
+            band = BiquadState{};
+}
+
+bool YamahaA1InlineEQProxy::publishPreparedParameterBank(
+    const PreparedParameterBank& prepared,
+    unsigned& publishedBankIndex,
+    std::uint64_t& publishedGeneration)
+{
+    // Writers are non-realtime. Serializing them here keeps the two-bank
+    // ownership rule explicit without introducing any lock on the callback.
+    std::lock_guard<std::mutex> guard(parameterBankPublishMutex_);
+
+    const unsigned active =
+        activeParameterBank_.load(std::memory_order_acquire);
+    const unsigned inactive = active ^ 1u;
+
+    // No new callback can legitimately acquire the inactive bank while it is
+    // inactive. A non-zero count therefore belongs to a callback that pinned
+    // that bank before a previous publication and has not finished yet.
+    if (parameterBankReaders_[inactive].load(std::memory_order_acquire) != 0u)
+    {
+        setError("Inactive InlineEQ parameter bank is still in use");
+        appendLog(
+            "parameter bank publish rejected active=%u inactive=%u readers=%u",
+            active,
+            inactive,
+            parameterBankReaders_[inactive].load(std::memory_order_relaxed));
+        return false;
+    }
+
+    PreparedParameterBank candidate = prepared;
+    candidate.generation = nextParameterGeneration_++;
+
+    // The inactive slot is not visible to a validated callback reader until
+    // the release-store below. After publication it is treated as immutable.
+    parameterBanks_[inactive] = candidate;
+    activeParameterBank_.store(inactive, std::memory_order_release);
+
+    publishedBankIndex = inactive;
+    publishedGeneration = candidate.generation;
+    return true;
+}
+
+bool YamahaA1InlineEQProxy::configureCallbackTelemetry(
+    double sampleRate, long bufferSize)
+{
+    callbackTelemetryReady_ = false;
+
+    LARGE_INTEGER frequency{};
+    if (!QueryPerformanceFrequency(&frequency) || frequency.QuadPart <= 0 ||
+        !(sampleRate > 0.0) || bufferSize <= 0)
+    {
+        setError("InlineEQ callback telemetry initialization failed");
+        appendLog(
+            "telemetry configuration failed qpf=%lld sampleRate=%.6f bufferSize=%ld",
+            static_cast<long long>(frequency.QuadPart),
+            sampleRate,
+            bufferSize);
+        return false;
+    }
+
+    qpcFrequency_ = static_cast<std::uint64_t>(frequency.QuadPart);
+
+    const long double deadlineTicks =
+        static_cast<long double>(qpcFrequency_) *
+        static_cast<long double>(bufferSize) /
+        static_cast<long double>(sampleRate);
+
+    callbackDeadlineTicks_ =
+        static_cast<std::uint64_t>(std::ceil(deadlineTicks));
+    callbackDeadlineUs_ =
+        (static_cast<double>(bufferSize) / sampleRate) * 1000000.0;
+
+    if (callbackDeadlineTicks_ == 0)
+    {
+        setError("InlineEQ callback telemetry deadline is invalid");
+        appendLog("telemetry configuration failed: zero deadline ticks");
+        return false;
+    }
+
+    resetCallbackTelemetry();
+    callbackTelemetryReady_ = true;
+
+    appendLog(
+        "telemetry configured qpcFrequency=%llu deadlineTicks=%llu deadlineUs=%.3f",
+        static_cast<unsigned long long>(qpcFrequency_),
+        static_cast<unsigned long long>(callbackDeadlineTicks_),
+        callbackDeadlineUs_);
+    return true;
+}
+
+void YamahaA1InlineEQProxy::resetCallbackTelemetry()
+{
+    callbackCount_.store(0, std::memory_order_relaxed);
+    callbackTotalTicks_.store(0, std::memory_order_relaxed);
+    callbackMaxTicks_.store(0, std::memory_order_relaxed);
+    callbackDeadlineMisses_.store(0, std::memory_order_relaxed);
+}
+
+void YamahaA1InlineEQProxy::recordCallbackDuration(std::uint64_t ticks)
+{
+    callbackCount_.fetch_add(1, std::memory_order_relaxed);
+    callbackTotalTicks_.fetch_add(ticks, std::memory_order_relaxed);
+
+    std::uint64_t previousMax =
+        callbackMaxTicks_.load(std::memory_order_relaxed);
+    while (ticks > previousMax &&
+           !callbackMaxTicks_.compare_exchange_weak(
+               previousMax,
+               ticks,
+               std::memory_order_relaxed,
+               std::memory_order_relaxed))
+    {
+    }
+
+    if (callbackDeadlineTicks_ != 0 && ticks > callbackDeadlineTicks_)
+    {
+        callbackDeadlineMisses_.fetch_add(1, std::memory_order_relaxed);
+    }
+}
+
+std::uint64_t YamahaA1InlineEQProxy::beginCallbackTiming() const
+{
+    if (!callbackTelemetryReady_)
+        return 0;
+
+    LARGE_INTEGER counter{};
+    if (!QueryPerformanceCounter(&counter) || counter.QuadPart <= 0)
+        return 0;
+
+    return static_cast<std::uint64_t>(counter.QuadPart);
+}
+
+void YamahaA1InlineEQProxy::finishCallbackTiming(std::uint64_t startTicks)
+{
+    if (startTicks == 0)
+        return;
+
+    LARGE_INTEGER counter{};
+    if (!QueryPerformanceCounter(&counter) || counter.QuadPart <= 0)
+        return;
+
+    const std::uint64_t endTicks =
+        static_cast<std::uint64_t>(counter.QuadPart);
+    if (endTicks >= startTicks)
+        recordCallbackDuration(endTicks - startTicks);
+}
+
+void YamahaA1InlineEQProxy::logCallbackTelemetry()
+{
+    if (!callbackTelemetryReady_ || qpcFrequency_ == 0)
+        return;
+
+    const std::uint64_t count =
+        callbackCount_.load(std::memory_order_relaxed);
+    const std::uint64_t totalTicks =
+        callbackTotalTicks_.load(std::memory_order_relaxed);
+    const std::uint64_t maxTicks =
+        callbackMaxTicks_.load(std::memory_order_relaxed);
+    const std::uint64_t misses =
+        callbackDeadlineMisses_.load(std::memory_order_relaxed);
+
+    const double tickToUs =
+        1000000.0 / static_cast<double>(qpcFrequency_);
+    const double avgUs =
+        count != 0
+            ? (static_cast<double>(totalTicks) * tickToUs) /
+                  static_cast<double>(count)
+            : 0.0;
+    const double maxUs = static_cast<double>(maxTicks) * tickToUs;
+    const double maxLoadPercent =
+        callbackDeadlineUs_ > 0.0
+            ? (maxUs * 100.0) / callbackDeadlineUs_
+            : 0.0;
+
+    appendLog(
+        "callback telemetry count=%llu avgUs=%.3f maxUs=%.3f "
+        "deadlineUs=%.3f misses=%llu maxLoadPct=%.2f",
+        static_cast<unsigned long long>(count),
+        avgUs,
+        maxUs,
+        callbackDeadlineUs_,
+        static_cast<unsigned long long>(misses),
+        maxLoadPercent);
+}
+
+bool YamahaA1InlineEQProxy::preparePresetEq(
+    double sampleRate, long bufferSize,
+    const ASIOBufferInfo* bufferInfos, long numChannels)
+{
+    eqReady_ = false;
+    callbackTelemetryReady_ = false;
+    outputEntryL_ = -1;
+    outputEntryR_ = -1;
+    eqBufferSize_ = 0;
+    resetEqState();
+
+    if (!presetLoaded_)
+    {
+        setError("InlineEQ preset was not loaded");
+        appendLog("EQ gate rejected: preset not loaded");
+        return false;
+    }
+
+    // Portable schema validity is intentionally broader than this runtime.
+    // Preserve every Phase-1 capability gate until its dedicated Phase-2 step.
+    if (std::fabs(sampleRate - 96000.0) > 0.01)
+    {
+        setError("InlineEQ validated runtime requires exactly 96 kHz");
+        appendLog("EQ gate rejected sampleRate=%.6f", sampleRate);
+        return false;
+    }
+
+    if (preset_.channels[0] != 0 || preset_.channels[1] != 1)
+    {
+        setError("InlineEQ current runtime supports preset channels [0,1] only");
+        appendLog(
+            "EQ runtime gate rejected channels=%ld,%ld",
+            preset_.channels[0], preset_.channels[1]);
+        return false;
+    }
+
+    if (preset_.filters.size() != kEqBandCount)
+    {
+        setError("InlineEQ current runtime supports exactly 10 filters");
+        appendLog(
+            "EQ runtime gate rejected filterCount=%zu expected=%zu",
+            preset_.filters.size(), kEqBandCount);
+        return false;
+    }
+
+    const long leftChannel = preset_.channels[0];
+    const long rightChannel = preset_.channels[1];
+
+    for (long i = 0; i < numChannels; ++i)
+    {
+        if (bufferInfos[i].isInput != ASIOFalse)
+            continue;
+        if (bufferInfos[i].channelNum == leftChannel)
+            outputEntryL_ = i;
+        else if (bufferInfos[i].channelNum == rightChannel)
+            outputEntryR_ = i;
+    }
+
+    if (outputEntryL_ < 0 || outputEntryR_ < 0)
+    {
+        setError("InlineEQ preset requires output channels 0 and 1");
+        appendLog("EQ gate rejected outputs Lentry=%ld Rentry=%ld",
+                  outputEntryL_, outputEntryR_);
+        return false;
+    }
+
+    ASIOChannelInfo left{};
+    left.channel = leftChannel;
+    left.isInput = ASIOFalse;
+    ASIOChannelInfo right{};
+    right.channel = rightChannel;
+    right.isInput = ASIOFalse;
+
+    const ASIOError leftRc = backend_->getChannelInfo(&left);
+    const ASIOError rightRc = backend_->getChannelInfo(&right);
+    if ((leftRc != ASE_OK && leftRc != ASE_SUCCESS) ||
+        (rightRc != ASE_OK && rightRc != ASE_SUCCESS) ||
+        left.type != ASIOSTInt32LSB || right.type != ASIOSTInt32LSB)
+    {
+        setError("InlineEQ preset requires ASIOSTInt32LSB stereo output");
+        appendLog(
+            "EQ gate rejected channelInfo leftRc=%ld leftType=%ld rightRc=%ld rightType=%ld",
+            static_cast<long>(leftRc), static_cast<long>(left.type),
+            static_cast<long>(rightRc), static_cast<long>(right.type));
+        return false;
+    }
+
+    for (std::size_t band = 0; band < preset_.filters.size(); ++band)
+    {
+        const auto& filter = preset_.filters[band];
+        if (!(filter.frequencyHz > 0.0) ||
+            !(filter.frequencyHz < sampleRate * 0.5))
+        {
+            setError("InlineEQ preset filter frequency is outside the runtime Nyquist range");
+            appendLog(
+                "EQ gate rejected filter=%zu frequencyHz=%.9f sampleRate=%.9f",
+                band, filter.frequencyHz, sampleRate);
+            return false;
+        }
+    }
+
+    // Build the complete candidate locally. Nothing below is visible to the
+    // realtime callback until publishPreparedParameterBank() succeeds.
+    PreparedParameterBank prepared{};
+    prepared.preampLinear = std::pow(10.0, preset_.preampDb / 20.0);
+    prepared.sourceFnv1a64 = preset_.sourceFnv1a64;
+
+    for (std::size_t band = 0; band < preset_.filters.size(); ++band)
+    {
+        const auto& filter = preset_.filters[band];
+        prepared.coefficients[band] = makeBiquad(
+            filter.type,
+            filter.gainDb,
+            filter.frequencyHz,
+            sampleRate,
+            filter.q);
+    }
+
+    unsigned publishedBankIndex = 0;
+    std::uint64_t publishedGeneration = 0;
+    if (!publishPreparedParameterBank(
+            prepared, publishedBankIndex, publishedGeneration))
+    {
+        appendLog("EQ gate rejected: prepared parameter bank was not published");
+        return false;
+    }
+
+    if (!configureCallbackTelemetry(sampleRate, bufferSize))
+    {
+        appendLog("EQ gate rejected: callback telemetry was not configured");
+        return false;
+    }
+
+    eqBufferSize_ = bufferSize;
+    eqReady_ = true;
+    lastEqEnabled_ = isEqEnabled();
+
+    appendLog(
+        "EQ prepared preset=%s sampleRate=%.0f bufferSize=%ld "
+        "preampDb=%.6f filters=%zu outputEntries=%ld,%ld sampleType=%ld "
+        "sourceFnv1a64=%016llX bank=%u generation=%llu",
+        preset_.name.c_str(),
+        sampleRate,
+        bufferSize,
+        preset_.preampDb,
+        preset_.filters.size(),
+        outputEntryL_,
+        outputEntryR_,
+        static_cast<long>(left.type),
+        static_cast<unsigned long long>(preset_.sourceFnv1a64),
+        publishedBankIndex,
+        static_cast<unsigned long long>(publishedGeneration));
+    return true;
+}
+
+void YamahaA1InlineEQProxy::processOutputBuffer(long doubleBufferIndex)
+{
+    if (!eqReady_ || doubleBufferIndex < 0 || doubleBufferIndex > 1 ||
+        eqBufferSize_ <= 0 || outputEntryL_ < 0 || outputEntryR_ < 0)
+    {
+        return;
+    }
+
+    const bool enabled = isEqEnabled();
+    if (!enabled)
+    {
+        lastEqEnabled_ = false;
+        return;
+    }
+
+    // When re-enabling after bypass, restart the IIR state from zero. This
+    // avoids reviving stale state accumulated before the A/B bypass interval.
+    if (!lastEqEnabled_)
+    {
+        resetEqState();
+        lastEqEnabled_ = true;
+    }
+
+    auto* left = static_cast<std::int32_t*>(
+        backendBufferInfos_[static_cast<std::size_t>(outputEntryL_)]
+            .buffers[doubleBufferIndex]);
+    auto* right = static_cast<std::int32_t*>(
+        backendBufferInfos_[static_cast<std::size_t>(outputEntryR_)]
+            .buffers[doubleBufferIndex]);
+
+    if (!left || !right)
+        return;
+
+    // Pin one published bank for this entire audio block. Validation after
+    // increment handles a publication racing with acquisition: a stale bank
+    // index is released and retried before any coefficient data is read.
+    unsigned bankIndex = 0;
+    for (;;)
+    {
+        bankIndex = activeParameterBank_.load(std::memory_order_acquire);
+        parameterBankReaders_[bankIndex].fetch_add(
+            1u, std::memory_order_acq_rel);
+
+        if (bankIndex ==
+            activeParameterBank_.load(std::memory_order_acquire))
+        {
+            break;
+        }
+
+        parameterBankReaders_[bankIndex].fetch_sub(
+            1u, std::memory_order_release);
+    }
+
+    const PreparedParameterBank& bank = parameterBanks_[bankIndex];
+
+#if !defined(_M_ARM64)
+    const unsigned oldMxcsr = _mm_getcsr();
+    _mm_setcsr(oldMxcsr | 0x8040u); // FTZ + DAZ, matching Equalizer APO RT policy.
+#endif
+
+    constexpr double kInt32ToDouble = 1.0 / 2147483648.0;
+
+    for (long frame = 0; frame < eqBufferSize_; ++frame)
+    {
+        double l =
+            static_cast<double>(left[frame]) * kInt32ToDouble * bank.preampLinear;
+        double r =
+            static_cast<double>(right[frame]) * kInt32ToDouble * bank.preampLinear;
+
+        for (std::size_t bandIndex = 0; bandIndex < kEqBandCount; ++bandIndex)
+        {
+            l = processBiquad(
+                l, bank.coefficients[bandIndex], eqState_[0][bandIndex]);
+            r = processBiquad(
+                r, bank.coefficients[bandIndex], eqState_[1][bandIndex]);
+        }
+
+        left[frame] = doubleToInt32(l);
+        right[frame] = doubleToInt32(r);
+    }
+
+#if !defined(_M_ARM64)
+    _mm_setcsr(oldMxcsr);
+#endif
+
+    parameterBankReaders_[bankIndex].fetch_sub(
+        1u, std::memory_order_release);
+}
+
+ASIOError YamahaA1InlineEQProxy::createBuffers(
+    ASIOBufferInfo* bufferInfos, long numChannels,
+    long bufferSize, ASIOCallbacks* callbacks)
+{
+    appendLog(
+        "createBuffers infos=%p numChannels=%ld bufferSize=%ld callbacks=%p",
+        bufferInfos, numChannels, bufferSize, callbacks);
+
+    if (!backend_ || !bufferInfos || !callbacks || numChannels <= 0)
+        return ASE_InvalidParameter;
+
+    if (buffersCreated_)
+        disposeBuffers();
+
+    YamahaA1InlineEQProxy* expected = nullptr;
+    if (!g_activeProxy.compare_exchange_strong(expected, this))
+    {
+        setError("Another InlineEQ ASIO instance is active");
+        appendLog("createBuffers rejected: another active instance=%p", expected);
+        return ASE_HWMalfunction;
+    }
+
+    ASIOSampleRate currentSampleRate = 0.0;
+    const ASIOError sampleRateRc = backend_->getSampleRate(&currentSampleRate);
+    if ((sampleRateRc != ASE_OK && sampleRateRc != ASE_SUCCESS) ||
+        !preparePresetEq(static_cast<double>(currentSampleRate), bufferSize,
+                        bufferInfos, numChannels))
+    {
+        appendLog(
+            "createBuffers rejected by EQ gate sampleRateRc=%ld sampleRate=%.6f error=%s",
+            static_cast<long>(sampleRateRc),
+            static_cast<double>(currentSampleRate), errorMessage_);
+        YamahaA1InlineEQProxy* current = this;
+        g_activeProxy.compare_exchange_strong(current, nullptr);
+        return ASE_InvalidParameter;
+    }
+
+    hostCallbacks_ = callbacks;
+    backendBufferInfos_.assign(
+        static_cast<size_t>(numChannels), ASIOBufferInfo{});
+
+    for (long i = 0; i < numChannels; ++i)
+    {
+        backendBufferInfos_[static_cast<size_t>(i)].isInput =
+            bufferInfos[i].isInput;
+        backendBufferInfos_[static_cast<size_t>(i)].channelNum =
+            bufferInfos[i].channelNum;
+        backendBufferInfos_[static_cast<size_t>(i)].buffers[0] = nullptr;
+        backendBufferInfos_[static_cast<size_t>(i)].buffers[1] = nullptr;
+    }
+
+    const ASIOError rc = backend_->createBuffers(
+        backendBufferInfos_.data(), numChannels,
+        bufferSize, &backendCallbacks_);
+
+    if (rc != ASE_OK && rc != ASE_SUCCESS)
+    {
+        appendLog("backend createBuffers failed rc=%ld", static_cast<long>(rc));
+        hostCallbacks_ = nullptr;
+        backendBufferInfos_.clear();
+        eqReady_ = false;
+        outputEntryL_ = -1;
+        outputEntryR_ = -1;
+        eqBufferSize_ = 0;
+        g_activeProxy.store(nullptr);
+        return rc;
+    }
+
+    for (long i = 0; i < numChannels; ++i)
+    {
+        bufferInfos[i].buffers[0] =
+            backendBufferInfos_[static_cast<size_t>(i)].buffers[0];
+        bufferInfos[i].buffers[1] =
+            backendBufferInfos_[static_cast<size_t>(i)].buffers[1];
+    }
+
+    buffersCreated_ = true;
+
+    long inputLatency = 0;
+    long outputLatency = 0;
+    const ASIOError latRc =
+        backend_->getLatencies(&inputLatency, &outputLatency);
+
+    appendLog(
+        "createBuffers -> rc=%ld latencyRc=%ld inLatency=%ld outLatency=%ld",
+        static_cast<long>(rc),
+        static_cast<long>(latRc),
+        inputLatency,
+        outputLatency);
+
+    return rc;
+}
+
+ASIOError YamahaA1InlineEQProxy::disposeBuffers()
+{
+    if (!backend_)
+        return ASE_NotPresent;
+
+    if (started_)
+        stop();
+
+    ASIOError rc = ASE_OK;
+    if (buffersCreated_)
+        rc = backend_->disposeBuffers();
+
+    appendLog("disposeBuffers rc=%ld", static_cast<long>(rc));
+
+    buffersCreated_ = false;
+    hostCallbacks_ = nullptr;
+    backendBufferInfos_.clear();
+    eqReady_ = false;
+    outputEntryL_ = -1;
+    outputEntryR_ = -1;
+    eqBufferSize_ = 0;
+    insideHostCallback_ = false;
+    pendingOutputReady_ = false;
+    resetEqState();
+
+    YamahaA1InlineEQProxy* current = this;
+    g_activeProxy.compare_exchange_strong(current, nullptr);
+
+    return rc;
+}
+
+ASIOError YamahaA1InlineEQProxy::controlPanel()
+{
+    return backend_
+        ? backend_->controlPanel()
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::future(
+    long selector, void* opt)
+{
+    return backend_
+        ? backend_->future(selector, opt)
+        : ASE_NotPresent;
+}
+
+ASIOError YamahaA1InlineEQProxy::outputReady()
+{
+    if (!backend_)
+        return ASE_NotPresent;
+
+    if (insideHostCallback_)
+    {
+        pendingOutputReady_ = true;
+        return ASE_OK;
+    }
+
+    return backend_->outputReady();
+}
+
+void YamahaA1InlineEQProxy::BackendBufferSwitch(
+    long doubleBufferIndex, ASIOBool directProcess)
+{
+    if (auto* proxy = g_activeProxy.load(std::memory_order_acquire))
+        proxy->forwardBufferSwitch(doubleBufferIndex, directProcess);
+}
+
+void YamahaA1InlineEQProxy::BackendSampleRateDidChange(
+    ASIOSampleRate sampleRate)
+{
+    if (auto* proxy = g_activeProxy.load(std::memory_order_acquire))
+        proxy->forwardSampleRateDidChange(sampleRate);
+}
+
+long YamahaA1InlineEQProxy::BackendAsioMessage(
+    long selector, long value, void* message, double* opt)
+{
+    if (auto* proxy = g_activeProxy.load(std::memory_order_acquire))
+        return proxy->forwardAsioMessage(selector, value, message, opt);
+
+    return 0;
+}
+
+ASIOTime* YamahaA1InlineEQProxy::BackendBufferSwitchTimeInfo(
+    ASIOTime* params, long doubleBufferIndex, ASIOBool directProcess)
+{
+    if (auto* proxy = g_activeProxy.load(std::memory_order_acquire))
+    {
+        return proxy->forwardBufferSwitchTimeInfo(
+            params, doubleBufferIndex, directProcess);
+    }
+
+    return params;
+}
+
+void YamahaA1InlineEQProxy::forwardBufferSwitch(
+    long doubleBufferIndex, ASIOBool directProcess)
+{
+    ASIOCallbacks* callbacks = hostCallbacks_;
+    if (!callbacks || !callbacks->bufferSwitch)
+        return;
+
+    const std::uint64_t callbackStart = beginCallbackTiming();
+
+    pendingOutputReady_ = false;
+    insideHostCallback_ = true;
+    callbacks->bufferSwitch(doubleBufferIndex, directProcess);
+    insideHostCallback_ = false;
+
+    processOutputBuffer(doubleBufferIndex);
+
+    if (pendingOutputReady_)
+    {
+        pendingOutputReady_ = false;
+        backend_->outputReady();
+    }
+
+    finishCallbackTiming(callbackStart);
+}
+
+ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
+    ASIOTime* params, long doubleBufferIndex, ASIOBool directProcess)
+{
+    ASIOCallbacks* callbacks = hostCallbacks_;
+    if (!callbacks)
+        return params;
+
+    const std::uint64_t callbackStart = beginCallbackTiming();
+
+    pendingOutputReady_ = false;
+    insideHostCallback_ = true;
+
+    ASIOTime* result = params;
+    if (callbacks->bufferSwitchTimeInfo)
+        result = callbacks->bufferSwitchTimeInfo(
+            params, doubleBufferIndex, directProcess);
+    else if (callbacks->bufferSwitch)
+        callbacks->bufferSwitch(doubleBufferIndex, directProcess);
+
+    insideHostCallback_ = false;
+
+    processOutputBuffer(doubleBufferIndex);
+
+    if (pendingOutputReady_)
+    {
+        pendingOutputReady_ = false;
+        backend_->outputReady();
+    }
+
+    finishCallbackTiming(callbackStart);
+    return result;
+}
+
+long YamahaA1InlineEQProxy::forwardAsioMessage(
+    long selector, long value, void* message, double* opt)
+{
+    ASIOCallbacks* callbacks = hostCallbacks_;
+    if (callbacks && callbacks->asioMessage)
+        return callbacks->asioMessage(selector, value, message, opt);
+
+    if (selector == kAsioEngineVersion)
+        return 2;
+
+    return 0;
+}
+
+void YamahaA1InlineEQProxy::forwardSampleRateDidChange(
+    ASIOSampleRate sampleRate)
+{
+    ASIOCallbacks* callbacks = hostCallbacks_;
+    if (callbacks && callbacks->sampleRateDidChange)
+        callbacks->sampleRateDidChange(sampleRate);
+}
