@@ -891,3 +891,41 @@ evidence.
 
 Status: **objective runtime compatibility confirmed; owner clean-playback/A-B
 observation still required before Phase 2 step 1 closes**.
+
+
+### Confirmed - Phase 2 step 1 final live compatibility
+
+For the exact registered v0.5 session whose objective runtime log and telemetry
+are recorded above, the owner confirmed:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+Together with the schema/build/runtime evidence, this closes Phase 2 step 1:
+
+- schema v1 and versioning rules are explicitly documented;
+- unknown schema versions and unknown keys fail closed;
+- schema validity is separated from runtime/backend capability;
+- the canonical DT770 profile still reports `REFERENCE_MATCH=PASS`;
+- generic schema-valid presets outside the current runtime subset parse
+  successfully;
+- the validated `[0,1]` / 10-filter Yamaha runtime remains clean at
+  96 kHz / Low Latency / fixed 64 samples;
+- the v0.5 session recorded zero deadline misses across 78,818 callbacks.
+
+The higher single-run maximum callback duration
+(`543.900 us`, `81.59%` of the 666.667-us period) remains recorded as
+**Unknown** because the timed callback and callback-forwarding source regions
+are unchanged from the Phase-1 baseline and the run remained clean with zero
+misses.
+
+Current active frontier: **Phase 2 step 2 - Equalizer APO `Preamp` /
+`Filter` import-export**.
+
+The v0.5 preset-schema snapshot is now the validated parser/runtime baseline.
+Step 2 must treat the schema-v1 model as canonical and keep all text parsing and
+serialization off the realtime callback.

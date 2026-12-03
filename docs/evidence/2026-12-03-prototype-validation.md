@@ -872,3 +872,25 @@ were observed.
 duration was lower, and source comparison shows the timed callback and callback
 forwarding regions are identical, so this single maximum is not evidence by
 itself that the schema change caused a realtime regression.
+
+
+### Confirmed - Phase 2 step 1 final live acceptance
+
+For the same v0.5 session whose telemetry recorded 78,818 callbacks and zero
+deadline misses, the owner confirmed:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+Phase 2 step 1 is therefore closed. The portable schema/version contract is
+validated both as an offline parser contract and against the existing
+96 kHz / 64-sample Yamaha runtime path.
+
+The observed `maxUs=543.900` remains an **Unknown** single-run timing outlier,
+not a demonstrated schema-induced regression: the timed callback source is
+unchanged, average callback time was lower than the Phase-1 reference run, no
+deadline misses occurred, and playback remained artifact-free.
