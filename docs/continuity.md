@@ -1520,3 +1520,70 @@ ASIO stream normally, and capture the v0.8 telemetry log. The runtime must
 report the deterministic headroom analysis line, continue to prepare
 `preampDb=-5.8`, resolve `outputChannels=0,1`, remain clean, and record
 zero deadline misses.
+
+
+### Confirmed - Phase 2 headroom v0.8 final live acceptance
+
+For the exact registered v0.8 session, the runtime log confirmed:
+
+```text
+preset schema=1
+preampDb=-5.800000
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+
+headroom filterPeakDb=5.500000
+headroom peakHz=0.000000
+headroom presetPreampDb=-5.800000
+headroom modeledPeakDb=-0.300000
+headroom modeledHeadroomDb=0.300000
+headroom recommendedPreampDb=-5.800000
+headroom recommendedHeadroomDb=0.300000
+
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+bank=1 generation=1
+
+inLatency=224
+outLatency=224
+
+callback count=47061
+avgUs=100.781
+maxUs=300.400
+deadlineUs=666.667
+misses=0
+maxLoadPct=45.06
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+For that same session, the owner confirmed:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+Phase 2 step 4 is therefore closed:
+
+- deterministic filter-cascade peak/headroom analysis is implemented and
+  validated off the realtime callback;
+- the full DT770 cascade resolves to +5.500000 dB at DC at 96 kHz;
+- the existing -5.800000 dB preset preamp leaves +0.300000 dB modeled
+  steady-state frequency-response headroom;
+- the automatic recommendation is -5.800000 dB;
+- runtime analysis is advisory only and does not replace schema-v1
+  `preampDb`;
+- the Yamaha [0,1] reference path remains clean at 96 kHz / fixed 64 samples;
+- zero deadline misses were observed across 47,061 callbacks.
+
+Current active frontier: **Phase 2 step 5 - atomic live parameter/preset
+switching through the existing Phase-1 bank publisher**.

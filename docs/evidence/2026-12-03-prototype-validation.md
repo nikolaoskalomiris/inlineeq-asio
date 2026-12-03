@@ -1168,3 +1168,47 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 
 This proves registration identity only. Live Yamaha [0,1] non-regression with
 the headroom-analysis log remains a separate acceptance gate for Phase 2 step 4.
+
+
+### Confirmed - Phase 2 headroom v0.8 final runtime acceptance
+
+The v0.8 runtime reported:
+
+```text
+headroom analyzed filterPeakDb=5.500000 peakHz=0.000000
+presetPreampDb=-5.800000
+modeledPeakDb=-0.300000
+modeledHeadroomDb=0.300000
+recommendedPreampDb=-5.800000
+recommendedHeadroomDb=0.300000
+
+sampleRate=96000
+bufferSize=64
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+inLatency=224
+outLatency=224
+
+callback count=47061
+avgUs=100.781
+maxUs=300.400
+deadlineUs=666.667
+misses=0
+maxLoadPct=45.06
+```
+
+The same session was confirmed clean by the owner:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+This closes Phase 2 step 4 for the validated Yamaha [0,1] path. The headroom
+recommendation remains advisory; the applied runtime gain continues to come
+from the preset's explicit `preampDb`.
