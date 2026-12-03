@@ -636,3 +636,48 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 Both hashes exactly match the previously recorded v0.4 build outputs.
 Registration therefore points to the intended telemetry DLL and intended
 external preset. No timing/headroom claim is made from registration alone.
+
+
+### Confirmed - Phase 1 callback-telemetry v0.4 runtime timing
+
+The registered v0.4 proxy ran with the expected external preset and reference
+backend state:
+
+```text
+sourceFnv1a64=7A3D83EE12CE8281
+sr=96000.000000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+sampleType=18
+bank=1 generation=1
+inLatency=224 outLatency=224
+```
+
+Telemetry configuration reported:
+
+```text
+qpcFrequency=10000000
+deadlineTicks=6667
+deadlineUs=666.667
+```
+
+After a normal stream stop, the non-realtime aggregate summary reported:
+
+```text
+callback telemetry count=107896
+avgUs=114.151
+maxUs=240.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=36.14
+```
+
+This is direct runtime evidence that the measured complete proxy callback
+(host callback + InlineEQ DSP + deferred outputReady path) remained below the
+64-sample deadline for all 107,896 measured callbacks. The maximum measured
+duration was 240.900 microseconds, or 36.14% of the 666.667-microsecond block
+period.
+
+This closes Phase 1 step 4. It does not by itself establish the separate
+subjective clean-playback claim or objective transfer-function equivalence
+required by the final Phase 1 revalidation gate.

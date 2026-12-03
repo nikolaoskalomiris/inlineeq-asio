@@ -526,10 +526,49 @@ Length: 991 bytes
 SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 ```
 
-Status: **registration identity confirmed; runtime telemetry validation pending**.
+Status: **runtime telemetry validated; Phase 1 step 4 closed**.
 
-Next bounded gate: run the registered v0.4 path at 96 kHz / Yamaha Low Latency /
-64 samples with `VoicemeeterClient.exe` absent. Exercise the DT770 A/B path,
-then stop the ASIO stream so v0.4 writes its post-stop telemetry summary. The
-summary must report callback count, average duration, maximum duration,
-666.667-us deadline, deadline misses, and maximum block-load percentage.
+### Confirmed - Phase 1 step 4 callback timing
+
+The registered v0.4 proxy ran at the validated reference operating state:
+
+```text
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+input/output latency=224/224
+```
+
+Telemetry was configured from a 10 MHz QPC source with:
+
+```text
+deadlineTicks=6667
+deadlineUs=666.667
+```
+
+After a normal ASIO stop, the off-realtime summary reported:
+
+```text
+callback count=107896
+avgUs=114.151
+maxUs=240.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=36.14
+```
+
+The measured maximum callback duration consumed 36.14% of the 64-sample block
+period and no deadline misses were observed across 107,896 callbacks. This
+satisfies the Phase 1 timing/headroom gate for the measured validation workload.
+
+Current active task: **Phase 1 step 5 - final Yamaha 96 kHz / 64-sample revalidation**.
+
+The telemetry log already confirms the exact sample rate, fixed 64-sample
+backend block, Int32 sample format, external preset identity, prepared bank
+publication, and zero deadline misses. Remaining Phase 1 closure evidence must
+cover clean audible operation/A-B for this exact v0.4 session and the roadmap's
+transfer-function-equivalence requirement; do not broaden into Phase 2 until
+those are reconciled.
