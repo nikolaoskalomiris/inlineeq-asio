@@ -89,3 +89,25 @@ linker warnings. No build error occurred.
 Next bounded gate: configure the Yamaha backend through
 `configure-backend.ps1` and run `preflight.ps1`. Do not register/switch the
 production proxy until that configuration identity is confirmed.
+
+
+### Confirmed - Phase 1 backend selection/preflight
+
+`configure-backend.ps1 -AsioName "Yamaha Steinberg USB ASIO"` succeeded
+under Windows PowerShell 5.1 after the scalar/array count fix.
+
+Persisted selection:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+`preflight.ps1` resolved exactly one installed backend with the same key,
+description and CLSID under `HKLM\SOFTWARE\ASIO`.
+
+Status: **backend identity gate confirmed; registration/runtime validation pending**.
+
+Next bounded gate: register `InlineEQ ASIO Phase1` while keeping the frozen
+v0.4 ASIO entry installed as fallback. Do not switch Potato until registration
+is confirmed and the machine has been restarted.

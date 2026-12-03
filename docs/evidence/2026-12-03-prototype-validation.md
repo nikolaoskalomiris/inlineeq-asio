@@ -131,3 +131,21 @@ SHA256 CE4091B253A6F86CE61ABC168C51E053ABFA0CF15CC3CC427A97896B45058147
 
 Observed build warnings were non-fatal and did not prevent either target from
 linking. Runtime/backend-selection behavior remains unvalidated at this point.
+
+
+### Confirmed - Phase 1 backend configuration identity
+
+The per-user backend selector was exercised successfully:
+
+```text
+Key         : Yamaha Steinberg USB ASIO
+Description : Yamaha Steinberg USB ASIO
+CLSID       : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The subsequent preflight independently enumerated the installed ASIO registry
+and resolved exactly one matching backend with the identical key, description,
+and CLSID.
+
+This confirms the configuration/identity layer only. The new production ASIO
+proxy has not yet been registered or used for audio at this evidence point.
