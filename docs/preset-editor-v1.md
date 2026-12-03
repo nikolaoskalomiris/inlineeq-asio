@@ -1,0 +1,236 @@
+# Preset editor / response plot v1
+
+Status: **Phase 3 step 5 canonical contract**
+
+This contract implements only the GUI-local preset browser, filter table,
+response plot and draggable bands inside the standalone native control panel.
+
+Live publication, bypass controls and backend hardware-control-panel launching
+remain later roadmap steps.
+
+## Ownership boundary
+
+All preset browsing, parsing, editing, response calculation and drawing occur
+inside `InlineEqControlPanel.exe` or the reusable non-realtime control-service
+library.
+
+Step 5 does **not**:
+
+- send a live-preset request;
+- write a staging preset for the proxy;
+- mutate the active parameter bank;
+- change bypass;
+- instantiate an ASIO backend;
+- change backend configuration except through the already validated step-4
+  backend selector.
+
+The realtime callback remains unchanged.
+
+## Preset browser
+
+The control panel scans a `presets` directory beside the executable for
+schema-v1 `.json` files.
+
+The browser:
+
+- lists discovered preset files in stable case-insensitive filename order;
+- loads the selected file through `InlineEqPreset::loadPresetFile()`;
+- provides an Open action for a schema-v1 JSON file outside the local preset
+  directory;
+- reports parse/schema errors without replacing the current valid editor
+  model.
+
+The loaded model preserves schema-v1 metadata, ordered output pair, preamp and
+filter order.
+
+## Editor model
+
+Step 5 introduces a pure GUI-local `PresetEditorModel`.
+
+It owns:
+
+- the loaded immutable baseline preset;
+- a working preset;
+- selected filter index;
+- dirty state;
+- plot frequency/gain range;
+- deterministic drag mapping.
+
+Edits are accepted only if the resulting working preset remains schema-v1
+valid.
+
+After the first local edit, `sourcePath` and `sourceFnv1a64` in the working
+copy are cleared because the edited in-memory model is no longer byte-identical
+to the loaded source file.
+
+Dirty state compares semantic preset fields; selecting a row does not make the
+preset dirty.
+
+## Filter table and editor
+
+The table exposes every filter in order with:
+
+```text
+index
+type
+frequency Hz
+gain dB
+Q
+```
+
+Selecting a row synchronizes the band-edit controls.
+
+The editable band parameters are:
+
+- type: PK / LSC / HSC;
+- frequency Hz;
+- gain dB;
+- Q.
+
+Preamp is editable separately.
+
+Step 5 does not add/remove/reorder filters; those operations are outside the
+minimum roadmap requirement and can be added later without changing the schema.
+
+## Response calculation
+
+`HeadroomAnalysis` remains the single project-owned source of production
+filter-response math.
+
+The reusable service is extended with deterministic logarithmic response-curve
+evaluation using the exact same biquad design/evaluation functions already used
+by `analyzePreset()`.
+
+A response point contains:
+
+```text
+frequencyHz
+filterDb
+totalDb = filterDb + preampDb
+```
+
+The plot displays `totalDb`.
+
+The response API:
+
+- validates the schema-v1 working preset;
+- rejects a non-positive/non-finite sample rate;
+- rejects filters at or above Nyquist;
+- uses a logarithmic frequency grid;
+- performs no registry, IPC or audio work.
+
+## Plot sample rate
+
+If runtime-status v1 is available and reports a positive sample rate, the plot
+uses that runtime sample rate.
+
+If no InlineEQ stream is allocated, the editor uses the currently validated
+reference rate:
+
+```text
+96000 Hz
+```
+
+The UI labels the source as runtime or reference. This fallback is an editor
+visualization choice, not a claim that every backend runs at 96 kHz.
+
+## Plot range
+
+The initial visible range is:
+
+```text
+frequency: 20 Hz through min(20000 Hz, 0.98 * Nyquist)
+gain:      -18 dB through +18 dB
+```
+
+Frequency is logarithmic; gain is linear.
+
+The response calculation itself is not restricted to this display range.
+
+## Draggable bands
+
+Each filter is represented by a plot handle at:
+
+```text
+x = filter frequency
+y = filter gain
+```
+
+Dragging a handle changes only frequency and gain:
+
+- x maps logarithmically to frequency;
+- y maps linearly to gain;
+- frequency is rounded to the nearest 1 Hz;
+- gain is rounded to the nearest 0.1 dB;
+- Q and type are unchanged;
+- values remain clamped to schema-v1 limits and the visible plot range.
+
+A drag is rejected if the resulting working preset fails schema validation.
+
+Dragging is GUI-local in step 5. It does not publish to audio.
+
+## Headroom display
+
+After every accepted local edit, the control panel reruns the existing
+`analyzePreset()` at the plot sample rate and displays:
+
+- modeled headroom;
+- recommended preamp.
+
+A local model that is schema-valid but incompatible with the current plot
+sample-rate/Nyquist is shown as a response/headroom error; the audio process is
+not involved.
+
+## Dirty-state disclosure
+
+The control panel must make the step-5 boundary explicit:
+
+```text
+Local preset edits only - not published to audio.
+```
+
+This notice remains visible whenever the preset editor is present.
+
+## Deterministic validation
+
+Offline gates add:
+
+```text
+RESPONSE_CURVE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The response test proves:
+
+- flat filter cascade + preamp produces the preamp value across the curve;
+- a +6 dB PK at its center evaluates to +6 dB within numerical tolerance;
+- Nyquist-invalid filters are rejected.
+
+The editor-model test proves:
+
+- loading establishes a clean baseline;
+- row selection does not dirty the model;
+- parameter edit dirties it and clears source identity;
+- equivalent restoration clears dirty state;
+- drag x is logarithmic;
+- drag y is linear;
+- drag preserves type/Q.
+
+## Acceptance
+
+Phase 3 step 5 closes only after:
+
+1. all prior build/semantic gates remain green;
+2. `RESPONSE_CURVE_TESTS=PASS`;
+3. `PRESET_EDITOR_MODEL_TESTS=PASS`;
+4. callback and host-forwarding bodies remain byte-for-byte identical to v0.12;
+5. the browser loads the canonical DT770 preset and shows exactly ten filters,
+   channels 0/1 and preamp -5.8 dB;
+6. table selection and editor controls stay synchronized;
+7. a table edit updates the response/headroom locally and marks the model dirty;
+8. dragging a band updates frequency/gain, table and response locally without
+   changing the active runtime bank;
+9. backend configuration remains Yamaha throughout the step-5 UI validation;
+10. playback remains clean while the editor/plot is active.
+
+No live publication/bypass/hardware-panel behavior belongs to step 5.
