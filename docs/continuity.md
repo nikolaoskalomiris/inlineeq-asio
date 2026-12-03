@@ -4730,3 +4730,60 @@ plot/Save UI is visually accepted. Live publication remains step 6.
 
 Next bounded gate: source-isolation/build audit, then clean v0.17 build. Keep the
 validated v0.12 ASIO proxy registered.
+
+
+### Strongly supported - Phase 3 editor UI / DPI v0.17 pre-build audit
+
+The v0.17 successor was audited before owner build.
+
+Plot/DPI boundary:
+
+- render-target pixel dimensions still come from the physical Win32 child
+  client rectangle as required by `CreateHwndRenderTarget`;
+- response geometry now derives from `ID2D1RenderTarget::GetSize()`, so its
+  width/height are Direct2D DIPs rather than physical pixels;
+- frequency/dB text rectangles use the same render-target DIP size;
+- mouse physical-pixel positions are converted through `GetDpiForWindow()`
+  before handle hit-testing and drag normalization;
+- no physical `GetClientRect` width/height is reused as a Direct2D drawing
+  coordinate.
+
+Requested UI wording/order is present:
+
+```text
+ASIO Device
+Apply
+EQ Preset
+[dropdown] [Open] [Reset] [Save]
+```
+
+Save implementation:
+
+- `PresetLoader` now exposes `serializePresetJson()` and
+  `savePresetFile()`;
+- schema-v1 validation occurs before serialization;
+- JSON string escaping covers quote/backslash/control characters;
+- finite numbers serialize via C++17 `to_chars`;
+- file output is written to a unique same-directory temporary file, flushed,
+  then replaced through `MoveFileExW(... MOVEFILE_REPLACE_EXISTING |
+  MOVEFILE_WRITE_THROUGH)`;
+- the GUI uses `GetSaveFileNameW` with overwrite confirmation;
+- successful Save reloads the file as the new clean baseline;
+- Reset remains a separate in-memory baseline restore.
+
+The control-services self-test includes a save/load round trip and emits:
+
+```text
+PRESET_JSON_WRITE_TESTS=PASS
+```
+
+Isolation:
+
+- no live-preset protocol was added to the GUI;
+- no bypass protocol was added to the GUI;
+- `processOutputBuffer()` remains byte-for-byte identical to validated v0.12;
+- both host callback-forwarding paths remain byte-for-byte identical to v0.12;
+- all previous build gates remain in the v0.17 build script.
+
+Next bounded gate: clean v0.17 build. Do not register its proxy. The validated
+v0.12 ASIO proxy remains the runtime baseline.
