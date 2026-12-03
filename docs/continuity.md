@@ -4679,3 +4679,54 @@ baseline. Reset remains a separate in-memory restoration operation.
 
 Do not resume EQ edit/drag behavior validation until the DPI-corrected graph
 surface is visually accepted.
+
+
+## Phase 3 step 5 editor UI / DPI successor status
+
+A bounded v0.17 successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.17/
+```
+
+It addresses the v0.16 visual blocker at the correct coordinate boundary.
+
+Direct2D fix:
+
+- child `GetClientRect()` remains physical pixels for render-target pixel size;
+- response geometry now uses `ID2D1RenderTarget::GetSize()`, which returns
+  DIPs;
+- plot hit-test/drag mouse coordinates are converted from physical pixels to
+  DIPs through the child-window DPI;
+- DirectWrite label rectangles use the render-target DIP size rather than
+  physical client dimensions.
+
+Requested wording/control layout is implemented:
+
+```text
+ASIO Device
+Apply
+EQ Preset
+[dropdown] [Open] [Reset] [Save]
+```
+
+Save is implemented through reusable control services:
+
+- schema-v1 validation occurs before serialization;
+- JSON strings are escaped by the shared writer;
+- numeric values use C++17 floating `to_chars`;
+- writes use a same-directory temporary file, flush, and atomic replacement;
+- successful GUI Save reloads the saved file as the new clean editor baseline;
+- Reset remains a separate in-memory baseline restore.
+
+New deterministic service output:
+
+```text
+PRESET_JSON_WRITE_TESTS=PASS
+```
+
+Dynamic light/dark theming and mouse-wheel Q remain queued after the corrected
+plot/Save UI is visually accepted. Live publication remains step 6.
+
+Next bounded gate: source-isolation/build audit, then clean v0.17 build. Keep the
+validated v0.12 ASIO proxy registered.
