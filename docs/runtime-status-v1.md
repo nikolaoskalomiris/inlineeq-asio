@@ -1,6 +1,6 @@
 # Runtime status / telemetry protocol v1
 
-Status: **Phase 3 step 2 canonical contract**
+Status: **Phase 3 step 2 canonical contract — runtime validated**
 
 This protocol is a read-only non-realtime status surface for the standalone
 native control panel. It does not replace or redefine the validated Phase 2

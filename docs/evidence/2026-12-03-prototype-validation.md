@@ -1820,3 +1820,52 @@ stateResets=0
 
 Playback remained artifact-free. This confirms read-only reflection of an
 externally initiated live-preset state change.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 bypass reflection
+
+Runtime-status snapshots reflected the external bypass sequence:
+
+```text
+initial:
+requestedEnabled=1
+appliedEnabled=1
+bypassTransitions=0
+bypassedBlocks=0
+stateResets=0
+
+settled OFF:
+requestedEnabled=0
+appliedEnabled=0
+bypassTransitions=1
+bypassedBlocks=1520
+stateResets=0
+
+settled ON:
+requestedEnabled=1
+appliedEnabled=1
+bypassTransitions=2
+bypassedBlocks=13369
+stateResets=1
+```
+
+The active preset remained canonical generation 1 / FNV
+`7A3D83EE12CE8281` / preamp `-5.8 dB`, and `bankSwitches=0`.
+
+Final callback telemetry:
+
+```text
+count=84896
+avgUs=100.306
+maxUs=154.600
+deadlineUs=666.667
+misses=0
+maxLoadPct=23.19
+bankSwitches=0
+bypassTransitions=2
+bypassedBlocks=13369
+stateResets=1
+```
+
+Playback remained artifact-free before, during and after bypass. This closes
+runtime-status v1 acceptance item 6 and Phase 3 step 2.

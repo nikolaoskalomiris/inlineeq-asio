@@ -62,15 +62,15 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 Status: **Active**
 
-Single active task: add a structured read-only runtime-status/telemetry IPC
-surface without weakening the validated Phase 2 callback contract.
+Single active task: refactor the validated preset/EQAPO/headroom/backend-catalog
+services into reusable non-realtime components for the standalone native control panel.
 
 Required sequence:
 
 1. **Complete:** Define the native control-panel/process architecture.
-2. **Active:** Add read-only runtime-status/telemetry IPC with no callback I/O,
+2. **Complete:** Add read-only runtime-status/telemetry IPC with no callback I/O,
    waits, locks or allocation.
-3. Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
+3. **Active:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
 4. Add native shell, backend selector and explicit restart-required state.
 5. Add preset browser, filter table, response plot and draggable bands.

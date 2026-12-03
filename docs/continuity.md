@@ -2793,3 +2793,108 @@ OFF request and one ON request via `YamahaInlineEQControl.exe`, querying
 `InlineEqRuntimeStatus.exe status` after each state has settled. Require
 requested/applied state reflection, bypass transition/block/reset telemetry and
 zero deadline misses.
+
+
+### Confirmed - Phase 3 runtime-status v0.11 bypass reflection
+
+A fresh Yamaha session started from the canonical DT770 startup bank with no
+live-preset publication.
+
+Initial runtime-status snapshot:
+
+```text
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+callbackDeadlineMisses=0
+```
+
+After an external `YamahaInlineEQControl.exe off` request and 100 ms settle,
+the independent runtime-status client reported:
+
+```text
+requestedEnabled=0
+appliedEnabled=0
+callbackBankSwitches=0
+callbackBypassTransitions=1
+callbackBypassedBlocks=1520
+callbackStateResets=0
+callbackDeadlineMisses=0
+```
+
+After an external `YamahaInlineEQControl.exe on` request and 100 ms settle,
+runtime status reported:
+
+```text
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=0
+callbackBypassTransitions=2
+callbackBypassedBlocks=13369
+callbackStateResets=1
+callbackDeadlineMisses=0
+```
+
+The canonical preset identity remained unchanged throughout:
+
+```text
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+```
+
+Final callback telemetry:
+
+```text
+count=84896
+avgUs=100.306
+maxUs=154.600
+deadlineUs=666.667
+misses=0
+maxLoadPct=23.19
+bankSwitches=0
+bypassTransitions=2
+bypassedBlocks=13369
+stateResets=1
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before bypass: YES
+ON -> OFF artifact-free: YES
+Playback clean while bypassed: YES
+OFF -> ON artifact-free: YES
+Playback clean after re-enable/status query: YES
+```
+
+**Confirmed:** the Phase 3 runtime-status client reflects externally initiated
+bypass state and bypass telemetry without mutating DSP state itself.
+
+### Phase 3 step 2 closure
+
+All runtime-status v1 acceptance items are now satisfied:
+
+- all earlier Phase 2 semantic/build gates remained green;
+- runtime-status math self-test passed;
+- source audit confirmed the realtime callback and host forwarding paths are
+  byte-for-byte unchanged from v0.10;
+- Yamaha stream metadata was reported correctly;
+- callback counters advanced across repeated read-only status requests with
+  zero deadline misses;
+- externally initiated live-preset changes were reflected read-only;
+- externally initiated bypass changes were reflected read-only.
+
+Current active frontier: **Phase 3 step 3 - refactor/reuse
+preset/EQAPO/headroom/backend-catalog services for the standalone native C++
+control panel**.
