@@ -57,17 +57,36 @@ if ($LASTEXITCODE -ne 0) {
     throw "Schema-v1 generic-valid gate failed with exit code $LASTEXITCODE"
 }
 
+function Assert-PresetRejected {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$Path,
+        [Parameter(Mandatory=$true)]
+        [string]$Name
+    )
+
+    $stdout = [System.IO.Path]::GetTempFileName()
+    $stderr = [System.IO.Path]::GetTempFileName()
+    try {
+        $p = Start-Process -FilePath $probe -ArgumentList @(('"'+$Path+'"')) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+        if ($p.ExitCode -ne 3) {
+            $diagnostic = (Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue)
+            throw "Schema-v1 negative gate expected validation exit 3 for $Name; got $($p.ExitCode). $diagnostic"
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $stdout,$stderr -Force -ErrorAction SilentlyContinue
+    }
+}
+
 foreach ($invalidName in @(
     'invalid-schema-2.json',
     'invalid-extra-key.json',
     'invalid-duplicate-channels.json',
     'invalid-fractional-channel.json'
 )) {
-    $invalidPath = Join-Path $schemaTests $invalidName
-    & $probe $invalidPath 1>$null 2>$null
-    if ($LASTEXITCODE -eq 0) {
-        throw "Schema-v1 negative gate unexpectedly accepted: $invalidName"
-    }
+    Assert-PresetRejected -Path (Join-Path $schemaTests $invalidName) -Name $invalidName
 }
 
 Write-Host 'SCHEMA_V1_TESTS=PASS' -ForegroundColor Green

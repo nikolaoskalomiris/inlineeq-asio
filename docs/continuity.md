@@ -703,3 +703,38 @@ channel indices.
 Next bounded gate: build the v0.5 snapshot with the established ASIO SDK path.
 The build must retain `REFERENCE_MATCH=PASS` for the canonical DT770 preset and
 also report `SCHEMA_V1_TESTS=PASS`. Do not register v0.5 yet.
+
+
+### Confirmed - Phase 2 step 1 first build attempt / harness defect
+
+The first local v0.5 build attempt at
+`f0b8e8d5ad576a392a2cf331e0d751e6dce75b3e` compiled the DLL/control/probe
+successfully and passed both positive parser gates:
+
+```text
+REFERENCE_MATCH=PASS
+
+schema=1
+name=Schema A generic
+preampDb=-3.000000
+channels=2,3
+filters=2
+```
+
+The run then stopped on the first intentionally invalid fixture before the
+script could inspect the probe exit code. Under Windows PowerShell 5.1,
+`$ErrorActionPreference='Stop'` promoted the probe's expected stderr
+(`Preset validation failed: unsupported preset schema version`) to a
+terminating `NativeCommandError`, despite stdout/stderr redirection.
+
+This is a build-test harness defect, not evidence of a parser/product failure:
+the invalid schema was in fact rejected.
+
+The negative gates now launch the probe through `Start-Process` with redirected
+child stdout/stderr and require exit code `3`, the probe's explicit preset
+validation failure code. No parser, DSP, callback, bank-publication or runtime
+capability code changed in this fix.
+
+Next bounded gate: rerun the v0.5 build. Require both
+`REFERENCE_MATCH=PASS` and `SCHEMA_V1_TESTS=PASS`, then record artifact
+hashes. Do not register v0.5 yet.
