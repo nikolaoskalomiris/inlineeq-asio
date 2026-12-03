@@ -3724,3 +3724,112 @@ ReaRoute and press Apply. Confirm HKCU changes to ReaRoute while runtime status
 remains Yamaha, the shell displays `RESTART REQUIRED`, and playback remains
 clean. Then restore Yamaha through the same GUI Apply path and confirm the
 restart-required state clears because saved/runtime identity matches again.
+
+
+### Confirmed - Phase 3 control-panel shell v0.13 persisted backend / restart-required gate
+
+With the validated v0.12 Yamaha stream still allocated and playing, the v0.13
+control panel selected ReaRoute and applied the change through the shared
+backend configuration service.
+
+Persisted configuration changed to:
+
+```text
+BackendName  : ReaRoute ASIO (x64)
+BackendCLSID : {9761988D-FB5D-4258-9AE4-0B99B5D5FD33}
+```
+
+The already allocated runtime backend did **not** retarget:
+
+```text
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=1281240
+callbackAverageUs=100.725
+callbackMaximumUs=356.300
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=53.45
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+The GUI reported:
+
+```text
+Saved backend changed to ReaRoute: YES
+Apply disabled after save: YES
+Runtime backend remained Yamaha: YES
+RESTART REQUIRED displayed: YES
+Playback remained clean: YES
+Runtime deadline misses remained 0: YES
+```
+
+Before restoring Yamaha, selecting Yamaha in the combo showed the intended
+special dirty-state message:
+
+```text
+Unsaved backend selection. The active backend already matches this selection.
+```
+
+Applying Yamaha restored persisted configuration:
+
+```text
+BackendName  : Yamaha Steinberg USB ASIO
+BackendCLSID : {CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+```
+
+The runtime backend remained the same allocated Yamaha instance:
+
+```text
+streamActive=1
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+callbackCount=1346450
+callbackAverageUs=100.717
+callbackMaximumUs=381.700
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=57.26
+callbackDeadlineMisses=0
+```
+
+Final GUI/operator confirmation:
+
+```text
+HKCU restored to Yamaha: YES
+Runtime backend remained Yamaha: YES
+Apply disabled: YES
+Active-match message restored: YES
+Playback remained clean throughout: YES
+```
+
+**Confirmed:** backend Apply is restart-bound persistence only. It never
+retargets an allocated stream, and the UI explicitly detects the
+persisted-vs-runtime mismatch.
+
+Step-4 acceptance items 7 and 9 are satisfied; the active-stream half of item
+8 is also satisfied.
+
+Next bounded gate: close the audio host so no InlineEQ stream is allocated,
+refresh/relaunch the control panel with Yamaha still persisted, and confirm the
+UI reports `No allocated InlineEQ stream. Saved backend will apply on next
+start.` with Apply disabled. No backend mutation is needed for this final
+step-4 closure gate.

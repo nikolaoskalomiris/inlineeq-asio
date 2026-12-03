@@ -2200,3 +2200,24 @@ remained clean.
 
 This confirms the no-Apply path does not write backend configuration or
 retarget the allocated stream.
+
+
+### Confirmed - Phase 3 v0.13 persisted backend / restart-required semantics
+
+Applying ReaRoute while Yamaha remained allocated changed HKCU to:
+
+```text
+ReaRoute ASIO (x64)
+{9761988D-FB5D-4258-9AE4-0B99B5D5FD33}
+```
+
+while runtime-status continued to report the already allocated Yamaha backend
+at 96 kHz / 64 samples / 224+224 latency. The GUI displayed
+`RESTART REQUIRED`, playback remained clean and deadline misses remained 0.
+
+Yamaha was then restored through the same GUI Apply path. HKCU returned to the
+canonical Yamaha CLSID, runtime remained Yamaha, Apply disabled, and the
+active-match message returned.
+
+This confirms Apply persists future backend selection without retargeting the
+allocated stream.
