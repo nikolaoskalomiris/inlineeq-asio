@@ -1587,3 +1587,45 @@ Phase 2 step 4 is therefore closed:
 
 Current active frontier: **Phase 2 step 5 - atomic live parameter/preset
 switching through the existing Phase-1 bank publisher**.
+
+
+## Phase 2 step 5 implementation status
+
+Atomic live-preset snapshot added at
+`production/phase2-live-preset-v0.9/`.
+
+Status: **implementation committed; local build/live-preset gates pending**.
+
+Canonical protocol:
+
+```text
+docs/live-preset-control-v1.md
+```
+
+The existing bypass mapping remains untouched. A separate local-session
+live-preset shared-memory/event protocol is served by a non-realtime worker only
+while ASIO buffers are allocated.
+
+Live requests parse and validate JSON, enforce the active stream's ordered
+output pair/fixed 10-filter/Nyquist capability, run headroom analysis, prepare
+the complete coefficient/preamp bank, and publish through the existing Phase-1
+double-buffered bank publisher.
+
+The publisher now permits a bounded non-realtime wait for a previous callback
+reader to release the inactive bank. The callback never acquires the publisher
+mutex or waits on the worker.
+
+Each bank includes a filter-state signature. On a new generation the callback
+preserves IIR history for preamp-only changes and resets IIR history once if
+filter coefficients changed. Telemetry counts block-boundary bank-generation
+changes.
+
+The validation fixture
+`tests/live-preset-v1/DT770-PreampMinus6.json` keeps the exact DT770 filters
+and channels [0,1] but changes preamp from -5.8 dB to -6.0 dB, allowing a real
+live bank change without a filter-state reset.
+
+Next bounded gate: build v0.9. Require all retained schema/EQAPO/routing/headroom
+gates plus `LIVE_PRESET_VALIDATION_TESTS=PASS` and
+`LIVE_PRESET_FIXTURE=PASS`. Do not register v0.9 until exact artifact
+identities are recorded.
