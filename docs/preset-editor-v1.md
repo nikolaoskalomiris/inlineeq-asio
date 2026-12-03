@@ -201,6 +201,10 @@ x = filter frequency
 y = filter gain
 ```
 
+The plot cursor must communicate the actual interaction boundary: ordinary arrow
+over non-actionable plot background, and a standard two-dimensional move cursor
+over a draggable band handle / while that handle is being dragged.
+
 Dragging a handle changes only frequency and gain:
 
 - x maps logarithmically to frequency;
