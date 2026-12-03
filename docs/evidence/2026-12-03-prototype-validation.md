@@ -1140,3 +1140,31 @@ headroom. The automatic recommendation is also -5.800000 dB.
 No live-audio claim is made from this build gate. The recommendation remains
 advisory; the runtime continues to prepare gain from the preset's explicit
 `preampDb`.
+
+
+### Confirmed - Phase 2 headroom v0.8 registered artifact identity
+
+The shared InlineEQ ASIO CLSID remained
+`{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}` and now resolves to:
+
+```text
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase2-headroom-v0.8\build-x64\Release\InlineEqAsioProxy.dll
+```
+
+with:
+
+```text
+ThreadingModel: Apartment
+Length: 218624 bytes
+SHA256: 52AB80C6D08320B9885586E298E9767F7741EA533B6F96B4E5E72D1872400392
+```
+
+The adjacent DT770 preset remains:
+
+```text
+Length: 991 bytes
+SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+This proves registration identity only. Live Yamaha [0,1] non-regression with
+the headroom-analysis log remains a separate acceptance gate for Phase 2 step 4.
