@@ -1029,3 +1029,44 @@ SHA256: 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 
 This proves registration identity only. Live Yamaha [0,1] non-regression remains
 a separate acceptance gate for Phase 2 step 3.
+
+
+### Confirmed - Phase 2 output-routing v0.7 final runtime acceptance
+
+The v0.7 routing runtime reported:
+
+```text
+outputChannels=0,1
+outputEntries=2,3
+sampleRate=96000
+bufferSize=64
+sampleType=18
+sourceFnv1a64=7A3D83EE12CE8281
+bank=1 generation=1
+inLatency=224
+outLatency=224
+
+callback count=42014
+avgUs=102.597
+maxUs=323.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=48.59
+```
+
+The same session was confirmed clean by the owner:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+This closes Phase 2 step 3 for the validated Yamaha [0,1] path.
+
+**Confirmed offline:** arbitrary output-pair resolution semantics, including
+[2,3], reversed [3,2], and fail-closed invalid/missing/duplicate cases.
+
+**Unknown:** actual non-[0,1] hardware behavior. No such backend/device path has
+yet been validated, so no broader hardware claim is made.

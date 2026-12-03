@@ -1163,3 +1163,79 @@ fixed 64 samples with `VoicemeeterClient.exe` absent, exercise A/B, stop the
 ASIO stream normally, and capture the v0.7 telemetry log. The runtime must
 report `outputChannels=0,1`, resolve valid output entries, remain clean, and
 record zero deadline misses.
+
+
+### Confirmed - Phase 2 output-routing v0.7 final live acceptance
+
+For the exact registered v0.7 routing session, the runtime log confirmed:
+
+```text
+preset schema=1
+preampDb=-5.800000
+filters=10
+sourceFnv1a64=7A3D83EE12CE8281
+
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+bank=1 generation=1
+
+inLatency=224
+outLatency=224
+
+callback count=42014
+avgUs=102.597
+maxUs=323.900
+deadlineUs=666.667
+misses=0
+maxLoadPct=48.59
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+For that same session, the owner confirmed:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean, no clicks/pops/artifacts: YES
+DT770 EQ audibly correct: YES
+A/B OFF->ON artifact-free: YES
+```
+
+Phase 2 step 3 is therefore closed:
+
+- the hard-coded runtime `[0,1]` restriction is removed;
+- schema-v1 output-pair selection resolves against host-requested backend
+  output channel numbers;
+- synthetic routing tests confirm arbitrary/reversed pairs and fail-closed
+  missing/duplicate/invalid cases;
+- the Yamaha [0,1] reference path remains clean at 96 kHz / fixed 64 samples;
+- callback processing/forwarding remains source-identical to the validated
+  v0.5 baseline;
+- zero deadline misses were observed across 42,014 callbacks.
+
+Actual non-[0,1] hardware routing remains **Unknown** until a backend exposing
+and host-requesting such channels is validated under Phase 5.
+
+Current active frontier: **Phase 2 step 4 - automatic headroom calculation**.
+
+### Future public ASIO name requirement
+
+The current registry/display name `InlineEQ ASIO Phase1` is provisional and is
+retained during Phase 2 so functional evidence remains tied to a stable ASIO
+identity.
+
+Before installer/release completion, Phase 4 must migrate the public ASIO
+display/registry name to exactly:
+
+```text
+InlineEQ ASIO
+```
+
+The migration must remove/upgrade the provisional entry cleanly, avoid stale
+duplicate ASIO entries, and preserve rollback behavior.

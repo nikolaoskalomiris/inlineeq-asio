@@ -48,8 +48,8 @@ Required sequence:
 
 1. **Complete:** Formalize the JSON preset schema and explicit versioning rules.
 2. **Complete:** Import/export Equalizer APO `Preamp` and `Filter` syntax.
-3. **Active:** Output-pair routing.
-4. Automatic headroom calculation.
+3. **Complete:** Output-pair routing.
+4. **Active:** Automatic headroom calculation.
 5. Atomic live parameter/preset switching through the Phase 1 bank publisher.
 6. Deterministic bypass/A-B semantics.
 
@@ -69,6 +69,9 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 - x64 installer and uninstaller.
 - ASIO COM/registry registration.
+- migrate the provisional ASIO display/registry name `InlineEQ ASIO Phase1`
+  to the final public name `InlineEQ ASIO`, with clean upgrade/rollback
+  behavior and no duplicate stale ASIO entries.
 - preset installation.
 - existing-backend detection.
 - reversible handling of Equalizer APO Voicemeeter startup integration.
