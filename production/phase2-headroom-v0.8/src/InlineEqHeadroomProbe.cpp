@@ -38,7 +38,7 @@ InlineEqPreset::FilterDefinition filter(
     return f;
 }
 
-bool near(double actual, double expected, double tolerance)
+bool approximatelyEqual(double actual, double expected, double tolerance)
 {
     return std::fabs(actual - expected) <= tolerance;
 }
@@ -67,9 +67,9 @@ int runSelfTest()
         auto preset = basePreset();
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 0.0, kToleranceDb) ||
-            !near(result.peakFrequencyHz, 0.0, kToleranceHz) ||
-            !near(result.recommendedPreampDb, 0.0, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 0.0, kToleranceDb) ||
+            !approximatelyEqual(result.peakFrequencyHz, 0.0, kToleranceHz) ||
+            !approximatelyEqual(result.recommendedPreampDb, 0.0, kToleranceDb))
         {
             std::fprintf(stderr, "flat response test failed\n");
             return 10;
@@ -87,11 +87,11 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 5.5, kToleranceDb) ||
-            !near(result.peakFrequencyHz, 0.0, kToleranceHz) ||
-            !near(result.modeledHeadroomDb, 0.3, kToleranceDb) ||
-            !near(result.recommendedPreampDb, -5.8, kToleranceDb) ||
-            !near(result.recommendedHeadroomDb, 0.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 5.5, kToleranceDb) ||
+            !approximatelyEqual(result.peakFrequencyHz, 0.0, kToleranceHz) ||
+            !approximatelyEqual(result.modeledHeadroomDb, 0.3, kToleranceDb) ||
+            !approximatelyEqual(result.recommendedPreampDb, -5.8, kToleranceDb) ||
+            !approximatelyEqual(result.recommendedHeadroomDb, 0.3, kToleranceDb))
         {
             std::fprintf(stderr, "low-shelf/DC test failed\n");
             return 11;
@@ -108,9 +108,9 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 4.0, kToleranceDb) ||
-            !near(result.peakFrequencyHz, 48000.0, kToleranceHz) ||
-            !near(result.recommendedPreampDb, -4.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 4.0, kToleranceDb) ||
+            !approximatelyEqual(result.peakFrequencyHz, 48000.0, kToleranceHz) ||
+            !approximatelyEqual(result.recommendedPreampDb, -4.3, kToleranceDb))
         {
             std::fprintf(stderr, "high-shelf/Nyquist test failed\n");
             return 12;
@@ -127,9 +127,9 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 6.0, 1.0e-5) ||
-            !near(result.peakFrequencyHz, 1000.0, 1.0e-3) ||
-            !near(result.recommendedPreampDb, -6.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 6.0, 1.0e-5) ||
+            !approximatelyEqual(result.peakFrequencyHz, 1000.0, 1.0e-3) ||
+            !approximatelyEqual(result.recommendedPreampDb, -6.3, kToleranceDb))
         {
             std::fprintf(stderr, "peaking-center test failed\n");
             return 13;
@@ -146,9 +146,9 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 12.0, 1.0e-4) ||
-            !near(result.peakFrequencyHz, 1000.0, 1.0e-2) ||
-            !near(result.recommendedPreampDb, -12.3, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 12.0, 1.0e-4) ||
+            !approximatelyEqual(result.peakFrequencyHz, 1000.0, 1.0e-2) ||
+            !approximatelyEqual(result.recommendedPreampDb, -12.3, kToleranceDb))
         {
             std::fprintf(stderr, "high-Q peaking test failed\n");
             return 14;
@@ -165,8 +165,8 @@ int runSelfTest()
 
         InlineEqHeadroom::AnalysisResult result;
         if (!analyze(preset, result) ||
-            !near(result.filterPeakDb, 0.0, kToleranceDb) ||
-            !near(result.recommendedPreampDb, 0.0, kToleranceDb))
+            !approximatelyEqual(result.filterPeakDb, 0.0, kToleranceDb) ||
+            !approximatelyEqual(result.recommendedPreampDb, 0.0, kToleranceDb))
         {
             std::fprintf(stderr, "cut-only recommendation test failed\n");
             return 15;
@@ -230,13 +230,13 @@ int runReference(const wchar_t* path)
               << "headroom_recommendedHeadroomDb="
               << result.recommendedHeadroomDb << "\n";
 
-    if (!near(result.filterPeakDb, 5.5, kToleranceDb) ||
-        !near(result.peakFrequencyHz, 0.0, kToleranceHz) ||
-        !near(result.presetPreampDb, -5.8, kToleranceDb) ||
-        !near(result.modeledPeakDb, -0.3, kToleranceDb) ||
-        !near(result.modeledHeadroomDb, 0.3, kToleranceDb) ||
-        !near(result.recommendedPreampDb, -5.8, kToleranceDb) ||
-        !near(result.recommendedHeadroomDb, 0.3, kToleranceDb))
+    if (!approximatelyEqual(result.filterPeakDb, 5.5, kToleranceDb) ||
+        !approximatelyEqual(result.peakFrequencyHz, 0.0, kToleranceHz) ||
+        !approximatelyEqual(result.presetPreampDb, -5.8, kToleranceDb) ||
+        !approximatelyEqual(result.modeledPeakDb, -0.3, kToleranceDb) ||
+        !approximatelyEqual(result.modeledHeadroomDb, 0.3, kToleranceDb) ||
+        !approximatelyEqual(result.recommendedPreampDb, -5.8, kToleranceDb) ||
+        !approximatelyEqual(result.recommendedHeadroomDb, 0.3, kToleranceDb))
     {
         std::fprintf(stderr, "HEADROOM_REFERENCE_MATCH=FAIL\n");
         return 32;

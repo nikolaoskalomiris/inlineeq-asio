@@ -1311,3 +1311,32 @@ behavior or bank publication mechanics.
 
 Next bounded gate: local v0.8 build with all retained semantic gates plus the
 new headroom self-test/reference gate. Do not register v0.8 yet.
+
+
+### Confirmed - Phase 2 headroom v0.8 first build attempt / probe compile defect
+
+The first local v0.8 build at
+`7801aba4b2722794a87622731c158e09b48ac7b4` compiled the production
+`InlineEqAsioProxy.dll` and the existing schema/EQAPO/routing probe targets,
+but the new offline `InlineEqHeadroomProbe.cpp` failed to compile at its local
+comparison-helper declaration:
+
+```text
+InlineEqHeadroomProbe.cpp(41,11): error C2062: type 'double' unexpected
+InlineEqHeadroomProbe.cpp(42,1): error C2143: syntax error: missing ';' before '{'
+InlineEqHeadroomProbe.cpp(42,1): error C2447: '{': missing function header
+```
+
+The failing declaration was the probe-only helper named `near`. The production
+headroom analyzer source itself compiled as part of the proxy target.
+
+The helper has been renamed to `approximatelyEqual` throughout the probe to
+avoid parser/macro/legacy-identifier ambiguity on the Windows/MSVC build
+environment. No headroom algorithm, proxy runtime, DSP, callback, routing,
+schema, EQAPO, parameter-bank or registration code changed in this fix.
+
+Status: **probe compile defect fixed; v0.8 build/headroom gates still pending**.
+
+Next bounded gate: rerun the same v0.8 build and require all retained gates plus
+`HEADROOM_TESTS=PASS` and `HEADROOM_REFERENCE_MATCH=PASS`. Do not register
+v0.8 yet.
