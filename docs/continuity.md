@@ -5219,3 +5219,49 @@ Next bounded gate: extract/inspect resource #1 from the exact v0.18
 `Microsoft.Windows.Common-Controls` version `6.0.0.0`. Only after that
 artifact-level check passes, launch v0.18 for visual validation of disabled
 caption rendering, numeric-only Nyquist label and resize behavior.
+
+
+### Confirmed - Phase 3 v0.18 embedded visual-style manifest
+
+The owner inspected resource #1 from the exact clean-built v0.18 control-panel
+artifact with the Windows SDK 10.0.26100.0 manifest tool:
+
+```text
+C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\mt.exe
+```
+
+Manifest extraction returned:
+
+```text
+MtExitCode=0
+```
+
+The embedded manifest contains:
+
+```xml
+<assemblyIdentity
+  type="win32"
+  name="Microsoft.Windows.Common-Controls"
+  version="6.0.0.0"
+  processorArchitecture="*"
+  publicKeyToken="6595b64144ccf1df"
+  language="*">
+</assemblyIdentity>
+```
+
+**Confirmed:** the final v0.18 `InlineEqControlPanel.exe` is actually linked
+with the intended Microsoft.Windows.Common-Controls v6 visual-style dependency.
+This closes the artifact-level implementation question for the disabled-caption
+rendering change.
+
+This evidence does not establish the resulting on-screen disabled-caption
+quality; that remains a visual acceptance check on the owner's Windows desktop.
+
+Next bounded gate: launch only the v0.18 standalone control panel while keeping
+the validated v0.12 proxy registered. Perform visual/layout observation only:
+verify that disabled `Apply`/`Reset` caption text is no longer rendered with
+the legacy blocky appearance, the Nyquist boundary label is numeric-only
+(`48k` at 96 kHz), the initial plot remains unclipped, and resize larger then
+back to the enforced minimum without overlap. Do not edit EQ state, change
+backend selection, press Apply/Open/Reset/Save, drag plot handles, or use
+mouse-wheel Q.
