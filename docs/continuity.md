@@ -2030,3 +2030,39 @@ Phase 2 step 5 is therefore closed:
 
 Current active frontier: **Phase 2 step 6 - deterministic bypass/A-B
 semantics**.
+
+
+## Phase 2 step 6 implementation status
+
+Deterministic bypass snapshot added at
+`production/phase2-bypass-v0.10/`.
+
+Status: **implementation prepared; local build/bypass gates pending**.
+
+Canonical contract:
+
+```text
+docs/bypass-ab-v1.md
+```
+
+The existing control-block ABI size/version is retained. The previously
+reserved LONG now reports callback-applied state, while `enabled` remains the
+controller-requested state. The callback samples requested state once per
+output block.
+
+Hard bypass semantics:
+
+- OFF returns before parameter-bank pinning or DSP and leaves output samples
+  untouched;
+- ON processes the entire block with one pinned bank;
+- OFF -> ON requests one state reset before the first processed sample;
+- coefficient-signature change and bypass-reenable reset requests are coalesced
+  so no enabled block performs duplicate `resetEqState()` calls.
+
+New callback telemetry records callback-observed bypass transitions, bypassed
+blocks and actual state-reset calls. The official helper's `toggle` command now
+uses an atomic compare-exchange loop.
+
+Next bounded gate: build v0.10. Require every retained semantic gate plus
+`BYPASS_STATE_TESTS=PASS`. Do not register v0.10 until exact artifact
+identities are recorded.
