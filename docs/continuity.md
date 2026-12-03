@@ -6526,3 +6526,57 @@ Next bounded gate: clean-build v0.24 with Voicemeeter Potato closed. If all
 retained offline gates stay green, visually validate neutral combo/popup frames
 and static-band vertical centering/left inset in both dark and light modes.
 If accepted, close presentation work and begin the local editor behavioral gate.
+
+
+### Confirmed - v0.24 first build failed; combo owner-draw helpers restored
+
+The owner's first clean-build attempt of v0.24 reached the control-panel
+translation unit and failed with unresolved identifiers:
+
+```text
+isEditorComboId
+drawEditorComboItem
+SelectionColors
+editorSelectionColors
+```
+
+The failure was introduced by the v0.24 presentation patch itself. While
+replacing the old dark-only combo painter with the new theme-aware combo/popup
+frame implementation, the replacement range also removed the existing v0.23
+owner-draw helper block used by `WM_MEASUREITEM`, `WM_DRAWITEM`, and the
+filter-list selection custom-draw path.
+
+This is a source-regression only; the build log does not indicate a toolchain,
+SDK, proxy, DSP, or runtime failure.
+
+Correction commit:
+
+```text
+64295d2f65fa5b338fa278644363d2f074699b65
+Restore v0.24 combo owner-draw helpers
+```
+
+The restored block is the exact v0.23 implementation of:
+
+```text
+SelectionColors
+editorSelectionColors()
+isEditorComboId()
+drawEditorComboItem()
+```
+
+Post-fix source audit confirms:
+
+- each helper is defined exactly once;
+- helper definitions precede `themedComboSubclassProc`,
+  `WM_MEASUREITEM`, `WM_DRAWITEM`, and list-view custom-draw call sites;
+- brace balance is clean;
+- v0.24 still differs from v0.23 only in:
+  `CMakeLists.txt`, `README.md`, and `src/InlineEqControlPanel.cpp`;
+- `build.ps1` remains unchanged;
+- the realtime proxy source remains identical to validated v0.12.
+
+Status: **owner clean rebuild pending**.
+
+Next bounded gate: rebuild v0.24 only, with Voicemeeter Potato closed. Do not
+register the v0.24 proxy.
