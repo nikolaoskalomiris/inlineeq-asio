@@ -6936,3 +6936,127 @@ First bounded owner test:
 
 This gate intentionally does not test preamp, graph drag, wheel-Q, Reset action,
 Save/Open, live publication, bypass or ASIO runtime behavior.
+
+
+### Confirmed - local editor behavioral gate 1 clean PASS
+
+The owner exercised the first Potato-closed local editor behavioral gate on the
+exact frozen v0.25 control panel.
+
+Observed behavior:
+
+- filter row 4 synchronized correctly with the Type/Frequency/Gain/Q editors;
+- a local `Update band` edit updated the in-memory row/plot/status state;
+- restoring the exact baseline values returned the editor to the clean semantic
+  state;
+- the built canonical preset file was not written.
+
+Pre/post built preset identity:
+
+```text
+DT770-Oratory1990.json
+Length 991 bytes
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+
+HashUnchanged=True
+LengthUnchanged=True
+LastWriteTimeUnchanged=True
+```
+
+**Confirmed:** table selection, explicit band update, semantic dirty-state
+restoration and local-only file immutability all pass.
+
+### Strongly supported - Phase 3 numeric-editor normalization v0.26 pre-build audit
+
+During gate-1 review, the owner requested deterministic normalization of numeric
+editor text so equivalent input spellings such as `-0.70`, `-1`, `2`, or
+scientific notation do not leave visually inconsistent text or hidden extra
+precision.
+
+Important factual boundary:
+
+- these spellings are already valid numeric input and valid JSON numbers;
+- the issue is canonical editor representation, not JSON acceptance;
+- the preset JSON serializer writes numeric values with
+  `std::to_chars(..., chars_format::general)`, not the original typed spelling.
+
+A bounded behavioral successor is prepared at:
+
+```text
+production/phase3-preset-editor-ui-v0.26/
+```
+
+Canonical numeric editor policy:
+
+```text
+Frequency Hz : 1 decimal place
+Gain dB      : 1 decimal place
+Q            : 3 decimal places
+Preamp dB    : 1 decimal place
+```
+
+Behavior:
+
+1. when a numeric edit loses focus, a syntactically valid and in-range number is
+   reformatted to canonical precision;
+2. focus loss does **not** commit the value or dirty the working preset;
+3. `Update band` and `Update preamp` normalize the numeric value before
+   passing it to the generic preset model;
+4. the value displayed after commit is therefore the same numeric value used by
+   analysis and later serialization;
+5. normalization rounds to canonical precision but does not silently clamp;
+6. raw out-of-range values are rejected even if rounding would place them on a
+   legal boundary;
+7. a value whose rounded canonical representation becomes invalid is also
+   rejected;
+8. generic model operations remain precision-preserving. In particular, plot
+   drag does not quantize Q or other parameters it does not edit.
+
+Existing schema-v1 bounds remain unchanged:
+
+```text
+Frequency: > 0 and <= 100000 Hz
+Gain:      -60 to +60 dB
+Q:         > 0 and <= 100
+Preamp:    -120 to +24 dB
+```
+
+The existing `InlineEqPresetEditorModelProbe` is extended to verify:
+
+- precision policy 1/1/3/1;
+- deterministic decimal rounding;
+- range-boundary rejection;
+- rejection when rounding would create an invalid canonical Q;
+- generic model precision preservation.
+
+The new successful probe marker will be:
+
+```text
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+```
+
+Pre-build isolation audit:
+
+- v0.26 contains the same 51 snapshot files as v0.25;
+- exactly six snapshot blobs differ:
+  `CMakeLists.txt`, `README.md`,
+  `src/InlineEqControlPanel.cpp`,
+  `src/InlineEqPresetEditorModelProbe.cpp`,
+  `src/PresetEditorModel.cpp`,
+  `src/PresetEditorModel.h`;
+- `build.ps1` is blob-identical to v0.25;
+- realtime proxy source remains byte-identical to validated v0.12;
+- focus-loss handlers cover Frequency, Gain, Q and Preamp;
+- explicit band/preamp commit paths call the same normalization policy;
+- generic `Model::updateSelectedFilter()` remains free of editor
+  canonicalization;
+- panel/model brace balance is clean;
+- frozen v0.25 visual palette/layout code is otherwise carried forward.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.26 with Voicemeeter Potato closed. Do not
+register the v0.26 proxy. If all retained gates plus
+`EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS` succeed, test focus-loss formatting
+and explicit commit semantics locally before continuing to graph interaction.
