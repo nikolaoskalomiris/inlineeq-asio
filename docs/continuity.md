@@ -4429,3 +4429,39 @@ Owner requirement is promoted into the canonical step-5 plot contract:
 
 Next bounded task: create a plot-surface-only successor snapshot. Dynamic
 light/dark theming and mouse-wheel Q remain queued after the plot gate.
+
+
+## Phase 3 step 5 plot-surface successor status
+
+A plot-surface-only successor is prepared at:
+
+```text
+production/phase3-preset-editor-plot-v0.16/
+```
+
+It carries forward the accepted v0.15 outer-window layout and changes only the
+response-axis/display/editor-range layer:
+
+- display range is 5 Hz through exact active/reference Nyquist;
+- response-curve service now accepts a display endpoint equal to Nyquist while
+  continuing to reject filter centers at or above Nyquist;
+- editor plot range separates the display maximum from the strict editable
+  frequency maximum;
+- a right-edge drag is capped at the highest configured sub-Nyquist Hz;
+- DirectWrite renders engineer-oriented frequency and dB labels;
+- vertical grid uses the familiar 1-2-5 logarithmic sequence;
+- Nyquist is explicitly labeled at the right boundary;
+- horizontal scale explicitly labels +18, +12, +6, 0, -6, -12 and -18 dB;
+- plot paint is explicitly invalidated on child resize.
+
+New deterministic model output:
+
+```text
+PLOT_RANGE_TESTS=PASS
+```
+
+Dynamic light/dark theming and mouse-wheel Q remain queued after this plot gate.
+Live publication remains Phase 3 step 6.
+
+Next bounded gate: source-isolation/build audit, then clean v0.16 build. Keep the
+validated v0.12 ASIO proxy registered.

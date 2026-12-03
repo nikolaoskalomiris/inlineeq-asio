@@ -237,6 +237,7 @@ Offline gates add:
 
 ```text
 RESPONSE_CURVE_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
 PRESET_EDITOR_MODEL_TESTS=PASS
 ```
 
@@ -244,9 +245,10 @@ The response test proves:
 
 - flat filter cascade + preamp produces the preamp value across the curve;
 - a +6 dB PK at its center evaluates to +6 dB within numerical tolerance;
-- Nyquist-invalid filters are rejected.
+- an exact Nyquist response endpoint is evaluable;
+- Nyquist-invalid filter centers are rejected.
 
-The editor-model test proves:
+The editor-model tests prove:
 
 - loading establishes a clean baseline;
 - row selection does not dirty the model;
@@ -254,7 +256,9 @@ The editor-model test proves:
 - equivalent restoration clears dirty state;
 - drag x is logarithmic;
 - drag y is linear;
-- drag preserves type/Q.
+- drag preserves type/Q;
+- the display endpoint maps to Nyquist while a right-edge drag clamps the
+  filter center to the configured strict sub-Nyquist limit.
 
 ## Acceptance
 
