@@ -681,3 +681,28 @@ period.
 This closes Phase 1 step 4. It does not by itself establish the separate
 subjective clean-playback claim or objective transfer-function equivalence
 required by the final Phase 1 revalidation gate.
+
+
+### Strongly supported - production v0.4 transfer function matches frozen prototype
+
+Source comparison between the frozen validated prototype and the active
+production telemetry snapshot found that, after replacing only the enum type
+spelling `EqFilterType` / `InlineEqPreset::FilterType` with a common token,
+the complete implementations of:
+
+```text
+makeBiquad()
+processBiquad()
+doubleToInt32()
+```
+
+are identical.
+
+The frozen prototype hard-coded preamp/filter values are the same values parsed
+from `presets/DT770-Oratory1990.json`, and the v0.4 build gate reported
+`REFERENCE_MATCH=PASS`.
+
+Therefore the coefficient equations, IIR recurrence, Int32 saturation boundary,
+preamp value and all ten filter parameters are unchanged from the frozen
+validated DT770 profile. This is strong source/data evidence for transfer
+equivalence. It is not presented as an independent analog/audio capture.

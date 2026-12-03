@@ -572,3 +572,46 @@ publication, and zero deadline misses. Remaining Phase 1 closure evidence must
 cover clean audible operation/A-B for this exact v0.4 session and the roadmap's
 transfer-function-equivalence requirement; do not broaden into Phase 2 until
 those are reconciled.
+
+
+### Strongly supported - frozen-profile transfer equivalence
+
+For the active Phase 1 step-5 revalidation, the frozen prototype
+`prototype/yamaha-a1-inlineeq-v0.4/src/YamahaA1InlineEQProxy.cpp` was compared
+against
+`production/phase1-callback-telemetry-v0.4/src/YamahaA1InlineEQProxy.cpp`.
+
+After normalizing only the filter-enum type name
+(`EqFilterType` versus `InlineEqPreset::FilterType`), the following functions
+are source-identical:
+
+```text
+makeBiquad()
+processBiquad()
+doubleToInt32()
+```
+
+The external preset also contains the exact frozen profile values:
+
+```text
+preampDb=-5.8
+PK  47     -9.9  Q 0.29
+LSC 105    +5.5  Q 0.71
+PK  207    +7.0  Q 1.50
+PK  970    -0.7  Q 2.00
+PK  2600   -2.6  Q 1.70
+HSC 3000   +1.0  Q 0.35
+PK  3650   +5.0  Q 1.50
+PK  6000   -4.5  Q 1.40
+PK  10000  -6.0  Q 1.70
+HSC 10000  -4.0  Q 0.71
+```
+
+The build semantic gate independently reported `REFERENCE_MATCH=PASS`.
+Together, these facts strongly support transfer-function equivalence to the
+frozen validated DT770 profile without adding a new DSP implementation or test
+harness at the end of Phase 1.
+
+The remaining bounded Phase 1 step-5 evidence is the owner's clean-playback and
+audible A/B observation for the exact registered v0.4 telemetry session. No
+additional code change is required before that observation is reconciled.
