@@ -49,3 +49,18 @@ At 64 samples, Yamaha reported input/output latency 224/224 samples. At 256, it 
 Phase 1 / Generic realtime core.
 
 Do not build the GUI first. Preserve the realtime architecture and generalize backend/preset handling with objective 64-sample revalidation after each material change.
+
+
+## Phase 1 implementation status
+
+Backend-selection implementation snapshot added at
+`production/phase1-backend-config-v0.1/`.
+
+Status: **implementation committed; local build/runtime validation pending**.
+
+This snapshot changes backend discovery/identity only. The realtime callback,
+fixed DT770 DSP, 96 kHz guard, Int32 sample-format guard, and zero-FIFO
+architecture are intentionally unchanged. Do not mark Phase 1 step 1 closed
+until the Yamaha backend is explicitly selected through
+`configure-backend.ps1` and the same 96 kHz / 64-sample / Low Latency path is
+rebuilt and verified clean.
