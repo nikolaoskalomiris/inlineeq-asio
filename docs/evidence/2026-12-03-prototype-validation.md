@@ -2321,3 +2321,29 @@ SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
 ```
 
 Visual/layout behavior remains a separate acceptance gate.
+
+
+### Confirmed - Phase 3 v0.16 full-range response-plot build
+
+The clean v0.16 build passed every retained gate plus:
+
+```text
+PLOT_RANGE_TESTS=PASS
+```
+
+Key plot artifact:
+
+```text
+InlineEqControlPanel.exe
+Length 148992
+SHA256 5441AF84F3BD2265CD2CBA04F06B9614F837595CA7120DDBE74AAD4A2AA102B9
+```
+
+The canonical preset remains:
+
+```text
+DT770-Oratory1990.json
+SHA256 437F9C3544669BE37187DCF2D52B4F0D53DE1E74054038AC24E735787ABD30D0
+```
+
+Visual full-range plot behavior remains a separate acceptance gate.
