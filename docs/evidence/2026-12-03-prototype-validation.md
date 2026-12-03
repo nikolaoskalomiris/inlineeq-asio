@@ -1382,3 +1382,57 @@ Playback remained clean after live switch: YES
 This confirms the preamp-only live publication path. The filter-coefficient
 change / one-time IIR-reset branch remains **Strongly supported by source but
 runtime-unvalidated**, so Phase 2 step 5 is not yet closed.
+
+
+### Confirmed - Phase 2 live-preset v0.9 coefficient-change runtime publication
+
+Fixture validation:
+
+```text
+name=DT770 Pro Limited Edition - Live PK970 -0.8 dB
+preampDb=-5.800000
+channels=0,1
+filters=10
+sourceFnv1a64=8846A72DD0F87F80
+filter[3]=PK,970.000000,-0.800000,2.000000
+```
+
+Fresh-session bank transition:
+
+```text
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+filterStateSignature=657F9CCA359A36AE
+
+generation=2
+sourceFnv1a64=8846A72DD0F87F80
+filterStateSignature=1EED2BCAA8BE2129
+bankSwitches=1
+```
+
+Callback telemetry:
+
+```text
+count=104636
+avgUs=99.821
+maxUs=306.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=45.98
+bankSwitches=1
+```
+
+Owner confirmation:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before coefficient switch: YES
+PK970 -0.7 -> -0.8 live publication artifact-free: YES
+Playback remained clean after coefficient switch: YES
+```
+
+The coefficient-change bank switch and changed signature are directly
+confirmed. The one-time IIR reset is **Strongly supported** rather than
+directly observed: the exact registered v0.9 source path resets state when a
+new generation's filter-state signature differs, but reset execution is not
+separately instrumented.

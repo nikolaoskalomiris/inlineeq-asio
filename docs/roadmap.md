@@ -50,8 +50,8 @@ Required sequence:
 2. **Complete:** Import/export Equalizer APO `Preamp` and `Filter` syntax.
 3. **Complete:** Output-pair routing.
 4. **Complete:** Automatic headroom calculation.
-5. **Active:** Atomic live parameter/preset switching through the Phase 1 bank publisher.
-6. Deterministic bypass/A-B semantics.
+5. **Complete:** Atomic live parameter/preset switching through the Phase 1 bank publisher.
+6. **Active:** Deterministic bypass/A-B semantics.
 
 Do not start the native GUI until this control/preset contract is stable and
 the realtime callback remains free of allocation, locks, waits and I/O.

@@ -1923,3 +1923,110 @@ start a fresh v0.9 Yamaha session and publish exactly this fixture once while
 audio runs. Require generation 1 -> 2, a changed `filterStateSignature`,
 `bankSwitches=1`, zero deadline misses and artifact-free playback. Do not
 exercise bypass/A-B during this gate.
+
+
+### Confirmed - Phase 2 live-preset v0.9 coefficient-change runtime publication
+
+The coefficient-change fixture was validated with the already-built v0.9
+preset probe:
+
+```text
+schema=1
+name=DT770 Pro Limited Edition - Live PK970 -0.8 dB
+preampDb=-5.800000
+channels=0,1
+filters=10
+sourceFnv1a64=8846A72DD0F87F80
+filter[3]=PK,970.000000,-0.800000,2.000000
+```
+
+A fresh Yamaha session then started from the canonical preset:
+
+```text
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.800000
+filterStateSignature=657F9CCA359A36AE
+```
+
+The coefficient fixture was published once while audio was running:
+
+```text
+generation=2
+sourceFnv1a64=8846A72DD0F87F80
+preampDb=-5.800000
+filterStateSignature=1EED2BCAA8BE2129
+```
+
+The runtime log for that fresh session confirmed:
+
+```text
+sampleRate=96000
+min=64 max=64 pref=64 gran=0
+bufferSize=64
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+
+initial:
+bank=1
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+filterStateSignature=657F9CCA359A36AE
+
+live publication:
+bank=0
+generation=2
+sourceFnv1a64=8846A72DD0F87F80
+previousFnv1a64=7A3D83EE12CE8281
+filterStateSignature=1EED2BCAA8BE2129
+preampDb=-5.800000
+filterPeakDb=5.500000
+modeledHeadroomDb=0.300000
+
+callback count=104636
+avgUs=99.821
+maxUs=306.500
+deadlineUs=666.667
+misses=0
+maxLoadPct=45.98
+bankSwitches=1
+
+stop rc=0
+disposeBuffers rc=0
+```
+
+Owner confirmation for the same fresh session:
+
+```text
+Yamaha Low Latency / 96 kHz / 64: YES
+Playback clean before coefficient switch: YES
+PK970 -0.7 -> -0.8 live publication artifact-free: YES
+Playback remained clean after coefficient switch: YES
+```
+
+**Confirmed:** coefficient-changing live publication, generation 1 -> 2,
+changed filter-state signature, exactly one callback-observed bank switch, zero
+deadline misses and artifact-free playback.
+
+**Strongly supported:** the one-time IIR-state reset occurred at the block
+boundary where generation 2 was first observed. The exact registered v0.9
+binary was built from source that executes `resetEqState()` when a newly
+observed generation has a different `filterStateSignature`, and the runtime
+observed precisely such a signature change. The reset is not separately
+instrumented/logged.
+
+Phase 2 step 5 is therefore closed:
+
+- live control transport is validated;
+- immutable-bank atomic publication is validated for preamp-only and
+  coefficient-changing presets;
+- preamp-only publication preserves the filter-state signature;
+- coefficient-changing publication changes the signature and follows the
+  source-defined state-reset path;
+- no callback allocation, locks, waits, file I/O or logging were introduced;
+- zero deadline misses were observed in both live-switch sessions;
+- playback remained artifact-free.
+
+Current active frontier: **Phase 2 step 6 - deterministic bypass/A-B
+semantics**.
