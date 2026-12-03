@@ -320,8 +320,12 @@ YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()
 YamahaA1InlineEQProxy::~YamahaA1InlineEQProxy()
 {
     appendLog("destructor this=%p", this);
-    closeEqControl();
+
+    // Backend teardown joins all non-realtime control workers before the
+    // shared bypass mapping they may read is unmapped.
     closeBackend();
+    closeEqControl();
+
     --g_objectCount;
 }
 
