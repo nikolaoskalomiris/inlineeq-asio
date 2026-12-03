@@ -73,12 +73,16 @@ Required sequence:
 3. **Complete:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
 4. **Complete:** Add native shell, backend selector and explicit restart-required state.
-5. **Active:** Add preset browser, filter table, response plot and draggable bands,
-   including responsive/no-clipping layout, neutral dynamic light/dark presentation,
-   and local plot interaction with mouse-wheel Q adjustment.
-   **Stop condition before step 6:** an unresolved whole-audio-engine stall was
-   observed during step-5 listening. If it recurs, capture the stalled state
-   before reboot/reconfiguration and bound whether the failure is upstream WDM,
+5. **Active - local/UI implementation complete; playback acceptance blocked:** Add preset browser,
+   filter table, response plot and draggable bands, including responsive/no-clipping
+   layout, neutral dynamic light/dark presentation, local plot interaction with
+   mouse-wheel Q adjustment, and schema-v1 Save/reload.
+   All local editor/UI acceptance items are complete. Step 5 remains open only
+   because acceptance item 10 requires playback to remain clean while the
+   editor/plot is active, and an unresolved whole-audio-engine stall was observed
+   during step-5 listening.
+   **Stop condition before step 6:** capture the stalled state before
+   reboot/reconfiguration and bound whether the failure is upstream WDM,
    Voicemeeter engine, Yamaha backend, or InlineEQ lifecycle. Do not start live
    publication testing while that incident remains unbounded.
 6. Add staged live editing through the existing live-preset v1 protocol plus
