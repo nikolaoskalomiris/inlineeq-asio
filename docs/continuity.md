@@ -1239,3 +1239,46 @@ InlineEQ ASIO
 
 The migration must remove/upgrade the provisional entry cleanly, avoid stale
 duplicate ASIO entries, and preserve rollback behavior.
+
+
+## Phase 2 step 4 implementation status
+
+Automatic-headroom snapshot added at
+`production/phase2-headroom-v0.8/`.
+
+Status: **implementation committed; local build/headroom gates pending**.
+
+Canonical calculation contract:
+
+```text
+docs/headroom-calculation-v1.md
+```
+
+The analyzer evaluates the production PK/LSC/HSC Q-form digital cascade at the
+actual runtime sample rate over the complete DC-to-Nyquist interval, with a
+deterministic global scan, local-maximum refinement and additional per-filter
+local scans.
+
+It reports:
+
+- filter-only modeled peak dB/frequency;
+- modeled peak/headroom using the schema-v1 `preampDb`;
+- a non-positive recommended preamp.
+
+Recommendation policy: for positive filter peak gain, target 0.3 dB modeled
+margin and round attenuation outward to 0.1 dB. For non-positive peak gain,
+recommend 0.0 dB rather than adding gain.
+
+The validated DT770 reference is expected to resolve to +5.5 dB at DC, so its
+existing -5.8 dB preamp gives 0.3 dB modeled response headroom and already
+matches the recommendation. This supersedes the older approximate +5.44 dB
+response-peak figure for deterministic Phase-2 calculations without changing
+the preset or transfer function.
+
+Runtime integration occurs only in off-realtime preset preparation. The
+calculation is logged but does not replace `preset_.preampDb`. The realtime
+callback and applied DSP remain unchanged from v0.7.
+
+Next bounded gate: build v0.8. Require all retained schema/EQAPO/routing gates
+plus `HEADROOM_TESTS=PASS` and `HEADROOM_REFERENCE_MATCH=PASS`. Do not
+register v0.8 until exact artifact identities are recorded.

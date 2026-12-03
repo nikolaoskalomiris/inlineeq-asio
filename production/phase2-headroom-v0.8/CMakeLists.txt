@@ -1,0 +1,164 @@
+cmake_minimum_required(VERSION 3.20)
+project(InlineEqAsioPhase2Headroom VERSION 0.8.0 LANGUAGES CXX)
+
+if (NOT WIN32)
+    message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
+endif()
+
+set(ASIO_SDK_DIR "" CACHE PATH
+    "Path to ASIO SDK subset root containing common/asio.h and common/asiosys.h")
+
+foreach(req asio.h asiosys.h)
+    if (NOT EXISTS "${ASIO_SDK_DIR}/common/${req}")
+        message(FATAL_ERROR "Missing ${ASIO_SDK_DIR}/common/${req}")
+    endif()
+endforeach()
+
+set(PRESET_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990.json")
+if (NOT EXISTS "${PRESET_SOURCE}")
+    message(FATAL_ERROR "Missing reference preset: ${PRESET_SOURCE}")
+endif()
+
+add_library(InlineEqAsioProxy SHARED
+    src/YamahaA1InlineEQProxy.cpp
+    src/YamahaA1InlineEQProxy.h
+    src/BackendSelection.cpp
+    src/BackendSelection.h
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+    src/EqApoText.cpp
+    src/EqApoText.h
+    src/OutputPairRouting.cpp
+    src/OutputPairRouting.h
+    src/HeadroomAnalysis.cpp
+    src/HeadroomAnalysis.h
+    src/InlineEqControl.h
+    src/InlineEqAsioProxy.def
+)
+
+target_include_directories(InlineEqAsioProxy PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+
+target_compile_features(InlineEqAsioProxy PRIVATE cxx_std_17)
+
+target_compile_definitions(InlineEqAsioProxy PRIVATE
+    _CRT_SECURE_NO_WARNINGS
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+
+if (MSVC)
+    target_compile_options(InlineEqAsioProxy PRIVATE /W4 /permissive- /EHsc)
+    target_link_options(InlineEqAsioProxy PRIVATE
+        "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/InlineEqAsioProxy.def"
+    )
+endif()
+
+target_link_libraries(InlineEqAsioProxy PRIVATE ole32 advapi32)
+
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxy")
+
+add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-Oratory1990.json"
+)
+
+add_executable(YamahaInlineEQControl
+    src/YamahaInlineEQControl.cpp
+    src/InlineEqControl.h
+)
+target_compile_features(YamahaInlineEQControl PRIVATE cxx_std_17)
+target_compile_definitions(YamahaInlineEQControl PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(YamahaInlineEQControl PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqPresetProbe
+    src/InlineEqPresetProbe.cpp
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+)
+target_compile_features(InlineEqPresetProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPresetProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPresetProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqEqApoProbe
+    src/InlineEqEqApoProbe.cpp
+    src/EqApoText.cpp
+    src/EqApoText.h
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+)
+target_include_directories(InlineEqEqApoProbe PRIVATE src)
+target_compile_features(InlineEqEqApoProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqEqApoProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqEqApoProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqOutputPairProbe
+    src/InlineEqOutputPairProbe.cpp
+    src/OutputPairRouting.cpp
+    src/OutputPairRouting.h
+)
+target_include_directories(InlineEqOutputPairProbe PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqOutputPairProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqOutputPairProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqOutputPairProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqHeadroomProbe
+    src/InlineEqHeadroomProbe.cpp
+    src/HeadroomAnalysis.cpp
+    src/HeadroomAnalysis.h
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+)
+target_include_directories(InlineEqHeadroomProbe PRIVATE src)
+target_compile_features(InlineEqHeadroomProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqHeadroomProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqHeadroomProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
