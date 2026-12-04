@@ -11609,3 +11609,19 @@ establish clean baseline audio before exercising any EQ/Listen/preview/Apply/
 Hardware Panel controls. Then capture runtime status, close the host, preserve
 the v0.34 log and require zero callback-completion bridge faults before the
 mandatory v0.33 rollback drill.
+
+### v0.34 clean baseline audio gate passed
+
+Owner started the unchanged Potato A1 -> `InlineEQ ASIO` -> Yamaha Steinberg USB
+ASIO topology after the controlled v0.34 substitution and confirmed clean audio
+at the established reference configuration.
+
+**Confirmed:** the pinned v0.34 candidate initializes and streams cleanly through
+the proxy path before any EQ/Listen/preview/Apply/Hardware Panel interaction.
+
+**Current single frontier:** capture an untouched v0.34 runtime-status baseline,
+then open the accepted standalone `InlineEqControlPanel.exe` and exercise, in
+order, hard EQ bypass, Listen preview/restore, Apply, and live Yamaha Hardware
+Panel access while audio remains running. Require zero callback deadline misses
+throughout. After the host closes, require zero callback-completion bridge
+faults in the v0.34 log before the mandatory v0.33 rollback drill.
