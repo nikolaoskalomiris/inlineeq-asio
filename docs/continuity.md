@@ -11625,3 +11625,50 @@ order, hard EQ bypass, Listen preview/restore, Apply, and live Yamaha Hardware
 Panel access while audio remains running. Require zero callback deadline misses
 throughout. After the host closes, require zero callback-completion bridge
 faults in the v0.34 log before the mandatory v0.33 rollback drill.
+
+### v0.34 untouched runtime-status baseline passed
+
+With Potato streaming clean audio through the already-open accepted standalone
+InlineEQ control panel, the owner captured the v0.34 runtime-status baseline.
+
+Observed:
+
+```text
+protocolVersion=1
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+backendRegistryKey=Yamaha Steinberg USB ASIO
+backendDescription=Yamaha Steinberg USB ASIO
+backendClsid={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=496387
+callbackAverageUs=98.885
+callbackMaximumUs=300.200
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=45.03
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+**Confirmed:** candidate runtime identity and Yamaha reference configuration are
+correct; no callback deadline miss, bank switch, bypass transition, bypassed
+block, or state reset occurred before control interaction.
+
+**Current single frontier:** exercise the upper-right hard EQ bypass OFF -> ON
+while audio remains live, capture runtime status after each settled state, and
+require requested/applied state agreement plus zero callback deadline misses
+before proceeding to Listen preview/restore.
