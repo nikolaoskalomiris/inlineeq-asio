@@ -555,3 +555,40 @@ CANONICAL_ASIO_KEY_PRESENT=True
 LEGACY_PHASE1_KEY_PRESENT=False
 CANONICAL_ASIO_DESCRIPTION=InlineEQ ASIO
 ```
+
+
+## Canonical-name v0.33 owner rebuild - PASS
+
+Owner rebuilt v0.33 after the final public identity migration.
+
+All inherited DSP/control/runtime gates remained green, including the callback
+contract and preview commit/restore probes.
+
+The new identity gates also passed:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+Canonical live-test candidate:
+
+```text
+InlineEqAsioProxy.dll
+size=245760
+SHA256=271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+```
+
+The previous v0.33 DLL
+`EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4`
+is obsolete and must not be registered.
+
+The successful build also emitted the canonical identity manifest used by
+`register-proxy.ps1`.
+
+**Next gate:** with all ASIO hosts closed, register this exact canonical DLL.
+Registration must report `InlineEQ ASIO`, the SHA256 above, and
+`LEGACY_PHASE1_KEY_PRESENT=False`. Then start the normal Yamaha 96 kHz /
+64-sample topology and take a v0.33 baseline capture before exercising Listen
+or bypass.
