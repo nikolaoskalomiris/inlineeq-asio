@@ -298,3 +298,51 @@ Only after the deterministic model passes:
 
 The accepted Phase 3 proxy remains the rollback artifact until those gates
 close.
+
+
+## Owner deterministic model build - PASS
+
+Owner clean-built the isolated callback-completion bridge model from repository
+HEAD `3f472bc190378458a2668852c5f31aea021ecd51`.
+
+Environment:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+```
+
+Required gates:
+
+```text
+BRIDGE_PROBE_BUILD_SCRIPT_PARSER_GATE=PASS
+BRIDGE_SYNC_INCALL_RESULT=PASS
+BRIDGE_SYNC_RETURN_COMPLETION=PASS
+BRIDGE_DEFERRED_FALSE_COMPLETION=PASS
+BRIDGE_REENTRANT_AFTER_COMPLETION=PASS
+BRIDGE_REENTRANT_BEFORE_COMPLETION_FAIL_CLOSED=PASS
+BRIDGE_DEFERRED_OVERLAP_FAIL_CLOSED=PASS
+BRIDGE_DUPLICATE_READY_FAIL_CLOSED=PASS
+BRIDGE_CAPABILITY_FORWARD=PASS
+BRIDGE_INITIAL_PREFILL_B=PASS
+BRIDGE_BYPASS_COPY=PASS
+BRIDGE_FIXED_TWO_SLOT_MODEL=PASS
+CALLBACK_COMPLETION_BRIDGE_MODEL=PASS
+BRIDGE_PROBE_PROXY_ARTIFACT=ABSENT
+BRIDGE_PROBE_BUILD=PASS
+```
+
+Probe artifact:
+
+```text
+InlineEqCallbackCompletionBridgeProbe.exe
+bytes 47104
+SHA256 03FC839E3C62BCAFEB7E19225F29C6C008C1C7242E549F1434F22BE80CDDF543
+```
+
+**Result:** deterministic model gate **PASS**.
+
+**Next gate:** implement a separate unregistered v0.34 proxy successor using the
+reviewed selected-pair shadow-buffer/completion-state design. Do not modify,
+unregister or replace the accepted Phase 3 proxy during the source/build gate.

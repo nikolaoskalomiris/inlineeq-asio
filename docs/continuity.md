@@ -11385,3 +11385,20 @@ runtime source. The next owner action is the isolated
 
 Only after the bridge model passes will a separate unregistered proxy successor
 be created.
+
+
+### Callback-completion bridge deterministic model - PASS
+
+Owner build from
+`3f472bc190378458a2668852c5f31aea021ecd51` passed every bridge model
+classification and confirmed that the isolated build produced no proxy DLL.
+
+```text
+InlineEqCallbackCompletionBridgeProbe.exe
+bytes 47104
+SHA256 03FC839E3C62BCAFEB7E19225F29C6C008C1C7242E549F1434F22BE80CDDF543
+```
+
+**Current single frontier:** separate unregistered v0.34 proxy successor
+implementation. The accepted registered proxy
+`83EC24F5...7E59` remains untouched.
