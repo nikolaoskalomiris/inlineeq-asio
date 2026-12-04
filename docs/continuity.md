@@ -9841,3 +9841,44 @@ deterministic staging JSON, whose canonical current byte hash is
 **Confirmed:** Apply correctness and canonical Oratory1990 restoration are both
 closed. Active frontier advances to the bounded Phase 3 Listen + requested/
 applied bypass successor.
+
+
+### v0.33 Listen + bypass source complete; clean-build gate active
+
+Created bounded successor:
+
+`production/phase3-listen-bypass-v0.33/`
+
+from the frozen v0.31 tree. v0.31 was not modified.
+
+Implemented:
+
+- top-right requested/applied ON/OFF hard bypass;
+- bottom Listen + Apply layout;
+- in-memory fixed-size preview protocol;
+- fixed 34 ms latest-value-wins GUI publication clock;
+- nonblocking preview submission;
+- non-realtime validation/coefficient preparation;
+- committed-bank rollback on Listen OFF;
+- automatic committed rollback if the Listen-owning panel exits/crashes;
+- Apply disabled while Listen is active;
+- panel close fails closed if rollback cannot be confirmed;
+- preview coefficient changes preserve IIR state;
+- Apply/restore keep one-time reset semantics;
+- no per-preview filesystem/headroom scan.
+
+Realtime audit versus v0.31 passed: ASIO bridge functions are unchanged and
+`processOutputBuffer()` differs only in the immutable bank reset-policy flag.
+No callback wait/lock/allocation/filesystem/registry/IPC/logging was introduced.
+
+New mandatory build gate:
+
+```text
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+**Current single active frontier:** clean-build v0.33 on the owner Windows
+machine. Do not register v0.33 until the complete build/self-test gate passes.
+The validated v0.12 proxy remains the registered production runtime.
