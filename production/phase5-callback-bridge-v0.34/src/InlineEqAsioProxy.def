@@ -1,0 +1,7 @@
+LIBRARY InlineEqAsioProxyV034
+DESCRIPTION 'InlineEQ ASIO callback completion successor v0.34'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer
