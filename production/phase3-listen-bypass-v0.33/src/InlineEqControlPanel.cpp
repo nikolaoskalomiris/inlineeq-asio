@@ -1998,9 +1998,11 @@ void installThemeSubclasses(
     const HWND buttons[] = {
         app.applyBackendButton,
         app.refreshBackendButton,
+        app.bypassButton,
         app.openPresetButton,
         app.resetPresetButton,
         app.savePresetButton,
+        app.listenButton,
         app.publishPresetButton,
         app.updateBandButton,
         app.updatePreampButton
@@ -6184,8 +6186,24 @@ void layoutControls(
         dpi,
         margin,
         10,
-        innerWidth,
+        std::max(240, innerWidth - 150),
         32);
+
+    moveControlDip(
+        app.bypassLabel,
+        dpi,
+        width - margin - 126,
+        12,
+        34,
+        28);
+
+    moveControlDip(
+        app.bypassButton,
+        dpi,
+        width - margin - 86,
+        10,
+        86,
+        30);
 
     moveControlDip(
         app.backendLabel,
@@ -6289,14 +6307,6 @@ void layoutControls(
         margin + presetComboWidth + 186,
         224,
         78,
-        30);
-
-    moveControlDip(
-        app.publishPresetButton,
-        dpi,
-        margin + presetComboWidth + 274,
-        224,
-        150,
         30);
 
     moveControlDip(
@@ -6530,6 +6540,33 @@ void layoutControls(
         rightWidth,
         plotHeight);
 
+    constexpr int actionWidth = 92;
+    constexpr int actionGap = 10;
+    const int applyX =
+        width -
+        margin -
+        actionWidth;
+    const int listenX =
+        applyX -
+        actionGap -
+        actionWidth;
+
+    moveControlDip(
+        app.listenButton,
+        dpi,
+        listenX,
+        statusY - 1,
+        actionWidth,
+        30);
+
+    moveControlDip(
+        app.publishPresetButton,
+        dpi,
+        applyX,
+        statusY - 1,
+        actionWidth,
+        30);
+
     moveControlDip(
         app.localEditNotice,
         dpi,
@@ -6625,6 +6662,42 @@ LRESULT CALLBACK windowProc(
                 30,
                 window,
                 nullptr,
+                instance);
+
+        app->bypassLabel =
+            createControl(
+                0,
+                L"STATIC",
+                L"EQ",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    SS_CENTER,
+                1040,
+                14,
+                34,
+                28,
+                window,
+                nullptr,
+                instance);
+
+        app->bypassButton =
+            createControl(
+                0,
+                L"BUTTON",
+                L"--",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    WS_TABSTOP |
+                    BS_AUTOCHECKBOX |
+                    BS_PUSHLIKE,
+                1080,
+                12,
+                86,
+                30,
+                window,
+                reinterpret_cast<HMENU>(
+                    static_cast<INT_PTR>(
+                        kButtonBypass)),
                 instance);
 
         app->backendLabel =
@@ -6856,18 +6929,38 @@ LRESULT CALLBACK windowProc(
                         kButtonSavePreset)),
                 instance);
 
+        app->listenButton =
+            createControl(
+                0,
+                L"BUTTON",
+                L"Listen",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    WS_TABSTOP |
+                    BS_AUTOCHECKBOX |
+                    BS_PUSHLIKE,
+                990,
+                690,
+                92,
+                28,
+                window,
+                reinterpret_cast<HMENU>(
+                    static_cast<INT_PTR>(
+                        kButtonListen)),
+                instance);
+
         app->publishPresetButton =
             createControl(
                 0,
                 L"BUTTON",
-                L"Apply to Playback",
+                L"Apply",
                 WS_CHILD |
                     WS_VISIBLE |
                     WS_TABSTOP |
                     BS_PUSHBUTTON,
-                740,
-                222,
-                150,
+                1092,
+                690,
+                92,
                 28,
                 window,
                 reinterpret_cast<HMENU>(
@@ -7227,6 +7320,8 @@ LRESULT CALLBACK windowProc(
 
         const HWND controlsToFont[] = {
             app->title,
+            app->bypassLabel,
+            app->bypassButton,
             app->backendLabel,
             app->backendCombo,
             app->applyBackendButton,
@@ -7240,6 +7335,7 @@ LRESULT CALLBACK windowProc(
             app->openPresetButton,
             app->resetPresetButton,
             app->savePresetButton,
+            app->listenButton,
             app->publishPresetButton,
             app->presetSummaryText,
             app->presetPathText,
@@ -7288,7 +7384,15 @@ LRESULT CALLBACK windowProc(
             FALSE);
 
         EnableWindow(
+            app->listenButton,
+            FALSE);
+
+        EnableWindow(
             app->publishPresetButton,
+            FALSE);
+
+        EnableWindow(
+            app->bypassButton,
             FALSE);
 
         reloadBackendState(
