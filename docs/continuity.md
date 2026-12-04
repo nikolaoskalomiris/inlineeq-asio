@@ -9821,3 +9821,23 @@ activePreampDb=-5.800000
 After restoration is verified, proceed to the bounded Listen + top-right
 requested/applied bypass successor described in
 `docs/phase3-apply-listen-bypass-v1.md`.
+
+
+### Canonical Oratory1990 restoration passed; FNV criterion corrected
+
+Reset + Apply restored the exact canonical semantic values. The deterministic
+staging serialization was 909 bytes with FNV-1a64
+`96F47CFDF515B6CF`, and runtime reported the same active-source FNV,
+`activePreampDb=-5.800000`, generation 3, a second bank switch/state reset and
+zero deadline misses.
+
+The earlier expectation that restored runtime FNV should equal
+`7A3D83EE12CE8281` was incorrect. Runtime source FNV is a byte hash, not a
+semantic preset identifier. `7A3D...` represented the original preset-file
+bytes loaded beside the proxy; Apply reserializes the same semantic values into
+deterministic staging JSON, whose canonical current byte hash is
+`96F47CFDF515B6CF`.
+
+**Confirmed:** Apply correctness and canonical Oratory1990 restoration are both
+closed. Active frontier advances to the bounded Phase 3 Listen + requested/
+applied bypass successor.
