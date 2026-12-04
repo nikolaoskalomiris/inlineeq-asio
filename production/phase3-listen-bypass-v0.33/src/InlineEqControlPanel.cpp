@@ -65,9 +65,12 @@ constexpr int kButtonListen = 1106;
 constexpr UINT_PTR kPreviewPublishTimerId = 2001;
 constexpr UINT_PTR kBypassPollTimerId = 2002;
 constexpr UINT_PTR kRuntimeUiPollTimerId = 2003;
+constexpr UINT_PTR kBackendPanelForegroundTimerId = 2004;
 constexpr UINT kPreviewPublishIntervalMs = 34;
 constexpr UINT kBypassPollIntervalMs = 50;
 constexpr UINT kRuntimeUiPollIntervalMs = 1000;
+constexpr UINT kBackendPanelForegroundPollMs = 25;
+constexpr ULONGLONG kBackendPanelForegroundTimeoutMs = 1500;
 
 constexpr int kListFilters = 1201;
 constexpr int kComboFilterType = 1202;
@@ -182,6 +185,11 @@ struct App
             InlineEqBackendPanelClient::RequestResult::Unavailable;
     InlineEqBackendPanelClient::State
         backendPanelState;
+
+    DWORD backendPanelForegroundProcessId = 0;
+    ULONGLONG backendPanelForegroundDeadline = 0;
+    std::vector<HWND>
+        backendPanelWindowsBefore;
 
     std::vector<PresetFileEntry> presetFiles;
     InlineEqPresetEditor::Model presetModel;
@@ -3590,6 +3598,183 @@ bool reloadBackendState(
     return true;
 }
 
+namespace
+{
+struct TopLevelWindowScan
+{
+    DWORD processId = 0;
+    std::vector<HWND>* windows = nullptr;
+};
+
+BOOL CALLBACK collectVisibleTopLevelWindow(
+    HWND window,
+    LPARAM contextValue)
+{
+    auto* context =
+        reinterpret_cast<TopLevelWindowScan*>(
+            contextValue);
+
+    if (!context ||
+        !context->windows ||
+        !IsWindowVisible(
+            window))
+    {
+        return TRUE;
+    }
+
+    DWORD processId = 0;
+    GetWindowThreadProcessId(
+        window,
+        &processId);
+
+    if (processId ==
+        context->processId)
+    {
+        context->windows->push_back(
+            window);
+    }
+
+    return TRUE;
+}
+
+std::vector<HWND> visibleTopLevelWindowsForProcess(
+    DWORD processId)
+{
+    std::vector<HWND> windows;
+
+    if (processId == 0)
+        return windows;
+
+    TopLevelWindowScan context;
+    context.processId =
+        processId;
+    context.windows =
+        &windows;
+
+    EnumWindows(
+        collectVisibleTopLevelWindow,
+        reinterpret_cast<LPARAM>(
+            &context));
+
+    return windows;
+}
+
+bool wasWindowPresentBeforePanelRequest(
+    const App& app,
+    HWND window)
+{
+    return
+        std::find(
+            app.backendPanelWindowsBefore.begin(),
+            app.backendPanelWindowsBefore.end(),
+            window) !=
+        app.backendPanelWindowsBefore.end();
+}
+
+void clearBackendPanelForegroundPromotion(
+    App& app)
+{
+    if (app.window)
+    {
+        KillTimer(
+            app.window,
+            kBackendPanelForegroundTimerId);
+    }
+
+    app.backendPanelForegroundProcessId = 0;
+    app.backendPanelForegroundDeadline = 0;
+    app.backendPanelWindowsBefore.clear();
+}
+
+bool promoteNewBackendPanelWindow(
+    App& app)
+{
+    if (app.backendPanelForegroundProcessId == 0)
+        return false;
+
+    const auto windows =
+        visibleTopLevelWindowsForProcess(
+            app.backendPanelForegroundProcessId);
+
+    for (HWND window :
+         windows)
+    {
+        if (!window ||
+            window == app.window ||
+            wasWindowPresentBeforePanelRequest(
+                app,
+                window))
+        {
+            continue;
+        }
+
+        if (IsIconic(
+                window))
+        {
+            ShowWindow(
+                window,
+                SW_RESTORE);
+        }
+
+        BringWindowToTop(
+            window);
+
+        SetWindowPos(
+            window,
+            HWND_TOP,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE |
+                SWP_NOSIZE |
+                SWP_SHOWWINDOW);
+
+        SetForegroundWindow(
+            window);
+
+        clearBackendPanelForegroundPromotion(
+            app);
+        return true;
+    }
+
+    return false;
+}
+
+void beginBackendPanelForegroundPromotion(
+    App& app,
+    DWORD processId,
+    std::vector<HWND> windowsBefore)
+{
+    clearBackendPanelForegroundPromotion(
+        app);
+
+    if (!app.window ||
+        processId == 0)
+    {
+        return;
+    }
+
+    app.backendPanelForegroundProcessId =
+        processId;
+    app.backendPanelForegroundDeadline =
+        GetTickCount64() +
+        kBackendPanelForegroundTimeoutMs;
+    app.backendPanelWindowsBefore =
+        std::move(
+            windowsBefore);
+
+    SetTimer(
+        app.window,
+        kBackendPanelForegroundTimerId,
+        kBackendPanelForegroundPollMs,
+        nullptr);
+
+    promoteNewBackendPanelWindow(
+        app);
+}
+} // namespace
+
 void launchBackendHardwarePanel(
     App& app)
 {
@@ -3630,6 +3815,13 @@ void launchBackendHardwarePanel(
     if (app.hardwarePanelEvaluation.route ==
         InlineEqControlPanelState::HardwarePanelRoute::LiveBackend)
     {
+        const DWORD hostProcessId =
+            app.backendPanelState.dispatcherProcessId;
+
+        auto windowsBefore =
+            visibleTopLevelWindowsForProcess(
+                hostProcessId);
+
         InlineEqBackendPanelClient::State state;
         const auto result =
             InlineEqBackendPanelClient::open(
@@ -3641,8 +3833,18 @@ void launchBackendHardwarePanel(
         app.backendPanelState =
             std::move(state);
 
-        if (result !=
+        if (result ==
             InlineEqBackendPanelClient::RequestResult::Success)
+        {
+            beginBackendPanelForegroundPromotion(
+                app,
+                hostProcessId != 0
+                    ? hostProcessId
+                    : app.backendPanelState.dispatcherProcessId,
+                std::move(
+                    windowsBefore));
+        }
+        else
         {
             const std::wstring error =
                 !app.backendPanelState.error.empty()
@@ -6911,7 +7113,7 @@ void layoutControls(
     // window without shifting field alignment.
     const int preampLabelY =
         actionY -
-        64;
+        78;
     const int preampEditY =
         preampLabelY +
         22;
@@ -6922,7 +7124,7 @@ void layoutControls(
         bandLabelY +
         22;
 
-    constexpr int editorTop = 278;
+    constexpr int editorTop = 264;
     const int filterBottom =
         bandLabelY -
         12;
@@ -6999,9 +7201,9 @@ void layoutControls(
         app.frequencyEdit,
         dpi,
         frequencyX,
-        bandEditY,
+        bandEditY + 3,
         frequencyWidth,
-        30);
+        24);
 
     moveControlDip(
         app.gainLabel,
@@ -7015,9 +7217,9 @@ void layoutControls(
         app.gainEdit,
         dpi,
         gainX,
-        bandEditY,
+        bandEditY + 3,
         gainWidth,
-        30);
+        24);
 
     moveControlDip(
         app.qLabel,
@@ -7031,9 +7233,9 @@ void layoutControls(
         app.qEdit,
         dpi,
         qX,
-        bandEditY,
+        bandEditY + 3,
         qWidth,
-        30);
+        24);
 
     moveControlDip(
         app.updateBandButton,
@@ -7055,9 +7257,9 @@ void layoutControls(
         app.preampEdit,
         dpi,
         margin,
-        preampEditY,
+        preampEditY + 3,
         92,
-        30);
+        24);
 
     moveControlDip(
         app.updatePreampButton,
@@ -7075,11 +7277,11 @@ void layoutControls(
         rightX,
         editorTop,
         rightWidth,
-        22);
+        24);
 
     const int plotTop =
         editorTop +
-        28;
+        30;
     const int plotBottom =
         preampEditY -
         8;
@@ -7103,7 +7305,7 @@ void layoutControls(
         rightX,
         preampEditY,
         rightWidth,
-        30);
+        24);
 
     InvalidateRect(
         app.plotWindow,
@@ -8177,6 +8379,25 @@ LRESULT CALLBACK windowProc(
         }
 
         if (wParam ==
+            kBackendPanelForegroundTimerId)
+        {
+            if (promoteNewBackendPanelWindow(
+                    *app))
+            {
+                return 0;
+            }
+
+            if (GetTickCount64() >=
+                app->backendPanelForegroundDeadline)
+            {
+                clearBackendPanelForegroundPromotion(
+                    *app);
+            }
+
+            return 0;
+        }
+
+        if (wParam ==
             kRuntimeUiPollTimerId)
         {
             const auto previousAvailability =
@@ -8589,6 +8810,9 @@ LRESULT CALLBACK windowProc(
             KillTimer(
                 window,
                 kRuntimeUiPollTimerId);
+            KillTimer(
+                window,
+                kBackendPanelForegroundTimerId);
 
             if (app->listenEnabled)
             {

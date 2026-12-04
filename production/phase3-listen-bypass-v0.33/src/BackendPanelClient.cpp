@@ -117,6 +117,24 @@ void copyState(
             &control->asioResult,
             0,
             0);
+
+    const HWND dispatcher =
+        reinterpret_cast<HWND>(
+            static_cast<std::uintptr_t>(
+                control->dispatcherHwnd));
+
+    if (dispatcher &&
+        IsWindow(
+            dispatcher))
+    {
+        DWORD processId = 0;
+        GetWindowThreadProcessId(
+            dispatcher,
+            &processId);
+        state.dispatcherProcessId =
+            processId;
+    }
+
     state.backendClsid =
         control->backendClsid;
     state.message =
@@ -311,6 +329,15 @@ RequestResult open(
 
     ResetEvent(
         acceptedEvent.get());
+
+    if (state.dispatcherProcessId != 0)
+    {
+        // The user explicitly initiated this action from the foreground
+        // InlineEQ panel. Allow the ASIO host process to foreground a vendor
+        // control-panel window if the driver attempts to do so itself.
+        AllowSetForegroundWindow(
+            state.dispatcherProcessId);
+    }
 
     const LONG requestSequence =
         InterlockedIncrement(

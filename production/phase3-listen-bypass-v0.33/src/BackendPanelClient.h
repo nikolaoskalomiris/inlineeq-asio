@@ -23,6 +23,7 @@ struct State
     bool liveControlAvailable = false;
     bool requestInProgress = false;
     LONG asioResult = 0;
+    DWORD dispatcherProcessId = 0;
     std::wstring backendClsid;
     std::wstring message;
     std::wstring error;
