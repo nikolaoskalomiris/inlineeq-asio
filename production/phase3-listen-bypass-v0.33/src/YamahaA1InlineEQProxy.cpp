@@ -137,6 +137,20 @@ bool setStringValue(HKEY root, const std::wstring& subKey,
     return setRc == ERROR_SUCCESS;
 }
 
+bool deleteRegistryTreeAllowMissing(
+    HKEY root,
+    const std::wstring& subKey)
+{
+    const LONG rc =
+        RegDeleteTreeW(
+            root,
+            subKey.c_str());
+
+    return
+        rc == ERROR_SUCCESS ||
+        rc == ERROR_FILE_NOT_FOUND;
+}
+
 HRESULT registerDriver()
 {
     wchar_t modulePath[MAX_PATH]{};
@@ -167,7 +181,13 @@ HRESULT registerDriver()
     // deleting the last known host-visible entry.
     const std::wstring legacyAsioKey =
         L"SOFTWARE\\ASIO\\" + std::wstring(kLegacyAsioRegistryName);
-    RegDeleteTreeW(HKEY_LOCAL_MACHINE, legacyAsioKey.c_str());
+
+    if (!deleteRegistryTreeAllowMissing(
+            HKEY_LOCAL_MACHINE,
+            legacyAsioKey))
+    {
+        return E_FAIL;
+    }
 
     return S_OK;
 }
@@ -178,16 +198,33 @@ HRESULT unregisterDriver()
     if (!clsid.empty())
     {
         const std::wstring clsidBase = L"CLSID\\" + clsid;
-        RegDeleteTreeW(HKEY_CLASSES_ROOT, clsidBase.c_str());
+        if (!deleteRegistryTreeAllowMissing(
+                HKEY_CLASSES_ROOT,
+                clsidBase))
+        {
+            return E_FAIL;
+        }
     }
 
     const std::wstring asioKey =
         L"SOFTWARE\\ASIO\\" + std::wstring(kAsioRegistryName);
-    RegDeleteTreeW(HKEY_LOCAL_MACHINE, asioKey.c_str());
+
+    if (!deleteRegistryTreeAllowMissing(
+            HKEY_LOCAL_MACHINE,
+            asioKey))
+    {
+        return E_FAIL;
+    }
 
     const std::wstring legacyAsioKey =
         L"SOFTWARE\\ASIO\\" + std::wstring(kLegacyAsioRegistryName);
-    RegDeleteTreeW(HKEY_LOCAL_MACHINE, legacyAsioKey.c_str());
+
+    if (!deleteRegistryTreeAllowMissing(
+            HKEY_LOCAL_MACHINE,
+            legacyAsioKey))
+    {
+        return E_FAIL;
+    }
 
     return S_OK;
 }
