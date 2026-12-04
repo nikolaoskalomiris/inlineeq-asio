@@ -612,3 +612,32 @@ CANONICAL_ASIO_IDENTITY_BUILD=PASS
 
 Do not register until the fresh build emits a matching
 `InlineEqBuildIdentity.txt` manifest.
+
+
+#### Canonical v0.33 build closed; registration/baseline gate
+
+The post-rename owner rebuild passed every inherited and new gate.
+
+Canonical v0.33 proxy:
+
+```text
+InlineEqAsioProxy.dll
+245760 bytes
+SHA256 271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+```
+
+Identity gates:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+The previous pre-rename v0.33 binary is retired.
+
+**Active gate:** with Potato/other ASIO hosts closed, register this exact v0.33
+binary. Require canonical `InlineEQ ASIO` registration and absence of the
+legacy `InlineEQ ASIO Phase1` key. Then open the validated Yamaha
+96 kHz / 64-sample topology and capture baseline state before touching Listen
+or ON/OFF.
