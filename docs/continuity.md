@@ -10091,3 +10091,62 @@ both registry views.
 **Current single frontier:** start Potato using canonical `InlineEQ ASIO`,
 restore the validated Yamaha 96 kHz / 64-sample topology, and capture untouched
 runtime/preview/bypass baseline before any ON/OFF, Listen or Apply interaction.
+
+
+### v0.33 canonical live baseline passed
+
+Owner started Potato with canonical `InlineEQ ASIO` and captured the untouched
+v0.33 baseline before interacting with ON/OFF, Listen or Apply.
+
+Artifact/registration:
+
+```text
+PROXY_BYTES=245760
+PROXY_SHA256=271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+CANONICAL_ASIO_KEY_PRESENT=True
+LEGACY_PHASE1_KEY_PRESENT=False
+CANONICAL_ASIO_DESCRIPTION=InlineEQ ASIO
+CANONICAL_ASIO_CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+Runtime:
+
+```text
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Preview:
+
+```text
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+previewSignature=0
+PREVIEW_STATUS_EXIT_CODE=0
+```
+
+**Confirmed:** canonical v0.33 starts cleanly on the validated Yamaha
+96 kHz / 64-sample reference topology with no preview active, committed and
+active generation aligned at 1, EQ enabled/applied, canonical Oratory1990
+source identity and zero deadline misses.
+
+**Current single frontier:** validate upper-right ON/OFF only. Do not touch
+Listen or Apply until requested/applied bypass transitions and hard bypass
+behavior are confirmed.
