@@ -46,10 +46,20 @@ The helper:
    class/interface convention as the audited proxy;
 7. calls `IASIO::init(ownerWindow)`;
 8. calls `IASIO::controlPanel()`;
-9. releases the backend, COM apartment and ownership guard when the vendor
-   panel returns.
+9. if the call returns while a same-process vendor top-level panel remains
+   visible, keeps the backend alive and pumps the helper STA message queue until
+   that panel closes;
+10. releases the backend, COM apartment and ownership guard only after the
+    modal call has returned and any observed modeless vendor panel has closed.
 
 The helper never creates ASIO buffers and never starts an audio stream.
+
+The modeless-panel hold is required because `IASIO::controlPanel()` is not a
+portable modal-dialog contract. A driver may return from the call while its
+control-panel window remains open. The helper therefore keeps the COM object
+alive and services the STA queue for same-process visible top-level vendor
+windows. A short initial grace interval catches panels created immediately
+after the call returns.
 
 ## Cross-process backend ownership
 
@@ -95,6 +105,7 @@ saved InlineEQ backend before its hardware panel can be inspected.
 The clean owner build must retain every inherited gate and additionally report:
 
 ```text
+BACKEND_PANEL_LIFETIME_TESTS=PASS
 BACKEND_INSTANCE_GUARD_TESTS=PASS
 HARDWARE_PANEL_POLICY_TESTS=PASS
 ```
@@ -103,6 +114,8 @@ The Release artifact set must include:
 
 ```text
 InlineEqBackendPanelLauncher.exe
+InlineEqBackendPanelLifetimeProbe.exe
+InlineEqBackendPanelLifetime.lib
 InlineEqBackendInstanceGuardProbe.exe
 InlineEqBackendInstanceGuard.lib
 ```

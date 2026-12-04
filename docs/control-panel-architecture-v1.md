@@ -191,7 +191,9 @@ The selected path is a separate STA helper process with a shared cross-process
 backend-instance ownership guard. The GUI permits launch only when no allocated
 InlineEQ runtime is observable. The helper validates the selected installed
 CLSID, initializes the backend with a same-process hidden owner window, invokes
-`controlPanel()`, then releases the backend and exits.
+`controlPanel()`, and if the driver returns modelessly it keeps the backend
+alive while pumping the helper message queue until the vendor panel closes.
+Only then does it release the backend and exit.
 
 Canonical contract:
 `docs/backend-hardware-control-panel-launcher-v1.md`.

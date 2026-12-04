@@ -869,6 +869,7 @@ unreviewed DLL at the same path.
 validation DLL. Require all inherited tests plus:
 
 ```text
+BACKEND_PANEL_LIFETIME_TESTS=PASS
 BACKEND_INSTANCE_GUARD_TESTS=PASS
 HARDWARE_PANEL_POLICY_TESTS=PASS
 ```
@@ -876,3 +877,15 @@ HARDWARE_PANEL_POLICY_TESTS=PASS
 and require `InlineEqBackendPanelLauncher.exe` in the Release artifacts.
 Do not start an ASIO host or re-register the rebuilt proxy until the complete
 build transcript is reviewed.
+
+
+#### Hardware-panel modeless lifetime hardening
+
+The final API audit before owner build confirmed that ASIO `controlPanel()`
+cannot be treated as a portable modal call. The helper now retains the
+backend object and pumps its STA queue while a same-process visible vendor
+panel remains open. The clean build must additionally report:
+
+```text
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+```

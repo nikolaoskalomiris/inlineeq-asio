@@ -10650,5 +10650,22 @@ the old registration.
 
 **Current single frontier:** unregister with the stream closed, pull this
 source, and clean-build it. Do not re-register/start audio until all inherited
-gates plus `BACKEND_INSTANCE_GUARD_TESTS=PASS` and
+gates plus `BACKEND_PANEL_LIFETIME_TESTS=PASS`,
+`BACKEND_INSTANCE_GUARD_TESTS=PASS`, and
 `HARDWARE_PANEL_POLICY_TESTS=PASS` are confirmed.
+
+
+### Phase 3 step 7 modeless controlPanel() lifetime hardening
+
+Final API audit before owner build established that an ASIO driver's
+`controlPanel()` call cannot be assumed to block until its UI closes.
+
+The helper now retains the selected backend after `controlPanel()` returns,
+scans for same-process visible top-level vendor windows, and pumps the STA
+message queue until an observed modeless panel closes. A bounded initial
+grace interval covers panels created immediately after the call returns.
+
+The synthetic `InlineEqBackendPanelLifetimeProbe.exe` must print
+`BACKEND_PANEL_LIFETIME_TESTS=PASS`.
+
+**Current single frontier remains the clean owner build.**
