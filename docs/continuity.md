@@ -9433,3 +9433,28 @@ procedure must preserve an exact rollback to the validated v0.12 path/hash,
 record pre/post registry identity, avoid in-place binary replacement, and define
 the observer runtime-status capture/acceptance steps. Do not execute the swap
 until that procedure is explicitly reviewed.
+
+
+### Controlled observer swap / rollback procedure specified
+
+Design-only procedure committed at:
+
+`docs/proxy-lifecycle-observer-swap-rollback-v1.md`
+
+The procedure derives the smallest live substitution from the audited source:
+v0.32 deliberately keeps the validated proxy CLSID and
+`InlineEQ ASIO Phase1` ASIO identity but disables self-registration. The
+diagnostic swap therefore changes only the existing CLSID's
+`InprocServer32` default path while Potato is closed; the ASIO key, CLSID,
+backend configuration and validated v0.12 DLL remain untouched.
+
+The procedure requires exact pre-swap hashes, registry exports, loaded-module
+verification, two v2 runtime-status snapshots across a bounded 10-second
+observation, and mandatory restoration to the validated v0.12 path/hash after
+the capture.
+
+Status: **procedure specified; execution not yet authorized**.
+
+Next gate: review the exact PowerShell 5.1 execution commands against this
+design. Do not mutate the registry or load the observer until that command
+sequence is reviewed.
