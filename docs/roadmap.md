@@ -662,3 +662,23 @@ SHA256 271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
 ASIO hosts closed. No rebuild is required. After successful canonical
 registration, capture the untouched v0.33 baseline before testing ON/OFF or
 Listen.
+
+
+#### Canonical registration passed; audit both registry views before live baseline
+
+Canonical v0.33 registration succeeded with:
+
+```text
+InlineEQ ASIO
+SHA256 271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+A new read-only `tools/Audit-InlineEqRegistration.ps1` checks both 64-bit and
+32-bit registry views for duplicate/stale InlineEQ ASIO keys and same-CLSID COM
+registrations.
+
+**Active gate:** run that audit before starting Potato. Do not delete rollback
+artifacts or historical evidence. If the audit is clean, continue directly to
+the v0.33 baseline capture; if not, clean only the exact reported registry
+entries.
