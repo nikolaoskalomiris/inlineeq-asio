@@ -38,7 +38,7 @@ try {
         throw "This capture must run in 64-bit Windows PowerShell."
     }
 
-    $probeType = "InlineEqAudio.EndpointProbe" -as [type]
+    $probeType = "InlineEqAudioV2.EndpointProbe" -as [type]
 
     if ($null -eq $probeType) {
         $source = @'
@@ -46,7 +46,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace InlineEqAudio
+namespace InlineEqAudioV2
 {
     internal enum EDataFlow
     {
@@ -486,7 +486,7 @@ namespace InlineEqAudio
     Write-Output ""
     "=== DIRECT MMDEVICE ENDPOINT STATE ==="
 
-    $endpointRecords = @([InlineEqAudio.EndpointProbe]::Capture())
+    $endpointRecords = @([InlineEqAudioV2.EndpointProbe]::Capture())
 
     $relevantEndpoints = @(
         $endpointRecords |
