@@ -366,3 +366,26 @@ records such per-endpoint errors without aborting.
 **Immediate gate:** while the current Voicemeeter Input stall is still active,
 rerun the updated capture tool and retain the full successful output before
 changing the Windows playback endpoint.
+
+
+#### MMDevice state gate closed; direct-Yamaha A1 trigger gate
+
+The successful stalled/healthy V3 comparison shows that
+`Voicemeeter Input` remains MMDevice `ACTIVE` in both states. The
+discriminator is default render routing: stalled when Voicemeeter Input owns
+Console/Multimedia, healthy when Steinberg owns the default roles.
+
+The InlineEQ/Yamaha ASIO stream remained active and deadline-clean in both
+states. The repeated 26 stale NOTPRESENT endpoint records are present in both
+states and are not a discriminator.
+
+**Active gate:** while healthy, set Potato A1 directly to Yamaha Steinberg USB
+ASIO and verify the InlineEQ module is absent. Then select the Windows
+`Voicemeeter Input` endpoint to trigger the same path. If the immediate stall
+reproduces with no InlineEQ module loaded, InlineEQ is not required for this
+failure mode.
+
+The capture tool now records InlineEQ module presence and tolerates absence of
+the v0.12 runtime-status server.
+
+Phase 3 staged-live publication remains paused.
