@@ -1115,3 +1115,23 @@ captured recurrence.
 Next bounded step: use the same ETL's CSwitch/ReadyThread/SampledProfile data to
 inspect `audiodg.exe` scheduling during the captured stall. No new runtime
 reproduction is required.
+
+
+## No AudioDg crash/watchdog event in captured stall
+
+The complete `Microsoft.Windows.Audio.Service` provider export contains only six
+runtime/state rows: three `AudioSrvStreamState` rows and three corresponding
+`AudioSrvStreamState_PolicyVolume` rows.
+
+No `AudioDgCrash`, watchdog, glitch, failure or equivalent runtime event is
+present in that provider export.
+
+**Confirmed:** the captured recurrence is not an AudioDg crash/watchdog recovery
+case. Windows Audio Service remains alive and reports the affected render stream
+as running and fully unattenuated while session/endpoint meters remain at zero.
+
+**Strongly supported:** the failure mode is a live-but-nonprogressing shared
+audio-engine/render path rather than a terminated/restarted AudioDg process.
+
+Next bounded step remains offline scheduling analysis of `audiodg.exe` from the
+existing ETL's CSwitch/ReadyThread/SampledProfile data.

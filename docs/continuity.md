@@ -8807,3 +8807,14 @@ DPC/ISR latency.
 
 Next bounded investigation step: offline `audiodg.exe` scheduling analysis from
 the existing ETL's CSwitch/ReadyThread/SampledProfile data.
+
+
+### Confirmed - no AudioDg crash/watchdog event
+
+The complete `Microsoft.Windows.Audio.Service` provider export contains only
+stream-state and policy-volume rows. No `AudioDgCrash`, watchdog, glitch or
+failure event is present.
+
+This recurrence is therefore a live-but-nonprogressing engine/render-path state,
+not an AudioDg crash/restart event. Continue with offline `audiodg.exe`
+scheduling analysis from the same ETL.
