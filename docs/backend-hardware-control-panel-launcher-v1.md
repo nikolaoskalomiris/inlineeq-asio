@@ -154,3 +154,18 @@ PROXY_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
 The helper and both new probe executables are present in the Release artifacts.
 
 This closes build acceptance only. Yamaha live validation remains required.
+
+
+## Canonical registration result
+
+The clean-built successor proxy was registered and independently audited:
+
+```text
+REGISTERED_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+Live Yamaha lifecycle validation remains pending.

@@ -10727,3 +10727,41 @@ build error or new acceptance-gate failure is present.
 hosts closed, audit both registry views, then perform the step-7 Yamaha live
 lifecycle validation. Phase 3 step 7 remains open until the hardware-panel
 blocked/launch/ownership/restart sequence passes.
+
+
+### Phase 3 step 7 canonical registration audit - PASS
+
+The clean-built hardware-panel successor was registered with all ASIO hosts
+closed.
+
+Exact registered artifact:
+
+```text
+REGISTERED_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+THREADING_MODEL=Apartment
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+Cross-view audit:
+
+```text
+Registry64: ASIO_INLINEEQ_MATCH_COUNT=1
+Registry64: CLSID_PRESENT=True
+Registry32: ASIO_INLINEEQ_MATCH_COUNT=0
+Registry32: CLSID_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+The configured/installed backend remains Yamaha Steinberg USB ASIO with CLSID
+`{CB7F9FFD-A33B-48B2-8BC0-437D94F37142}`.
+
+**Confirmed:** the exact reviewed step-7 binary is now the sole canonical
+64-bit InlineEQ ASIO registration.
+
+**Current single frontier:** start the validated Yamaha 96 kHz / 64-sample
+topology and capture an untouched runtime baseline before interacting with the
+new Hardware Panel button. Then verify the GUI blocks Hardware Panel while the
+backend is allocated.

@@ -910,3 +910,24 @@ SHA256 9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
 **Active gate:** canonical registration audit, then Yamaha hardware-panel
 lifecycle validation. Do not mark step 7 complete until live blocking, vendor
 panel launch, ownership exclusion, and post-panel stream restart all pass.
+
+
+#### Phase 3 step 7 registration audit passed; live baseline active
+
+The exact clean-built step-7 proxy
+
+```text
+SHA256 9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+```
+
+is now the sole canonical 64-bit `InlineEQ ASIO` registration. Both the
+registration wrapper and independent cross-view audit report:
+
+```text
+LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+**Active gate:** fresh Yamaha 96 kHz / 64-sample runtime baseline, then
+allocated-stream Hardware Panel blocking.
