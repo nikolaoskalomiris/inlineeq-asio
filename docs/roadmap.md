@@ -975,3 +975,22 @@ The validated realtime callback and host-buffer-forwarding bodies are unchanged.
 **Active gate:** close the currently running old candidate, unregister it, pull
 the live-instance successor, and clean-build. Do not register the rebuild until
 all inherited gates plus the new live backend-panel control probe pass.
+
+
+#### Step 7 live-instance successor build passed; registration gate active
+
+The clean owner build of source commit
+`493a383f39a9bd7499bf5ff56d4271919a00da63` passed the new live-control
+probe and all inherited gates.
+
+```text
+BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+**Active gate:** register/audit this exact binary, then open the Yamaha hardware
+panel from InlineEQ while the validated 96 kHz / 64-sample stream remains
+active and clean. Do not change rate/buffer values during the Phase 3 gate.

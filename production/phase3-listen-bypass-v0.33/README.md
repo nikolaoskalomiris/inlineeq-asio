@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **Phase 3 step 7 live-instance hardware-panel successor; prior helper-only candidate baseline passed but its close-stream policy was rejected; clean rebuild pending**
+Status: **Phase 3 step 7 live-instance hardware-panel validation candidate; clean build passed; registration/Yamaha live validation pending**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
@@ -273,3 +273,18 @@ The realtime EQ and buffer-forwarding bodies are unchanged.
 
 Current DSP capability is still exactly 96 kHz. Live panel validation must not
 change sample rate or buffer size until the later runtime-generalization work.
+
+
+### Live-instance successor build identity
+
+The clean owner build passed
+`BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS` and every inherited gate.
+
+```text
+PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+PROXY_BYTES=252928
+```
+
+Do not treat step 7 as accepted until this exact binary is registered and the
+Yamaha hardware panel opens from the live backend while 96 kHz / 64-sample
+playback remains clean.

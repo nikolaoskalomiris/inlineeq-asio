@@ -10840,3 +10840,65 @@ buffer reconfiguration acceptance remains later work.
 `9AE92D...` candidate, pull the live-instance successor, and clean-build it.
 Do not register the new binary until
 `BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS` and every inherited gate are reviewed.
+
+
+### Step 7 live-instance successor clean build - PASS
+
+Owner clean-built source commit
+`493a383f39a9bd7499bf5ff56d4271919a00da63` after unregistering the prior
+helper-only candidate.
+
+Build environment:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+```
+
+All inherited semantic/runtime-model gates passed. Step-7-specific gates:
+
+```text
+BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+```
+
+Canonical identity gates passed:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+Live-instance successor proxy:
+
+```text
+InlineEqAsioProxy.dll
+252928 bytes
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+The new live-control artifacts were emitted:
+
+```text
+InlineEqBackendPanelClient.lib
+InlineEqBackendPanelControlProbe.exe
+```
+
+alongside the standalone helper, lifetime probe/library and ownership-guard
+probe/library.
+
+Warnings remain non-gating cleanup items: alignment padding on shared control
+blocks (including the new backend-panel control block), the existing
+`WIN32_LEAN_AND_MEAN` redefinition, constant-condition probe warning,
+unreferenced GUI parameter, and existing DEF/linker warnings. No error or
+acceptance-gate failure occurred.
+
+**Current single frontier:** register this exact
+`83EC24F5...7E59` successor with all ASIO hosts closed, audit both registry
+views, then live-validate that Hardware Panel is enabled and opens the existing
+Yamaha backend during clean 96 kHz / 64-sample playback.

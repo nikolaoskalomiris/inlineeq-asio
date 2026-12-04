@@ -1,6 +1,6 @@
 # Backend hardware control-panel launcher v1
 
-Status: **Phase 3 step 7 live-instance successor implemented; clean owner rebuild/Yamaha validation pending**
+Status: **Phase 3 step 7 live-instance successor clean build passed; registration/Yamaha live validation pending**
 
 ## Product requirement
 
@@ -146,3 +146,21 @@ After build/registration review of the successor:
    96 kHz / 64-sample stream and zero callback deadline misses.
 
 Only after that sequence passes may Phase 3 step 7 be marked complete.
+
+
+## Live-instance owner build result
+
+Clean x64 Release build of
+`493a383f39a9bd7499bf5ff56d4271919a00da63` passed:
+
+```text
+BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+The proxy is 252928 bytes. Registration and Yamaha live-instance validation
+remain pending.
