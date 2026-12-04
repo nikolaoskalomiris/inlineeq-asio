@@ -9620,3 +9620,20 @@ Current bounded causal A/B: while healthy, compare selecting
 `Voicemeeter Input` with Potato A1 already configured directly to Yamaha
 versus A1 configured through InlineEQ. Do not change A1 after onset and call
 that a recovery test.
+
+
+### MMDevice probe now tolerates stale endpoint records
+
+The corrected IID exposed a second independent capture issue during the live
+Voicemeeter Input stall: direct endpoint enumeration returned
+`0xE000020B` (`SPAPI_E_NO_SUCH_DEVINST`, device instance absent from the
+hardware tree).
+
+This is now treated as evidence instead of a fatal script error.
+`tools/Capture-AudioStallState.ps1` uses `InlineEqAudioV3`, records
+per-endpoint `CaptureError` values and continues the rest of the capture.
+Static audit confirms no old V2 type, no `Marshal.ThrowExceptionForHR`, and no
+PowerShell `else` block remain.
+
+The active stall should be preserved and recaptured with this version before
+any endpoint recovery action.
