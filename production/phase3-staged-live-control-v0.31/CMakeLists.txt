@@ -1,0 +1,435 @@
+cmake_minimum_required(VERSION 3.20)
+project(InlineEqAsioPhase3StagedLiveControl VERSION 0.31.0 LANGUAGES CXX)
+
+if (NOT WIN32)
+    message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
+endif()
+
+set(ASIO_SDK_DIR "" CACHE PATH
+    "Path to ASIO SDK subset root containing common/asio.h and common/asiosys.h")
+
+foreach(req asio.h asiosys.h)
+    if (NOT EXISTS "${ASIO_SDK_DIR}/common/${req}")
+        message(FATAL_ERROR "Missing ${ASIO_SDK_DIR}/common/${req}")
+    endif()
+endforeach()
+
+set(PRESET_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990.json")
+set(LIVE_PRESET_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/live-preset-v1/DT770-PreampMinus6.json")
+if (NOT EXISTS "${PRESET_SOURCE}")
+    message(FATAL_ERROR "Missing reference preset: ${PRESET_SOURCE}")
+endif()
+if (NOT EXISTS "${LIVE_PRESET_SOURCE}")
+    message(FATAL_ERROR "Missing live preset fixture: ${LIVE_PRESET_SOURCE}")
+endif()
+
+add_library(InlineEqControlServices STATIC
+    src/PresetLoader.cpp
+    src/PresetLoader.h
+    src/EqApoText.cpp
+    src/EqApoText.h
+    src/HeadroomAnalysis.cpp
+    src/HeadroomAnalysis.h
+    src/BackendCatalog.cpp
+    src/BackendCatalog.h
+)
+target_include_directories(InlineEqControlServices PUBLIC src)
+target_compile_features(InlineEqControlServices PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqControlServices PRIVATE
+    _CRT_SECURE_NO_WARNINGS
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqControlServices PRIVATE /W4 /permissive- /EHsc)
+endif()
+target_link_libraries(InlineEqControlServices PUBLIC ole32 advapi32)
+
+add_library(InlineEqLivePresetClient STATIC
+    src/LivePresetClient.cpp
+    src/LivePresetClient.h
+    src/LivePresetControl.h
+)
+target_include_directories(InlineEqLivePresetClient PUBLIC src)
+target_compile_features(InlineEqLivePresetClient PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqLivePresetClient PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqLivePresetClient PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqBypassClient STATIC
+    src/BypassClient.cpp
+    src/BypassClient.h
+    src/InlineEqControl.h
+)
+target_include_directories(InlineEqBypassClient PUBLIC src)
+target_compile_features(InlineEqBypassClient PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqBypassClient PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqBypassClient PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqRuntimeStatusClient STATIC
+    src/RuntimeStatusClient.cpp
+    src/RuntimeStatusClient.h
+    src/RuntimeStatusControl.h
+)
+target_include_directories(InlineEqRuntimeStatusClient PUBLIC src)
+target_compile_features(InlineEqRuntimeStatusClient PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqRuntimeStatusClient PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqRuntimeStatusClient PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqControlPanelModel STATIC
+    src/ControlPanelState.cpp
+    src/ControlPanelState.h
+)
+target_include_directories(InlineEqControlPanelModel PUBLIC src)
+target_compile_features(InlineEqControlPanelModel PUBLIC cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqControlPanelModel PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqPresetEditorModel STATIC
+    src/PresetEditorModel.cpp
+    src/PresetEditorModel.h
+)
+target_include_directories(InlineEqPresetEditorModel PUBLIC src)
+target_compile_features(InlineEqPresetEditorModel PUBLIC cxx_std_17)
+target_link_libraries(InlineEqPresetEditorModel PUBLIC InlineEqControlServices)
+if (MSVC)
+    target_compile_options(InlineEqPresetEditorModel PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqAsioProxy SHARED
+    src/YamahaA1InlineEQProxy.cpp
+    src/YamahaA1InlineEQProxy.h
+    src/BackendSelection.cpp
+    src/BackendSelection.h
+    src/OutputPairRouting.cpp
+    src/OutputPairRouting.h
+    src/LivePresetValidation.cpp
+    src/LivePresetValidation.h
+    src/LivePresetControl.h
+    src/BypassState.cpp
+    src/BypassState.h
+    src/RuntimeStatusMath.cpp
+    src/RuntimeStatusMath.h
+    src/RuntimeStatusControl.h
+    src/InlineEqControl.h
+    src/InlineEqAsioProxy.def
+)
+
+target_include_directories(InlineEqAsioProxy PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+
+target_compile_features(InlineEqAsioProxy PRIVATE cxx_std_17)
+
+target_compile_definitions(InlineEqAsioProxy PRIVATE
+    _CRT_SECURE_NO_WARNINGS
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+
+if (MSVC)
+    target_compile_options(InlineEqAsioProxy PRIVATE /W4 /permissive- /EHsc)
+    target_link_options(InlineEqAsioProxy PRIVATE
+        "/DEF:${CMAKE_CURRENT_SOURCE_DIR}/src/InlineEqAsioProxy.def"
+    )
+endif()
+
+target_link_libraries(InlineEqAsioProxy PRIVATE InlineEqControlServices ole32 advapi32)
+
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxy")
+
+add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-Oratory1990.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${LIVE_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-PreampMinus6.json"
+)
+
+add_executable(YamahaInlineEQControl
+    src/YamahaInlineEQControl.cpp
+)
+target_link_libraries(YamahaInlineEQControl PRIVATE InlineEqBypassClient)
+target_include_directories(YamahaInlineEQControl PRIVATE src)
+target_compile_features(YamahaInlineEQControl PRIVATE cxx_std_17)
+target_compile_definitions(YamahaInlineEQControl PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(YamahaInlineEQControl PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqPresetProbe
+    src/InlineEqPresetProbe.cpp
+)
+target_link_libraries(InlineEqPresetProbe PRIVATE InlineEqControlServices)
+target_compile_features(InlineEqPresetProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPresetProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPresetProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqEqApoProbe
+    src/InlineEqEqApoProbe.cpp
+)
+target_link_libraries(InlineEqEqApoProbe PRIVATE InlineEqControlServices)
+target_include_directories(InlineEqEqApoProbe PRIVATE src)
+target_compile_features(InlineEqEqApoProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqEqApoProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqEqApoProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqOutputPairProbe
+    src/InlineEqOutputPairProbe.cpp
+    src/OutputPairRouting.cpp
+    src/OutputPairRouting.h
+)
+target_include_directories(InlineEqOutputPairProbe PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqOutputPairProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqOutputPairProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqOutputPairProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqHeadroomProbe
+    src/InlineEqHeadroomProbe.cpp
+)
+target_link_libraries(InlineEqHeadroomProbe PRIVATE InlineEqControlServices)
+target_include_directories(InlineEqHeadroomProbe PRIVATE src)
+target_compile_features(InlineEqHeadroomProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqHeadroomProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqHeadroomProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqPresetControl
+    src/InlineEqPresetControl.cpp
+)
+target_link_libraries(InlineEqPresetControl PRIVATE InlineEqLivePresetClient)
+target_include_directories(InlineEqPresetControl PRIVATE src)
+target_compile_features(InlineEqPresetControl PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPresetControl PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPresetControl PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqLivePresetProbe
+    src/InlineEqLivePresetProbe.cpp
+    src/LivePresetValidation.cpp
+    src/LivePresetValidation.h
+)
+target_link_libraries(InlineEqLivePresetProbe PRIVATE InlineEqControlServices)
+target_include_directories(InlineEqLivePresetProbe PRIVATE src)
+target_compile_features(InlineEqLivePresetProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqLivePresetProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqLivePresetProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqBypassStateProbe
+    src/InlineEqBypassStateProbe.cpp
+    src/BypassState.cpp
+    src/BypassState.h
+)
+target_include_directories(InlineEqBypassStateProbe PRIVATE src)
+target_compile_features(InlineEqBypassStateProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqBypassStateProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqBypassStateProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqBypassClientProbe
+    src/InlineEqBypassClientProbe.cpp
+)
+target_link_libraries(InlineEqBypassClientProbe PRIVATE InlineEqBypassClient)
+target_include_directories(InlineEqBypassClientProbe PRIVATE src)
+target_compile_features(InlineEqBypassClientProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqBypassClientProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqBypassClientProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqRuntimeStatus
+    src/InlineEqRuntimeStatus.cpp
+)
+target_link_libraries(InlineEqRuntimeStatus PRIVATE InlineEqRuntimeStatusClient)
+target_include_directories(InlineEqRuntimeStatus PRIVATE src)
+target_compile_features(InlineEqRuntimeStatus PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqRuntimeStatus PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqRuntimeStatus PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqRuntimeStatusProbe
+    src/InlineEqRuntimeStatusProbe.cpp
+    src/RuntimeStatusMath.cpp
+    src/RuntimeStatusMath.h
+)
+target_include_directories(InlineEqRuntimeStatusProbe PRIVATE src)
+target_compile_features(InlineEqRuntimeStatusProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqRuntimeStatusProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqRuntimeStatusProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqControlServicesProbe
+    src/InlineEqControlServicesProbe.cpp
+)
+target_include_directories(InlineEqControlServicesProbe PRIVATE src)
+target_compile_features(InlineEqControlServicesProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqControlServicesProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+target_link_libraries(InlineEqControlServicesProbe PRIVATE InlineEqControlServices)
+if (MSVC)
+    target_compile_options(InlineEqControlServicesProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqControlPanel WIN32
+    src/InlineEqControlPanel.cpp
+)
+target_include_directories(InlineEqControlPanel PRIVATE src)
+target_compile_features(InlineEqControlPanel PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqControlPanel PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+    UNICODE
+    _UNICODE
+)
+target_link_libraries(InlineEqControlPanel PRIVATE
+    InlineEqControlServices
+    InlineEqLivePresetClient
+    InlineEqRuntimeStatusClient
+    InlineEqControlPanelModel
+    InlineEqPresetEditorModel
+    comctl32
+    comdlg32
+    d2d1
+    dwrite
+    dwmapi
+)
+if (MSVC)
+    target_compile_options(InlineEqControlPanel PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqControlPanelStateProbe
+    src/InlineEqControlPanelStateProbe.cpp
+)
+target_include_directories(InlineEqControlPanelStateProbe PRIVATE src)
+target_compile_features(InlineEqControlPanelStateProbe PRIVATE cxx_std_17)
+target_link_libraries(InlineEqControlPanelStateProbe PRIVATE InlineEqControlPanelModel)
+if (MSVC)
+    target_compile_options(InlineEqControlPanelStateProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqPresetEditorModelProbe
+    src/InlineEqPresetEditorModelProbe.cpp
+)
+target_include_directories(InlineEqPresetEditorModelProbe PRIVATE src)
+target_compile_features(InlineEqPresetEditorModelProbe PRIVATE cxx_std_17)
+target_link_libraries(InlineEqPresetEditorModelProbe PRIVATE InlineEqPresetEditorModel)
+if (MSVC)
+    target_compile_options(InlineEqPresetEditorModelProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
