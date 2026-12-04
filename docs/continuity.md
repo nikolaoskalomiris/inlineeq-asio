@@ -9193,3 +9193,83 @@ Windows build and returned all eight case PASS lines plus
 Next gate: owner clean MSVC build with the pinned ASIO SDK while the currently
 registered v0.12 stream may remain in use. Do not register or load the observer
 DLL after building it.
+
+
+### Proxy lifecycle observer v0.32 owner MSVC build passed
+
+Owner checkout:
+
+```text
+d9f3de94a4519d2e50eb5d036fb055fae149a953
+```
+
+MSVC environment:
+
+```text
+MSVC 19.44.35230.0
+Visual Studio 2022 Build Tools
+Windows SDK 10.0.26100.0
+ASIO SDK path:
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+All inherited offline gates passed.
+
+Lifecycle classification gate:
+
+```text
+INSIDE_CALLBACK_CLASSIFICATION=PASS
+OUTSIDE_CALLBACK_CLASSIFICATION=PASS
+DUPLICATE_INSIDE_CLASSIFICATION=PASS
+CROSS_THREAD_CLASSIFICATION=PASS
+SEMANTIC_DEPTH_MISMATCH_CLASSIFICATION=PASS
+DEFERRED_BACKEND_RESULT_CLASSIFICATION=PASS
+DIRECT_BACKEND_RESULT_CLASSIFICATION=PASS
+OTHER_BACKEND_RESULT_CLASSIFICATION=PASS
+PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS
+```
+
+Build result:
+
+```text
+Build succeeded.
+```
+
+Primary diagnostic identities:
+
+```text
+InlineEqAsioProxyObserver.dll
+size=118784
+SHA256=59243122D9640D38490D7AF62B59E3D044E4608CF5031CB80C24F264CBC81829
+
+InlineEqRuntimeStatusObserver.exe
+size=19456
+SHA256=631B89FF89FD80CF4BBDD5F0ADA55772A5D732CF1D65AFC7DDEEEF32C23BCB5C
+
+InlineEqProxyLifecycleObserverProbe.exe
+size=13312
+SHA256=818D785281934640BD6C02C2204795F998945BDA628869DB60C70872AEC66685
+```
+
+The build emitted existing/non-fatal alignment and macro-redefinition warnings,
+plus linker warnings from the inherited module-definition file. One observer-
+specific hygiene warning is material before any diagnostic swap:
+
+```text
+InlineEqAsioProxyObserver.exp : warning LNK4070:
+/OUT:InlineEqAsioProxy.dll directive ... differs from output filename
+InlineEqAsioProxyObserver.dll; ignoring directive
+```
+
+The produced DLL name is nevertheless `InlineEqAsioProxyObserver.dll`.
+This warning does not invalidate the offline build gate, but the diagnostic
+snapshot must remove the stale inherited module-definition library name before
+any live loading/registration experiment is considered.
+
+Current production audio remains the already registered validated v0.12
+`InlineEQ ASIO Phase1`; this observer binary has not been registered or
+loaded.
+
+Next bounded task: fix the observer .def library-name hygiene only, rebuild, and
+reconfirm the same offline gates and new observer DLL hash. Do not touch the
+registered v0.12 stream.

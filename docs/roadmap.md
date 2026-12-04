@@ -172,3 +172,18 @@ using the pinned ASIO SDK path. All inherited gates and
 
 The existing registered `InlineEQ ASIO Phase1` stream must not be changed,
 unregistered, or replaced during this build gate.
+
+
+#### Owner MSVC observer build passed; .def hygiene gate
+
+The v0.32 owner MSVC build passed all inherited gates and
+`PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS`.
+
+Before any diagnostic swap is considered, remove the stale inherited
+`InlineEqAsioProxy.dll` library-name directive from the observer snapshot's
+module-definition file (or change it to the diagnostic output name) so the
+build no longer emits LNK4070 about the observer DLL output name.
+
+This is build-system hygiene only. Do not alter callback semantics, observer
+logic, CLSID, registration state, or the currently streaming registered v0.12.
+After that single change, owner rebuild is the next gate.
