@@ -81,7 +81,7 @@ Required sequence:
    callbacks and then did not recur during a 45-minute controlled comparison after
    complete Equalizer APO / VoicemeeterClient removal. Equalizer APO involvement is
    strongly supported, not proven causal; the incident no longer blocks Phase 3.
-6. **Active:** Add staged live editing through the existing live-preset v1 protocol plus
+6. **Complete:** Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls, with explicit runtime-capability/error state
    rather than assuming every backend/runtime accepts live publication.
    Reusable live-preset and bypass-client extractions are complete and
@@ -104,7 +104,7 @@ system to the canonical driver name "InlineEQ ASIO" and explicitly remove the
 old "InlineEQ ASIO Phase1" ASIO registry entry. Do not test Apply, add
 Listen-mode audition, or add requested/applied bypass UI until this ASIO
 contract gate is closed.
-7. Audit and implement the selected backend hardware control-panel launcher.
+7. **Active:** Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.
 
@@ -818,3 +818,24 @@ Rollback semantics are therefore proven. The Listen rate gate remains open.
 **Active gate:** close the stream, unregister the current pre-fix v0.33 DLL,
 clean-build corrected v0.33, re-register it, then repeat baseline and Listen
 validation.
+
+
+#### Corrected v0.33 Listen gate closed; hardware control-panel launcher active
+
+The exact corrected v0.33 proxy
+`24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2`
+passed the fresh Yamaha 96 kHz / 64-sample baseline, idle Listen duplicate
+suppression, bounded continuous-edit publication-rate gate and deterministic
+coefficient-different Listen OFF rollback.
+
+The controlled rollback published one preview bank and one restore bank,
+preserved committed generation 1, produced exactly one IIR state reset on
+coefficient-different restore, and retained zero callback deadline misses.
+
+Together with the already passed Apply and requested/applied hard-bypass gates,
+this closes Phase 3 step 6.
+
+**Active gate:** Phase 3 step 7. Audit and implement launching the selected
+backend's native ASIO hardware control panel from the standalone InlineEQ
+control-panel process. Keep this entirely outside the realtime callback and do
+not change audio transport, callback ordering or parameter-bank semantics.

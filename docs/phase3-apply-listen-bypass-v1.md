@@ -994,3 +994,52 @@ that local editor change, capture the active preview, then turn Listen OFF and
 capture rollback. The restored committed bank must return to the canonical
 preset and, because the coefficient signature is deliberately different,
 produce exactly one callback state reset.
+
+
+## Corrected-hash deterministic Listen rollback - PASS
+
+A controlled coefficient-different rollback closed the remaining Listen
+semantics ambiguity.
+
+Starting from the restored generation-78 committed state, the local editor was
+reset to baseline, Listen was enabled, and only the 970 Hz PK gain was changed
+from -0.7 dB to -0.8 dB.
+
+Active preview:
+
+```text
+activeGeneration=79
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackBankSwitches=78
+callbackStateResets=0
+callbackDeadlineMisses=0
+previewActive=1
+previewActiveGeneration=79
+previewCommittedGeneration=1
+previewSignature=793E767FE53FF803
+```
+
+After Listen OFF:
+
+```text
+activeGeneration=80
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackBankSwitches=79
+callbackStateResets=1
+callbackDeadlineMisses=0
+previewActive=0
+previewActiveGeneration=80
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+**Confirmed:** the deliberate preview mutation published exactly one bank,
+did not replace committed generation 1 and did not reset IIR state. Listen OFF
+then published exactly one committed bank, restored canonical source/preamp
+identity, cleared preview state, and performed exactly one block-boundary IIR
+state reset because the coefficient signature changed. Realtime deadline misses
+remained zero.
+
+This closes corrected v0.33 Listen publication/coalescing/rollback validation.
