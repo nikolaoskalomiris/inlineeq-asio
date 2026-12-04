@@ -432,3 +432,48 @@ Do not reinstall Yamaha or Voicemeeter until an installable InlineEQ release
 candidate with deterministic rollback exists. After that artifact is pinned,
 perform the Voicemeeter cleanup as a separate environment-remediation sequence
 and re-run the endpoint trigger without changing the InlineEQ binary.
+
+
+#### Apply / Listen / bypass product contract; Apply validation gate
+
+Owner-approved Phase 3 interaction contract is pinned at
+`docs/phase3-apply-listen-bypass-v1.md`.
+
+Backend audit result:
+
+- validated v0.12 and v0.31 proxy source are the same Git blob
+  `95ea0c88a71ef9233717d1d5be8f2c22773167ab`;
+- no stall-investigation commit modified the validated v0.12 production tree;
+- the v0.31 ASIO callback-contract probe is test-only;
+- the v0.32 observer is a separate build-only diagnostic and is not a production
+  runtime successor.
+
+Therefore no stall-motivated production audio-backend change needs to be
+reverted.
+
+**Active gate:** prove existing v0.31 `Apply to Playback` publication before
+adding new UI/runtime behavior. Use
+`tools/Validate-Phase3Apply.ps1` after a controlled Apply against the
+validated v0.12 Yamaha 96 kHz / 64-sample stream.
+
+Acceptance:
+
+```text
+APPLY_STREAM_ACTIVE=TRUE
+APPLY_FNV_MATCH=TRUE
+APPLY_PREAMP_MATCH=TRUE
+APPLY_GENERATION_ADVANCED=TRUE
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+After this passes, create a bounded successor with:
+
+- top-right ON/OFF using requested/applied hard-bypass state;
+- bottom `Listen` + `Apply` controls;
+- transient Listen preview that reverts to last Applied state when disabled;
+- in-memory, latest-wins preview IPC capped initially at 30 Hz;
+- no callback allocation/lock/wait/filesystem/GUI/blocking IPC;
+- no new audio FIFO or deliberate transport latency.
+
+Do not implement Listen by repeatedly invoking the durable atomic JSON file
+write path.
