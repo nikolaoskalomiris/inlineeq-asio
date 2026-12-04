@@ -9590,3 +9590,33 @@ again unchanged during the next stall before any recovery action.
 User-facing PowerShell 5.1 snippets must not rely on an `else` clause pasted
 as a separate interactive statement. Use independent checks or committed
 scripts so copy/paste boundaries cannot change control flow.
+
+
+### Voicemeeter Input render endpoint immediately reproduces the stall
+
+Canonical evidence:
+`docs/evidence/2026-12-04-voicemeeter-input-immediate-stall.md`.
+
+The owner reproduced the problem without restarting `audiodg.exe` or Potato:
+the direct Windows UR22mkII playback endpoint was healthy; selecting the Windows
+`Voicemeeter Input` render endpoint immediately stopped YouTube progression
+and stalled that path. The same process IDs, services, signed driver identities
+and PnP inventory remained present.
+
+This is stronger than the earlier post-fault A1-switch evidence because it
+identifies a repeatable Windows render-endpoint transition associated with
+fault onset.
+
+The first version of `tools/Capture-AudioStallState.ps1` failed at direct
+MMDevice enumeration because it used the wrong `IMMDeviceCollection` IID.
+The IID has been corrected to
+`{0BD7A1BE-7A1A-44DB-8397-CC5392387B5E}`.
+
+The failed runs remain valid only for evidence printed before the MMDevice
+capture point. They contain no valid direct IMMDevice state/default-role
+snapshot.
+
+Current bounded causal A/B: while healthy, compare selecting
+`Voicemeeter Input` with Potato A1 already configured directly to Yamaha
+versus A1 configured through InlineEQ. Do not change A1 after onset and call
+that a recovery test.
