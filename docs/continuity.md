@@ -8651,3 +8651,18 @@ InlineEQ/Yamaha callback processing observed downstream.
 Next single bounded investigation step: read-only Core Audio session enumeration
 on that default render endpoint to identify whether the playback session still
 exists and whether Windows reports it Active.
+
+
+### Confirmed - Chrome session remains ACTIVE while endpoint mix is zero
+
+Core Audio session enumeration on the active default VAIO render endpoint found
+three sessions. The Chrome session (PID 7400) reports `ACTIVE` on endpoint
+`{0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}`, while Firefox and
+system sounds report `INACTIVE`.
+
+Combined with the prior direct endpoint-meter result of thirty consecutive
+`0.000000000` peak samples, this confirms a live Windows playback session can
+remain Active while the endpoint mix is zero during the recurrence.
+
+Next bounded investigation step: read-only per-session peak measurement for the
+active Chrome session. Do not recover/restart yet.

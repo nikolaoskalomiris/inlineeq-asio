@@ -802,3 +802,36 @@ not by itself establish the initiating component.
 Next bounded step: enumerate Core Audio audio sessions on the same default render
 endpoint read-only, including session state and owning process identity. Preserve
 the wedged state; do not restart services, endpoints, Voicemeeter or Windows.
+
+
+## Confirmed active Chrome session with zero endpoint mix during recurrence
+
+While the recurrent system remained wedged and the default VAIO render endpoint
+continued to report zero peak, the owner enumerated Core Audio sessions through
+`IAudioSessionManager2::GetSessionEnumerator`.
+
+The default render endpoint exposed three sessions. The relevant application
+session was:
+
+```text
+PID=7400
+Process=chrome
+State=ACTIVE
+Session endpoint={0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}
+```
+
+Firefox and the system-sounds session were INACTIVE.
+
+**Confirmed:** Windows still considers Chrome's playback session active on the
+expected default Voicemeeter VAIO render endpoint while the endpoint-level Core
+Audio peak remains exactly zero.
+
+**Strongly supported:** the fault is not simply session disappearance or a
+default-route change.
+
+**Unknown:** whether Chrome's own session is producing zero/blocked samples, or
+whether non-zero session audio is being lost/muted/stalled between the session
+and the endpoint mix.
+
+Next bounded step: obtain the supported per-session Core Audio peak for the
+active Chrome session, read-only, while preserving the wedged state.
