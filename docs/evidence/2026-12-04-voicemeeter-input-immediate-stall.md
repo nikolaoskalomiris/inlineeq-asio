@@ -236,3 +236,70 @@ Perform the trigger while InlineEQ is absent from A1:
 
 If the same immediate stall occurs with A1 direct Yamaha and no InlineEQ module
 loaded, InlineEQ is not required for this failure mode.
+
+
+## Direct-Yamaha A1 trigger reproduced with InlineEQ stream unallocated
+
+The owner recovered to the direct Steinberg Windows render endpoint, changed
+Potato A1 to Yamaha Steinberg USB ASIO directly, then captured before
+re-triggering the Windows `Voicemeeter Input` endpoint.
+
+Before trigger:
+
+```text
+Windows default render: Steinberg UR22mkII
+Potato process: PID 6208
+audiodg.exe: PID 5688
+INLINEEQ_MODULE_COUNT=1
+INLINEEQ_STATUS_EXIT_CODE=5
+Runtime status is unavailable. Is the InlineEQ ASIO stream allocated?
+```
+
+The resident module was the validated v0.12
+`InlineEqAsioProxy.dll`, but its runtime-status server was absent.
+
+The owner then selected Windows `Voicemeeter Input` while keeping A1 direct
+to Yamaha. The same immediate stall reproduced. Post-trigger capture again
+reported:
+
+```text
+Windows default Console/Multimedia: Voicemeeter Input
+Potato A1: direct Yamaha
+INLINEEQ_MODULE_COUNT=1
+INLINEEQ_STATUS_EXIT_CODE=5
+Runtime status is unavailable. Is the InlineEQ ASIO stream allocated?
+```
+
+The same `audiodg.exe` and Potato PIDs remained alive.
+
+### Source interpretation
+
+In v0.12, `disposeBuffers()` stops live-preset control, stops the runtime
+status server, clears host callback pointers and EQ state, marks
+`streamActive=false`, and clears `g_activeProxy`. Therefore the absent
+runtime-status server is consistent with the InlineEQ ASIO stream no longer
+being allocated even though Windows has not unloaded the DLL from Potato.
+
+### Strongly supported
+
+The active InlineEQ audio stream is **not required** for this failure mode.
+The same immediate `Voicemeeter Input` stall occurs with Potato A1 routed
+directly to Yamaha and with the InlineEQ runtime stream unallocated.
+
+### Remaining caveat
+
+The InlineEQ DLL remains resident in the Potato process, so this is not yet a
+strict proof that no loaded InlineEQ code can contribute indirectly.
+
+The final clean exclusion test is:
+
+1. keep A1 configured directly to Yamaha;
+2. close Potato normally;
+3. restart Potato;
+4. verify `INLINEEQ_MODULE_COUNT=0`;
+5. with Windows direct Steinberg output healthy, select
+   `Voicemeeter Input`;
+6. observe whether the immediate stall reproduces.
+
+If it does, InlineEQ can be excluded from this failure mode to a very strong
+practical standard.
