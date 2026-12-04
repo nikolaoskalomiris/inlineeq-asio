@@ -11578,3 +11578,34 @@ No registry mutation was performed by this gate.
 `Candidate` action from elevated 64-bit PowerShell, verify the candidate
 postflight audit, then run the unchanged Yamaha 96 kHz / 64-sample regression
 before the mandatory rollback drill.
+
+### v0.34 controlled candidate substitution passed
+
+Owner ran the reviewed elevated command:
+
+`tools/Switch-InlineEqV034Candidate.ps1 -Action Candidate`
+
+Both the v0.33 preflight audit and v0.34 postflight audit passed.
+
+Confirmed post-switch state:
+
+- canonical 64-bit `InlineEQ ASIO` registration remains the only InlineEQ ASIO entry;
+- stable CLSID remains `{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}`;
+- `ThreadingModel=Apartment`;
+- canonical 64-bit `InprocServer32` now points to
+  `production\phase5-callback-bridge-v0.34\build-successor-x64\Release\InlineEqAsioProxyV034.dll`;
+- candidate identity remains 252416 bytes,
+  SHA256 `B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE`;
+- Registry32 contains no InlineEQ ASIO/CLSID state;
+- legacy `InlineEQ ASIO Phase1` is absent;
+- `STALE_REGISTRATION_COUNT=0`;
+- switch ended with
+  `V034_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY` and
+  `V034_SWITCH_CANDIDATE=PASS`.
+
+**Current single frontier:** start the unchanged Potato A1 -> InlineEQ ASIO ->
+Yamaha Steinberg USB ASIO topology at 96 kHz / 64 samples / Low Latency and
+establish clean baseline audio before exercising any EQ/Listen/preview/Apply/
+Hardware Panel controls. Then capture runtime status, close the host, preserve
+the v0.34 log and require zero callback-completion bridge faults before the
+mandatory v0.33 rollback drill.
