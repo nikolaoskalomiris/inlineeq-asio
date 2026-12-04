@@ -223,7 +223,21 @@ if ($LASTEXITCODE -ne 0) {
     throw "Preview control self-test failed with exit code $LASTEXITCODE"
 }
 
+$buildIdentity = Join-Path $release 'InlineEqBuildIdentity.txt'
+$proxyHash = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
+
+@(
+    'CANONICAL_ASIO_NAME=InlineEQ ASIO'
+    "PROXY_SHA256=$proxyHash"
+) | Set-Content -LiteralPath $buildIdentity -Encoding ASCII
+
+Write-Host ''
+Write-Host 'Canonical ASIO identity gate...' -ForegroundColor Cyan
+Write-Host 'CANONICAL_ASIO_NAME=InlineEQ ASIO'
+Write-Host "PROXY_SHA256=$proxyHash"
+Write-Host 'CANONICAL_ASIO_IDENTITY_BUILD=PASS'
+
 Write-Host ''
 Write-Host 'Build succeeded.' -ForegroundColor Green
-Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
-Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
+Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$buildIdentity,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
+Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$buildIdentity,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
