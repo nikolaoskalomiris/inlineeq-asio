@@ -729,3 +729,40 @@ Registration is canonical and legacy Phase1 is absent.
 to converge correctly, hard-bypassed blocks to advance while OFF, one bypass
 transition per state change, no preview activity/bank switch, and zero callback
 deadline misses. Listen and Apply remain untouched.
+
+
+#### v0.33 ON/OFF runtime gate closed; Listen gate active
+
+Hard bypass passed:
+
+```text
+OFF:
+requested/applied=0/0
+bypassTransitions=1
+bypassedBlocks>0
+stateResets=0
+bankSwitches=0
+deadlineMisses=0
+
+ON:
+requested/applied=1/1
+bypassTransitions=2
+stateResets=1
+bankSwitches=0
+deadlineMisses=0
+
+steady ON:
+callbackCount increased
+bypassedBlocks stayed exactly 69021
+bypassTransitions stayed 2
+stateResets stayed 1
+deadlineMisses stayed 0
+```
+
+The UI source has also been revised to replace the temporary text button with a
+true two-state capsule switch: ON left, OFF right, active bright/inactive muted,
+light/dark rendering, no separate `EQ` label.
+
+**Active gate:** Listen only. Prove preview publication, bounded/coalesced
+generation changes, no committed-generation replacement, and exact committed
+rollback when Listen is turned OFF. Do not Apply until that gate closes.
