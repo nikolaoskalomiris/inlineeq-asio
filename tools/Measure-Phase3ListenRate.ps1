@@ -35,7 +35,7 @@ function Invoke-KeyValueTool {
     $exitCode = $LASTEXITCODE
 
     if ($exitCode -ne 0) {
-        throw "Tool failed with exit code $exitCode: $Path"
+        throw ("Tool failed with exit code {0}: {1}" -f $exitCode,$Path)
     }
 
     $values = @{}
