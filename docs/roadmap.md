@@ -287,3 +287,27 @@ future successor fix before broader backend/rate or generic-production claims.
 **Next active gate:** resume the paused v0.31 staged-live
 `Apply to Playback` validation against the restored validated v0.12 runtime.
 Do not add requested/applied bypass UI until that publication validation passes.
+
+
+#### Recurrent whole-audio stall moves active gate upstream of A1
+
+A new recurrence was captured while the validated v0.12 Yamaha/InlineEQ stream
+remained active. Canonical evidence:
+`docs/evidence/2026-12-04-live-stall-asio-callbacks-continue.md`.
+
+During the freeze, callback count advanced by 7547 across the bounded capture
+with zero callback deadline misses at 96 kHz / 64 samples, while YouTube,
+Voicemeeter meters and Windows audio meters remained frozen. Therefore the
+failure is not a simple A1/ASIO callback stoppage.
+
+Owner evidence also closes post-fault A1 switching as a useful A/B: changing A1
+after onset does not recover the problem. Enabling the UR22mkII Windows audio
+endpoint did coincide with recovery, making Windows endpoint/Voicemeeter VAIO
+state the next bounded evidence target.
+
+**Active gate:** pause v0.31 staged-live publication validation. Capture exact
+Voicemeeter VAIO driver/package identity, Windows render endpoint state/default
+identity, relevant audio/PnP event evidence and callback progression on the next
+recurrence. Any InlineEQ-versus-direct-Yamaha A/B must start from a clean audio
+state and compare matched exposure windows rather than switching A1 after the
+fault.
