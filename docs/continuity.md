@@ -8132,3 +8132,75 @@ helper to use that client. Do not add GUI publication/bypass controls or modify
 the proxy/DSP path in this subtask. Keep the validated v0.12 proxy registered
 as the runtime baseline.
 
+
+
+### Strongly supported - Phase 3 staged live-control v0.30 bypass-client pre-build audit
+
+Implementation snapshot:
+
+```text
+production/phase3-staged-live-control-v0.30/
+```
+
+Implementation commit:
+
+```text
+e2ced575b1bd43ff72a7eec1a4062730042c3e4d
+```
+
+v0.30 adds `InlineEqBypassClient`, which owns the existing bypass
+shared-memory open/map/version validation, requested-state writes, atomic
+toggle and requested/applied state reads. `YamahaInlineEQControl.exe`
+delegates to this library.
+
+The structured client result preserves the existing command-line result
+classes:
+
+```text
+0 success
+2 CLI usage/unknown command
+3 mapping unavailable
+4 mapping-view failure
+5 protocol/version mismatch
+```
+
+The client returns requested and callback-applied state separately, plus typed
+failure class, system error and error text. No wait, retry loop, event protocol
+or callback-side work is introduced.
+
+A new offline `InlineEqBypassClientProbe.exe` uses an isolated canonical
+control mapping only while the proxy stream is closed and verifies:
+
+- initial requested/applied ON state;
+- OFF request can differ from callback-applied state until callback convergence;
+- status observes the converged OFF state;
+- toggle requests ON while applied can remain OFF until convergence;
+- idempotent ON;
+- protocol-version rejection;
+- unavailable-mapping result after the isolated mapping is closed;
+- preserved result-code values 3, 4 and 5.
+
+Source/isolation audit:
+
+- v0.29 contains 53 snapshot blobs; v0.30 contains 56;
+- exactly seven relative paths differ/add:
+  `CMakeLists.txt`, `README.md`, `build.ps1`,
+  `src/BypassClient.cpp`, `src/BypassClient.h`,
+  `src/InlineEqBypassClientProbe.cpp`,
+  `src/YamahaInlineEQControl.cpp`;
+- `YamahaInlineEQControl.cpp` contains no direct
+  `OpenFileMappingW`, `MapViewOfFile` or
+  `InterlockedCompareExchange` transport logic after the refactor;
+- realtime `YamahaA1InlineEQProxy.cpp` remains byte-identical to validated
+  v0.12, Git blob `95ea0c88a71ef9233717d1d5be8f2c22773167ab`;
+- the build emits and hashes `InlineEqBypassClient.lib` and runs the new
+  deterministic `BYPASS_CLIENT_TESTS=PASS` probe;
+- no GUI publication action or bypass widget is added.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.30 with Voicemeeter Potato closed. Do not
+register the v0.30 proxy. Require all retained gates plus
+`BYPASS_CLIENT_TESTS=PASS`. Return the complete build output before any
+runtime bypass-client test.
