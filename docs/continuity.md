@@ -8818,3 +8818,17 @@ failure event is present.
 This recurrence is therefore a live-but-nonprogressing engine/render-path state,
 not an AudioDg crash/restart event. Continue with offline `audiodg.exe`
 scheduling analysis from the same ETL.
+
+
+### Confirmed - audiodg was scheduled; complete CPU starvation closed
+
+The stalled-state CSwitch report gives `audiodg.exe` PID 9028 a total of
+90,511 us CPU, accounted for by TIDs 3784 (633 us), 10480 (69,157 us) and
+5032 (20,721 us).
+
+This closes the narrow hypothesis that AudioDg received no CPU during the
+failure. The report is aggregate, so it does not identify the audio-pump thread
+or exclude long waits/blocking on that thread.
+
+Next bounded investigation step: sampled-profile/module analysis of
+`audiodg.exe` from the existing ETL.

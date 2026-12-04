@@ -1135,3 +1135,39 @@ audio-engine/render path rather than a terminated/restarted AudioDg process.
 
 Next bounded step remains offline scheduling analysis of `audiodg.exe` from the
 existing ETL's CSwitch/ReadyThread/SampledProfile data.
+
+
+## Confirmed audiodg remained scheduled during captured stall
+
+The owner generated an `xperf -a cswitch -process -thread -exc_dpcisr` report
+from the exact stalled-state ETL.
+
+The process-level report records:
+
+```text
+audiodg.exe (9028): 90511 us CPU
+```
+
+The thread-level section accounts for the same total across three threads:
+
+```text
+TID 3784:    633 us
+TID 10480: 69157 us
+TID 5032:  20721 us
+Total:     90511 us
+```
+
+**Confirmed:** `audiodg.exe` was not completely unscheduled or globally CPU
+starved during the captured failure.
+
+This aggregate context-switch report does not identify which TID is the audio
+pump, nor does it provide the temporal distribution needed to exclude long
+wait/block intervals on an individual audio-engine thread.
+
+Therefore the broader `audiodg` pump-block/wait hypothesis remains open, while
+the narrower "audiodg never got CPU" hypothesis is closed.
+
+Next bounded step: inspect sampled CPU stacks/modules for `audiodg.exe` from
+the same ETL to determine whether its observed CPU time is in the audio-engine
+processing path or only unrelated/control activity. No new runtime reproduction
+is required.
