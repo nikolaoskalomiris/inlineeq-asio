@@ -641,3 +641,31 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 ```
 
 No registry cleanup is required before live testing.
+
+
+## v0.33 untouched live baseline - PASS
+
+The canonical v0.33 proxy starts successfully on the validated Yamaha
+96 kHz / 64-sample topology.
+
+Baseline:
+
+```text
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+This closes the baseline gate. Next validation is hard bypass only.
