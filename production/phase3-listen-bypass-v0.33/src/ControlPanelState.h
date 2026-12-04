@@ -27,5 +27,15 @@ struct Evaluation
     std::wstring message;
 };
 
+struct HardwarePanelEvaluation
+{
+    bool launchEnabled = false;
+    std::wstring message;
+};
+
 Evaluation evaluate(const Inputs& inputs);
+
+HardwarePanelEvaluation evaluateHardwarePanel(
+    bool hasSelectedBackend,
+    RuntimeAvailability runtimeAvailability);
 } // namespace InlineEqControlPanelState

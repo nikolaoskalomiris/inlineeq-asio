@@ -90,4 +90,39 @@ Evaluation evaluate(const Inputs& inputs)
 
     return result;
 }
+
+HardwarePanelEvaluation evaluateHardwarePanel(
+    bool hasSelectedBackend,
+    RuntimeAvailability runtimeAvailability)
+{
+    HardwarePanelEvaluation result;
+
+    if (!hasSelectedBackend)
+    {
+        result.message =
+            L"Hardware panel: select an installed ASIO device.";
+        return result;
+    }
+
+    if (runtimeAvailability ==
+        RuntimeAvailability::Available)
+    {
+        result.message =
+            L"Hardware panel: close the allocated InlineEQ stream first.";
+        return result;
+    }
+
+    if (runtimeAvailability ==
+        RuntimeAvailability::Error)
+    {
+        result.message =
+            L"Hardware panel: runtime state is unknown, so launch is blocked.";
+        return result;
+    }
+
+    result.launchEnabled = true;
+    result.message =
+        L"Hardware panel: ready for the selected ASIO device.";
+    return result;
+}
 } // namespace InlineEqControlPanelState

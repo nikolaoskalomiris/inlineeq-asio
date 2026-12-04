@@ -52,6 +52,7 @@ constexpr int kComboBackend = 1001;
 constexpr int kButtonApplyBackend = 1002;
 constexpr int kButtonRefreshBackend = 1003;
 constexpr int kButtonBypass = 1004;
+constexpr int kButtonHardwarePanel = 1005;
 
 constexpr int kComboPreset = 1101;
 constexpr int kButtonOpenPreset = 1102;
@@ -116,6 +117,7 @@ struct App
     HWND backendCombo = nullptr;
     HWND applyBackendButton = nullptr;
     HWND refreshBackendButton = nullptr;
+    HWND hardwarePanelButton = nullptr;
     HWND configuredText = nullptr;
     HWND runtimeText = nullptr;
     HWND backendStateText = nullptr;
@@ -2358,6 +2360,7 @@ void installThemeSubclasses(
     const HWND buttons[] = {
         app.applyBackendButton,
         app.refreshBackendButton,
+        app.hardwarePanelButton,
         app.bypassButton,
         app.openPresetButton,
         app.resetPresetButton,
@@ -2823,9 +2826,29 @@ void updateBackendState(App& app)
             ? TRUE
             : FALSE);
 
+    const auto hardwarePanel =
+        InlineEqControlPanelState::evaluateHardwarePanel(
+            selectedBackend(app) != nullptr,
+            app.runtimeAvailability);
+
+    EnableWindow(
+        app.hardwarePanelButton,
+        hardwarePanel.launchEnabled
+            ? TRUE
+            : FALSE);
+
+    std::wstring message =
+        app.backendEvaluation.message;
+
+    if (!hardwarePanel.message.empty())
+    {
+        message += L"   ";
+        message += hardwarePanel.message;
+    }
+
     SetWindowTextW(
         app.backendStateText,
-        app.backendEvaluation.message.c_str());
+        message.c_str());
 }
 
 void refreshRuntime(App& app)
@@ -3557,6 +3580,135 @@ bool reloadBackendState(
     }
 
     return true;
+}
+
+void launchBackendHardwarePanel(
+    App& app)
+{
+    refreshRuntime(app);
+    updateBackendState(app);
+
+    const auto* backend =
+        selectedBackend(app);
+
+    const auto evaluation =
+        InlineEqControlPanelState::evaluateHardwarePanel(
+            backend != nullptr,
+            app.runtimeAvailability);
+
+    if (!evaluation.launchEnabled ||
+        !backend)
+    {
+        MessageBoxW(
+            app.window,
+            evaluation.message.c_str(),
+            kWindowTitle,
+            MB_OK | MB_ICONWARNING);
+        return;
+    }
+
+    const std::wstring directory =
+        moduleDirectory();
+
+    if (directory.empty())
+    {
+        MessageBoxW(
+            app.window,
+            L"InlineEQ could not resolve the control-panel executable directory.",
+            kWindowTitle,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    const std::wstring launcher =
+        directory +
+        L"\\InlineEqBackendPanelLauncher.exe";
+
+    const DWORD attributes =
+        GetFileAttributesW(
+            launcher.c_str());
+
+    if (attributes ==
+            INVALID_FILE_ATTRIBUTES ||
+        (attributes &
+         FILE_ATTRIBUTE_DIRECTORY) != 0)
+    {
+        MessageBoxW(
+            app.window,
+            L"InlineEqBackendPanelLauncher.exe is missing from the build output.",
+            kWindowTitle,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    const std::wstring clsid =
+        backend->clsidText.empty()
+            ? InlineEqBackendCatalog::formatClsid(
+                  backend->clsid)
+            : backend->clsidText;
+
+    if (clsid.empty())
+    {
+        MessageBoxW(
+            app.window,
+            L"The selected ASIO backend CLSID could not be formatted.",
+            kWindowTitle,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    std::wstring commandLine =
+        L"\"" +
+        launcher +
+        L"\" " +
+        clsid;
+
+    std::vector<wchar_t> mutableCommand(
+        commandLine.begin(),
+        commandLine.end());
+    mutableCommand.push_back(
+        L'\0');
+
+    STARTUPINFOW startup{};
+    startup.cb =
+        sizeof(startup);
+
+    PROCESS_INFORMATION process{};
+
+    if (!CreateProcessW(
+            launcher.c_str(),
+            mutableCommand.data(),
+            nullptr,
+            nullptr,
+            FALSE,
+            0,
+            nullptr,
+            directory.c_str(),
+            &startup,
+            &process))
+    {
+        const DWORD code =
+            GetLastError();
+
+        std::wstring message =
+            L"Could not start the ASIO hardware-panel helper (Windows error ";
+        message +=
+            std::to_wstring(code);
+        message +=
+            L").";
+
+        MessageBoxW(
+            app.window,
+            message.c_str(),
+            kWindowTitle,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    CloseHandle(
+        process.hThread);
+    CloseHandle(
+        process.hProcess);
 }
 
 void applyBackend(App& app)
@@ -6611,6 +6763,14 @@ void layoutControls(
         30);
 
     moveControlDip(
+        app.hardwarePanelButton,
+        dpi,
+        margin + backendComboWidth + 184,
+        68,
+        128,
+        30);
+
+    moveControlDip(
         app.configuredText,
         dpi,
         margin,
@@ -7129,6 +7289,25 @@ LRESULT CALLBACK windowProc(
                 reinterpret_cast<HMENU>(
                     static_cast<INT_PTR>(
                         kButtonRefreshBackend)),
+                instance);
+
+        app->hardwarePanelButton =
+            createControl(
+                0,
+                L"BUTTON",
+                L"Hardware Panel",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    WS_TABSTOP |
+                    BS_PUSHBUTTON,
+                656,
+                70,
+                128,
+                28,
+                window,
+                reinterpret_cast<HMENU>(
+                    static_cast<INT_PTR>(
+                        kButtonHardwarePanel)),
                 instance);
 
         app->configuredText =
@@ -7681,6 +7860,7 @@ LRESULT CALLBACK windowProc(
             app->backendCombo,
             app->applyBackendButton,
             app->refreshBackendButton,
+            app->hardwarePanelButton,
             app->configuredText,
             app->runtimeText,
             app->backendStateText,
@@ -7748,6 +7928,10 @@ LRESULT CALLBACK windowProc(
 
         EnableWindow(
             app->bypassButton,
+            FALSE);
+
+        EnableWindow(
+            app->hardwarePanelButton,
             FALSE);
 
         reloadBackendState(
@@ -8070,6 +8254,16 @@ LRESULT CALLBACK windowProc(
             reloadBackendState(
                 *app,
                 true);
+            return 0;
+        }
+
+        if (LOWORD(wParam) ==
+                kButtonHardwarePanel &&
+            HIWORD(wParam) ==
+                BN_CLICKED)
+        {
+            launchBackendHardwarePanel(
+                *app);
             return 0;
         }
 

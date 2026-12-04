@@ -49,6 +49,22 @@ if (MSVC)
 endif()
 target_link_libraries(InlineEqControlServices PUBLIC ole32 advapi32)
 
+add_library(InlineEqBackendInstanceGuard STATIC
+    src/BackendInstanceGuard.cpp
+    src/BackendInstanceGuard.h
+)
+target_include_directories(InlineEqBackendInstanceGuard PUBLIC src)
+target_compile_features(InlineEqBackendInstanceGuard PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqBackendInstanceGuard PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqBackendInstanceGuard PRIVATE /W4 /permissive- /EHsc)
+endif()
+
 add_library(InlineEqLivePresetClient STATIC
     src/LivePresetClient.cpp
     src/LivePresetClient.h
@@ -180,7 +196,12 @@ if (MSVC)
     )
 endif()
 
-target_link_libraries(InlineEqAsioProxy PRIVATE InlineEqControlServices ole32 advapi32)
+target_link_libraries(InlineEqAsioProxy PRIVATE
+    InlineEqControlServices
+    InlineEqBackendInstanceGuard
+    ole32
+    advapi32
+)
 
 set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxy")
 
@@ -464,6 +485,43 @@ target_link_libraries(InlineEqControlPanel PRIVATE
 )
 if (MSVC)
     target_compile_options(InlineEqControlPanel PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqBackendPanelLauncher WIN32
+    src/InlineEqBackendPanelLauncher.cpp
+)
+target_include_directories(InlineEqBackendPanelLauncher PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqBackendPanelLauncher PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqBackendPanelLauncher PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+    UNICODE
+    _UNICODE
+)
+target_link_libraries(InlineEqBackendPanelLauncher PRIVATE
+    InlineEqControlServices
+    InlineEqBackendInstanceGuard
+    ole32
+)
+if (MSVC)
+    target_compile_options(InlineEqBackendPanelLauncher PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqBackendInstanceGuardProbe
+    src/InlineEqBackendInstanceGuardProbe.cpp
+)
+target_include_directories(InlineEqBackendInstanceGuardProbe PRIVATE src)
+target_compile_features(InlineEqBackendInstanceGuardProbe PRIVATE cxx_std_17)
+target_link_libraries(InlineEqBackendInstanceGuardProbe PRIVATE
+    InlineEqBackendInstanceGuard
+)
+if (MSVC)
+    target_compile_options(InlineEqBackendInstanceGuardProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 add_executable(InlineEqControlPanelStateProbe

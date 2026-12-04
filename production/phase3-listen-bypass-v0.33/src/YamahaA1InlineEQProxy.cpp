@@ -423,6 +423,18 @@ bool YamahaA1InlineEQProxy::openBackend(void* sysHandle)
 {
     closeBackend();
 
+    std::string backendGuardError;
+    if (!backendInstanceGuard_.tryAcquire(
+            backendGuardError))
+    {
+        setError(
+            backendGuardError.c_str());
+        appendLog(
+            "backend ownership guard rejected open error=%s",
+            backendGuardError.c_str());
+        return false;
+    }
+
     const HRESULT coRc =
         CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
@@ -566,6 +578,8 @@ void YamahaA1InlineEQProxy::closeBackend()
         std::lock_guard<std::mutex> guard(runtimeStatusMetadataMutex_);
         runtimeStatusMetadata_ = RuntimeStatusMetadata{};
     }
+
+    backendInstanceGuard_.release();
 }
 
 ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)

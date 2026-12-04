@@ -12,6 +12,7 @@
 
 #include "asiosys.h"
 #include "asio.h"
+#include "BackendInstanceGuard.h"
 #include "BypassState.h"
 #include "InlineEqControl.h"
 #include "LivePresetControl.h"
@@ -239,6 +240,7 @@ private:
     // ASIO shim and are unrelated to the removed Float64 transport experiment.
     std::atomic<ULONG> refCount_{1};
 
+    InlineEqBackendInstanceGuard::Guard backendInstanceGuard_;
     IASIO* backend_ = nullptr;
     CLSID backendClsid_{};
     bool comInitializedHere_ = false;

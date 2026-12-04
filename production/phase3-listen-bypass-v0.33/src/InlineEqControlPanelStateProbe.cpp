@@ -20,6 +20,21 @@ bool expect(
     }
     return true;
 }
+
+bool expectHardware(
+    const char* name,
+    const InlineEqControlPanelState::HardwarePanelEvaluation& value,
+    bool launchEnabled,
+    const wchar_t* message)
+{
+    if (value.launchEnabled != launchEnabled ||
+        value.message != message)
+    {
+        std::fprintf(stderr, "%s failed\n", name);
+        return false;
+    }
+    return true;
+}
 } // namespace
 
 int main()
@@ -104,9 +119,42 @@ int main()
         false,
         L"No backend is selected.");
 
+    ok &= expectHardware(
+        "hardware-ready",
+        evaluateHardwarePanel(
+            true,
+            RuntimeAvailability::Unavailable),
+        true,
+        L"Hardware panel: ready for the selected ASIO device.");
+
+    ok &= expectHardware(
+        "hardware-allocated",
+        evaluateHardwarePanel(
+            true,
+            RuntimeAvailability::Available),
+        false,
+        L"Hardware panel: close the allocated InlineEQ stream first.");
+
+    ok &= expectHardware(
+        "hardware-runtime-error",
+        evaluateHardwarePanel(
+            true,
+            RuntimeAvailability::Error),
+        false,
+        L"Hardware panel: runtime state is unknown, so launch is blocked.");
+
+    ok &= expectHardware(
+        "hardware-no-selection",
+        evaluateHardwarePanel(
+            false,
+            RuntimeAvailability::Unavailable),
+        false,
+        L"Hardware panel: select an installed ASIO device.");
+
     if (!ok)
         return 1;
 
     std::printf("CONTROL_PANEL_STATE_TESTS=PASS\n");
+    std::printf("HARDWARE_PANEL_POLICY_TESTS=PASS\n");
     return 0;
 }
