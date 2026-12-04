@@ -11672,3 +11672,43 @@ block, or state reset occurred before control interaction.
 while audio remains live, capture runtime status after each settled state, and
 require requested/applied state agreement plus zero callback deadline misses
 before proceeding to Listen preview/restore.
+
+### v0.34 hard-bypass live gate passed
+
+Owner exercised the accepted standalone panel's hard EQ bypass while Potato
+continued streaming through v0.34 at Yamaha 96 kHz / 64 samples.
+
+EQ OFF:
+
+```text
+requestedEnabled=0
+appliedEnabled=0
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=1
+callbackBypassedBlocks=23771
+callbackStateResets=0
+```
+
+EQ ON again:
+
+```text
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=2
+callbackBypassedBlocks=41710
+callbackStateResets=1
+```
+
+Owner confirmed audio remained clean through both transitions.
+
+**Confirmed:** requested/applied bypass state agrees in both directions; bypassed
+blocks accumulate only while bypass is active; re-enabling EQ performs the
+expected one block-boundary IIR state reset; no callback deadline miss occurred.
+
+**Current single frontier:** validate Listen preview/restore against the same
+live stream. Establish preview inactive/committed baseline, enable Listen, make
+one deliberate bounded filter edit, capture active preview state, then disable
+Listen and require committed playback restoration with zero deadline misses.
