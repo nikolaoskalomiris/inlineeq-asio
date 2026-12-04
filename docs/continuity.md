@@ -9131,3 +9131,21 @@ instrumentation for the real Voicemeeter -> registered proxy -> Yamaha
 completion lifecycle. Do not add buffering, per-callback I/O, locks or waits.
 Do not register a new proxy until that diagnostic delta is source-audited and
 the owner explicitly applies the bounded diagnostic swap.
+
+
+### Proxy lifecycle observer v1 design gate
+
+The Yamaha-only 100 us timing-pressure branch is closed cleanly. A read-only
+audit of the exact registered-v0.12 source shows the remaining observability
+gap is specifically the Voicemeeter host callback/outputReady lifecycle.
+
+A design-only observer contract is now pinned in
+`docs/proxy-lifecycle-observer-v1.md`.
+
+It requires fixed observation counters only, reuses existing callback QPC where
+possible, adds no FIFO/wait/lock/allocation/I/O to the callback, and explicitly
+forbids semantic fixes while diagnosing.
+
+Next bounded task: implement the observer as an unregistered build-only
+diagnostic derived from v0.12, add deterministic event-model tests, and source
+audit the exact diff before any owner registration is considered.

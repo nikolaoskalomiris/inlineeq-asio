@@ -149,3 +149,13 @@ closed:
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
 
+
+
+#### Proxy lifecycle observer v1 design
+
+The direct Yamaha timing-pressure gate is complete. The next active subtask is
+the design-specified observer in `docs/proxy-lifecycle-observer-v1.md`.
+Implement it first as an unregistered build-only diagnostic derived from v0.12,
+with deterministic classification tests. Do not register it until the exact
+source diff, tests, binary identity and rollback procedure have all passed
+review.
