@@ -355,3 +355,14 @@ The endpoint selection is the trigger under test. A1 must be set before the
 trigger while healthy. Post-fault A1 switching remains non-diagnostic.
 
 Phase 3 staged-live publication remains paused.
+
+
+#### Stale-endpoint-tolerant MMDevice capture gate
+
+During the reproducible `Voicemeeter Input` stall, the direct MMDevice probe
+returned `0xE000020B` (`SPAPI_E_NO_SUCH_DEVINST`). The capture tool now
+records such per-endpoint errors without aborting.
+
+**Immediate gate:** while the current Voicemeeter Input stall is still active,
+rerun the updated capture tool and retain the full successful output before
+changing the Windows playback endpoint.
