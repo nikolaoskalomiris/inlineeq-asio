@@ -8604,3 +8604,31 @@ Sound volume indicator strengthens this boundary.
 Next single bounded investigation step: read-only Core Audio
 endpoint/default-route inspection while the current wedged state is preserved.
 Do not test Apply/Listen/bypass UI and do not reboot yet.
+
+
+### Confirmed - default Core Audio routes remain expected and ACTIVE during freeze
+
+During the reopened stall, direct Core Audio endpoint enumeration reported:
+
+```text
+Render Console/Multimedia/Communications:
+  Voicemeeter Input (VB-Audio Voicemeeter VAIO)
+  ACTIVE
+  HRESULT 0
+
+Capture Console/Multimedia/Communications:
+  Voicemeeter Out B1 (VB-Audio Voicemeeter VAIO)
+  ACTIVE
+  HRESULT 0
+```
+
+The render endpoint ID remained
+`{0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}`; the capture
+endpoint ID remained
+`{0.0.1.00000000}.{6415af31-b7e9-46d0-9d6c-ca32405c0540}`.
+
+This excludes a changed default-device route and excludes disabled/not-present/
+unplugged endpoint state as the immediate explanation.
+
+Next bounded investigation step: read-only `IAudioMeterInformation` sampling on
+the default render endpoint while the wedged state is preserved.
