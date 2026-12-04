@@ -53,6 +53,46 @@ bool ok(
            value == ASE_SUCCESS;
 }
 
+std::string utf8(
+    const std::wstring& value)
+{
+    if (value.empty())
+        return {};
+
+    const int bytes =
+        WideCharToMultiByte(
+            CP_UTF8,
+            0,
+            value.data(),
+            static_cast<int>(
+                value.size()),
+            nullptr,
+            0,
+            nullptr,
+            nullptr);
+
+    if (bytes <= 0)
+        return {};
+
+    std::string result(
+        static_cast<std::size_t>(
+            bytes),
+        '\0');
+
+    WideCharToMultiByte(
+        CP_UTF8,
+        0,
+        value.data(),
+        static_cast<int>(
+            value.size()),
+        result.data(),
+        bytes,
+        nullptr,
+        nullptr);
+
+    return result;
+}
+
 struct CandidateRate
 {
     long hz;
@@ -190,18 +230,19 @@ int wmain()
     driver->getDriverName(
         driverName);
 
-    std::wcout
-        << L"BACKEND_CONFIGURED_NAME="
-        << selection.configuredName
-        << L"\n"
-        << L"BACKEND_REGISTRY_KEY="
-        << selection.registryKey
-        << L"\n"
-        << L"BACKEND_DESCRIPTION="
-        << selection.description
-        << L"\n";
-
     std::cout
+        << "BACKEND_CONFIGURED_NAME="
+        << utf8(
+               selection.configuredName)
+        << "\n"
+        << "BACKEND_REGISTRY_KEY="
+        << utf8(
+               selection.registryKey)
+        << "\n"
+        << "BACKEND_DESCRIPTION="
+        << utf8(
+               selection.description)
+        << "\n"
         << "BACKEND_DRIVER_NAME="
         << driverName
         << "\n";
