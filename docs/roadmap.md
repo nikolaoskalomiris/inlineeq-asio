@@ -91,9 +91,16 @@ the registered validated v0.12 proxy against the exact ASIO 2.3 SDK callback
 contract used for the build. The manual IASIO ABI has been checked and matches.
 Open questions are now the proxy's treatment of directProcess/deferred host
 processing, recursive buffer-switch access, and deferred outputReady ordering.
-Resolve those against the existing direct-Yamaha trace source/evidence before
-testing Apply. Do not add Listen-mode audition or requested/applied bypass UI
-until this ASIO contract gate is closed.
+The exact SDK now confirms a real callback-bridge correctness gap: host output
+may legally be deferred beyond callback return when directProcess is false, and
+buffer-switch access may be recursive; the current post-return EQ plus single
+inside/pending booleans do not cover those cases. Next resolve actual Yamaha
+outputReady/directProcess behavior from the existing direct-Yamaha trace
+artifacts, then specify a completion-safe/reentrancy-safe bridge before building
+a replacement. Any replacement must migrate the system to the canonical driver
+name "InlineEQ ASIO" and explicitly remove the old "InlineEQ ASIO Phase1" ASIO
+registry entry. Do not test Apply, add Listen-mode audition, or add
+requested/applied bypass UI until this ASIO contract gate is closed.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.

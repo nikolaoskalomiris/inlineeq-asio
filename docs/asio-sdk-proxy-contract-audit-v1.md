@@ -116,3 +116,78 @@ Next bounded read-only step: inspect the already existing
 `UR22_ASIO_Native_StreamTrace_v1_src` source/output for
 `directProcess`, callback reentrancy/nesting and `ASIOOutputReady()` return
 behavior on the Yamaha driver. No new runtime reproduction is required.
+
+
+## Exact attached SDK hashes
+
+The owner supplied the complete SDK subset used by this work. Exact SHA-256:
+
+```text
+common/asio.h       93D2F80D49B4AC9C963514E7C1307AB5111D8104246192233745BEB058534EA1
+common/asiosys.h    F44A1ED0FD7C056FF047AEEBC4C05A8C185F0585A24D8DEBC55C70107777DBEF
+common/iasiodrv.h   86AD4788452C74823653CF57D4BD557C48BB6542D7E6EB7FFF80102C705A066D
+common/asio.cpp     4ECEE2BFAEBD8B0777DB96175D2B2EA8D0CD684DFAF9651480C44B0EBEC0FD61
+host/asiodrivers.h  23F78334ED9AFF7F9DB4B0D36B228595005C6F6A3AD842E9D0AD33EDFB041A8F
+host/asiodrivers.cpp 6F5C7529047C482998201DF4B9C9E6BCDEEE782ED764E6324D49B3BCA4340601
+host/pc/asiolist.h  DAAB5066BCB9CA79552541BC2981CF43CDE7AC72BD4572286764097C9CC92010
+host/pc/asiolist.cpp D3F7D83F561EAAFED17393C3C95BA077F2EC109E2F7C762DCDF905F0E5C17F02
+```
+
+The Steinberg Windows host helper confirms the standard ASIO COM convention
+used by the proxy: the host calls `CoCreateInstance` with the ASIO driver's
+CLSID both as class ID and requested interface IID. The proxy's Yamaha backend
+instantiation therefore matches the SDK helper pattern.
+
+## Confirmed callback-bridge correctness gap
+
+The exact SDK makes the meaning of `ASIOOutputReady()` explicit: it is the
+host's notification that output processing has completed. It also permits
+`directProcess == ASIOFalse`, in which case host processing may be deferred.
+
+The current proxy processes EQ unconditionally immediately after the forwarded
+host callback returns. Therefore:
+
+- if the host defers output work after a false `directProcess`, InlineEQ can
+  process the buffer before the host has finished writing it;
+- if the host later calls `outputReady()` outside the callback, the proxy
+  forwards it directly to Yamaha and performs no EQ at that completion point.
+
+This is a real contract gap independent of whether it is the initiator of the
+observed nondeterministic stall.
+
+The SDK also explicitly allows buffer-switch access "possibly recursively".
+The single `insideHostCallback_` boolean and single
+`pendingOutputReady_` bit are not nesting-safe. A nested callback can clear or
+overwrite outer state and can cause an outer `outputReady()` to reach Yamaha
+before outer-buffer EQ has executed.
+
+## Canonical driver-name migration requirement
+
+If a corrected proxy is built and registered, its canonical user-visible ASIO
+name is:
+
+```text
+InlineEQ ASIO
+```
+
+Do not install a second "Phase1" successor beside it.
+
+Because the current DLL's unregister logic only removes its compiled registry
+name, a rename alone would leave the legacy key behind. The replacement
+registration/unregistration path must explicitly remove:
+
+```text
+HKLM\SOFTWARE\ASIO\InlineEQ ASIO Phase1
+```
+
+and register only:
+
+```text
+HKLM\SOFTWARE\ASIO\InlineEQ ASIO
+```
+
+The driver's `getDriverName()`, ASIO registry Description and registration
+status text must likewise use `InlineEQ ASIO`.
+
+No corrected binary is approved for registration until the callback completion
+strategy is specified and build-audited.

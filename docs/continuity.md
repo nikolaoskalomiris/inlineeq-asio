@@ -8888,3 +8888,21 @@ Next bounded step: inspect the existing local
 `UR22_ASIO_Native_StreamTrace_v1_src` sources/evidence for Yamaha
 `directProcess`, recursion/nesting and `ASIOOutputReady()` behavior. Do not
 perform v0.31 Apply validation until this contract gate is resolved.
+
+
+### ASIO callback audit advanced - real bridge gap confirmed
+
+The owner's attached SDK has now been hashed exactly and the Steinberg host
+helper checked. Backend COM creation matches the SDK convention; IASIO ABI
+mismatch is closed.
+
+A real bridge correctness gap remains: v0.12 assumes output is complete when the
+forwarded host callback returns, while ASIO 2.3 permits deferred processing when
+`directProcess` is false and defines `ASIOOutputReady()` as the completion
+notification. v0.12 also uses callback-state booleans that are not safe under
+the SDK-documented recursive buffer-switch case.
+
+A future corrected registered driver must be named only `InlineEQ ASIO` and
+must explicitly delete the legacy `InlineEQ ASIO Phase1` ASIO registry key.
+Do not register a corrected successor until its completion/reentrancy design is
+audited.
