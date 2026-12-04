@@ -3177,9 +3177,12 @@ bool reloadBackendState(
     refreshRuntime(app);
     updateBackendState(app);
     refreshLivePublicationCapability(app);
+    refreshBypassStatus(app);
+    refreshPreviewStatus(app);
 
     if (app.presetModel.loaded())
         refreshPresetAnalysis(app, true);
+    schedulePreview(app);
 
     return true;
 }
@@ -4794,6 +4797,7 @@ void resetPresetEdits(App& app)
     updateBandEditors(app);
     updatePresetSummary(app);
     refreshPresetAnalysis(app, true);
+    schedulePreview(app);
 }
 
 void applyBandEditors(App& app)
@@ -4889,6 +4893,7 @@ void applyBandEditors(App& app)
     updateBandEditors(app);
     updatePresetSummary(app);
     refreshPresetAnalysis(app, true);
+    schedulePreview(app);
 }
 
 void applyPreampEditor(App& app)
@@ -4937,6 +4942,7 @@ void applyPreampEditor(App& app)
 
     updatePresetSummary(app);
     refreshPresetAnalysis(app, true);
+    schedulePreview(app);
 }
 
 D2D1_SIZE_F clientSizeDip(
@@ -5705,6 +5711,7 @@ void dragPlotFilter(
     refreshPresetAnalysis(
         app,
         finalUpdate);
+    schedulePreview(app);
 }
 
 void adjustPlotFilterQ(
@@ -5739,6 +5746,7 @@ void adjustPlotFilterQ(
     refreshPresetAnalysis(
         app,
         true);
+    schedulePreview(app);
 }
 
 LRESULT CALLBACK plotWindowProc(
