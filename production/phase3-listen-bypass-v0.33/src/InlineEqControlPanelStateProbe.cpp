@@ -21,6 +21,24 @@ bool expect(
     return true;
 }
 
+bool expectSampleRate(
+    const char* name,
+    double sampleRateHz,
+    const wchar_t* expected)
+{
+    const std::wstring actual =
+        InlineEqControlPanelState::formatSampleRateKhz(
+            sampleRateHz);
+
+    if (actual != expected)
+    {
+        std::fprintf(stderr, "%s failed\n", name);
+        return false;
+    }
+
+    return true;
+}
+
 bool expectHardware(
     const char* name,
     const InlineEqControlPanelState::HardwarePanelEvaluation& value,
@@ -193,10 +211,36 @@ int main()
         HardwarePanelRoute::Disabled,
         L"Hardware panel: select an installed ASIO device.");
 
+    ok &= expectSampleRate(
+        "sample-rate-44k1",
+        44100.0,
+        L"44.1 kHz");
+    ok &= expectSampleRate(
+        "sample-rate-48k",
+        48000.0,
+        L"48 kHz");
+    ok &= expectSampleRate(
+        "sample-rate-88k2",
+        88200.0,
+        L"88.2 kHz");
+    ok &= expectSampleRate(
+        "sample-rate-96k",
+        96000.0,
+        L"96 kHz");
+    ok &= expectSampleRate(
+        "sample-rate-176k4",
+        176400.0,
+        L"176.4 kHz");
+    ok &= expectSampleRate(
+        "sample-rate-192k",
+        192000.0,
+        L"192 kHz");
+
     if (!ok)
         return 1;
 
     std::printf("CONTROL_PANEL_STATE_TESTS=PASS\n");
     std::printf("HARDWARE_PANEL_POLICY_TESTS=PASS\n");
+    std::printf("SAMPLE_RATE_PRESENTATION_TESTS=PASS\n");
     return 0;
 }

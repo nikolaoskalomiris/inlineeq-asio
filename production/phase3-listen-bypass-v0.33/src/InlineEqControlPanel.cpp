@@ -64,8 +64,10 @@ constexpr int kButtonListen = 1106;
 
 constexpr UINT_PTR kPreviewPublishTimerId = 2001;
 constexpr UINT_PTR kBypassPollTimerId = 2002;
+constexpr UINT_PTR kRuntimeUiPollTimerId = 2003;
 constexpr UINT kPreviewPublishIntervalMs = 34;
 constexpr UINT kBypassPollIntervalMs = 50;
+constexpr UINT kRuntimeUiPollIntervalMs = 1000;
 
 constexpr int kListFilters = 1201;
 constexpr int kComboFilterType = 1202;
@@ -537,20 +539,6 @@ void drawDarkButton(
             DT_SINGLELINE |
             DT_NOPREFIX);
 
-    if (enabled &&
-        GetFocus() == button)
-    {
-        RECT focus =
-            rect;
-        InflateRect(
-            &focus,
-            -4,
-            -4);
-        DrawFocusRect(
-            dc,
-            &focus);
-    }
-
     if (oldFont)
         SelectObject(
             dc,
@@ -600,9 +588,6 @@ void drawLightButton(
             kThemeHotProperty) !=
         nullptr;
 
-    const bool focused =
-        GetFocus() == button;
-
     COLORREF background =
         colors.button;
 
@@ -611,8 +596,7 @@ void drawLightButton(
         if (pressed || checked)
             background =
                 colors.buttonPressed;
-        else if (hot ||
-                 focused)
+        else if (hot)
             background =
                 colors.buttonHot;
     }
@@ -632,8 +616,7 @@ void drawLightButton(
     const COLORREF border =
         enabled &&
         (pressed ||
-         hot ||
-         focused)
+         hot)
             ? colors.accent
             : colors.buttonBorder;
 
@@ -739,9 +722,6 @@ void drawBypassSwitch(
             button,
             kThemeHotProperty) !=
         nullptr;
-
-    const bool focused =
-        GetFocus() == button;
 
     COLORREF inactiveBackground = RGB(45, 45, 50);
     COLORREF inactiveText = RGB(137, 137, 145);
@@ -1013,22 +993,6 @@ void drawBypassSwitch(
 
         DeleteObject(
             pendingBrush);
-    }
-
-    if (enabled &&
-        focused)
-    {
-        RECT focus =
-            rect;
-
-        InflateRect(
-            &focus,
-            -3,
-            -3);
-
-        DrawFocusRect(
-            dc,
-            &focus);
     }
 
     if (oldFont)
@@ -1881,11 +1845,19 @@ void drawThemedStaticBand(
         control,
         &rect);
 
+    const bool isTitle =
+        control == app.title;
+
     HBRUSH background =
-        app.darkMode
-            ? app.themeSurfaceBrush
-            : GetSysColorBrush(
-                  COLOR_3DFACE);
+        isTitle
+            ? (app.darkMode
+                   ? app.themeBackgroundBrush
+                   : GetSysColorBrush(
+                         COLOR_WINDOW))
+            : (app.darkMode
+                   ? app.themeSurfaceBrush
+                   : GetSysColorBrush(
+                         COLOR_3DFACE));
 
     FillRect(
         dc,
@@ -4814,35 +4786,26 @@ void refreshPresetAnalysis(
     }
 
     std::wstring status =
-        app.presetModel.dirty()
-            ? L"Preset: Modified"
-            : L"Preset: Clean";
-
-    status += L"   Sample Rate: ";
-    status += formatDouble(
-        app.plotSampleRate / 1000.0,
-        1);
-    status += L" kHz";
+        L"Sample Rate: ";
+    status +=
+        InlineEqControlPanelState::formatSampleRateKhz(
+            app.plotSampleRate);
 
     if (!app.plotUsesRuntimeSampleRate)
         status += L" (reference)";
 
+    status += L"   Headroom: ";
+
     if (app.headroomValid)
     {
-        status += L"   Headroom: ";
         status += formatDouble(
             app.headroom.modeledHeadroomDb,
             2);
-        status += L" dB   Recommended Preamp: ";
-        status += formatDouble(
-            app.headroom.recommendedPreampDb,
-            1);
         status += L" dB";
     }
-    else if (!app.responseError.empty())
+    else
     {
-        status += L"   ";
-        status += app.responseError;
+        status += L"-";
     }
 
     setWindowTextIfChanged(
@@ -6781,28 +6744,31 @@ void layoutControls(
             360,
             520);
 
-    // Header/backend/preset area.
+    // Centered product header. The ON/OFF switch remains independently
+    // anchored at the upper-right edge.
+    constexpr int titleWidth = 340;
     moveControlDip(
         app.title,
         dpi,
-        margin,
+        (width - titleWidth) / 2,
         10,
-        std::max(240, innerWidth - 132),
-        32);
+        titleWidth,
+        34);
 
     moveControlDip(
         app.bypassButton,
         dpi,
         width - margin - 112,
-        10,
+        12,
         112,
         30);
 
+    // ASIO Device section.
     moveControlDip(
         app.backendLabel,
         dpi,
         margin,
-        48,
+        54,
         180,
         20);
 
@@ -6810,7 +6776,7 @@ void layoutControls(
         app.backendCombo,
         dpi,
         margin,
-        70,
+        76,
         backendComboWidth,
         260);
 
@@ -6818,7 +6784,7 @@ void layoutControls(
         app.applyBackendButton,
         dpi,
         margin + backendComboWidth + 10,
-        68,
+        75,
         72,
         30);
 
@@ -6826,55 +6792,39 @@ void layoutControls(
         app.refreshBackendButton,
         dpi,
         margin + backendComboWidth + 92,
-        68,
+        75,
         82,
         30);
 
     moveControlDip(
         app.hardwarePanelButton,
         dpi,
-        margin + backendComboWidth + 184,
-        68,
+        margin,
+        116,
         128,
         30);
 
-    moveControlDip(
+    // Development/runtime diagnostic bands are intentionally hidden. Their
+    // HWNDs remain alive for internal state/error handling.
+    ShowWindow(
         app.configuredText,
-        dpi,
-        margin,
-        106,
-        innerWidth,
-        22);
-
-    moveControlDip(
+        SW_HIDE);
+    ShowWindow(
         app.runtimeText,
-        dpi,
-        margin,
-        132,
-        innerWidth,
-        22);
-
-    moveControlDip(
+        SW_HIDE);
+    ShowWindow(
         app.backendStateText,
-        dpi,
-        margin,
-        158,
-        innerWidth,
-        24);
-
-    moveControlDip(
+        SW_HIDE);
+    ShowWindow(
         app.separator,
-        dpi,
-        margin,
-        190,
-        innerWidth,
-        2);
+        SW_HIDE);
 
+    // EQ Preset section, with a deliberate visual gap after ASIO Device.
     moveControlDip(
         app.presetLabel,
         dpi,
         margin,
-        204,
+        180,
         120,
         20);
 
@@ -6882,7 +6832,7 @@ void layoutControls(
         app.presetCombo,
         dpi,
         margin,
-        226,
+        202,
         presetComboWidth,
         260);
 
@@ -6890,7 +6840,7 @@ void layoutControls(
         app.openPresetButton,
         dpi,
         margin + presetComboWidth + 10,
-        224,
+        201,
         78,
         30);
 
@@ -6898,7 +6848,7 @@ void layoutControls(
         app.resetPresetButton,
         dpi,
         margin + presetComboWidth + 98,
-        224,
+        201,
         78,
         30);
 
@@ -6906,58 +6856,76 @@ void layoutControls(
         app.savePresetButton,
         dpi,
         margin + presetComboWidth + 186,
-        224,
+        201,
         78,
         30);
 
-    moveControlDip(
+    ShowWindow(
         app.presetSummaryText,
-        dpi,
-        margin,
-        262,
-        innerWidth,
-        22);
-
-    moveControlDip(
+        SW_HIDE);
+    ShowWindow(
         app.presetPathText,
-        dpi,
-        margin,
-        288,
-        innerWidth,
-        22);
+        SW_HIDE);
 
-    // Bottom-anchored editor controls.
-    const int noticeHeight = 24;
-    const int noticeY =
+    // Bottom-centered playback actions replace the removed development
+    // playback-status band.
+    constexpr int actionWidth = 92;
+    constexpr int actionGap = 10;
+    const int actionGroupWidth =
+        actionWidth * 2 +
+        actionGap;
+    const int actionY =
         height -
         margin -
-        noticeHeight;
+        30;
+    const int listenX =
+        (width -
+         actionGroupWidth) /
+        2;
+    const int applyX =
+        listenX +
+        actionWidth +
+        actionGap;
 
-    const int statusY =
-        noticeY -
-        34;
+    moveControlDip(
+        app.listenButton,
+        dpi,
+        listenX,
+        actionY,
+        actionWidth,
+        30);
 
+    moveControlDip(
+        app.publishPresetButton,
+        dpi,
+        applyX,
+        actionY,
+        actionWidth,
+        30);
+
+    ShowWindow(
+        app.localEditNotice,
+        SW_HIDE);
+
+    // Editor rows remain bottom-anchored so the list/graph expand with the
+    // window without shifting field alignment.
     const int preampLabelY =
-        statusY -
-        48;
-
+        actionY -
+        64;
     const int preampEditY =
         preampLabelY +
-        20;
-
+        22;
     const int bandLabelY =
         preampLabelY -
-        54;
-
+        58;
     const int bandEditY =
         bandLabelY +
-        20;
+        22;
 
-    const int editorTop = 320;
+    constexpr int editorTop = 278;
     const int filterBottom =
         bandLabelY -
         12;
-
     const int filterHeight =
         std::max(
             180,
@@ -6978,27 +6946,24 @@ void layoutControls(
     constexpr int qWidth = 72;
     constexpr int editorGap = 10;
 
-    const int typeX = margin;
+    const int typeX =
+        margin;
     const int frequencyX =
         typeX +
         typeWidth +
         editorGap;
-
     const int gainX =
         frequencyX +
         frequencyWidth +
         editorGap;
-
     const int qX =
         gainX +
         gainWidth +
         editorGap;
-
     const int updateX =
         qX +
         qWidth +
         editorGap;
-
     const int updateWidth =
         std::max(
             100,
@@ -7036,7 +7001,7 @@ void layoutControls(
         frequencyX,
         bandEditY,
         frequencyWidth,
-        26);
+        30);
 
     moveControlDip(
         app.gainLabel,
@@ -7052,7 +7017,7 @@ void layoutControls(
         gainX,
         bandEditY,
         gainWidth,
-        26);
+        30);
 
     moveControlDip(
         app.qLabel,
@@ -7068,13 +7033,13 @@ void layoutControls(
         qX,
         bandEditY,
         qWidth,
-        26);
+        30);
 
     moveControlDip(
         app.updateBandButton,
         dpi,
         updateX,
-        bandEditY - 1,
+        bandEditY,
         updateWidth,
         30);
 
@@ -7092,25 +7057,18 @@ void layoutControls(
         margin,
         preampEditY,
         92,
-        26);
+        30);
 
     moveControlDip(
         app.updatePreampButton,
         dpi,
         margin + 102,
-        preampEditY - 1,
+        preampEditY,
         126,
         30);
 
-    moveControlDip(
-        app.presetStatusText,
-        dpi,
-        margin + 242,
-        preampEditY,
-        innerWidth - 242,
-        26);
-
-    // Right response area grows with the client.
+    // EQ graph and its compact runtime/headroom strip share the same left/right
+    // edges for visual stability.
     moveControlDip(
         app.plotLabel,
         dpi,
@@ -7122,11 +7080,9 @@ void layoutControls(
     const int plotTop =
         editorTop +
         28;
-
     const int plotBottom =
         preampEditY -
         8;
-
     const int plotHeight =
         std::max(
             190,
@@ -7141,40 +7097,13 @@ void layoutControls(
         rightWidth,
         plotHeight);
 
-    constexpr int actionWidth = 92;
-    constexpr int actionGap = 10;
-    const int applyX =
-        width -
-        margin -
-        actionWidth;
-    const int listenX =
-        applyX -
-        actionGap -
-        actionWidth;
-
     moveControlDip(
-        app.listenButton,
+        app.presetStatusText,
         dpi,
-        listenX,
-        statusY - 1,
-        actionWidth,
+        rightX,
+        preampEditY,
+        rightWidth,
         30);
-
-    moveControlDip(
-        app.publishPresetButton,
-        dpi,
-        applyX,
-        statusY - 1,
-        actionWidth,
-        30);
-
-    moveControlDip(
-        app.localEditNotice,
-        dpi,
-        margin,
-        noticeY,
-        innerWidth,
-        noticeHeight);
 
     InvalidateRect(
         app.plotWindow,
@@ -7256,7 +7185,8 @@ LRESULT CALLBACK windowProc(
                 L"STATIC",
                 L"InlineEQ ASIO",
                 WS_CHILD |
-                    WS_VISIBLE,
+                    WS_VISIBLE |
+                    SS_CENTER,
                 20,
                 14,
                 700,
@@ -7383,8 +7313,7 @@ LRESULT CALLBACK windowProc(
                 0,
                 L"STATIC",
                 L"",
-                WS_CHILD |
-                    WS_VISIBLE,
+                WS_CHILD,
                 20,
                 108,
                 1170,
@@ -7398,8 +7327,7 @@ LRESULT CALLBACK windowProc(
                 0,
                 L"STATIC",
                 L"",
-                WS_CHILD |
-                    WS_VISIBLE,
+                WS_CHILD,
                 20,
                 132,
                 1170,
@@ -7413,8 +7341,7 @@ LRESULT CALLBACK windowProc(
                 0,
                 L"STATIC",
                 L"",
-                WS_CHILD |
-                    WS_VISIBLE,
+                WS_CHILD,
                 20,
                 156,
                 1170,
@@ -7428,8 +7355,7 @@ LRESULT CALLBACK windowProc(
                 0,
                 L"STATIC",
                 L"",
-                WS_CHILD |
-                    WS_VISIBLE,
+                WS_CHILD,
                 20,
                 187,
                 1170,
@@ -7576,8 +7502,7 @@ LRESULT CALLBACK windowProc(
                 0,
                 L"STATIC",
                 L"EQ Preset: none",
-                WS_CHILD |
-                    WS_VISIBLE,
+                WS_CHILD,
                 20,
                 260,
                 1170,
@@ -7592,7 +7517,6 @@ LRESULT CALLBACK windowProc(
                 L"STATIC",
                 L"",
                 WS_CHILD |
-                    WS_VISIBLE |
                     SS_PATHELLIPSIS,
                 20,
                 284,
@@ -7859,7 +7783,7 @@ LRESULT CALLBACK windowProc(
             createControl(
                 0,
                 L"STATIC",
-                L"Modeled total response (preamp + filters) / drag band handles",
+                L"EQ Graph",
                 WS_CHILD |
                     WS_VISIBLE,
                 564,
@@ -7911,7 +7835,6 @@ LRESULT CALLBACK windowProc(
                 L"STATIC",
                 L"Playback: no allocated InlineEQ stream.",
                 WS_CHILD |
-                    WS_VISIBLE |
                     SS_CENTER,
                 20,
                 736,
@@ -8011,6 +7934,12 @@ LRESULT CALLBACK windowProc(
 
         layoutControls(
             *app);
+
+        SetTimer(
+            window,
+            kRuntimeUiPollTimerId,
+            kRuntimeUiPollIntervalMs,
+            nullptr);
 
         return 0;
     }
@@ -8242,6 +8171,47 @@ LRESULT CALLBACK windowProc(
                 KillTimer(
                     window,
                     kBypassPollTimerId);
+            }
+
+            return 0;
+        }
+
+        if (wParam ==
+            kRuntimeUiPollTimerId)
+        {
+            const auto previousAvailability =
+                app->runtimeAvailability;
+            const double previousSampleRate =
+                app->runtimeSampleRate;
+            const bool previousStreamActive =
+                app->runtimeStreamActive;
+
+            refreshRuntime(*app);
+            refreshBackendPanelCapability(*app);
+            updateBackendState(*app);
+
+            const bool runtimeChanged =
+                previousAvailability !=
+                    app->runtimeAvailability ||
+                previousStreamActive !=
+                    app->runtimeStreamActive ||
+                std::fabs(
+                    previousSampleRate -
+                    app->runtimeSampleRate) >
+                    0.5;
+
+            if (runtimeChanged)
+            {
+                refreshLivePublicationCapability(*app);
+                refreshPreviewStatus(*app);
+                refreshBypassStatus(*app);
+
+                if (app->presetModel.loaded())
+                {
+                    refreshPresetAnalysis(
+                        *app,
+                        true);
+                }
             }
 
             return 0;
@@ -8616,6 +8586,9 @@ LRESULT CALLBACK windowProc(
             KillTimer(
                 window,
                 kBypassPollTimerId);
+            KillTimer(
+                window,
+                kRuntimeUiPollTimerId);
 
             if (app->listenEnabled)
             {

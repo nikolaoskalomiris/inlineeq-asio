@@ -1,5 +1,6 @@
 #include "ControlPanelState.h"
 
+#include <cmath>
 #include <cwchar>
 
 namespace InlineEqControlPanelState
@@ -149,4 +150,41 @@ HardwarePanelEvaluation evaluateHardwarePanel(
         L"Hardware panel: standalone access available.";
     return result;
 }
+std::wstring formatSampleRateKhz(
+    double sampleRateHz)
+{
+    if (!std::isfinite(sampleRateHz) ||
+        sampleRateHz <= 0.0)
+    {
+        return L"-";
+    }
+
+    const double valueKhz =
+        sampleRateHz / 1000.0;
+
+    wchar_t buffer[64]{};
+    swprintf_s(
+        buffer,
+        L"%.3f",
+        valueKhz);
+
+    std::wstring value =
+        buffer;
+
+    while (!value.empty() &&
+           value.back() == L'0')
+    {
+        value.pop_back();
+    }
+
+    if (!value.empty() &&
+        value.back() == L'.')
+    {
+        value.pop_back();
+    }
+
+    value += L" kHz";
+    return value;
+}
+
 } // namespace InlineEqControlPanelState

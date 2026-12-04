@@ -56,4 +56,7 @@ Evaluation evaluate(const Inputs& inputs);
 
 HardwarePanelEvaluation evaluateHardwarePanel(
     const HardwarePanelInputs& inputs);
+
+std::wstring formatSampleRateKhz(
+    double sampleRateHz);
 } // namespace InlineEqControlPanelState

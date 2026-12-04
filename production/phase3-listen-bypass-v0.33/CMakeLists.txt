@@ -524,6 +524,17 @@ if (MSVC)
     target_compile_options(InlineEqControlPanel PRIVATE /W4 /permissive- /EHsc)
 endif()
 
+add_custom_command(TARGET InlineEqControlPanel POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory
+        "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-Oratory1990.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${LIVE_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-PreampMinus6.json"
+)
+
 add_executable(InlineEqBackendPanelLauncher WIN32
     src/InlineEqBackendPanelLauncher.cpp
 )
