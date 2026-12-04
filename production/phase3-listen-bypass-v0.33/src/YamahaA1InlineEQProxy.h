@@ -313,6 +313,7 @@ private:
     HANDLE previewMapping_ = nullptr;
     HANDLE previewRequestEvent_ = nullptr;
     HANDLE previewResponseEvent_ = nullptr;
+    HANDLE previewOwnerMutex_ = nullptr;
     InlineEqPreviewControl::ControlBlock* previewControl_ = nullptr;
 
     double livePresetSampleRate_ = 0.0;
