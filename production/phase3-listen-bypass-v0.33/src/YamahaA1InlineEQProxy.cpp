@@ -62,7 +62,7 @@ void appendLog(const char* fmt, ...)
     if (!GetTempPathA(MAX_PATH, tempPath))
         return;
 
-    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase3_v0_12.log";
+    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase3_v0_33.log";
     HANDLE h = CreateFileA(path.c_str(), FILE_APPEND_DATA,
                            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                            OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
