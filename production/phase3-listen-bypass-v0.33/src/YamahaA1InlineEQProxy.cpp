@@ -1888,18 +1888,10 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
         return false;
     }
 
-    InlineEqHeadroom::AnalysisResult headroom;
-    if (!InlineEqHeadroom::analyzePreset(
-            candidate,
-            livePresetSampleRate_,
-            headroom,
-            error))
-    {
-        responseMessage =
-            L"Preview headroom analysis failed";
-        return false;
-    }
-
+    // Listen is a high-rate audition path. Current-stream/schema validation
+    // above is sufficient for safe coefficient preparation; the full response
+    // headroom scan remains an Apply/UI concern and is deliberately omitted
+    // from every preview tick.
     PreparedParameterBank prepared{};
     prepared.preampLinear =
         std::pow(
