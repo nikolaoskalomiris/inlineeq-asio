@@ -628,3 +628,16 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 
 Rollback binaries/scripts are intentionally preserved and are not stale
 registration state.
+
+
+## Cross-view registration audit result - PASS
+
+The post-registration audit found exactly one canonical 64-bit InlineEQ ASIO
+registration and no 32-bit shadow registration/CLSID.
+
+```text
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+No registry cleanup is required before live testing.
