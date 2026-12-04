@@ -8990,3 +8990,43 @@ The probe changes no proxy runtime source and performs no registration.
 
 Next bounded gate: owner clean-build the unchanged v0.31 runtime plus this
 test-only probe with the pinned ASIO SDK. Do not register any new proxy.
+
+
+### Owner MSVC callback-contract gate reproduced
+
+Owner checkout was clean at:
+
+```text
+dd626513c61aecb441ce309cdac2affc977b5cb1
+```
+
+The v0.31 clean build compiled the test-only
+`InlineEqAsioCallbackContractProbe.exe`. The first full build invocation was
+stopped only by the existing bypass-client probe because Voicemeeter Potato was
+still running and the registered v0.12 bypass mapping already existed.
+
+After Potato was fully closed:
+
+```text
+BYPASS_CLIENT_TESTS=PASS
+ExitCode=0
+```
+
+The deterministic callback-contract probe then reproduced all expected gates:
+
+```text
+SYNC_INCALL_ORDERING=PASS
+DETECT_V012_DEFERRED_COMPLETION_BUG=PASS
+DETECT_V012_RECURSION_BUG=PASS
+DETECT_V012_OUTPUTREADY_RETURN_MISMATCH=PASS
+GENERIC_DEFERRED_INDEX_IS_UNPROVABLE=PASS
+ASIO_CALLBACK_CONTRACT_PROBE=PASS
+ExitCode=0
+```
+
+These PASS labels mean the probe successfully detects the known source-level
+defects/constraints. They do not mark the registered v0.12 bridge safe.
+
+The Windows audio system was still in the previously captured silent/wedged
+state during these offline probe runs. No further runtime inference is permitted
+from that state. Recover/reboot before any Yamaha capability measurement.
