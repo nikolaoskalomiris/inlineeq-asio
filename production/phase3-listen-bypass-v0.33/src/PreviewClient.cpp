@@ -25,6 +25,26 @@ public:
     UniqueHandle(const UniqueHandle&) = delete;
     UniqueHandle& operator=(const UniqueHandle&) = delete;
 
+    UniqueHandle(UniqueHandle&& other) noexcept
+        : value_(other.value_)
+    {
+        other.value_ = nullptr;
+    }
+
+    UniqueHandle& operator=(UniqueHandle&& other) noexcept
+    {
+        if (this != &other)
+        {
+            if (value_)
+                CloseHandle(value_);
+
+            value_ = other.value_;
+            other.value_ = nullptr;
+        }
+
+        return *this;
+    }
+
     HANDLE get() const
     {
         return value_;
@@ -72,6 +92,26 @@ public:
 
     MappedControl(const MappedControl&) = delete;
     MappedControl& operator=(const MappedControl&) = delete;
+
+    MappedControl(MappedControl&& other) noexcept
+        : value_(other.value_)
+    {
+        other.value_ = nullptr;
+    }
+
+    MappedControl& operator=(MappedControl&& other) noexcept
+    {
+        if (this != &other)
+        {
+            if (value_)
+                UnmapViewOfFile(value_);
+
+            value_ = other.value_;
+            other.value_ = nullptr;
+        }
+
+        return *this;
+    }
 
     InlineEqPreviewControl::ControlBlock* get() const
     {
