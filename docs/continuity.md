@@ -8330,3 +8330,55 @@ OFF, issue only the v0.30 `on` command, wait 100 ms, then query status.
 Confirm exit code 0, callback convergence to ON/ON, clean playback and audible
 return of the EQ transfer. Do not change registration, A1, sample rate, buffer,
 backend or preset.
+
+
+### Confirmed - Phase 3 v0.30 bypass-client ON transition and extraction closure
+
+With the same validated v0.12 Voicemeeter/Yamaha stream active and InlineEQ
+left OFF from the preceding gate, the owner issued only the newly built v0.30
+`on` command.
+
+The command exposed the expected transient requested/applied divergence:
+
+```text
+InlineEQ requested: ON
+InlineEQ callback-applied: OFF
+OnExitCode=0
+```
+
+After 100 ms, a read-only status request reported callback convergence:
+
+```text
+InlineEQ requested: ON
+InlineEQ callback-applied: ON
+StatusExitCode=0
+```
+
+Owner listening confirmation:
+
+```text
+Playback clean after ON: YES
+EQ audibly restored: YES
+```
+
+**Confirmed:** the refactored v0.30 bypass client preserves both directions of
+the Phase 2 requested-vs-callback-applied contract against the already
+registered validated v0.12 runtime:
+
+- ON -> OFF exposed requested/applied divergence and converged to OFF/OFF;
+- OFF -> ON exposed requested/applied divergence and converged to ON/ON;
+- both control requests and both subsequent status requests exited 0;
+- playback remained clean in both states;
+- the hard-bypass transfer change and restored EQ transfer were audibly
+  distinguishable as expected.
+
+Combined with the clean v0.30 build, `BYPASS_CLIENT_TESTS=PASS`, exact
+artifact hashes, preserved CLI result classes, source isolation and unchanged
+realtime proxy source, Phase 3 step-6 implementation-sequence item 2 is closed.
+
+Current bounded subtask: implementation-sequence item 3 from
+`docs/staged-live-editing-v1.md`: add application-owned staging JSON plus one
+explicit GUI publication action and structured runtime capability/error state.
+Do not add requested/applied bypass UI yet. Keep the validated v0.12 proxy
+registered as the runtime baseline and do not register successor proxies merely
+to test GUI client code.
