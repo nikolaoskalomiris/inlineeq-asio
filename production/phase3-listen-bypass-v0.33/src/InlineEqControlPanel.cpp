@@ -2629,6 +2629,442 @@ void refreshLivePublicationCapability(
     updateLivePublicationUi(app);
 }
 
+void updateBypassUi(
+    App& app)
+{
+    if (!app.bypassButton)
+        return;
+
+    const bool available =
+        app.bypassResult ==
+        InlineEqBypassClient::Result::Success;
+
+    EnableWindow(
+        app.bypassButton,
+        available ? TRUE : FALSE);
+
+    if (!available)
+    {
+        SetWindowTextW(
+            app.bypassButton,
+            L"--");
+
+        SendMessageW(
+            app.bypassButton,
+            BM_SETCHECK,
+            BST_UNCHECKED,
+            0);
+
+        InvalidateRect(
+            app.bypassButton,
+            nullptr,
+            FALSE);
+        return;
+    }
+
+    std::wstring text =
+        app.bypassState.requestedEnabled
+            ? L"ON"
+            : L"OFF";
+
+    if (app.bypassState.requestedEnabled !=
+        app.bypassState.appliedEnabled)
+    {
+        text += L" ...";
+    }
+
+    SetWindowTextW(
+        app.bypassButton,
+        text.c_str());
+
+    SendMessageW(
+        app.bypassButton,
+        BM_SETCHECK,
+        app.bypassState.requestedEnabled
+            ? BST_CHECKED
+            : BST_UNCHECKED,
+        0);
+
+    InvalidateRect(
+        app.bypassButton,
+        nullptr,
+        FALSE);
+}
+
+void refreshBypassStatus(
+    App& app)
+{
+    InlineEqBypassClient::State state;
+    app.bypassResult =
+        InlineEqBypassClient::status(state);
+
+    if (app.bypassResult ==
+        InlineEqBypassClient::Result::Success)
+    {
+        app.bypassState =
+            std::move(state);
+    }
+
+    updateBypassUi(app);
+}
+
+void toggleBypass(
+    App& app)
+{
+    refreshBypassStatus(app);
+
+    if (app.bypassResult !=
+        InlineEqBypassClient::Result::Success)
+    {
+        return;
+    }
+
+    InlineEqBypassClient::State state;
+    app.bypassResult =
+        InlineEqBypassClient::setEnabled(
+            !app.bypassState.requestedEnabled,
+            state);
+
+    if (app.bypassResult ==
+        InlineEqBypassClient::Result::Success)
+    {
+        app.bypassState =
+            std::move(state);
+
+        if (app.bypassState.requestedEnabled !=
+            app.bypassState.appliedEnabled)
+        {
+            SetTimer(
+                app.window,
+                kBypassPollTimerId,
+                kBypassPollIntervalMs,
+                nullptr);
+        }
+        else
+        {
+            KillTimer(
+                app.window,
+                kBypassPollTimerId);
+        }
+    }
+
+    updateBypassUi(app);
+}
+
+void releaseListenOwner(
+    App& app)
+{
+    if (!app.listenOwnerMutex)
+        return;
+
+    ReleaseMutex(
+        app.listenOwnerMutex);
+
+    CloseHandle(
+        app.listenOwnerMutex);
+
+    app.listenOwnerMutex =
+        nullptr;
+}
+
+bool acquireListenOwner(
+    App& app)
+{
+    if (app.listenOwnerMutex)
+        return true;
+
+    HANDLE mutex =
+        CreateMutexW(
+            nullptr,
+            FALSE,
+            InlineEqPreviewControl::kListenOwnerMutexName);
+
+    if (!mutex)
+    {
+        app.listenError =
+            L"Could not create the Listen ownership mutex.";
+        return false;
+    }
+
+    const DWORD wait =
+        WaitForSingleObject(
+            mutex,
+            0);
+
+    if (wait != WAIT_OBJECT_0 &&
+        wait != WAIT_ABANDONED)
+    {
+        CloseHandle(mutex);
+        app.listenError =
+            L"Listen is already owned by another InlineEQ panel.";
+        return false;
+    }
+
+    app.listenOwnerMutex =
+        mutex;
+    return true;
+}
+
+void refreshPreviewStatus(
+    App& app)
+{
+    app.previewState =
+        InlineEqPreviewClient::State{};
+
+    if (app.runtimeAvailability !=
+            InlineEqControlPanelState::RuntimeAvailability::Available ||
+        !app.runtimeStreamActive)
+    {
+        app.previewResult =
+            InlineEqPreviewClient::RequestResult::Unavailable;
+        updateListenApplyUi(app);
+        return;
+    }
+
+    app.previewResult =
+        InlineEqPreviewClient::status(
+            app.previewState);
+
+    updateListenApplyUi(app);
+}
+
+void updateListenApplyUi(
+    App& app)
+{
+    if (!app.listenButton)
+        return;
+
+    const bool previewAvailable =
+        app.previewResult ==
+        InlineEqPreviewClient::RequestResult::Success;
+
+    const bool anotherPreviewOwnsRuntime =
+        app.previewState.previewActive &&
+        !app.listenEnabled;
+
+    const bool canListen =
+        app.presetModel.loaded() &&
+        app.runtimeAvailability ==
+            InlineEqControlPanelState::RuntimeAvailability::Available &&
+        app.runtimeStreamActive &&
+        previewAvailable &&
+        !anotherPreviewOwnsRuntime;
+
+    EnableWindow(
+        app.listenButton,
+        (canListen || app.listenEnabled)
+            ? TRUE
+            : FALSE);
+
+    SendMessageW(
+        app.listenButton,
+        BM_SETCHECK,
+        app.listenEnabled
+            ? BST_CHECKED
+            : BST_UNCHECKED,
+        0);
+
+    InvalidateRect(
+        app.listenButton,
+        nullptr,
+        FALSE);
+}
+
+void schedulePreview(
+    App& app)
+{
+    if (!app.listenEnabled ||
+        !app.presetModel.loaded())
+    {
+        return;
+    }
+
+    app.previewDirty =
+        true;
+
+    SetTimer(
+        app.window,
+        kPreviewPublishTimerId,
+        kPreviewPublishIntervalMs,
+        nullptr);
+}
+
+void submitPreviewNow(
+    App& app)
+{
+    if (!app.listenEnabled ||
+        !app.previewDirty ||
+        !app.presetModel.loaded())
+    {
+        return;
+    }
+
+    InlineEqPreviewClient::State state;
+    const auto result =
+        InlineEqPreviewClient::submitPreview(
+            app.presetModel.working(),
+            state);
+
+    if (result ==
+        InlineEqPreviewClient::RequestResult::Success)
+    {
+        app.previewResult =
+            result;
+        app.previewState =
+            std::move(state);
+        app.previewDirty =
+            false;
+        app.listenError.clear();
+        return;
+    }
+
+    if (result ==
+        InlineEqPreviewClient::RequestResult::Busy)
+    {
+        // Latest-value-wins: leave dirty set and try again on the next timer.
+        return;
+    }
+
+    app.previewResult =
+        result;
+    app.previewState =
+        std::move(state);
+
+    app.listenError =
+        !app.previewState.error.empty()
+            ? app.previewState.error
+            : L"Listen preview submission failed.";
+
+    InlineEqPreviewClient::State restored;
+    const auto restoreResult =
+        InlineEqPreviewClient::restoreCommitted(
+            restored);
+
+    if (restoreResult ==
+        InlineEqPreviewClient::RequestResult::Success)
+    {
+        app.previewState =
+            std::move(restored);
+        app.previewResult =
+            restoreResult;
+    }
+
+    app.listenEnabled =
+        false;
+    app.previewDirty =
+        false;
+
+    KillTimer(
+        app.window,
+        kPreviewPublishTimerId);
+
+    releaseListenOwner(app);
+    updateListenApplyUi(app);
+    updateLivePublicationUi(app);
+}
+
+void toggleListen(
+    App& app)
+{
+    if (!app.listenEnabled)
+    {
+        refreshRuntime(app);
+        refreshLivePublicationCapability(app);
+        refreshPreviewStatus(app);
+
+        if (app.previewResult !=
+                InlineEqPreviewClient::RequestResult::Success ||
+            !app.runtimeStreamActive ||
+            !app.presetModel.loaded())
+        {
+            if (app.listenError.empty())
+            {
+                app.listenError =
+                    L"Listen is unavailable for the current runtime.";
+            }
+
+            updateListenApplyUi(app);
+            updateLivePublicationUi(app);
+            return;
+        }
+
+        if (!acquireListenOwner(app))
+        {
+            updateListenApplyUi(app);
+            updateLivePublicationUi(app);
+            return;
+        }
+
+        app.listenEnabled =
+            true;
+        app.previewDirty =
+            true;
+        app.listenError.clear();
+
+        SetTimer(
+            app.window,
+            kPreviewPublishTimerId,
+            kPreviewPublishIntervalMs,
+            nullptr);
+
+        submitPreviewNow(app);
+        updateListenApplyUi(app);
+        updateLivePublicationUi(app);
+        return;
+    }
+
+    KillTimer(
+        app.window,
+        kPreviewPublishTimerId);
+
+    app.previewDirty =
+        false;
+
+    InlineEqPreviewClient::State state;
+    const auto result =
+        InlineEqPreviewClient::restoreCommitted(
+            state);
+
+    if (result !=
+        InlineEqPreviewClient::RequestResult::Success)
+    {
+        app.previewResult =
+            result;
+        app.previewState =
+            std::move(state);
+
+        app.listenError =
+            !app.previewState.error.empty()
+                ? app.previewState.error
+                : L"Could not restore committed playback; Listen remains active.";
+
+        SetTimer(
+            app.window,
+            kPreviewPublishTimerId,
+            kPreviewPublishIntervalMs,
+            nullptr);
+
+        updateListenApplyUi(app);
+        updateLivePublicationUi(app);
+        return;
+    }
+
+    app.previewResult =
+        result;
+    app.previewState =
+        std::move(state);
+    app.listenEnabled =
+        false;
+    app.listenError.clear();
+
+    releaseListenOwner(app);
+
+    refreshRuntime(app);
+    refreshLivePublicationCapability(app);
+    updateListenApplyUi(app);
+    updateLivePublicationUi(app);
+}
+
 void populateBackendCombo(App& app)
 {
     SendMessageW(
@@ -3059,7 +3495,8 @@ void updateLivePublicationUi(
         app.runtimeAvailability ==
             InlineEqControlPanelState::RuntimeAvailability::Available &&
         app.runtimeStreamActive &&
-        app.livePublication.serverAvailable;
+        app.livePublication.serverAvailable &&
+        !app.listenEnabled;
 
     EnableWindow(
         app.publishPresetButton,
@@ -3123,6 +3560,18 @@ void updateLivePublicationUi(
         text +=
             L".";
     }
+    else if (!app.listenError.empty())
+    {
+        text =
+            L"Listen: ";
+        text +=
+            app.listenError;
+    }
+    else if (app.listenEnabled)
+    {
+        text =
+            L"Listen: auditioning local EQ - switch Listen off before Apply.";
+    }
     else if (!app.livePublication.error.empty())
     {
         text =
@@ -3149,12 +3598,14 @@ void updateLivePublicationUi(
     else
     {
         text =
-            L"Playback: local preset not applied - use Apply to Playback.";
+            L"Playback: local preset not applied - use Apply.";
     }
 
     setWindowTextIfChanged(
         app.localEditNotice,
         text);
+
+    updateListenApplyUi(app);
 }
 
 void setEditDouble(
@@ -4124,6 +4575,14 @@ void selectPresetComboForPath(
 void publishWorkingPreset(
     App& app)
 {
+    if (app.listenEnabled)
+    {
+        app.listenError =
+            L"Switch Listen off before Apply.";
+        updateLivePublicationUi(app);
+        return;
+    }
+
     if (!app.presetModel.loaded())
     {
         updateLivePublicationUi(
