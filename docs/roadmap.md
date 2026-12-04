@@ -682,3 +682,24 @@ registrations.
 artifacts or historical evidence. If the audit is clean, continue directly to
 the v0.33 baseline capture; if not, clean only the exact reported registry
 entries.
+
+
+#### Cross-view registration audit closed; live baseline next
+
+The canonical v0.33 registration was audited in both Windows registry views.
+
+Result:
+
+```text
+Registry64: exactly one canonical InlineEQ ASIO registration
+Registry32: no InlineEQ ASIO registration or CLSID
+LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+No stale registration cleanup is required.
+
+**Active gate:** start Potato with canonical `InlineEQ ASIO` and the validated
+Yamaha 96 kHz / 64-sample backend. Before touching ON/OFF, Listen or Apply,
+capture the baseline with `tools/Capture-Phase3ListenState.ps1`.
