@@ -8449,3 +8449,81 @@ Next bounded gate: clean-build v0.31 with Voicemeeter Potato closed. Do not
 register the v0.31 proxy. Require all retained semantic gates and
 `Build succeeded.` before any GUI runtime observation. Do not click
 `Apply to Playback` during the build gate.
+
+
+### Confirmed - Phase 3 v0.31 clean build and GUI publication artifact gate
+
+The owner fast-forwarded the Windows checkout to the canonical v0.31
+pre-build-audit revision:
+
+```text
+0cca2b2e1f7bd83fa31670915c41d56662dbb7c9
+```
+
+and ran a clean build with Voicemeeter Potato closed. The inherited build script
+removed the prior `build-x64` directory before configure/build.
+
+All retained semantic gates passed, including:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+BYPASS_CLIENT_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The build completed with `Build succeeded.`.
+
+Exact v0.31 GUI/publication artifacts:
+
+```text
+InlineEqControlPanel.exe
+Length 315904 bytes
+SHA256 557D6CE7D37852DEF70F3A3F4C36C6F3FF377507EDEDF2C6D996300E598A074D
+
+InlineEqLivePresetClient.lib
+Length 71622 bytes
+SHA256 D2C050EF29189F14BC2C6E95E937969FF92ABA62433F7DF420FD89F1D1BA7D71
+
+InlineEqRuntimeStatusClient.lib
+Length 66902 bytes
+SHA256 777429CA6B299499AF451686E552267E0D97D8535636DDCE3AF42343210031CD
+
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 E5F9E585B18FCC9101C84E4F9239CF7571ED382628D1BB1CB92DD3A4C787D165
+```
+
+Known non-fatal warning classes remain: aligned control-block padding,
+the existing live-preset macro redefinition, the existing offline bypass-client
+constant-condition assertion warning, the existing control-panel
+unused-parameter warning and existing module-definition linker warnings.
+
+**Confirmed:** v0.31 builds cleanly, emits the control panel linked with the
+validated live-preset and runtime-status clients, and retains all pre-existing
+semantic gates while the realtime proxy source remains unchanged.
+
+The v0.31 proxy remains build-only and must not be registered.
+
+Next bounded gate: with the validated v0.12 proxy still registered, start the
+normal Voicemeeter/Yamaha stream and launch only the newly built v0.31
+`InlineEqControlPanel.exe`. Do not click `Apply to Playback`. Observe the
+runtime/backend and playback/publication status surfaces before any live
+publication attempt.
