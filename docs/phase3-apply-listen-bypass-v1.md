@@ -519,3 +519,39 @@ and take a baseline using `tools/Capture-Phase3ListenState.ps1`.
 
 Do not begin Listen dragging until baseline stream/bypass/preview state is
 captured and clean.
+
+
+## Canonical public driver identity before live registration
+
+Owner required the provisional `InlineEQ ASIO Phase1` identity to be retired
+before any v0.33 registration.
+
+v0.33 runtime source now uses exactly `InlineEQ ASIO` for the registry name,
+description and `getDriverName()`. Registration writes the canonical entry
+first and then deletes the legacy Phase1 ASIO key; inability to remove the
+legacy key is a registration failure.
+
+The stable CLSID remains unchanged.
+
+The prior green v0.33 binary
+`EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4`
+is pre-migration and is no longer eligible for registration.
+
+A fresh owner build must pass the additional source/build identity gates:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+The build produces `InlineEqBuildIdentity.txt`; the registration script
+requires its proxy hash to match the DLL.
+
+The v0.33 live capture also requires:
+
+```text
+CANONICAL_ASIO_KEY_PRESENT=True
+LEGACY_PHASE1_KEY_PRESENT=False
+CANONICAL_ASIO_DESCRIPTION=InlineEQ ASIO
+```
