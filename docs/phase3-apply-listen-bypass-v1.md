@@ -752,3 +752,51 @@ the filter-state signature did not change and no additional state reset was
 required.
 
 Further Listen-rate validation requires the corrected rebuild.
+
+
+## Corrected v0.33 rebuild/registration gate - PASS
+
+The post-duplicate-suppression clean owner build passed on 2026-12-04.
+
+Corrected proxy identity:
+
+```text
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+PROXY_SHA256=24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2
+```
+
+The build-time preview probe includes:
+
+```text
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_DUPLICATE_SUPPRESSION=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+The canonical x64 registration audit also passed: one `InlineEQ ASIO` entry,
+the stable InlineEQ CLSID points to the exact corrected v0.33 DLL, the legacy
+Phase1 ASIO key is absent, and no stale registration was reported.
+
+This closes only the corrected build/identity/registration gate. The stream was
+closed and no runtime/audio validation of this exact hash had yet been
+performed when the transcript ended.
+
+### Next runtime gate
+
+1. Start the canonical v0.33 stream at the validated Yamaha 96 kHz / 64-sample
+   condition.
+2. Before touching Listen, capture:
+   `tools\Capture-Phase3ListenState.ps1 -Label corrected-v0.33-baseline`.
+3. Require the untouched baseline to show committed/active generation 1,
+   preview inactive, EQ requested/applied ON, advancing callbacks and zero
+   deadline misses.
+4. Turn Listen ON without editing and capture the Listen-on state.
+5. Run `tools\Measure-Phase3ListenRate.ps1` and perform continuous EQ-graph
+   editing only inside its printed drag window.
+6. Require committed generation unchanged,
+   `LISTEN_RATE_WITHIN_34MS_BOUND=TRUE`, and zero callback deadline misses.
+7. Turn Listen OFF and capture rollback. Require preview inactive and the
+   committed source/preamp identity restored.
+
+Do not change source before this registered binary completes that gate.

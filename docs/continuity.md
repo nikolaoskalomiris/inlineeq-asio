@@ -10336,3 +10336,39 @@ loaded pre-fix v0.33 binary, clean-build the corrected v0.33 source, then
 re-register and repeat the untouched baseline + Listen validation. The rebuild
 must include the final visual ON/OFF switch and
 `PREVIEW_DUPLICATE_SUPPRESSION=PASS`.
+
+
+### Corrected v0.33 clean build and canonical registration passed
+
+Owner clean-build/registration evidence on 2026-12-04 closes the corrected
+v0.33 rebuild gate.
+
+Confirmed from the complete build transcript:
+
+- PowerShell 5.1 parser gate passed, including
+  `Capture-Phase3ListenState.ps1` and `Measure-Phase3ListenRate.ps1`;
+- all inherited build-time semantic/self-test gates passed;
+- preview validation passed
+  `PREVIEW_WIRE_PAYLOAD`,
+  `PREVIEW_COMMIT_RESTORE`,
+  `PREVIEW_DUPLICATE_SUPPRESSION`, and
+  `PREVIEW_CONTROL_LOGIC`;
+- canonical ASIO source/build identity passed;
+- corrected proxy SHA256 is
+  `24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2`;
+- registration points the stable InlineEQ CLSID to that exact DLL;
+- the sole 64-bit ASIO discovery identity is `InlineEQ ASIO`;
+- legacy `InlineEQ ASIO Phase1` is absent;
+- registration audit reports zero stale registrations.
+
+No live audio/runtime acceptance claim is made from this build transcript.
+The ASIO stream was closed after registration and the corrected binary has not
+yet undergone its fresh runtime baseline or Listen-rate measurement.
+
+**Current single frontier:** allocate/start the canonical v0.33 stream on the
+validated Yamaha 96 kHz / 64-sample path, capture an untouched baseline with
+`tools/Capture-Phase3ListenState.ps1`, then validate corrected Listen
+publication coalescing with `tools/Measure-Phase3ListenRate.ps1`. After the
+rate gate, turn Listen OFF and capture committed rollback. Do not modify the
+DSP, Apply, Listen or bypass implementation before this exact registered
+artifact is measured.

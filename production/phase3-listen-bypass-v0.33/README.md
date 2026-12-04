@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **bounded successor under build/owner validation; not yet approved for registration**
+Status: **registered validation candidate; corrected clean build/registration passed; runtime Listen-rate validation active**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
@@ -186,8 +186,10 @@ The inherited v0.31 Apply action remains the committed publication path. v0.33
 adds requested/applied bypass UI and transient Listen preview; hardware
 control-panel launch remains a later Phase 3 step.
 
-The validated v0.12 ASIO proxy remains the registered production runtime until
-the v0.33 clean-build gate passes. Do not register v0.33 before that gate.
+The corrected v0.33 proxy is now the registered validation candidate after the
+clean-build and canonical-registration gates passed. The validated v0.12 proxy
+remains the deterministic emergency rollback target. Do not treat v0.33 as
+runtime-approved until its fresh baseline, Listen-rate and rollback gates pass.
 
 
 ## Canonical ASIO identity migration
