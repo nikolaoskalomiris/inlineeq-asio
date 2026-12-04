@@ -839,3 +839,40 @@ this closes Phase 3 step 6.
 backend's native ASIO hardware control panel from the standalone InlineEQ
 control-panel process. Keep this entirely outside the realtime callback and do
 not change audio transport, callback ordering or parameter-bank semantics.
+
+
+#### Hardware control-panel launcher source implemented; owner build gate
+
+Phase 3 step 7 now has a bounded implementation contract at
+`docs/backend-hardware-control-panel-launcher-v1.md`.
+
+The standalone GUI launches a separate STA
+`InlineEqBackendPanelLauncher.exe` only when no allocated InlineEQ runtime is
+observable. The helper validates the selected installed backend CLSID and
+acquires the same named backend-instance ownership guard as the production
+proxy before it initializes the vendor ASIO object and calls
+`IASIO::controlPanel()`.
+
+The proxy change is non-realtime lifecycle-only: it acquires
+`Local\\InlineEQBackendInstanceOwner_v1` before backend creation and releases
+it after backend teardown. The validated callback/EQ and host-forwarding bodies
+are unchanged.
+
+Because the currently registered v0.33 DLL lives inside the build directory
+that the clean build deletes/recreates, the validated
+`24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2`
+runtime must be unregistered with all ASIO hosts closed before rebuilding this
+successor. This prevents a registry entry from silently resolving to the new
+unreviewed DLL at the same path.
+
+**Active gate:** owner clean-build v0.33 after unregistering the current
+validation DLL. Require all inherited tests plus:
+
+```text
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+```
+
+and require `InlineEqBackendPanelLauncher.exe` in the Release artifacts.
+Do not start an ASIO host or re-register the rebuilt proxy until the complete
+build transcript is reviewed.

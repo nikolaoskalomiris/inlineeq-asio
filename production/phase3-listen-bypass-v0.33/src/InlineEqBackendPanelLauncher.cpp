@@ -286,7 +286,7 @@ int WINAPI wWinMain(
             {
                 std::wstring detail(
                     static_cast<std::size_t>(
-                        count - 1),
+                        count),
                     L'\0');
 
                 MultiByteToWideChar(
@@ -296,6 +296,12 @@ int WINAPI wWinMain(
                     -1,
                     detail.data(),
                     count);
+
+                if (!detail.empty() &&
+                    detail.back() == L'\0')
+                {
+                    detail.pop_back();
+                }
 
                 message += L"\n\n";
                 message += detail;

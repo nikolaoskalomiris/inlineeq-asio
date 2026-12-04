@@ -10615,3 +10615,40 @@ state reset because the coefficient signature changed. Realtime deadline misses
 remained zero.
 
 This closes corrected v0.33 Listen publication/coalescing/rollback validation.
+
+
+### Phase 3 step 7 hardware-panel launcher implementation ready for build
+
+Lifecycle/API audit result:
+
+- do not instantiate a second InlineEQ-owned backend while the proxy owns one;
+- do not call the live backend object's `controlPanel()` from an arbitrary
+  control worker;
+- use a separate STA helper process only while no allocated InlineEQ runtime is
+  observable;
+- serialize proxy/helper backend ownership with
+  `Local\\InlineEQBackendInstanceOwner_v1`.
+
+Implementation adds:
+
+- `InlineEqBackendPanelLauncher.exe`;
+- a `Hardware Panel` button beside the ASIO Device selector;
+- fail-closed UI policy for allocated/unknown runtime state;
+- installed-backend CLSID revalidation inside the helper;
+- shared non-realtime backend ownership guard;
+- deterministic guard and UI-policy probes.
+
+The production proxy's realtime callback and host-forwarding bodies were
+verified byte-for-byte unchanged across the implementation edit.
+
+The currently registered corrected v0.33 hash
+`24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2`
+uses the same `build-x64\\Release` output path that the clean build will
+replace. Therefore close all ASIO hosts and unregister that validation DLL
+before rebuilding, so the new source cannot become implicitly loadable through
+the old registration.
+
+**Current single frontier:** unregister with the stream closed, pull this
+source, and clean-build it. Do not re-register/start audio until all inherited
+gates plus `BACKEND_INSTANCE_GUARD_TESTS=PASS` and
+`HARDWARE_PANEL_POLICY_TESTS=PASS` are confirmed.

@@ -181,18 +181,20 @@ mutate DSP state.
 
 ## Hardware control-panel launcher
 
-Status: **Unknown**
+Status: **Lifecycle contract established; owner build/Yamaha validation pending**
 
-The roadmap requires launching the selected backend's hardware control panel,
-but the repository has not yet established a portable lifecycle/thread-affinity
-contract for invoking the selected backend's ASIO `controlPanel()` from the
-GUI or from the proxy's non-realtime worker.
+The dedicated audit rejected both direct second-instance launch while an
+InlineEQ stream owns the backend and arbitrary-worker invocation of the live
+backend object.
 
-Do not assume that directly instantiating a second backend instance or calling
-`controlPanel()` from an arbitrary worker thread is safe across ASIO drivers.
+The selected path is a separate STA helper process with a shared cross-process
+backend-instance ownership guard. The GUI permits launch only when no allocated
+InlineEQ runtime is observable. The helper validates the selected installed
+CLSID, initializes the backend with a same-process hidden owner window, invokes
+`controlPanel()`, then releases the backend and exits.
 
-Before implementation, perform a dedicated read-only lifecycle/API audit and
-then validate the chosen path on Yamaha.
+Canonical contract:
+`docs/backend-hardware-control-panel-launcher-v1.md`.
 
 ## Native GUI technology
 
