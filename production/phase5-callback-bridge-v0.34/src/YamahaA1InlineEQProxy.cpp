@@ -4260,18 +4260,21 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
     const std::uint64_t callbackStart =
         beginCallbackTiming();
 
-    clearBackendOutputBuffer(
-        doubleBufferIndex);
-
     const std::uint32_t threadToken =
         static_cast<std::uint32_t>(
             GetCurrentThreadId());
 
-    if (callbackCompletionState_.beginCallback(
+    const bool accepted =
+        callbackCompletionState_.beginCallback(
             static_cast<int>(
                 doubleBufferIndex),
-            threadToken))
+            threadToken);
+
+    if (accepted)
     {
+        clearBackendOutputBuffer(
+            doubleBufferIndex);
+
         callbacks->bufferSwitch(
             doubleBufferIndex,
             directProcess);
@@ -4280,6 +4283,18 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
             doubleBufferIndex,
             directProcess,
             threadToken);
+    }
+    else if (doubleBufferIndex >= 0 &&
+             doubleBufferIndex <= 1 &&
+             callbackCompletionState_.slotState(
+                 static_cast<int>(
+                     doubleBufferIndex)) ==
+                 InlineEqCallbackCompletion::SlotState::Idle)
+    {
+        // Fail closed only when this rejected half is not owned by an older
+        // active frame. Never clear a slot another callback is still using.
+        clearBackendOutputBuffer(
+            doubleBufferIndex);
     }
 
     finishCallbackTiming(
@@ -4300,9 +4315,6 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
     const std::uint64_t callbackStart =
         beginCallbackTiming();
 
-    clearBackendOutputBuffer(
-        doubleBufferIndex);
-
     const std::uint32_t threadToken =
         static_cast<std::uint32_t>(
             GetCurrentThreadId());
@@ -4310,11 +4322,17 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
     ASIOTime* result =
         params;
 
-    if (callbackCompletionState_.beginCallback(
+    const bool accepted =
+        callbackCompletionState_.beginCallback(
             static_cast<int>(
                 doubleBufferIndex),
-            threadToken))
+            threadToken);
+
+    if (accepted)
     {
+        clearBackendOutputBuffer(
+            doubleBufferIndex);
+
         if (callbacks->bufferSwitchTimeInfo)
         {
             result =
@@ -4334,6 +4352,16 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
             doubleBufferIndex,
             directProcess,
             threadToken);
+    }
+    else if (doubleBufferIndex >= 0 &&
+             doubleBufferIndex <= 1 &&
+             callbackCompletionState_.slotState(
+                 static_cast<int>(
+                     doubleBufferIndex)) ==
+                 InlineEqCallbackCompletion::SlotState::Idle)
+    {
+        clearBackendOutputBuffer(
+            doubleBufferIndex);
     }
 
     finishCallbackTiming(
