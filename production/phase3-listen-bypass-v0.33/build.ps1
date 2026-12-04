@@ -14,6 +14,7 @@ $scriptGate = @(
     (Join-Path $root 'preflight.ps1'),
     (Join-Path $root 'configure-backend.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Capture-Phase3ListenState.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Measure-Phase3ListenRate.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Audit-InlineEqRegistration.ps1')
 )
 
