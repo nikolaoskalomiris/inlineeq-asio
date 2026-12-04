@@ -1,0 +1,7 @@
+LIBRARY InlineEqAsioProxy
+DESCRIPTION 'InlineEQ ASIO Phase1'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer

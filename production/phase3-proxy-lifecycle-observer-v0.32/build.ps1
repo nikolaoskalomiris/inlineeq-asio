@@ -1,0 +1,187 @@
+param(
+    [Parameter(Mandatory=$true)]
+    [string]$AsioSdkDir
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$build = Join-Path $root 'build-x64'
+
+foreach ($name in @('asio.h','asiosys.h')) {
+    $p = Join-Path $AsioSdkDir ("common\" + $name)
+    if (-not (Test-Path -LiteralPath $p)) {
+        throw "ASIO SDK subset is missing: $p"
+    }
+}
+
+if (Test-Path -LiteralPath $build) {
+    Remove-Item -LiteralPath $build -Recurse -Force
+}
+
+& cmake -S $root -B $build `
+    -G "Visual Studio 17 2022" `
+    -A x64 `
+    "-DASIO_SDK_DIR=$AsioSdkDir"
+if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXITCODE" }
+
+& cmake --build $build --config Release --parallel
+if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE" }
+
+$release = Join-Path $build 'Release'
+$dll = Join-Path $release 'InlineEqAsioProxyObserver.dll'
+$control = Join-Path $release 'YamahaInlineEQControl.exe'
+$probe = Join-Path $release 'InlineEqPresetProbe.exe'
+$eqapoProbe = Join-Path $release 'InlineEqEqApoProbe.exe'
+$outputPairProbe = Join-Path $release 'InlineEqOutputPairProbe.exe'
+$headroomProbe = Join-Path $release 'InlineEqHeadroomProbe.exe'
+$livePresetControl = Join-Path $release 'InlineEqPresetControl.exe'
+$livePresetProbe = Join-Path $release 'InlineEqLivePresetProbe.exe'
+$bypassStateProbe = Join-Path $release 'InlineEqBypassStateProbe.exe'
+$runtimeStatus = Join-Path $release 'InlineEqRuntimeStatusObserver.exe'
+$runtimeStatusProbe = Join-Path $release 'InlineEqRuntimeStatusProbe.exe'
+$lifecycleObserverProbe = Join-Path $release 'InlineEqProxyLifecycleObserverProbe.exe'
+$controlServicesProbe = Join-Path $release 'InlineEqControlServicesProbe.exe'
+$controlServicesLib = Join-Path $release 'InlineEqControlServices.lib'
+$preset = Join-Path $release 'presets\DT770-Oratory1990.json'
+$livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
+
+foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$lifecycleObserverProbe,$controlServicesProbe,$controlServicesLib,$preset,$livePreset)) {
+    if (-not (Test-Path -LiteralPath $path)) {
+        throw "Expected build artifact is missing: $path"
+    }
+}
+
+Write-Host ''
+Write-Host 'Running external preset semantic gate...' -ForegroundColor Cyan
+& $probe $preset --reference
+if ($LASTEXITCODE -ne 0) {
+    throw "Preset semantic gate failed with exit code $LASTEXITCODE"
+}
+
+$repoRoot = [System.IO.Path]::GetFullPath((Join-Path $root '..\..'))
+$schemaTests = Join-Path $repoRoot 'tests\preset-schema-v1'
+$validGeneric = Join-Path $schemaTests 'valid-generic.json'
+
+Write-Host ''
+Write-Host 'Running schema-v1 generic-valid gate...' -ForegroundColor Cyan
+& $probe $validGeneric
+if ($LASTEXITCODE -ne 0) {
+    throw "Schema-v1 generic-valid gate failed with exit code $LASTEXITCODE"
+}
+
+function Assert-PresetRejected {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$Path,
+        [Parameter(Mandatory=$true)]
+        [string]$Name
+    )
+
+    $stdout = [System.IO.Path]::GetTempFileName()
+    $stderr = [System.IO.Path]::GetTempFileName()
+    try {
+        $p = Start-Process -FilePath $probe -ArgumentList @(('"'+$Path+'"')) -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+
+        if ($p.ExitCode -ne 3) {
+            $diagnostic = (Get-Content -LiteralPath $stderr -Raw -ErrorAction SilentlyContinue)
+            throw "Schema-v1 negative gate expected validation exit 3 for $Name; got $($p.ExitCode). $diagnostic"
+        }
+    }
+    finally {
+        Remove-Item -LiteralPath $stdout,$stderr -Force -ErrorAction SilentlyContinue
+    }
+}
+
+foreach ($invalidName in @(
+    'invalid-schema-2.json',
+    'invalid-extra-key.json',
+    'invalid-duplicate-channels.json',
+    'invalid-fractional-channel.json'
+)) {
+    Assert-PresetRejected -Path (Join-Path $schemaTests $invalidName) -Name $invalidName
+}
+
+Write-Host 'SCHEMA_V1_TESTS=PASS' -ForegroundColor Green
+
+$eqapoReference = Join-Path $repoRoot 'tests\eqapo-text-v1\DT770-Oratory1990.txt'
+
+Write-Host ''
+Write-Host 'Running Equalizer APO text self-test...' -ForegroundColor Cyan
+& $eqapoProbe --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "Equalizer APO text self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running Equalizer APO DT770 reference/round-trip gate...' -ForegroundColor Cyan
+& $eqapoProbe $eqapoReference --reference
+if ($LASTEXITCODE -ne 0) {
+    throw "Equalizer APO reference gate failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running output-pair routing self-test...' -ForegroundColor Cyan
+& $outputPairProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Output-pair routing self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running headroom analysis self-test...' -ForegroundColor Cyan
+& $headroomProbe --self-test
+if ($LASTEXITCODE -ne 0) {
+    throw "Headroom analysis self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running DT770 headroom reference gate...' -ForegroundColor Cyan
+& $headroomProbe $preset --reference
+if ($LASTEXITCODE -ne 0) {
+    throw "DT770 headroom reference gate failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running live-preset capability self-test...' -ForegroundColor Cyan
+& $livePresetProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Live-preset capability self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running live-preset fixture schema gate...' -ForegroundColor Cyan
+& $probe $livePreset
+if ($LASTEXITCODE -ne 0) {
+    throw "Live-preset fixture schema gate failed with exit code $LASTEXITCODE"
+}
+Write-Host 'LIVE_PRESET_FIXTURE=PASS' -ForegroundColor Green
+
+Write-Host ''
+Write-Host 'Running deterministic bypass state self-test...' -ForegroundColor Cyan
+& $bypassStateProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Bypass state self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running proxy lifecycle observer classification self-test...' -ForegroundColor Cyan
+& $lifecycleObserverProbe
+if ($LASTEXITCODE -ne 0) { throw "Proxy lifecycle observer self-test failed with exit code $LASTEXITCODE" }
+
+Write-Host ''
+Write-Host 'Running runtime-status math self-test...' -ForegroundColor Cyan
+& $runtimeStatusProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Runtime-status math self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running reusable control-services self-test...' -ForegroundColor Cyan
+& $controlServicesProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Control-services self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Build succeeded.' -ForegroundColor Green
+Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$lifecycleObserverProbe,$controlServicesProbe,$controlServicesLib,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
+Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$lifecycleObserverProbe,$controlServicesProbe,$controlServicesLib,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
