@@ -3550,8 +3550,11 @@ bool reloadBackendState(
     refreshPreviewStatus(app);
 
     if (app.presetModel.loaded())
-        refreshPresetAnalysis(app, true);
-    schedulePreview(app);
+    {
+        refreshPresetAnalysis(
+            app,
+            true);
+    }
 
     return true;
 }
@@ -4677,6 +4680,7 @@ bool loadPresetPath(
     updateBandEditors(app);
     updatePresetSummary(app);
     refreshPresetAnalysis(app, true);
+    schedulePreview(app);
 
     return true;
 }
