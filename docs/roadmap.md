@@ -408,3 +408,27 @@ Voicemeeter/VAIO remediation plus the independent InlineEQ release work.
 
 Phase 3 staged-live publication remains paused until this final exclusion gate
 is closed.
+
+
+#### InlineEQ causality branch closed; resume product completion
+
+Final exclusion test passed. Potato was restarted with A1 direct Yamaha and the
+fresh process reported `INLINEEQ_MODULE_COUNT=0`. Selecting Windows
+`Voicemeeter Input` still immediately reproduced the same stall.
+
+**Confirmed:** InlineEQ is not required for this failure mode. Treat the
+remaining issue as Windows render -> Voicemeeter VAIO/internal-engine fault
+isolation unless contrary evidence appears.
+
+The temporary stall-investigation pause is lifted.
+
+**Active gate returns to Phase 3 step 6:** resume v0.31 staged
+`Apply to Playback` validation against the validated v0.12 runtime, then add
+requested/applied bypass controls. After Phase 3 steps 6-8 pass, proceed to the
+Phase 4 installer/lifecycle work and migrate the public driver identity to
+`InlineEQ ASIO`.
+
+Do not reinstall Yamaha or Voicemeeter until an installable InlineEQ release
+candidate with deterministic rollback exists. After that artifact is pinned,
+perform the Voicemeeter cleanup as a separate environment-remediation sequence
+and re-run the endpoint trigger without changing the InlineEQ binary.
