@@ -231,3 +231,145 @@ after ASIOStop.
 
 Owner MSVC build/run is still required before these measurements become
 runtime evidence.
+
+
+## v1.2 callback topology result
+
+Owner supplied the instrumented direct-Yamaha trace:
+
+```text
+UR22_ASIOStream_20261204_144449.zip
+size=300069
+SHA256=3ABB535ECBA096EC99FC7EA0DA38A17A64507AC11723B5CB76B377D1B8638882
+```
+
+Contained artifacts:
+
+```text
+callbacks.csv
+size=1526262
+SHA256=8607547949D0CC29736845B55D15227F2C9051341DAEE749CB68E7157570E332
+
+summary.txt
+size=3728
+SHA256=2D7C5F4844B692A18BE0244C5DC6972C9D55DD1BE667B9431E08A5275B03F1DC
+
+harness_hash.txt
+size=210
+SHA256=260684D854D5CB1A615F62E36015D3910C9E6763C6C77416750801FF82E41450
+```
+
+The built harness executable recorded by the trace:
+
+```text
+UR22_ASIOStreamTrace.exe
+SHA256=6A6065E857D7D206F445A4AD3251A61855907DE722A5354D2CA714907AC04650
+```
+
+### Confirmed callback topology
+
+For the 10-second direct Yamaha stream:
+
+```text
+callbacks=14940
+process_now=1 for all 14940
+one callback thread
+max concurrent callbacks=1
+overlapping callback entries=0
+same-thread recursive entries=0
+max same-thread callback depth=1
+callbacks entered while ASIOOutputReady active=0
+ASIOOutputReady callback-path calls=14940
+ASIOOutputReady ASE_OK returns=14940
+other outputReady returns=0
+```
+
+Therefore Yamaha does not synchronously re-enter the host callback through
+`ASIOOutputReady()` in this direct lightweight 96 kHz / 64-sample run.
+
+This closes the specific lightweight-path hypothesis that the driver's normal
+`ASIOOutputReady()` call itself recursively invokes another callback before
+the current callback returns.
+
+It does **not** prove that callback overlap cannot occur if the host occupies the
+callback thread substantially longer.
+
+### Callback and outputReady duration
+
+Measured callback duration:
+
+```text
+min=0.500 us
+mean=1.729 us
+p50=1.400 us
+p95=2.900 us
+p99=4.300 us
+p99.9=5.900 us
+max=9.100 us
+```
+
+Measured `ASIOOutputReady()` duration:
+
+```text
+min=0.300 us
+mean=1.573 us
+p50=1.300 us
+p95=2.700 us
+p99=3.000 us
+p99.9=3.900 us
+max=6.100 us
+```
+
+So the lightweight harness spends almost all of its callback time in or around
+the outputReady call and returns quickly compared with the registered v0.12
+proxy's historical approximately 100-103 us average callback duration.
+
+### Callback cadence remains bursty
+
+Excluding the startup transient, the 14937 steady-state intervals are:
+
+```text
+min=0.0034 ms
+mean=0.6666675 ms
+p50=0.9923 ms
+p95=1.0007 ms
+p99=1.003664 ms
+p99.9=1.127413 ms
+max=1.1327 ms
+intervals <0.05 ms=4933
+intervals 0.8-1.2 ms=9958
+```
+
+The same approximately 1 ms / very-short / approximately 1 ms cadence is
+reproduced.
+
+### Next bounded timing-pressure experiment
+
+The remaining target-specific timing question is whether occupying the Yamaha
+callback thread for approximately the duration already measured in the
+registered v0.12 proxy changes callback topology or continuity.
+
+A v1.3 source-only direct-harness patch is prepared with an optional
+`--hold-us` argument. The scheduled run uses a QPC-bounded 100 us hold after
+zero-filling the current output buffer and before `ASIOOutputReady()`.
+
+This test is intentionally narrower than real proxy validation:
+
+- it does not apply EQ;
+- it does not load Voicemeeter;
+- it does not change or register the proxy;
+- it does not add an audio FIFO;
+- it does not claim to reproduce the multi-hour stall;
+- it tests Yamaha scheduler/reentrancy behavior under approximately the same
+  callback-path occupancy as the registered proxy average.
+
+Prepared patch identity:
+
+```text
+UR22_ASIO_Native_StreamTrace_v1.3_100us_patch.zip
+size=14076
+SHA256=E7EAD50C4D2B06E6B5797AC0428FF88600C51CD8E39F758816B71A4F1879EC0D
+
+patched UR22_ASIOStreamTrace.cpp
+SHA256=7DC56B8BA9418DC2B43DF8BA7CDA1054E942B58794AD8B4B20628674C6CCCB09
+```

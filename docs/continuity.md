@@ -9077,3 +9077,30 @@ adding audio buffering/DSP.
 
 Next bounded task: owner build and run the v1.2 direct-Yamaha harness for one
 10-second clean trace with Potato closed, then attach the generated ZIP.
+
+
+### Yamaha v1.2 callback topology closed; 100 us timing-pressure test next
+
+The instrumented direct-Yamaha v1.2 trace is complete.
+
+Confirmed at 96 kHz / 64 samples over 14940 callbacks:
+
+- no overlap;
+- no same-thread recursion;
+- no callback entry while ASIOOutputReady was active;
+- every callback used `process_now=1`;
+- every callback-path `ASIOOutputReady()` returned `ASE_OK`;
+- callback mean/max duration 1.729/9.100 us;
+- outputReady mean/max duration 1.573/6.100 us.
+
+Therefore outputReady-triggered recursion is closed for the lightweight direct
+Yamaha path.
+
+The registered v0.12 proxy historically occupies the callback for roughly
+100-103 us average, so the remaining bounded Yamaha-only question is whether
+that much callback occupancy changes the driver's burst scheduling or causes
+overlap/continuity failures.
+
+A direct-harness v1.3 100 us QPC-bounded timing-pressure patch is prepared.
+It changes no proxy or system registration and continues to output digital
+silence.
