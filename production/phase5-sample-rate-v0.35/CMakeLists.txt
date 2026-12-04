@@ -690,7 +690,7 @@ if (MSVC)
 endif()
 
 # Concrete deterministic tests for the production callback-completion state
-# helper used by the unregistered v0.34 successor.
+# helper inherited from the live-accepted v0.34 bridge and used by v0.35.
 add_executable(InlineEqCallbackCompletionStateProbe
     src/InlineEqCallbackCompletionStateProbe.cpp
     src/CallbackCompletionState.cpp
