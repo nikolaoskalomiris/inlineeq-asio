@@ -12013,3 +12013,55 @@ Require `SAMPLE_RATE_RECONFIGURATION_MODEL=PASS`,
 `SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS`, and
 `SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS`. Do not run the hardware capability
 probe until that build gate passes.
+
+### Phase 5 v0.35 scope expanded to required buffer sizes before first build
+
+Owner clarified before any v0.35 build that production support is not
+sample-rate-only. InlineEQ must also accept the following target ASIO block
+sizes:
+
+```text
+4096
+3072
+2048
+1536
+1024
+768
+512
+384
+256
+192
+128
+96
+64
+```
+
+This requirement was incorporated before the owner build gate.
+
+**Confirmed source audit:** the inherited v0.34/v0.35 runtime is already
+block-length-parametric. `createBuffers()` passes the host-supplied
+`bufferSize` through DSP preparation and backend allocation; selected-pair
+shadow buffers allocate from that size; `eqBufferSize_` records that size; and
+callback deadline telemetry is calculated from `bufferSize / sampleRate`.
+There is no exact-64-frame runtime gate analogous to the exact-96-kHz
+sample-rate gate.
+
+**Confirmed product contract:** v0.35 now pins six sample-rate targets
+(44.1/48/88.2/96/176.4/192 kHz) x the thirteen required buffer sizes above,
+for 78 target stream configurations.
+
+A deterministic `InlineEqBufferSizeContractProbe` now tests the exact target
+set, ASIO buffer-constraint classification and the 78-entry target matrix.
+The manual read-only backend capability probe also reports each target size
+against the backend's current `getBufferSize()` constraints while continuing
+to avoid `setSampleRate()`, `start()`, `createBuffers()` and
+`controlPanel()`.
+
+**Important evidence boundary:** current backend buffer constraints describe the
+current driver mode. A fixed current size does not prove that other vendor-panel
+latency/buffer modes are globally unsupported. Live rate/size combinations will
+be validated by controlled non-realtime reset/recreate tests after the
+deterministic build and read-only capability gates pass.
+
+**Current single frontier:** owner must pull these post-clarification v0.35
+changes and clean-build before any hardware capability probe is run.
