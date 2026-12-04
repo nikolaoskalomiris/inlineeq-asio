@@ -72,6 +72,9 @@ constexpr UINT kRuntimeUiPollIntervalMs = 1000;
 constexpr UINT kBackendPanelForegroundPollMs = 25;
 constexpr ULONGLONG kBackendPanelForegroundTimeoutMs = 1500;
 
+constexpr int kNativeFieldInsetDip = 3;
+constexpr int kListHeaderHeightDip = 24;
+
 constexpr int kListFilters = 1201;
 constexpr int kComboFilterType = 1202;
 constexpr int kEditFrequency = 1203;
@@ -6868,8 +6871,6 @@ constexpr int kMinimumClientWidthDip = 1100;
 constexpr int kMinimumClientHeightDip = 700;
 constexpr int kInitialClientWidthDip = 1180;
 constexpr int kInitialClientHeightDip = 760;
-constexpr int kNativeFieldInsetDip = 3;
-constexpr int kListHeaderHeightDip = 24;
 
 int dipToPx(
     int value,
