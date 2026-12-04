@@ -34,6 +34,7 @@
 #include <cstring>
 #include <cwchar>
 #include <new>
+#include <malloc.h>
 #include <string>
 #include <mutex>
 #include <utility>
@@ -3308,40 +3309,82 @@ bool YamahaA1InlineEQProxy::initializeShadowOutputBuffers(
     if (bufferSize <= 0)
         return false;
 
-    try
+    clearShadowOutputBuffers();
+
+    const std::size_t bytes =
+        static_cast<std::size_t>(
+            bufferSize) *
+        sizeof(std::int32_t);
+
+    constexpr std::size_t kShadowAlignment =
+        64;
+
+    for (std::size_t half = 0;
+         half < 2;
+         ++half)
     {
-        for (auto& half : shadowOutputLeft_)
+        shadowOutputLeft_[half] =
+            static_cast<std::int32_t*>(
+                _aligned_malloc(
+                    bytes,
+                    kShadowAlignment));
+
+        shadowOutputRight_[half] =
+            static_cast<std::int32_t*>(
+                _aligned_malloc(
+                    bytes,
+                    kShadowAlignment));
+
+        if (!shadowOutputLeft_[half] ||
+            !shadowOutputRight_[half])
         {
-            half.assign(
-                static_cast<std::size_t>(
-                    bufferSize),
-                0);
+            clearShadowOutputBuffers();
+            return false;
         }
 
-        for (auto& half : shadowOutputRight_)
-        {
-            half.assign(
-                static_cast<std::size_t>(
-                    bufferSize),
-                0);
-        }
-    }
-    catch (const std::bad_alloc&)
-    {
-        clearShadowOutputBuffers();
-        return false;
+        std::memset(
+            shadowOutputLeft_[half],
+            0,
+            bytes);
+        std::memset(
+            shadowOutputRight_[half],
+            0,
+            bytes);
     }
 
+    shadowBufferFrames_ =
+        bufferSize;
     return true;
 }
 
 void YamahaA1InlineEQProxy::clearShadowOutputBuffers()
 {
-    for (auto& half : shadowOutputLeft_)
-        half.clear();
+    for (auto& half :
+         shadowOutputLeft_)
+    {
+        if (half)
+        {
+            _aligned_free(
+                half);
+            half =
+                nullptr;
+        }
+    }
 
-    for (auto& half : shadowOutputRight_)
-        half.clear();
+    for (auto& half :
+         shadowOutputRight_)
+    {
+        if (half)
+        {
+            _aligned_free(
+                half);
+            half =
+                nullptr;
+        }
+    }
+
+    shadowBufferFrames_ =
+        0;
 }
 
 void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
@@ -3414,20 +3457,18 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         static_cast<std::size_t>(
             doubleBufferIndex);
 
-    if (shadowOutputLeft_[half].size() !=
-            static_cast<std::size_t>(
-                eqBufferSize_) ||
-        shadowOutputRight_[half].size() !=
-            static_cast<std::size_t>(
-                eqBufferSize_))
+    if (shadowBufferFrames_ !=
+            eqBufferSize_ ||
+        !shadowOutputLeft_[half] ||
+        !shadowOutputRight_[half])
     {
         return false;
     }
 
     const auto* sourceLeft =
-        shadowOutputLeft_[half].data();
+        shadowOutputLeft_[half];
     const auto* sourceRight =
-        shadowOutputRight_[half].data();
+        shadowOutputRight_[half];
 
     auto* destinationLeft =
         static_cast<std::int32_t*>(
@@ -3865,17 +3906,17 @@ ASIOError YamahaA1InlineEQProxy::createBuffers(
             outputEntryL_)
         {
             bufferInfos[i].buffers[0] =
-                shadowOutputLeft_[0].data();
+                shadowOutputLeft_[0];
             bufferInfos[i].buffers[1] =
-                shadowOutputLeft_[1].data();
+                shadowOutputLeft_[1];
         }
         else if (i ==
                  outputEntryR_)
         {
             bufferInfos[i].buffers[0] =
-                shadowOutputRight_[0].data();
+                shadowOutputRight_[0];
             bufferInfos[i].buffers[1] =
-                shadowOutputRight_[1].data();
+                shadowOutputRight_[1];
         }
         else
         {

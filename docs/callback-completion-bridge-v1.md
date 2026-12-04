@@ -432,3 +432,17 @@ All inherited deterministic Phase 3 probes must also pass.
 
 Do not register/load the successor after build. First review the complete
 transcript, warnings, exact DLL hash/size, and binary isolation.
+
+
+### Shadow-buffer alignment hardening
+
+Before the v0.34 owner build gate, the selected-pair shadow halves were changed
+from ordinary vector storage to explicit 64-byte-aligned fixed allocations.
+
+Allocation/free remains strictly outside realtime in
+`createBuffers()` / `disposeBuffers()`.
+
+Reason: the ASIO contract exposes raw sample pointers and a host may vectorize
+buffer access. Using explicit 64-byte alignment avoids imposing only
+`alignof(int32_t)` on a proxy-owned replacement for a backend-provided
+buffer.

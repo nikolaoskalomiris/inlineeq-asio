@@ -360,10 +360,12 @@ private:
     HANDLE runtimeStatusThread_ = nullptr;
     InlineEqRuntimeStatus::ControlBlock* runtimeStatusControl_ = nullptr;
 
-    // Fixed storage is allocated before realtime processing. Only the selected
-    // output pair is shadowed; all other ASIO channels remain backend-direct.
-    std::array<std::vector<std::int32_t>, 2> shadowOutputLeft_{};
-    std::array<std::vector<std::int32_t>, 2> shadowOutputRight_{};
+    // Fixed 64-byte-aligned storage is allocated before realtime processing.
+    // Only the selected output pair is shadowed; all other channels remain
+    // backend-direct.
+    std::array<std::int32_t*, 2> shadowOutputLeft_{{nullptr, nullptr}};
+    std::array<std::int32_t*, 2> shadowOutputRight_{{nullptr, nullptr}};
+    long shadowBufferFrames_ = 0;
 
     InlineEqCallbackCompletion::State callbackCompletionState_{};
 
