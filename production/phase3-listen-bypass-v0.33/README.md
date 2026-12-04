@@ -1,35 +1,59 @@
-# InlineEQ ASIO Phase 3 staged live publication v0.31
+# InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-This snapshot is the third bounded Phase 3 step-6 successor. It preserves the
-validated v0.29 live-preset client, validated v0.30 bypass client, accepted
-editor/UI behavior and realtime path while adding the first explicit GUI live
-publication boundary.
+Status: **bounded successor under build/owner validation; not yet approved for registration**
 
-New v0.31 boundary:
+This snapshot is copied from the frozen v0.31 staged-live publication tree. It
+preserves the already-validated Apply semantics while adding the owner-approved
+Phase 3 playback controls:
 
-- the standalone control panel now links `InlineEqLivePresetClient` directly;
-- one explicit `Apply to Playback` action is added beside the existing local
-  preset controls;
-- the action serializes the current schema-v1 working model to a process-owned
-  staging file under `%LOCALAPPDATA%\\InlineEQ\\Staging`;
-- the staging filename is process-specific and is removed on normal panel exit;
-- no drag, wheel, numeric edit, Open, Reset or Save action publishes implicitly;
-- runtime-status availability and `streamActive` are checked before publication;
-- live-preset `status` is used as the protocol-capability gate, while the
-  server remains authoritative for schema/current-stream compatibility;
-- publication success records generation, source FNV-1a64 and preamp from the
-  existing v1 response;
-- the bottom playback-status surface distinguishes no runtime, stopped stream,
-  live-control failure, local-not-applied state, publication failure and the
-  currently applied working serialization;
-- applied-vs-pending presentation compares deterministic in-memory schema-v1 JSON
-  against the exact serialization last published, so later local edits cannot
-  leave a stale "applied" claim;
-- the validated v0.30 bypass-client boundary is inherited unchanged;
-- requested/applied bypass GUI controls are still intentionally absent;
-- no proxy/realtime code is changed.
+- compact upper-right EQ `ON` / `OFF` hard-bypass control;
+- requested and callback-applied bypass state remain distinct;
+- `Apply to Playback` is shortened to `Apply` and moved to the bottom action
+  area;
+- adjacent toggleable `Listen` audition control;
+- preset row returns to local-only `[preset] [Open] [Reset] [Save]`;
+- Listen ON publishes accepted local model changes through an in-memory preview
+  protocol;
+- Listen OFF restores the last committed runtime parameter bank;
+- Apply remains the only operation that replaces the committed playback
+  baseline;
+- Apply is disabled while Listen is active;
+- a named Listen-owner mutex prevents two control panels from auditioning at
+  the same time;
+- the non-realtime proxy worker monitors that owner and restores committed
+  playback automatically if the Listen-owning panel exits/crashes;
+- preview submission is latest-value-wins and driven by one fixed 34 ms GUI
+  timer (about 29.4 control updates/second maximum);
+- no preview update writes a JSON staging file;
+- preview validation and coefficient preparation run on the existing
+  non-realtime control worker;
+- the audio callback still receives only prepared immutable parameter banks;
+- preview coefficient changes preserve IIR state; Apply/restore retain the
+  existing one-time state-reset policy when the coefficient signature changes;
+- no audio FIFO or additional audio transport buffering is introduced.
 
-The remainder of this README describes inherited v0.30/v0.29/v0.28 behavior.
+Realtime callback delta from v0.31 is deliberately bounded: the existing
+generation/signature-change reset condition additionally reads the immutable
+bank field `resetStateOnGenerationChange`. No callback-side allocation, lock,
+wait, filesystem/registry access, GUI call or blocking IPC is added.
+
+The v0.31 Apply path remains disk-backed and durable by design. Listen does not
+reuse that path; its payload is fixed-size shared memory plus an event to the
+non-realtime worker.
+
+Build validation adds `InlineEqPreviewControlProbe.exe`, which must report:
+
+```text
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+Do not register the v0.33 proxy until the clean owner build and all inherited
+self-tests pass. After that, registration/live validation must be a controlled
+successor test with deterministic rollback to the validated v0.12 proxy.
+
+The remainder of this README describes inherited v0.31/v0.30/v0.29/v0.28 behavior.
 
 It removes repaint churn observed during otherwise-correct graph dragging without
 changing layout, colors, DSP, model semantics or runtime behavior:
@@ -158,7 +182,9 @@ The control-services self-test now emits:
 PRESET_JSON_WRITE_TESTS=PASS
 ```
 
-This snapshot adds one explicit GUI live-preset publication action. It still does not add requested/applied bypass UI or hardware control-panel launch.
+The inherited v0.31 Apply action remains the committed publication path. v0.33
+adds requested/applied bypass UI and transient Listen preview; hardware
+control-panel launch remains a later Phase 3 step.
 
-The validated v0.12 ASIO proxy remains the registered runtime proxy during GUI
-publication validation. Do not register the v0.31 proxy.
+The validated v0.12 ASIO proxy remains the registered production runtime until
+the v0.33 clean-build gate passes. Do not register v0.33 before that gate.
