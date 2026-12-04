@@ -2942,17 +2942,6 @@ void submitPreviewNow(
         InlineEqPreviewClient::restoreCommitted(
             restored);
 
-    if (restoreResult ==
-        InlineEqPreviewClient::RequestResult::Success)
-    {
-        app.previewState =
-            std::move(restored);
-        app.previewResult =
-            restoreResult;
-    }
-
-    app.listenEnabled =
-        false;
     app.previewDirty =
         false;
 
@@ -2960,7 +2949,37 @@ void submitPreviewNow(
         app.window,
         kPreviewPublishTimerId);
 
-    releaseListenOwner(app);
+    if (restoreResult ==
+        InlineEqPreviewClient::RequestResult::Success)
+    {
+        app.previewState =
+            std::move(restored);
+        app.previewResult =
+            restoreResult;
+        app.listenEnabled =
+            false;
+
+        releaseListenOwner(app);
+    }
+    else
+    {
+        app.listenEnabled =
+            true;
+
+        if (!restored.error.empty())
+        {
+            app.listenError +=
+                L" Restore failed: ";
+            app.listenError +=
+                restored.error;
+        }
+        else
+        {
+            app.listenError +=
+                L" Restore failed; Listen remains active.";
+        }
+    }
+
     updateListenApplyUi(app);
     updateLivePublicationUi(app);
 }
@@ -7987,6 +8006,26 @@ LRESULT CALLBACK windowProc(
             }
         }
         break;
+
+    case WM_CLOSE:
+        if (app &&
+            app->listenEnabled)
+        {
+            toggleListen(*app);
+
+            if (app->listenEnabled)
+            {
+                MessageBoxW(
+                    window,
+                    L"Committed playback could not be restored. The panel will remain open so Listen is not falsely abandoned.",
+                    kWindowTitle,
+                    MB_OK | MB_ICONERROR);
+                return 0;
+            }
+        }
+
+        DestroyWindow(window);
+        return 0;
 
     case WM_DESTROY:
         if (app)
