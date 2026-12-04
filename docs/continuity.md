@@ -10295,3 +10295,44 @@ presentation.
 **Current single frontier:** first turn Listen OFF on the current runtime and
 capture committed rollback. Then close the stream, clean-build corrected v0.33,
 re-register it and restart Listen validation from a fresh baseline.
+
+
+### First Listen rollback passed on pre-fix v0.33 runtime
+
+After the initial Listen-on observation, the owner turned Listen OFF and captured
+the rollback state.
+
+```text
+activeGeneration=142
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackBankSwitches=141
+callbackDeadlineMisses=0
+callbackStateResets=1
+
+previewActive=0
+previewActiveGeneration=142
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+The previous active preview generation was 141.
+
+**Confirmed:**
+
+- Listen OFF republished the committed bank exactly once;
+- preview state returned inactive;
+- committed generation remained 1;
+- canonical source/preamp identity was restored;
+- zero callback deadline misses;
+- no additional state reset was required because the repeated preview payload
+  represented the same canonical filter-state signature.
+
+This closes rollback semantics for the pre-fix runtime, but does not close the
+Listen publication-rate gate.
+
+**Current single frontier:** close all ASIO hosts, unregister the currently
+loaded pre-fix v0.33 binary, clean-build the corrected v0.33 source, then
+re-register and repeat the untouched baseline + Listen validation. The rebuild
+must include the final visual ON/OFF switch and
+`PREVIEW_DUPLICATE_SUPPRESSION=PASS`.
