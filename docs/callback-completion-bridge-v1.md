@@ -446,3 +446,76 @@ Reason: the ASIO contract exposes raw sample pointers and a host may vectorize
 buffer access. Using explicit 64-byte alignment avoids imposing only
 `alignof(int32_t)` on a proxy-owned replacement for a backend-provided
 buffer.
+
+
+## v0.34 owner successor build - PASS
+
+Owner clean-built the isolated v0.34 successor from repository HEAD
+`aa7641efbdea79ce762cfda96788e88312a46862`.
+
+Environment:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+build-successor-x64
+```
+
+All inherited deterministic Phase 3 gates passed. Callback-specific gates:
+
+```text
+SYNC_INCALL_ORDERING=PASS
+DETECT_V012_DEFERRED_COMPLETION_BUG=PASS
+DETECT_V012_RECURSION_BUG=PASS
+DETECT_V012_OUTPUTREADY_RETURN_MISMATCH=PASS
+GENERIC_DEFERRED_INDEX_IS_UNPROVABLE=PASS
+ASIO_CALLBACK_CONTRACT_PROBE=PASS
+
+CALLBACK_COMPLETION_BRIDGE_MODEL=PASS
+
+COMPLETION_STATE_SYNC_INCALL=PASS
+COMPLETION_STATE_SYNC_RETURN=PASS
+COMPLETION_STATE_DEFERRED=PASS
+COMPLETION_STATE_BACKEND_READY_RECURSION=PASS
+COMPLETION_STATE_UNSAFE_RECURSION_FAIL_CLOSED=PASS
+COMPLETION_STATE_DEFERRED_OVERLAP_FAIL_CLOSED=PASS
+COMPLETION_STATE_DUPLICATE_READY_FAIL_CLOSED=PASS
+COMPLETION_STATE_CROSS_THREAD_FAIL_CLOSED=PASS
+COMPLETION_STATE_CAPABILITY_FORWARD=PASS
+CALLBACK_COMPLETION_STATE_TESTS=PASS
+
+SUCCESSOR_LEGACY_BOOLEAN_BRIDGE_ABSENT=PASS
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+Successor identity:
+
+```text
+InlineEqAsioProxyV034.dll
+bytes 252416
+SHA256 B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE
+```
+
+Build warnings were limited to already-known classes:
+
+- C4324 alignment padding on aligned shared control structures;
+- C4005 duplicate WIN32_LEAN_AND_MEAN definition in the preset-control target;
+- C4127 constant probe condition;
+- C4100 unused control-panel parameter;
+- LNK4017 DEF DESCRIPTION ignored;
+- LNK4104 exported COM symbols should be PRIVATE.
+
+No compile, link, deterministic-probe or isolation gate failed.
+
+**Result:** source/build gate **PASS**.
+
+The successor remains unregistered. The accepted v0.33 proxy remains the live
+rollback runtime.
+
+**Next gate:** controlled registry-path-only substitution to the exact v0.34
+DLL with preflight hash/ownership checks and deterministic rollback. Do not use
+regsvr32.
