@@ -8283,3 +8283,50 @@ Next bounded gate: with the validated v0.12 proxy still registered, allocate
 the normal Voicemeeter/Yamaha stream and run only the newly built v0.30
 `YamahaInlineEQControl.exe status`. Confirm exit code 0 and coherent
 requested/applied state before issuing any bypass mutation.
+
+
+### Confirmed - Phase 3 v0.30 bypass-client OFF transition
+
+With the validated v0.12 proxy still registered and the normal
+Voicemeeter/Yamaha stream active, the newly built v0.30
+`YamahaInlineEQControl.exe` first reported:
+
+```text
+InlineEQ requested: ON
+InlineEQ callback-applied: ON
+ExitCode=0
+```
+
+The owner then issued only the v0.30 `off` command. The command returned the
+expected transient requested/applied divergence:
+
+```text
+InlineEQ requested: OFF
+InlineEQ callback-applied: ON
+OffExitCode=0
+```
+
+After 100 ms, a read-only status request reported callback convergence:
+
+```text
+InlineEQ requested: OFF
+InlineEQ callback-applied: OFF
+StatusExitCode=0
+```
+
+Owner listening confirmation:
+
+```text
+Playback clean after OFF: YES
+Non-EQed stream audibly confirmed: YES
+```
+
+**Confirmed:** the refactored v0.30 bypass client preserves the Phase 2
+requested-vs-callback-applied semantics for the ON -> OFF transition against
+the already registered validated v0.12 runtime.
+
+Next bounded gate: while the same stream remains active and InlineEQ remains
+OFF, issue only the v0.30 `on` command, wait 100 ms, then query status.
+Confirm exit code 0, callback convergence to ON/ON, clean playback and audible
+return of the EQ transfer. Do not change registration, A1, sample rate, buffer,
+backend or preset.
