@@ -272,6 +272,7 @@ private:
     bool committedParameterBankReady_ = false;
     std::uint64_t committedParameterGeneration_ = 0;
     bool previewActive_ = false;
+    std::uint64_t activePreviewSignature_ = 0;
 
     // Callback timing is measured in QPC ticks. The callback performs only two
     // timestamp reads plus lock-free relaxed atomic updates; formatting and
