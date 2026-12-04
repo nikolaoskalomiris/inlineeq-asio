@@ -50,10 +50,11 @@ $presetEditorModelLib = Join-Path $release 'InlineEqPresetEditorModel.lib'
 $controlPanel = Join-Path $release 'InlineEqControlPanel.exe'
 $controlPanelStateProbe = Join-Path $release 'InlineEqControlPanelStateProbe.exe'
 $presetEditorModelProbe = Join-Path $release 'InlineEqPresetEditorModelProbe.exe'
+$asioCallbackContractProbe = Join-Path $release 'InlineEqAsioCallbackContractProbe.exe'
 $preset = Join-Path $release 'presets\DT770-Oratory1990.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 
-foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$preset,$livePreset)) {
+foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$preset,$livePreset)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Expected build artifact is missing: $path"
     }
@@ -203,6 +204,13 @@ Write-Host 'Running preset-editor model self-test...' -ForegroundColor Cyan
 & $presetEditorModelProbe
 if ($LASTEXITCODE -ne 0) {
     throw "Preset-editor model self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
+Write-Host 'Running ASIO callback-contract self-test...' -ForegroundColor Cyan
+& $asioCallbackContractProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "ASIO callback-contract self-test failed with exit code $LASTEXITCODE"
 }
 
 Write-Host ''

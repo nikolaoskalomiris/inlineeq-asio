@@ -8963,3 +8963,30 @@ behavior using the existing native probe, then instrument Voicemeeter host-side
 outputReady context only if still needed.
 
 No successor proxy is approved for registration yet.
+
+
+### Deterministic ASIO callback-contract probe added
+
+A test-only executable,
+`InlineEqAsioCallbackContractProbe.exe`, now models the registered v0.12
+`insideHostCallback_` / `pendingOutputReady_` behavior without loading an
+ASIO driver or touching audio hardware.
+
+The mandatory build gate proves these source-level facts deterministically:
+
+```text
+SYNC_INCALL_ORDERING=PASS
+DETECT_V012_DEFERRED_COMPLETION_BUG=PASS
+DETECT_V012_RECURSION_BUG=PASS
+DETECT_V012_OUTPUTREADY_RETURN_MISMATCH=PASS
+GENERIC_DEFERRED_INDEX_IS_UNPROVABLE=PASS
+ASIO_CALLBACK_CONTRACT_PROBE=PASS
+```
+
+The PASS labels mean the test successfully detects the known defect/constraint;
+they do not mark v0.12 safe.
+
+The probe changes no proxy runtime source and performs no registration.
+
+Next bounded gate: owner clean-build the unchanged v0.31 runtime plus this
+test-only probe with the pinned ASIO SDK. Do not register any new proxy.

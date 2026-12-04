@@ -433,3 +433,14 @@ target_link_libraries(InlineEqPresetEditorModelProbe PRIVATE InlineEqPresetEdito
 if (MSVC)
     target_compile_options(InlineEqPresetEditorModelProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
+
+
+# Test-only deterministic model of the current ASIO callback bridge.
+# It does not load a driver, touch audio hardware, or alter proxy runtime behavior.
+add_executable(InlineEqAsioCallbackContractProbe
+    src/InlineEqAsioCallbackContractProbe.cpp
+)
+target_compile_features(InlineEqAsioCallbackContractProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqAsioCallbackContractProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
