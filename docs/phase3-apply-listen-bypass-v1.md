@@ -432,3 +432,90 @@ The next gate is a clean Windows x64 owner build with the pinned ASIO SDK and
 all inherited/self-test gates, including the new preview probe. Only after that
 build passes should a controlled v0.33 registration/live test replace v0.12
 temporarily.
+
+
+## v0.33 owner clean-build result - PASS
+
+Owner clean-built v0.33 on Windows x64 after closing the active InlineEQ stream.
+
+Toolchain:
+
+```text
+MSVC 19.44.35230.0
+Windows SDK 10.0.26100.0
+ASIO SDK:
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+All inherited deterministic gates passed, including:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+BYPASS_CLIENT_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+SYNC_INCALL_ORDERING=PASS
+DETECT_V012_DEFERRED_COMPLETION_BUG=PASS
+DETECT_V012_RECURSION_BUG=PASS
+DETECT_V012_OUTPUTREADY_RETURN_MISMATCH=PASS
+GENERIC_DEFERRED_INDEX_IS_UNPROVABLE=PASS
+ASIO_CALLBACK_CONTRACT_PROBE=PASS
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+Build completed successfully.
+
+Built v0.33 proxy:
+
+```text
+InlineEqAsioProxy.dll
+size=245248
+SHA256=EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4
+```
+
+The first build attempt was non-diagnostic because the validated v0.12 stream
+was still open and the bypass-client probe correctly refused to reuse the
+existing mapping. No source correction was required for that attempt.
+
+### Controlled live-swap tooling
+
+Before live registration, v0.33 registration hygiene was corrected so it clears
+only `InlineEQ_ASIO_Phase3_v0_33.log`, not the v0.12 log.
+
+A guarded rollback helper now exists:
+
+`production/phase3-listen-bypass-v0.33/rollback-to-v0.12.ps1`
+
+It requires the validated v0.12 SHA256:
+
+`10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE`
+
+and verifies the restored CLSID InprocServer32 target.
+
+### Active gate
+
+With all streams closed, temporarily register the built v0.33 DLL, verify the
+registered path/hash, then start the normal Yamaha 96 kHz / 64-sample topology
+and take a baseline using `tools/Capture-Phase3ListenState.ps1`.
+
+Do not begin Listen dragging until baseline stream/bypass/preview state is
+captured and clean.
