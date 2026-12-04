@@ -7986,3 +7986,81 @@ client code to identify the smallest reusable non-realtime client boundary for
 live publication and bypass. Do not modify the proxy/DSP path during this
 audit.
 
+### Strongly supported - Phase 3 step-6 live-preset client-boundary audit
+
+Read-only audit of v0.28 and the canonical Phase 2 contracts established:
+
+- `InlineEqRuntimeStatusClient` is already a reusable C++ static library used
+  by the standalone panel;
+- live-preset request logic was private inside
+  `InlineEqPresetControl.cpp`;
+- bypass requested-state writes remain private inside
+  `YamahaInlineEQControl.cpp`;
+- the panel currently links only the read-only runtime-status client and does
+  not yet consume live-preset or bypass client APIs;
+- the validated live-preset v1 transport already returns response message,
+  generation, source FNV-1a64 and preamp;
+- the existing architecture explicitly permits an application-owned staging
+  JSON followed by the existing path-based load request.
+
+The smallest step-6 change is therefore a reusable non-realtime live-preset
+client boundary. No proxy/DSP change is required.
+
+### Strongly supported - Phase 3 staged live-control v0.29 pre-build audit
+
+Implementation snapshot:
+
+```text
+production/phase3-staged-live-control-v0.29/
+```
+
+Implementation commit:
+
+```text
+988d6ea0172cf5f8f236b9496b4c9e143a2209e7
+```
+
+v0.29 adds `InlineEqLivePresetClient`, which owns the existing client mutex,
+shared-memory mapping, request/response events, request sequencing and response
+decoding. `InlineEqPresetControl.exe` delegates to this library.
+
+The structured response exposes:
+
+- server response message;
+- generation;
+- source FNV-1a64;
+- preamp;
+- typed failure class/error text.
+
+The `RequestResult` enum preserves the legacy CLI failure exit-code classes
+3 through 13.
+
+Isolation audit:
+
+- v0.28 contains 51 snapshot blobs; v0.29 contains 53;
+- exactly six relative paths differ/add:
+  `CMakeLists.txt`, `README.md`, `build.ps1`,
+  `src/InlineEqPresetControl.cpp`, `src/LivePresetClient.cpp`,
+  `src/LivePresetClient.h`;
+- the new static library is emitted as `InlineEqLivePresetClient.lib` and is
+  included in the deterministic artifact/hash list;
+- the CLI contains no direct `OpenFileMappingW` transport logic after the
+  refactor;
+- realtime `YamahaA1InlineEQProxy.cpp` remains byte-identical to validated
+  v0.12;
+- no GUI live-publish action or bypass UI is added;
+- client and CLI brace balance are clean.
+
+Status: **source/isolation audit complete; owner clean build pending**.
+
+Canonical step-6 integration contract:
+
+```text
+docs/staged-live-editing-v1.md
+```
+
+Next bounded gate: clean-build v0.29 with Potato closed. Do not register the
+v0.29 proxy. After a clean build, test only
+`InlineEqPresetControl.exe status` against the already registered validated
+v0.12 stream.
+
