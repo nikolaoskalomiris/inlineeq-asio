@@ -9149,3 +9149,47 @@ forbids semantic fixes while diagnosing.
 Next bounded task: implement the observer as an unregistered build-only
 diagnostic derived from v0.12, add deterministic event-model tests, and source
 audit the exact diff before any owner registration is considered.
+
+
+### Proxy lifecycle observer v0.32 implementation committed
+
+Implementation commit:
+
+```text
+bf1dc4157421b9d730522b98f5917557c2adf1dd
+```
+
+Build-only snapshot:
+
+```text
+production/phase3-proxy-lifecycle-observer-v0.32/
+```
+
+The snapshot copies the unmodified v0.12 support sources by blob identity and
+changes only the observer-facing proxy/runtime-status/build surfaces plus two
+new deterministic observer files.
+
+Safety boundary:
+
+- output is `InlineEqAsioProxyObserver.dll`, not the registered v0.12 filename;
+- the snapshot contains no register/unregister scripts;
+- its exported `DllRegisterServer` and `DllUnregisterServer` return
+  `E_ACCESSDENIED`;
+- runtime status uses a separate v2 diagnostic namespace;
+- no FIFO, deliberate delay, recovery behavior, callback file/registry/console
+  I/O, callback allocation, callback mutex or callback wait was added;
+- the semantic v0.12 `insideHostCallback_` and `pendingOutputReady_` remain
+  the control mechanism rather than being silently repaired during diagnosis.
+
+Observer coverage includes callback topology/directProcess/sample continuity,
+host callback entry/return, host outputReady inside/outside/thread/duplicate
+classification, backend outputReady route/result, backend ASIO notifications and
+pre-EQ nonzero/all-zero block progress.
+
+The portable C++17 classification probe was independently compiled outside the
+Windows build and returned all eight case PASS lines plus
+`PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS`. This is a source sanity check only.
+
+Next gate: owner clean MSVC build with the pinned ASIO SDK while the currently
+registered v0.12 stream may remain in use. Do not register or load the observer
+DLL after building it.

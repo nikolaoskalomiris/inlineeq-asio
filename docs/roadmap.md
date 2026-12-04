@@ -159,3 +159,16 @@ Implement it first as an unregistered build-only diagnostic derived from v0.12,
 with deterministic classification tests. Do not register it until the exact
 source diff, tests, binary identity and rollback procedure have all passed
 review.
+
+
+#### Owner build gate for proxy lifecycle observer v0.32
+
+Implementation commit `bf1dc4157421b9d730522b98f5917557c2adf1dd` is
+build-only and registration-disabled. The next bounded step is an owner clean
+MSVC build of
+`production/phase3-proxy-lifecycle-observer-v0.32/build.ps1`
+using the pinned ASIO SDK path. All inherited gates and
+`PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS` must succeed.
+
+The existing registered `InlineEQ ASIO Phase1` stream must not be changed,
+unregistered, or replaced during this build gate.
