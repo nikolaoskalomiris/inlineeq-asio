@@ -182,11 +182,11 @@ actual release runtime rather than the known target-specific Phase 3 proxy.
 
 Required sequence:
 
-0. **Active:** replace the single-boolean ASIO callback bridge with the
+0. **Complete:** replace the single-boolean ASIO callback bridge with the
    completion-safe/fail-closed design in
    `docs/callback-completion-bridge-v1.md`. First pass is deterministic
    model-only and must not build/register a proxy.
-1. Generalize the realtime runtime beyond the currently validated exact
+1. **Active:** Generalize the realtime runtime beyond the currently validated exact
    96 kHz gate only through an explicit non-realtime reconfiguration path.
    Enumerate/test backend-supported rates one at a time rather than assuming
    arbitrary sample-rate support.
