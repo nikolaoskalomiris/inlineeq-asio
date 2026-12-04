@@ -7,6 +7,44 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $build = Join-Path $root 'build-x64'
 
+$scriptGate = @(
+    (Join-Path $root 'register-proxy.ps1'),
+    (Join-Path $root 'unregister-proxy.ps1'),
+    (Join-Path $root 'rollback-to-v0.12.ps1'),
+    (Join-Path $root 'preflight.ps1'),
+    (Join-Path $root 'configure-backend.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Capture-Phase3ListenState.ps1')
+)
+
+Write-Host ''
+Write-Host 'Running PowerShell 5.1 parser gate...' -ForegroundColor Cyan
+
+foreach ($scriptPath in $scriptGate) {
+    if (-not (Test-Path -LiteralPath $scriptPath)) {
+        throw "PowerShell parser gate is missing script: $scriptPath"
+    }
+
+    $tokens = $null
+    $parseErrors = $null
+
+    [void][System.Management.Automation.Language.Parser]::ParseFile(
+        $scriptPath,
+        [ref]$tokens,
+        [ref]$parseErrors)
+
+    if ($parseErrors.Count -ne 0) {
+        $parseErrors | ForEach-Object {
+            Write-Host ("POWERSHELL_PARSE_ERROR=" + $_.Message) -ForegroundColor Red
+        }
+
+        throw "PowerShell parser gate failed: $scriptPath"
+    }
+
+    Write-Host ("POWERSHELL_PARSE_PASS=" + $scriptPath)
+}
+
+Write-Host 'POWERSHELL_SCRIPT_PARSER_GATE=PASS' -ForegroundColor Green
+
 foreach ($name in @('asio.h','asiosys.h')) {
     $p = Join-Path $AsioSdkDir ("common\" + $name)
     if (-not (Test-Path -LiteralPath $p)) {
