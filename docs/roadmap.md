@@ -243,3 +243,24 @@ load. The design must preserve the validated v0.12 artifact untouched, record
 pre/post registry identity and hashes, provide a deterministic rollback path,
 and define the diagnostic runtime-status capture sequence. Do not execute the
 swap until the procedure itself is reviewed and accepted.
+
+
+#### Observer controlled-swap procedure specified; command review gate
+
+The design-only procedure is now pinned in
+`docs/proxy-lifecycle-observer-swap-rollback-v1.md`.
+
+It uses a one-value diagnostic substitution only: with Potato fully closed,
+the existing proxy CLSID's `InprocServer32` default path may be temporarily
+changed from the validated v0.12 DLL to the exact hashed observer DLL. The
+`InlineEQ ASIO Phase1` ASIO key, CLSID, `ThreadingModel`, backend selection
+and v0.12 binary are not modified.
+
+The procedure mandates registry backup, exact hash/path checks, loaded-module
+identity verification, two diagnostic runtime-status v2 snapshots over a
+bounded 10-second window, and rollback to the validated v0.12 path before the
+gate is closed.
+
+Next active gate: review a Windows PowerShell 5.1 command sequence implementing
+that procedure. **Do not execute the registry swap until the command sequence
+has been reviewed and accepted.**
