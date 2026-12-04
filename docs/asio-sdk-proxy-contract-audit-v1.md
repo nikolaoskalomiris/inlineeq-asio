@@ -301,3 +301,45 @@ The official sample host performs output processing inside
 bytes are in place when the backend reports support. This supports the intended
 ordering of the InlineEQ zero-FIFO shim for a synchronous host: host writes ->
 InlineEQ modifies -> backend outputReady.
+
+
+## Target-topology observer result - 2026-12-04
+
+The bounded v0.32 observer run now resolves the real Voicemeeter/Yamaha lifecycle
+for the validated 96 kHz / 64-sample target path.
+
+Canonical evidence:
+`docs/voicemeeter-proxy-lifecycle-observation-2026-12-04.md`.
+
+Across 59413 observed callbacks:
+
+- every callback used `bufferSwitchTimeInfo`;
+- every callback had `directProcess=true`;
+- no callback overlap or same-thread recursion was observed;
+- the callback thread did not change;
+- Voicemeeter called proxy `outputReady()` exactly once per callback;
+- every host outputReady call occurred while the forwarded host callback was
+  active and on that same callback thread;
+- no outside/cross-thread/duplicate-pending host outputReady behavior occurred;
+- every backend outputReady used the proxy's deferred-after-EQ route;
+- every backend outputReady returned `ASE_OK`;
+- no overload/resync/reset/latency/buffer-size/sample-rate notification occurred.
+
+Between the two bounded snapshots, 16676 additional callbacks advanced and all
+16676 were directProcess=true, same-thread in-callback outputReady cases with
+successful deferred Yamaha outputReady. Pre-EQ nonzero blocks also advanced by
+exactly 16676 while all-zero blocks did not advance.
+
+**Confirmed target-specific disposition:** the validated Yamaha/Voicemeeter
+96 kHz / 64-sample path stays entirely inside the synchronous lifecycle subset
+for which the current v0.12 post-host-return EQ ordering is valid. The callback
+contract investigation therefore no longer blocks Phase 3 runtime validation
+for this exact topology.
+
+**Confirmed generic disposition:** the source-level ASIO defect remains. v0.12
+is not generically safe for a host that supplies directProcess=false, recursive
+or overlapping callback ownership, outside/cross-thread outputReady, or a
+backend outputReady result that differs from the early fabricated ASE_OK.
+A future generic successor must still implement guarded completion semantics
+that either handles or fail-closes on unsupported lifecycle shapes before
+broader backend/rate claims or final production release.
