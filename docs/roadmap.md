@@ -332,3 +332,26 @@ NOTPRESENT/UNPLUGGED state from generic `Get-PnpDevice Status=Unknown`.
 
 Phase 3 staged-live publication remains paused until this endpoint/VAIO
 recurrence is better isolated.
+
+
+#### Immediate Voicemeeter Input trigger; clean-state A1 causal A/B gate
+
+Selecting the Windows `Voicemeeter Input` playback endpoint now immediately
+reproduces the YouTube/audio stall while the direct Windows UR22mkII endpoint
+is healthy, with `audiodg.exe` and Potato remaining the same processes.
+
+Canonical evidence:
+`docs/evidence/2026-12-04-voicemeeter-input-immediate-stall.md`.
+
+The MMDevice capture tool's initial COM IID defect has been corrected.
+
+**Active gate:** from a healthy Windows render state, capture a direct MMDevice
+baseline and perform a clean-state causal A/B:
+
+- A1 direct Yamaha, then select `Voicemeeter Input`;
+- A1 through InlineEQ, then select `Voicemeeter Input`.
+
+The endpoint selection is the trigger under test. A1 must be set before the
+trigger while healthy. Post-fault A1 switching remains non-diagnostic.
+
+Phase 3 staged-live publication remains paused.
