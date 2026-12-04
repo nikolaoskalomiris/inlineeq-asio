@@ -800,3 +800,75 @@ performed when the transcript ended.
    committed source/preamp identity restored.
 
 Do not change source before this registered binary completes that gate.
+
+
+## Corrected-hash v0.33 untouched runtime baseline - PASS
+
+Owner started the freshly rebuilt and registered corrected v0.33 proxy and
+captured the untouched runtime state before Listen, Apply, bypass, or EQ edits.
+
+Exact artifact and registration:
+
+```text
+PROXY_BYTES=245760
+PROXY_SHA256=24CB83F0C2F5BDC347B3E222246F65EE3AFF845A4ACA5315A58130EC9B2B1EE2
+REGISTERED_THREADING_MODEL=Apartment
+CANONICAL_ASIO_KEY_PRESENT=True
+LEGACY_PHASE1_KEY_PRESENT=False
+CANONICAL_ASIO_DESCRIPTION=InlineEQ ASIO
+CANONICAL_ASIO_CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+```
+
+Runtime:
+
+```text
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=89539
+callbackAverageUs=102.220
+callbackMaximumUs=404.900
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=60.74
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Preview:
+
+```text
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+previewSignature=0
+previewMessage=Preview control ready
+```
+
+**Confirmed:** the exact corrected v0.33 SHA is loaded through the canonical
+registration, the Yamaha 96 kHz / 64-sample stream is active, committed and
+active generation are aligned at 1, preview is inactive, EQ requested/applied
+state is ON, and 89,539 callbacks completed with zero deadline misses and no
+bank switches, bypass transitions, bypassed blocks, or state resets.
+
+This capture is a runtime/telemetry acceptance point only. It does not by
+itself establish subjective audio quality.
+
+**Current single frontier:** turn Listen ON without editing and capture state.
+The corrected implementation should publish at most the initial preview needed
+to enter Listen, keep committed generation at 1, and then remain stable until
+an actual EQ-model edit occurs. If that capture is clean, run the bounded
+`Measure-Phase3ListenRate.ps1` drag test.
