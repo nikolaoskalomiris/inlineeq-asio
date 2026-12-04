@@ -1008,3 +1008,34 @@ Next bounded step: query WPR's locally registered provider identities for
 `AudioEngine` / Windows audio providers, then re-run the existing ETL
 extraction with the exact returned provider GUID. No new runtime reproduction is
 required.
+
+
+## Correction - AudioEngine GUID and extraction semantics verified
+
+The local WPR provider registry reports:
+
+```text
+a6a00efd-21f2-4a99-807e-9b3bf1d90285 : AudioEngine
+ae4bd3be-f36f-45b6-8d21-bdd6fb832853 : Microsoft-Windows-Audio
+```
+
+Microsoft's documented `xperf -a dumper -provider {GUID}` syntax matches the
+command used for the first extraction.
+
+Therefore the header-only
+`InlineEQ-stall-20261204-044701-AudioEngine.txt` has a narrower valid
+interpretation than previously recorded:
+
+**Confirmed:** the registered classic `AudioEngine` provider
+`{a6a00efd-21f2-4a99-807e-9b3bf1d90285}` emitted no runtime event rows in
+this captured stalled interval.
+
+This does **not** establish that the broader Windows audio stack emitted no
+events. The same machine separately registers `Microsoft-Windows-Audio`
+`{ae4bd3be-f36f-45b6-8d21-bdd6fb832853}`, and the ETL schema also contains
+newer `Microsoft.Windows.Audio.*` event families.
+
+The prior note that the AudioEngine GUID itself was invalid is superseded.
+
+Next bounded step: extract only `Microsoft-Windows-Audio` from the existing
+ETL. No new runtime reproduction is required.

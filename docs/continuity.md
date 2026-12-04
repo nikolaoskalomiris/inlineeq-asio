@@ -8748,3 +8748,27 @@ this Windows/WPT build.
 Next bounded investigation step: resolve the exact locally registered
 `AudioEngine` / Windows audio provider GUID from WPR/WPT, then re-extract from
 the already captured ETL. No new stall reproduction is needed.
+
+
+### Correction - AudioEngine provider identity verified
+
+Local WPR provider enumeration confirms the previously used provider GUID is
+indeed `AudioEngine`:
+
+```text
+a6a00efd-21f2-4a99-807e-9b3bf1d90285 : AudioEngine
+```
+
+Microsoft's documented dumper syntax also matches the command used. The
+header-only provider-filtered export therefore means this classic
+`AudioEngine` provider emitted no runtime rows during the captured stall.
+
+This does not close Windows audio ETW analysis because a separate registered
+provider is present:
+
+```text
+ae4bd3be-f36f-45b6-8d21-bdd6fb832853 : Microsoft-Windows-Audio
+```
+
+Next bounded step: provider-filtered extraction of
+`Microsoft-Windows-Audio` from the existing ETL.
