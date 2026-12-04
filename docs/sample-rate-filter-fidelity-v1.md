@@ -61,6 +61,25 @@ For a requested rate it:
 This is useful groundwork but does not itself make the realtime proxy
 multi-rate.
 
+## Required buffer-size target
+
+InlineEQ must validate the following block sizes in addition to its sample-rate
+work:
+
+~~~text
+4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64
+~~~
+
+**Confirmed:** the current callback/DSP implementation is already parameterized
+by the `bufferSize` passed to `createBuffers()`: selected-pair shadow
+allocation, processing length, runtime-status buffer size and callback deadline
+all derive from that runtime value. There is no exact-64-frame DSP gate.
+
+This does not prove that every backend exposes every target size. ASIO
+`getBufferSize()` constraints and controlled buffer recreation must be
+validated per backend/mode. Buffer-size changes must use a non-realtime
+dispose/recreate boundary; no audio callback may allocate or resize storage.
+
 ## Steady-state EQ peak / headroom analysis
 
 **Confirmed:** `HeadroomAnalysis` evaluates the implemented digital cascade,
@@ -154,7 +173,10 @@ Before InlineEQ may claim dynamic sample-rate support:
    rate;
 9. verify no block is processed using a stale-rate coefficient bank;
 10. re-run deadline/no-click/no-pop acceptance at the relevant backend block
-    sizes.
+    sizes;
+11. validate the required InlineEQ block-size target set
+    (4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64)
+    wherever the selected backend/mode advertises or accepts those sizes.
 
 The existing 96 kHz / 64-sample Yamaha path remains the runtime baseline until
 those gates are explicitly passed.
