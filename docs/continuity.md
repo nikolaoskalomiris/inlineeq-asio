@@ -10239,3 +10239,59 @@ the next owner build after the current live control-path gates.
 **Current single frontier:** validate Listen preview/rollback. Apply remains
 untouched until Listen ON, edit coalescing, and Listen OFF committed rollback
 are proven.
+
+
+### First Listen-on observation exposed excess generation churn; gate remains open
+
+Owner enabled Listen and captured state before the drag-rate script could run.
+
+Observed:
+
+```text
+previewActive=1
+previewActiveGeneration=141
+previewCommittedGeneration=1
+activeGeneration=141
+callbackBankSwitches=140
+callbackDeadlineMisses=0
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+```
+
+**Confirmed:** Listen remained transient: committed generation stayed 1 and
+the committed source/preamp identity was preserved. Realtime timing remained
+clean with zero deadline misses.
+
+**Not accepted:** 140 preview bank switches before the bounded drag
+measurement is excessive. The capture alone does not prove which GUI event
+caused every publication.
+
+Source audit found one invalid dirty-marking path:
+`reloadBackendState()` marked Listen preview dirty even though backend/status
+refresh does not mutate the EQ model. That hook was removed.
+
+The runtime is also hardened so an identical preview payload signature is a
+successful no-op: it returns the current active preview generation instead of
+publishing a new bank. This protects against duplicate GUI dirty marks and
+quantized/repeated edits.
+
+The preview logic probe now requires:
+
+```text
+PREVIEW_DUPLICATE_SUPPRESSION=PASS
+```
+
+The owner measurement script also had a PowerShell 5.1 parser defect caused by
+`$exitCode:` interpolation. It now uses the format operator and contains no
+colon-suffixed variable interpolation.
+
+Because the proxy source changed, the currently registered canonical v0.33
+binary is no longer the next validation candidate. A clean rebuild and
+re-registration are required after restoring Listen OFF and closing the stream.
+
+The rebuild will also include the already-committed final visual ON/OFF switch
+presentation.
+
+**Current single frontier:** first turn Listen OFF on the current runtime and
+capture committed rollback. Then close the stream, clean-build corrected v0.33,
+re-register it and restart Listen validation from a fresh baseline.
