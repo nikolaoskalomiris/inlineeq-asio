@@ -11765,3 +11765,72 @@ occurred.
 edit intentionally still present, click Apply once and prove that the exact
 staged JSON payload becomes the new committed runtime baseline while audio
 remains clean. Then proceed to live Hardware Panel validation.
+
+### v0.34 Apply gate passed
+
+With Listen OFF and the deliberate +1.0 dB local band edit still present, the
+owner clicked the bottom playback Apply control and ran the existing Phase 3
+payload validator plus the v0.34 runtime/preview clients.
+
+Staged payload:
+
+```text
+STAGING_BYTES=909
+STAGING_FNV1A64=A06439F31A6098B2
+preampDb=-5.8
+filter[1].frequencyHz=47
+filter[1].gainDb=-8.9
+filter[1].q=0.29
+```
+
+Runtime after Apply:
+
+```text
+activeGeneration=5
+activeSourceFnv1a64=A06439F31A6098B2
+activePreampDb=-5.800000
+callbackMaximumUs=392.400
+callbackMaximumLoadPercent=58.86
+callbackDeadlineMisses=0
+callbackBankSwitches=4
+callbackBypassTransitions=2
+callbackBypassedBlocks=41710
+callbackStateResets=3
+```
+
+Preview/commit state:
+
+```text
+previewActive=0
+previewActiveGeneration=5
+previewCommittedGeneration=5
+previewSignature=0
+```
+
+Apply validator acceptance:
+
+```text
+APPLY_STREAM_ACTIVE=TRUE
+APPLY_FNV_MATCH=TRUE
+APPLY_PREAMP_MATCH=TRUE
+APPLY_GENERATION_ADVANCED=TRUE
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+**Confirmed:** the exact staged JSON byte identity became the active runtime
+source; generation advanced from restored generation 4 to committed generation
+5; committed preview generation also became 5; no callback deadline miss
+occurred.
+
+The validator's optional `LATEST LIVE PUBLICATION LOG` block reads the legacy
+`%TEMP%\InlineEQ_ASIO_Phase3_v0_12.log`, so those printed generation 5/6/7
+lines are historical Phase 3 evidence and are not attributable to this v0.34
+session. They are excluded from the v0.34 Apply acceptance.
+
+**Unknown:** subjective audio cleanliness specifically across the Apply click was
+not explicitly reported in the owner output for this gate.
+
+**Current single frontier:** validate live Hardware Panel access against the
+already-running v0.34 Yamaha backend without changing sample rate or buffer
+size, then capture final runtime telemetry before closing the host and inspecting
+the v0.34 bridge-fault log.
