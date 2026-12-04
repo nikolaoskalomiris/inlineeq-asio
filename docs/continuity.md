@@ -9734,3 +9734,53 @@ Project frontier returns to InlineEQ product completion:
 5. only after a stable installable InlineEQ release candidate exists, perform a
    controlled Voicemeeter clean uninstall/reinstall and repeat the same endpoint
    trigger test.
+
+
+### Phase 3 Apply / Listen / bypass contract pinned; backend audit clean
+
+Owner interaction requirements are now canonical in:
+
+`docs/phase3-apply-listen-bypass-v1.md`.
+
+Required control model:
+
+- compact hard EQ ON/OFF switch at the upper-right;
+- shorten `Apply to Playback` to `Apply`;
+- move Apply into a bottom action area;
+- add adjacent toggleable `Listen` audition control;
+- Listen ON continuously auditions accepted model changes;
+- Listen OFF restores the last successfully Applied bank;
+- Apply remains the only committed publication action.
+
+The production-backend audit found no stall-era runtime regression to revert:
+
+```text
+v0.12 YamahaA1InlineEQProxy.cpp blob
+95ea0c88a71ef9233717d1d5be8f2c22773167ab
+
+v0.31 YamahaA1InlineEQProxy.cpp blob
+95ea0c88a71ef9233717d1d5be8f2c22773167ab
+```
+
+The 71 commits after the v0.31 publication-boundary commit did not modify the
+validated `production/phase3-control-services-v0.12/` tree. The v0.31
+callback-contract addition is test-only; the v0.32 observer remains a separate
+unregistered diagnostic snapshot.
+
+A new read-only Apply evidence probe is committed at:
+
+`tools/Validate-Phase3Apply.ps1`.
+
+**Current single active gate:** validate the existing v0.31 Apply path against
+the registered validated v0.12 Yamaha 96 kHz / 64-sample runtime. Acceptance
+requires exact staging-file FNV == runtime active-source FNV, runtime preamp
+match, active stream and generation advance.
+
+Do not implement Listen or the requested/applied bypass GUI until Apply passes
+this payload/runtime gate.
+
+Listen implementation after that gate must be in-memory and coalesced rather
+than reusing the atomic file-save path for every drag update. The design ceiling
+is 30 control publications/second; coefficient preparation remains non-realtime
+and the callback receives only immutable bank swaps with no new FIFO or audio
+transport buffering.
