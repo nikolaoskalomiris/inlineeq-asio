@@ -233,3 +233,19 @@ A fresh build is mandatory. The build emits
 `InlineEqBuildIdentity.txt`; registration refuses to proceed unless that
 manifest says `CANONICAL_ASIO_NAME=InlineEQ ASIO` and its proxy SHA256 matches
 the DLL being registered.
+
+
+## Listen duplicate-publication hardening
+
+The first live Listen-on observation preserved committed state but showed
+excess preview generation churn. v0.33 source now suppresses an identical
+preview payload when the same preview is already active, and backend/status
+refresh no longer marks the EQ model dirty.
+
+The preview build probe additionally reports:
+
+```text
+PREVIEW_DUPLICATE_SUPPRESSION=PASS
+```
+
+Further Listen validation requires a fresh build of this corrected source.
