@@ -223,6 +223,29 @@ if ($LASTEXITCODE -ne 0) {
     throw "Preview control self-test failed with exit code $LASTEXITCODE"
 }
 
+$proxySource = Join-Path $PSScriptRoot 'src\YamahaA1InlineEQProxy.cpp'
+$proxySourceText = Get-Content -LiteralPath $proxySource -Raw
+
+if (-not $proxySourceText.Contains('constexpr wchar_t kAsioRegistryName[] = L"InlineEQ ASIO";')) {
+    throw 'Canonical ASIO registry name is not pinned in the proxy source.'
+}
+
+if (-not $proxySourceText.Contains('constexpr wchar_t kLegacyAsioRegistryName[] = L"InlineEQ ASIO Phase1";')) {
+    throw 'Legacy ASIO migration identity is not pinned in the proxy source.'
+}
+
+if (-not $proxySourceText.Contains('constexpr wchar_t kDescription[] = L"InlineEQ ASIO";')) {
+    throw 'Canonical ASIO description is not pinned in the proxy source.'
+}
+
+if (-not $proxySourceText.Contains('std::strcpy(name, "InlineEQ ASIO");')) {
+    throw 'Canonical ASIO driver name is not pinned in getDriverName().'
+}
+
+Write-Host ''
+Write-Host 'Canonical ASIO source identity gate...' -ForegroundColor Cyan
+Write-Host 'CANONICAL_ASIO_IDENTITY_SOURCE=PASS'
+
 $buildIdentity = Join-Path $release 'InlineEqBuildIdentity.txt'
 $proxyHash = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
 
