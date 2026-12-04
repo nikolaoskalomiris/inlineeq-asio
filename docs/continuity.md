@@ -9637,3 +9637,38 @@ PowerShell `else` block remain.
 
 The active stall should be preserved and recaptured with this version before
 any endpoint recovery action.
+
+
+### Successful MMDevice stalled/healthy pair isolates default render trigger
+
+The V3 capture completed in both states.
+
+Stalled:
+`Voicemeeter Input` remained MMDevice `ACTIVE` and was the Console +
+Multimedia default. The Steinberg render endpoint also remained `ACTIVE`.
+
+Healthy:
+the same Steinberg endpoint became Console + Multimedia + Communications
+default, while the same `Voicemeeter Input` endpoint remained `ACTIVE` but
+non-default.
+
+Endpoint IDs, process IDs, services, driver identities and PnP inventory
+remained stable. The InlineEQ/Yamaha stream remained active at 96 kHz / 64
+samples with zero callback deadline misses in both captures.
+
+Both captures also contained the same 26 stale `NOTPRESENT` endpoint records
+whose friendly-name lookup returned `0xE000020B`; that pattern does not
+distinguish stalled from healthy state.
+
+**Confirmed:** the stall is not an MMDevice state transition of
+`Voicemeeter Input`. It occurs while that endpoint is ACTIVE and selected as
+the Windows Console/Multimedia default.
+
+**Current causal gate:** recover on the Steinberg Windows endpoint, set Potato
+A1 direct to Yamaha while still healthy, verify InlineEQ is absent from the
+Potato process, then select `Voicemeeter Input` again. Capture before changing
+A1 after onset.
+
+The capture tool now records InlineEQ module presence explicitly and uses a
+non-throwing runtime-status invocation so the same script remains useful when
+A1 is direct Yamaha.
