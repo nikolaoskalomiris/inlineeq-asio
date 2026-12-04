@@ -8204,3 +8204,82 @@ Next bounded gate: clean-build v0.30 with Voicemeeter Potato closed. Do not
 register the v0.30 proxy. Require all retained gates plus
 `BYPASS_CLIENT_TESTS=PASS`. Return the complete build output before any
 runtime bypass-client test.
+
+
+### Confirmed - Phase 3 v0.30 clean build and bypass-client gate
+
+The owner fast-forwarded the Windows checkout to the canonical v0.30
+pre-build-audit revision:
+
+```text
+9915c43bc9dd618deffad92808f8c663bb54febd
+```
+
+and ran a clean build with Voicemeeter Potato closed. The build script removed
+the prior `build-x64` directory before CMake configure/build.
+
+All retained semantic gates passed, including:
+
+```text
+REFERENCE_MATCH=PASS
+SCHEMA_V1_TESTS=PASS
+EQAPO_TEXT_TESTS=PASS
+EQAPO_REFERENCE_MATCH=PASS
+EQAPO_ROUNDTRIP=PASS
+OUTPUT_PAIR_ROUTING_TESTS=PASS
+RESPONSE_CURVE_TESTS=PASS
+HEADROOM_TESTS=PASS
+HEADROOM_REFERENCE_MATCH=PASS
+LIVE_PRESET_VALIDATION_TESTS=PASS
+LIVE_PRESET_FIXTURE=PASS
+BYPASS_STATE_TESTS=PASS
+BYPASS_CLIENT_TESTS=PASS
+RUNTIME_STATUS_MATH_TESTS=PASS
+PRESET_JSON_WRITE_TESTS=PASS
+CONTROL_SERVICES_TESTS=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+```
+
+The build completed with `Build succeeded.`.
+
+Exact v0.30 control artifacts:
+
+```text
+InlineEqBypassClient.lib
+Length 87816 bytes
+SHA256 F6D62E96E38047CCFCEE37F56F9A32AC5596818125DDB80FA25716A617B52EA1
+
+InlineEqBypassClientProbe.exe
+Length 19456 bytes
+SHA256 9FCBB9E35DF0DCEF4B930C57550823D9087242C9611BE3BC964B912CB3FCA9CE
+
+YamahaInlineEQControl.exe
+Length 18432 bytes
+SHA256 1780A27503227B9459BCCAE357D6EAB877DCF2C083BFBCC8BB8423BA9F4772FC
+
+InlineEqAsioProxy.dll
+Length 233984 bytes
+SHA256 B9EBF1A47D553DB65608857F03F581EE29E90A4DE3218EB8F192EDA19F45C97B
+```
+
+Known non-fatal warning classes remain: aligned control-block padding,
+the existing live-preset macro redefinition, existing control-panel
+unused-parameter warning and existing module-definition linker warnings.
+The new offline bypass-client probe also emits one constant-condition compiler
+warning from its explicit result-code assertion; this does not affect the
+runtime client or proxy.
+
+**Confirmed:** v0.30 builds cleanly, emits the reusable bypass client, and the
+new deterministic bypass-client semantic gate passes while the realtime proxy
+source remains unchanged from validated v0.12.
+
+The v0.30 proxy remains build-only and must not be registered.
+
+Next bounded gate: with the validated v0.12 proxy still registered, allocate
+the normal Voicemeeter/Yamaha stream and run only the newly built v0.30
+`YamahaInlineEQControl.exe status`. Confirm exit code 0 and coherent
+requested/applied state before issuing any bypass mutation.
