@@ -9543,3 +9543,50 @@ Current active frontier: capture Windows endpoint/VAIO driver identity and
 endpoint state evidence around the next recurrence before any recovery action.
 Phase 3 staged-live publication validation is paused again until this recurrent
 stall is better isolated.
+
+
+### Post-stall recovery process/driver baseline captured
+
+Canonical evidence:
+`docs/evidence/2026-12-04-post-stall-process-driver-baseline.md`.
+
+After the active stall had recovered by enabling the UR22mkII Windows endpoint,
+the previously recorded process identities were unchanged:
+
+```text
+audiodg.exe         PID 5688 -> PID 5688
+voicemeeter8x64.exe PID 6208 -> PID 6208
+```
+
+Therefore recovery did not require process replacement of either the Windows
+audio graph host or Potato.
+
+Installed Voicemeeter identity is now pinned:
+
+```text
+Voicemeeter Potato 3.1.2.2
+VB-Audio Voicemeeter VAIO driver 3.4.1.7
+INF oem108.inf
+parent DeviceID ROOT\MEDIA\0000
+```
+
+The machine exposes Voicemeeter Input, AUX Input, VAIO3 Input and Out B1/B2/B3
+as endpoint children of that one VAIO parent. The Yamaha package is
+2.1.12.0 / oem73.inf.
+
+The generic `Get-PnpDevice` endpoint view also showed several UR22mkII
+endpoint instances as `Unknown`, but this is not being interpreted as an
+MMDevice state. Direct MMDevice API state enumeration is now required.
+
+A repeatable read-only capture tool has been added:
+
+`tools/Capture-AudioStallState.ps1`
+
+It records direct IMMDevice state/default-role identity, process/service
+identity, driver/PnP inventory, InlineEQ runtime status when available, and
+recent System audio/PnP events. It is intended to be run once while healthy and
+again unchanged during the next stall before any recovery action.
+
+User-facing PowerShell 5.1 snippets must not rely on an `else` clause pasted
+as a separate interactive statement. Use independent checks or committed
+scripts so copy/paste boundaries cannot change control flow.
