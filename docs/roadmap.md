@@ -389,3 +389,22 @@ The capture tool now records InlineEQ module presence and tolerates absence of
 the v0.12 runtime-status server.
 
 Phase 3 staged-live publication remains paused.
+
+
+#### Direct Yamaha reproduces stall with InlineEQ stream unallocated
+
+The immediate `Voicemeeter Input` stall reproduced with Potato A1 configured
+directly to Yamaha. InlineEQ's DLL remained resident, but the v0.12 runtime
+status server was unavailable before and after the trigger, consistent with the
+InlineEQ stream being disposed/unallocated.
+
+**Strongly supported:** the active InlineEQ audio stream is not required for
+this failure mode.
+
+**Final exclusion gate:** restart Potato while A1 remains direct Yamaha,
+verify `INLINEEQ_MODULE_COUNT=0`, then trigger `Voicemeeter Input` again.
+If the stall reproduces, close the InlineEQ causality branch and proceed with
+Voicemeeter/VAIO remediation plus the independent InlineEQ release work.
+
+Phase 3 staged-live publication remains paused until this final exclusion gate
+is closed.
