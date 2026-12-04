@@ -9057,3 +9057,23 @@ callback entry depth/duration and outputReady-triggered recursion without adding
 DSP or changing the proxy. This determines whether the burst cadence itself
 causes recursive callback entry before any registered-driver instrumentation is
 considered.
+
+
+### Workstation endpoint topology clarified; Yamaha topology harness v1.2 prepared
+
+Owner clarified that the production Windows playback path is intentionally
+Voicemeeter Input only. Yamaha Windows playback/recording endpoints are disabled
+in Sound settings to prevent accidental Windows selection, while the Yamaha
+device remains enabled in Device Manager and its ASIO driver remains available.
+
+This means the frozen Windows default-output meter observed during the prior
+stall is not independent proof of a Yamaha/WDM failure; the Windows shared path
+normally terminates at Voicemeeter.
+
+The exact native harness source was supplied and hashed. A source-only v1.2
+diagnostic patch is prepared to measure callback duration, overlap/recursion and
+callback entry during ASIOOutputReady without changing stream semantics or
+adding audio buffering/DSP.
+
+Next bounded task: owner build and run the v1.2 direct-Yamaha harness for one
+10-second clean trace with Potato closed, then attach the generated ZIP.

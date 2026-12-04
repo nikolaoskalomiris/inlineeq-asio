@@ -141,3 +141,93 @@ change to DSP:
 - ASIO message counts, especially overload/resync/reset.
 
 No successor proxy registration is authorized by this document.
+
+
+## Owner Windows endpoint topology clarification
+
+The production workstation is intentionally configured so that Windows shared
+audio exposes/uses Voicemeeter Input as the normal playback path.
+
+Owner-confirmed topology:
+
+- Voicemeeter Input is the Windows audio endpoint used by the workstation;
+- Yamaha Windows playback/recording endpoints are disabled in Windows Sound
+  settings so Windows applications cannot accidentally select them;
+- the Yamaha hardware/device remains enabled in Device Manager;
+- Yamaha Steinberg USB ASIO remains directly openable by ASIO clients.
+
+Therefore the successful direct-Yamaha native trace is compatible with the
+owner's normal configuration. Disabling a Yamaha Windows/WDM endpoint in Sound
+settings did not disable the Yamaha ASIO driver or hardware device.
+
+This also changes interpretation of the prior stall symptom: the Windows Sound
+meter for the default Voicemeeter endpoint freezing together with Voicemeeter
+does not by itself prove a separate Yamaha/WDM or Windows endpoint failure.
+It is consistent with the normal Windows shared-audio path terminating at
+Voicemeeter while that engine is no longer making audio progress.
+
+No Windows fallback to a Yamaha playback endpoint should be assumed in this
+configuration.
+
+
+## Callback-topology harness v1.2 prepared
+
+Owner supplied the exact source-only harness snapshot:
+
+```text
+UR22_ASIO_Native_StreamTrace_harness-src.zip
+size=11895
+SHA256=258A6A735065E0C2B4D298972F231081A813C3C99180F7F91399673E64060CA0
+```
+
+Source identities inside that snapshot:
+
+```text
+UR22_ASIOStreamTrace.cpp
+SHA256=7EF09C570045ABF78208A0553695FE37E698AF4587D6A27E87B7E5B5EE49D41C
+
+Build.ps1
+SHA256=454121C9A2CE30E786AFA031B85DB34D5F60218F040C37154400C53C0172CD46
+
+RunTrace.ps1
+SHA256=D2E51E874E01DCBF33322D12FBF0D8B451FB71DD6515829FC1A9B0AB6A96E7BC
+```
+
+A diagnostic-only v1.2 source patch has been prepared from this exact snapshot.
+
+Patch artifact:
+
+```text
+UR22_ASIO_Native_StreamTrace_v1.2_patch.zip
+size=13772
+SHA256=26BE5343DF77686F9332D3707C9EF5AC015BF7CC16EBF15F547E8E25BA3CB2A9
+```
+
+Patched source identity:
+
+```text
+UR22_ASIOStreamTrace.cpp
+SHA256=6A8103D3C6FDDFACFB1F7D4147CB10E5DD803F606FBC1EFF1A8BFA58ABB6F1A
+```
+
+The patch preserves the existing stream behavior:
+
+- same Yamaha driver;
+- same preferred ASIO buffers;
+- same digital-silence output;
+- same per-callback ASIOOutputReady call when supported.
+
+It adds only fixed callback-path diagnostic state:
+
+- callback entry/exit QPC timestamps and duration;
+- active callback count and maximum concurrency;
+- same-thread callback recursion depth;
+- callback entry while ASIOOutputReady is active;
+- ASIOOutputReady call duration and exact return code.
+
+Static source audit confirms no new callback-path heap allocation, mutex/wait,
+file I/O, console output, sleep, audio FIFO or DSP. Output formatting remains
+after ASIOStop.
+
+Owner MSVC build/run is still required before these measurements become
+runtime evidence.
