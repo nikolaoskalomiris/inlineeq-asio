@@ -11881,3 +11881,44 @@ the final `%TEMP%\InlineEQ_ASIO_Phase5_v0_34.log`, and require both the final
 `stop` and `disposeBuffers` records to report `bridgeFaultCode=0` and
 `bridgeFaultCount=0`. Only then perform the mandatory accepted-v0.33 rollback
 drill.
+
+### v0.34 callback-completion bridge shutdown gate passed
+
+After the complete live v0.34 Yamaha regression, the owner closed the Yamaha
+vendor panel, standalone InlineEQ control panel and Potato cleanly. The final
+v0.34 log was preserved outside the repository:
+
+```text
+%USERPROFILE%\InlineEQ_ASIO_Phase5_v0_34_live-regression.log
+SHA256 453B6D0ADA25DA97B74D80ABF52C642D0CA721F767F296613642402ED6FEC22F
+```
+
+Final callback telemetry:
+
+```text
+callback telemetry count=1745008 avgUs=99.004 maxUs=392.400
+deadlineUs=666.667 misses=0 maxLoadPct=58.86
+bankSwitches=4 bypassTransitions=2 bypassedBlocks=41710 stateResets=3
+```
+
+Callback-completion bridge lifecycle records:
+
+```text
+start rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+stop rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+disposeBuffers rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+```
+
+The same log also records the expected controlled interactions: committed
+generation 1 restored after Listen, edited staged preset published as generation
+5 with source FNV `A06439F31A6098B2`, and two successful live Yamaha hardware
+panel requests.
+
+**Confirmed:** the v0.34 controlled live candidate regression passes its primary
+Phase 5 callback-completion acceptance gate: clean audio, zero callback deadline
+misses, and zero completion-bridge faults across start, live operation, stop and
+buffer disposal.
+
+**Current single frontier:** perform the mandatory controlled registration
+rollback to the pinned accepted v0.33 DLL, audit it, then start the accepted
+Potato A1 -> InlineEQ ASIO -> Yamaha topology once and confirm clean audio.
