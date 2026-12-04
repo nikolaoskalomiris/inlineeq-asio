@@ -1246,3 +1246,20 @@ integration failure. Do not require indefinite direct-Yamaha or proxy-present
 observation before continuing Phase 3. If the same failure recurs later under a
 clearly known topology, treat that future occurrence as new evidence and reopen
 only then.
+
+
+## Reopened at ASIO proxy / SDK contract boundary
+
+The owner requested a source-level audit of the registered v0.12 proxy against
+the exact Steinberg ASIO SDK subset used for the build.
+
+The audit is recorded in `docs/asio-sdk-proxy-contract-audit-v1.md`.
+
+Key result: the manual `IASIO` vtable matches the exact SDK, but two callback
+synchronization assumptions remain unproven: deferred host processing when
+`directProcess == ASIOFalse`, and recursive buffer-switch access. Both interact
+directly with the proxy's post-host-callback EQ placement and deferred
+`outputReady()` mechanism.
+
+The runtime-stall initiator remains Unknown. This source audit supersedes v0.31
+Apply validation as the immediate bounded task.

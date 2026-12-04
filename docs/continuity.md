@@ -8865,3 +8865,26 @@ canonical record. No further generic ETW extraction is planned.
 
 Close the current stall investigation as unresolved/non-reproducible. Reopen
 only on a future recurrence with a clearly known active topology.
+
+
+### Active - exact ASIO SDK / proxy callback-contract audit
+
+The exact local ASIO 2.3 `iasiodrv.h` matches the proxy's hand-written IASIO
+method order/signatures, closing the ABI-layout concern.
+
+Two callback-contract gaps remain materially relevant:
+
+- the SDK permits host processing to be deferred when `directProcess` is false,
+  while v0.12 runs EQ immediately after the forwarded callback returns;
+- the SDK permits recursive buffer-switch access, while v0.12 uses a single
+  `insideHostCallback_` boolean plus one `pendingOutputReady_` bit.
+
+The exact Yamaha/Voicemeeter behavior for these cases is not yet established.
+
+Current evidence document:
+`docs/asio-sdk-proxy-contract-audit-v1.md`.
+
+Next bounded step: inspect the existing local
+`UR22_ASIO_Native_StreamTrace_v1_src` sources/evidence for Yamaha
+`directProcess`, recursion/nesting and `ASIOOutputReady()` behavior. Do not
+perform v0.31 Apply validation until this contract gate is resolved.
