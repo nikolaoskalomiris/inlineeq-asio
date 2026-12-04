@@ -16,9 +16,12 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 
 $transcriptPath = Join-Path $OutputDirectory "capture-transcript.txt"
-$endpointCsvPath = Join-Path $OutputDirectory "mmdevice-endpoints.csv"
+$endpointCsvPath = Join-Path $OutputDirectory "mmdevice-endpoints-all.csv"
+$relevantEndpointCsvPath = Join-Path $OutputDirectory "mmdevice-endpoints-relevant.csv"
 $driverCsvPath = Join-Path $OutputDirectory "signed-audio-drivers.csv"
 $pnpCsvPath = Join-Path $OutputDirectory "pnp-audio-endpoints.csv"
+$pnpMediaCsvPath = Join-Path $OutputDirectory "pnp-media-devices.csv"
+$systemEventCsvPath = Join-Path $OutputDirectory "recent-system-audio-pnp-events.csv"
 $inlineEqStatusPath = Join-Path $OutputDirectory "inlineeq-runtime-status.txt"
 
 Start-Transcript -Path $transcriptPath -Force | Out-Null
@@ -443,6 +446,25 @@ namespace InlineEqAudio
         Export-Csv -LiteralPath $driverCsvPath -NoTypeInformation -Encoding UTF8
 
     Write-Output ""
+    "=== PNP MEDIA DEVICES ==="
+
+    $pnpMedia = @(
+        Get-PnpDevice -Class Media -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.FriendlyName -match 'Voicemeeter|VB-Audio|Yamaha|Steinberg|UR22'
+        } |
+        Sort-Object FriendlyName,InstanceId
+    )
+
+    $pnpMedia |
+        Select-Object Status,Class,FriendlyName,InstanceId |
+        Format-Table -AutoSize
+
+    $pnpMedia |
+        Select-Object Status,Class,FriendlyName,InstanceId |
+        Export-Csv -LiteralPath $pnpMediaCsvPath -NoTypeInformation -Encoding UTF8
+
+    Write-Output ""
     "=== PNP AUDIO ENDPOINT VIEW ==="
 
     $pnpEndpoints = @(
@@ -478,14 +500,19 @@ namespace InlineEqAudio
         Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
         Format-Table -AutoSize
 
+    $endpointRecords |
+        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
+        Sort-Object Flow,FriendlyName,Id |
+        Export-Csv -LiteralPath $endpointCsvPath -NoTypeInformation -Encoding UTF8
+
     $relevantEndpoints |
         Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
-        Export-Csv -LiteralPath $endpointCsvPath -NoTypeInformation -Encoding UTF8
+        Export-Csv -LiteralPath $relevantEndpointCsvPath -NoTypeInformation -Encoding UTF8
 
     Write-Output ""
     "=== DEFAULT RENDER ENDPOINTS ==="
 
-    $relevantEndpoints |
+    $endpointRecords |
         Where-Object {
             $_.Flow -eq "Render" -and
             ($_.DefaultConsole -or $_.DefaultMultimedia -or $_.DefaultCommunications)
@@ -505,14 +532,44 @@ namespace InlineEqAudio
     if ($statusClientPresent) {
         & $statusExe status 2>&1 |
             Tee-Object -FilePath $inlineEqStatusPath
+
+        "INLINEEQ_STATUS_EXIT_CODE=$LASTEXITCODE"
     }
+
+    Write-Output ""
+    "=== RECENT SYSTEM AUDIO / PNP EVENTS (LAST 90 MINUTES) ==="
+
+    $eventStart = (Get-Date).AddMinutes(-90)
+
+    $recentSystemEvents = @(
+        Get-WinEvent -FilterHashtable @{
+            LogName = 'System'
+            StartTime = $eventStart
+        } -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.ProviderName -match 'Audio|Kernel-PnP|UserPnp|DriverFrameworks|USB|Service Control Manager' -or
+            $_.Message -match 'audio|Voicemeeter|VB-Audio|Yamaha|Steinberg|UR22'
+        } |
+        Sort-Object TimeCreated
+    )
+
+    $recentSystemEvents |
+        Select-Object TimeCreated,Id,LevelDisplayName,ProviderName,Message |
+        Format-List
+
+    $recentSystemEvents |
+        Select-Object TimeCreated,Id,LevelDisplayName,ProviderName,Message |
+        Export-Csv -LiteralPath $systemEventCsvPath -NoTypeInformation -Encoding UTF8
 
     Write-Output ""
     "=== OUTPUT FILES ==="
     "TRANSCRIPT=$transcriptPath"
-    "MMDEVICE_ENDPOINTS=$endpointCsvPath"
+    "MMDEVICE_ENDPOINTS_ALL=$endpointCsvPath"
+    "MMDEVICE_ENDPOINTS_RELEVANT=$relevantEndpointCsvPath"
     "SIGNED_AUDIO_DRIVERS=$driverCsvPath"
+    "PNP_MEDIA_DEVICES=$pnpMediaCsvPath"
     "PNP_AUDIO_ENDPOINTS=$pnpCsvPath"
+    "RECENT_SYSTEM_EVENTS=$systemEventCsvPath"
 
     if ($statusClientPresent) {
         "INLINEEQ_RUNTIME_STATUS=$inlineEqStatusPath"
