@@ -11552,3 +11552,29 @@ callback code, or live-system state changed.
 **Current single frontier remains:** owner read-only `Status` on the corrected
 script, then the controlled v0.34 candidate live regression at Yamaha
 96 kHz / 64 samples and mandatory v0.33 rollback drill.
+
+### v0.34 read-only substitution Status gate passed
+
+Owner pulled through `a94d1269bcf2bd16ba6fab3f9f13d3b4dd463fca` and ran:
+
+`tools/Switch-InlineEqV034Candidate.ps1 -Action Status`
+
+Result: `INLINEEQ_V034_SWITCH_STATUS=PASS`.
+
+Confirmed identities:
+
+- accepted v0.33: 252928 bytes,
+  SHA256 `83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59`;
+- candidate v0.34: 252416 bytes,
+  SHA256 `B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE`;
+- current canonical 64-bit `InprocServer32` still points to the accepted v0.33 DLL;
+- `ThreadingModel=Apartment`;
+- ASIO description is `InlineEQ ASIO`;
+- canonical CLSID is `{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}`.
+
+No registry mutation was performed by this gate.
+
+**Current single frontier:** close all InlineEQ/ASIO users, run the reviewed
+`Candidate` action from elevated 64-bit PowerShell, verify the candidate
+postflight audit, then run the unchanged Yamaha 96 kHz / 64-sample regression
+before the mandatory rollback drill.
