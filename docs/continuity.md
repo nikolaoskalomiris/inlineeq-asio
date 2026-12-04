@@ -8923,3 +8923,24 @@ callbacks require per-frame/generation state; ambiguous ownership must fail safe
 
 Next bounded task: write/audit that completion-state design against the current
 v0.12 source before implementing a successor.
+
+
+### Completion-safe ASIO bridge design specified
+
+The generic ASIO 2.3 safety model is now specified in
+`docs/asio-callback-completion-bridge-v1.md`.
+
+The successor selects one completion mode after a legal post-createBuffers
+backend `outputReady()` capability probe:
+
+- supported: process exclusively at host `outputReady()` completion, using a
+  fixed metadata FIFO to map completions to buffer indices;
+- unsupported: process at callback return only for non-overlapping
+  `directProcess=True` callbacks; false directProcess or overlap suspends EQ
+  mutation for that stream.
+
+The design adds no audio FIFO. Ambiguous ownership always fails safe to raw
+pass-through rather than guessing.
+
+Next bounded task: implement this bridge in a new successor snapshot with
+canonical `InlineEQ ASIO` naming, but do not register it yet.
