@@ -9936,3 +9936,34 @@ predates this source change and must not be registered.
 **Current single frontier:** pull the canonical-name migration and clean-build
 v0.33 again with the stream closed. Registration is blocked by a build identity
 manifest until that new build passes.
+
+
+### Canonical-name v0.33 rebuild passed
+
+Owner rebuilt v0.33 after migrating the public driver identity to
+`InlineEQ ASIO`.
+
+Required identity/build gates passed:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+Build succeeded.
+```
+
+Pinned canonical v0.33 proxy:
+
+```text
+size=245760
+SHA256=271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+```
+
+All inherited deterministic gates, bypass-client tests, ASIO callback-contract
+probe and preview commit/restore probe also remained PASS.
+
+The earlier `EBE6A3...` v0.33 binary is obsolete and must not be registered.
+
+**Current single frontier:** close all ASIO hosts, register the canonical v0.33
+binary, verify the legacy Phase1 key is absent, then capture the untouched
+96 kHz / 64-sample baseline before any Listen/bypass interaction.
