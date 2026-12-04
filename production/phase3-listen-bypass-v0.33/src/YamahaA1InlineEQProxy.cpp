@@ -53,8 +53,9 @@ std::atomic<long> g_serverLocks{0};
 std::atomic<YamahaA1InlineEQProxy*> g_activeProxy{nullptr};
 HMODULE g_module = nullptr;
 
-constexpr wchar_t kAsioRegistryName[] = L"InlineEQ ASIO Phase1";
-constexpr wchar_t kDescription[] = L"InlineEQ ASIO Phase1";
+constexpr wchar_t kAsioRegistryName[] = L"InlineEQ ASIO";
+constexpr wchar_t kLegacyAsioRegistryName[] = L"InlineEQ ASIO Phase1";
+constexpr wchar_t kDescription[] = L"InlineEQ ASIO";
 
 void appendLog(const char* fmt, ...)
 {
@@ -161,6 +162,13 @@ HRESULT registerDriver()
         return E_FAIL;
     }
 
+    // Migrate the public ASIO identity only after the canonical registration
+    // has been written successfully. This prevents a failed registration from
+    // deleting the last known host-visible entry.
+    const std::wstring legacyAsioKey =
+        L"SOFTWARE\\ASIO\\" + std::wstring(kLegacyAsioRegistryName);
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, legacyAsioKey.c_str());
+
     return S_OK;
 }
 
@@ -176,6 +184,11 @@ HRESULT unregisterDriver()
     const std::wstring asioKey =
         L"SOFTWARE\\ASIO\\" + std::wstring(kAsioRegistryName);
     RegDeleteTreeW(HKEY_LOCAL_MACHINE, asioKey.c_str());
+
+    const std::wstring legacyAsioKey =
+        L"SOFTWARE\\ASIO\\" + std::wstring(kLegacyAsioRegistryName);
+    RegDeleteTreeW(HKEY_LOCAL_MACHINE, legacyAsioKey.c_str());
+
     return S_OK;
 }
 
@@ -552,7 +565,7 @@ ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)
 void YamahaA1InlineEQProxy::getDriverName(char* name)
 {
     if (name)
-        std::strcpy(name, "InlineEQ ASIO Phase1");
+        std::strcpy(name, "InlineEQ ASIO");
 }
 
 long YamahaA1InlineEQProxy::getDriverVersion()
