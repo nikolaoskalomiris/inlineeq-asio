@@ -501,10 +501,9 @@ RequestResult submitPreview(
         return RequestResult::SignalError;
     }
 
-    fillState(
-        control,
-        state);
-
+    // Submission is intentionally asynchronous. Do not read worker-owned
+    // response/status fields here; status/restore commands synchronize through
+    // the response event when those values are needed.
     return RequestResult::Success;
 }
 
