@@ -114,3 +114,125 @@ The probe has therefore been changed again:
 
 The two failed runs remain useful only for the process/service/driver/PnP output
 printed before direct MMDevice enumeration.
+
+
+## Successful stalled-versus-healthy MMDevice comparison
+
+The hardened V3 capture completed successfully in both states.
+
+### Stalled: Windows default render = Voicemeeter Input
+
+```text
+Voicemeeter Input
+  State=ACTIVE
+  DefaultConsole=True
+  DefaultMultimedia=True
+  DefaultCommunications=False
+  endpoint={0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}
+
+Line (Steinberg UR22mkII)
+  State=ACTIVE
+  DefaultConsole=False
+  DefaultMultimedia=False
+  DefaultCommunications=True
+  endpoint={0.0.0.00000000}.{a201b490-a69c-4994-9e9a-2943757b7e56}
+```
+
+At the same time the validated InlineEQ/Yamaha stream remained:
+
+```text
+streamActive=1
+sampleRate=96000
+bufferSize=64
+callbackCount=1081009
+callbackMaximumUs=472.000
+callbackDeadlineMisses=0
+```
+
+### Healthy: Windows default render = Steinberg UR22mkII
+
+```text
+Line (Steinberg UR22mkII)
+  State=ACTIVE
+  DefaultConsole=True
+  DefaultMultimedia=True
+  DefaultCommunications=True
+  endpoint={0.0.0.00000000}.{a201b490-a69c-4994-9e9a-2943757b7e56}
+
+Voicemeeter Input
+  State=ACTIVE
+  DefaultConsole=False
+  DefaultMultimedia=False
+  DefaultCommunications=False
+  endpoint={0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}
+```
+
+The same `audiodg.exe` PID 5688 and `voicemeeter8x64.exe` PID 6208 remained
+alive. The same driver/PnP identities remained present. The validated
+InlineEQ/Yamaha stream remained active:
+
+```text
+streamActive=1
+sampleRate=96000
+bufferSize=64
+callbackCount=1132475
+callbackMaximumUs=472.000
+callbackDeadlineMisses=0
+```
+
+No matching recent System audio/PnP event was emitted by the capture filter in
+either state.
+
+### Confirmed
+
+`Voicemeeter Input` does **not** transition to MMDevice DISABLED,
+NOTPRESENT or UNPLUGGED when the user-visible stall occurs. It remains
+`ACTIVE`.
+
+The direct Steinberg render endpoint also remains `ACTIVE` in the stalled
+state.
+
+The reproducible state difference is default-role routing:
+
+- stalled: `Voicemeeter Input` owns Console + Multimedia default roles;
+- healthy: Steinberg owns Console + Multimedia + Communications roles.
+
+The endpoint IDs themselves do not change between the two captures.
+
+The Yamaha/InlineEQ ASIO stream remains alive and deadline-clean across both
+states.
+
+### Stale endpoint records
+
+Both captures reported `MMDEVICE_CAPTURE_ERROR_COUNT=26`. The failures were
+on endpoint records already classified `NOTPRESENT`, with friendly-name
+lookup returning `0xE000020B`. The same count and pattern occurred in both
+stalled and healthy states.
+
+Therefore these stale endpoint records are not a discriminator for this
+particular stall/recovery pair.
+
+### Current fault boundary
+
+The evidence now places the immediate failure at, or after, application
+activation/rendering of the active `Voicemeeter Input` MMDevice endpoint.
+The endpoint exists and is ACTIVE, but selecting it as the Windows
+Console/Multimedia default immediately reproduces the browser/audio stall.
+
+This does not yet prove whether the failure is intrinsic to the Voicemeeter VAIO
+render endpoint or depends on its interaction with the currently running A1
+backend.
+
+## Next causal gate
+
+Perform the trigger while InlineEQ is absent from A1:
+
+1. recover to the working Steinberg Windows render endpoint;
+2. while healthy, configure Potato A1 directly to Yamaha Steinberg USB ASIO;
+3. verify InlineEQ is not loaded in Potato;
+4. select Windows render default back to `Voicemeeter Input`;
+5. observe whether the immediate stall reproduces;
+6. capture the resulting state without changing A1 after onset.
+
+If the same immediate stall occurs with A1 direct Yamaha and no InlineEQ module
+loaded, InlineEQ is not required for this failure mode.
