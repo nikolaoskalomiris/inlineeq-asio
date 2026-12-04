@@ -207,6 +207,22 @@ Required sequence:
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
 
+#### v0.35 sample-rate discovery successor
+
+**Active bounded subtask:** build the unregistered
+`production/phase5-sample-rate-v0.35/` successor. It inherits the accepted
+v0.34 callback-completion bridge, keeps the realtime DSP gate at exactly 96 kHz,
+adds deterministic sample-rate reconfiguration-state tests, and builds a manual
+read-only configured-backend capability probe. The capability probe must not
+call `setSampleRate()`, start the driver, allocate ASIO buffers, or open the
+vendor panel.
+
+After the clean build gate passes, close all ASIO/InlineEQ users and run the
+capability probe once. Select only one backend-reported additional rate for the
+next runtime-support increment; do not enable an arbitrary standard-rate list.
+
+Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
+
 
 
 #### Proxy lifecycle observer v1 design

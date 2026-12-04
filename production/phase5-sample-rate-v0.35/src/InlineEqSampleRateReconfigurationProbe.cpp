@@ -1,0 +1,150 @@
+#include "SampleRateReconfigurationState.h"
+
+#include <cstdlib>
+#include <iostream>
+
+namespace
+{
+void require(
+    bool condition,
+    const char* message)
+{
+    if (!condition)
+    {
+        std::cerr
+            << "FAIL="
+            << message
+            << "\n";
+        std::exit(2);
+    }
+}
+} // namespace
+
+int main()
+{
+    using namespace InlineEqSampleRate;
+
+    Model model;
+
+    require(
+        !model.processingAllowed(),
+        "initial state must fail closed");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_INITIAL_CLOSED=PASS\n";
+
+    require(
+        model.prepare(96000.0),
+        "96 kHz prepare failed");
+    auto snapshot =
+        model.snapshot();
+    require(
+        snapshot.state ==
+            State::Prepared &&
+        snapshot.prepareEpoch == 1 &&
+        sameRate(
+            snapshot.preparedRate,
+            96000.0),
+        "prepared state mismatch");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_PREPARE=PASS\n";
+
+    auto decision =
+        model.observeSampleRateDidChange(
+            96000.005);
+    require(
+        decision.validNotification &&
+        decision.processingAllowed &&
+        !decision.reconfigurationRequired &&
+        model.processingAllowed(),
+        "same-rate notification invalidated prepared state");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_SAME_RATE_STABLE=PASS\n";
+
+    decision =
+        model.observeSampleRateDidChange(
+            48000.0);
+    snapshot =
+        model.snapshot();
+    require(
+        decision.validNotification &&
+        decision.newlyInvalidated &&
+        decision.reconfigurationRequired &&
+        !decision.processingAllowed &&
+        snapshot.state ==
+            State::ReconfigurationRequired &&
+        snapshot.invalidationCount == 1 &&
+        sameRate(
+            snapshot.observedRate,
+            48000.0),
+        "rate change did not invalidate stale preparation");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_CHANGE_INVALIDATES=PASS\n";
+
+    decision =
+        model.observeSampleRateDidChange(
+            48000.0);
+    snapshot =
+        model.snapshot();
+    require(
+        !decision.newlyInvalidated &&
+        decision.reconfigurationRequired &&
+        snapshot.invalidationCount == 1,
+        "repeated pending notification created duplicate invalidation");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_PENDING_STABLE=PASS\n";
+
+    require(
+        model.prepare(48000.0),
+        "48 kHz reprepare failed");
+    snapshot =
+        model.snapshot();
+    require(
+        model.processingAllowed() &&
+        snapshot.prepareEpoch == 2 &&
+        sameRate(
+            snapshot.preparedRate,
+            48000.0),
+        "reprepare did not restore processing");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_REPREPARE=PASS\n";
+
+    decision =
+        model.observeSampleRateDidChange(
+            0.0);
+    snapshot =
+        model.snapshot();
+    require(
+        !decision.validNotification &&
+        decision.newlyInvalidated &&
+        decision.reconfigurationRequired &&
+        !model.processingAllowed() &&
+        snapshot.invalidationCount == 2,
+        "invalid sample-rate notification did not fail closed");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_INVALID_NOTIFICATION_CLOSED=PASS\n";
+
+    model.dispose();
+    snapshot =
+        model.snapshot();
+    require(
+        snapshot.state ==
+            State::Unprepared &&
+        !model.processingAllowed() &&
+        snapshot.prepareEpoch == 2,
+        "dispose state mismatch");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_DISPOSE=PASS\n";
+
+    require(
+        !model.prepare(-1.0),
+        "negative sample rate was accepted");
+    require(
+        !model.prepare(0.0),
+        "zero sample rate was accepted");
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_INVALID_PREPARE_REJECTED=PASS\n";
+
+    std::cout
+        << "SAMPLE_RATE_RECONFIGURATION_MODEL=PASS\n";
+    return 0;
+}

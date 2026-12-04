@@ -1,0 +1,7 @@
+LIBRARY InlineEqAsioProxyV035
+DESCRIPTION 'InlineEQ ASIO sample-rate successor v0.35'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer

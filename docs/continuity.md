@@ -11987,3 +11987,29 @@ topology again at 96 kHz / 64 samples / Low Latency and confirmed clean audio.
 runtime beyond the exact 96 kHz gate only through an explicit non-realtime
 sample-rate reconfiguration path. Do not claim arbitrary/dynamic multi-rate
 support; enumerate and validate backend-supported rates one at a time.
+
+### Phase 5 sample-rate hardening starts with v0.35 discovery successor
+
+The completed v0.34 candidate/rollback gate unblocks roadmap item 1.
+
+Source audit confirms the inherited proxy still:
+
+- delegates `canSampleRate()`, `getSampleRate()` and `setSampleRate()` to
+  the selected backend;
+- forwards `sampleRateDidChange()` to the host;
+- rejects non-96-kHz DSP preparation in `preparePresetEq()`.
+
+A new unregistered successor is staged at
+`production/phase5-sample-rate-v0.35/`.
+
+**Confirmed design boundary:** the initial v0.35 build does not enable any new
+runtime rate. It keeps the exact 96 kHz fail-closed gate, adds a deterministic
+sample-rate reconfiguration model/probe, and adds a manual read-only configured-
+backend capability probe that never calls `setSampleRate()`, `start()`,
+`createBuffers()` or `controlPanel()`.
+
+**Current single frontier:** owner clean-build v0.35 with the pinned ASIO SDK.
+Require `SAMPLE_RATE_RECONFIGURATION_MODEL=PASS`,
+`SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS`, and
+`SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS`. Do not run the hardware capability
+probe until that build gate passes.
