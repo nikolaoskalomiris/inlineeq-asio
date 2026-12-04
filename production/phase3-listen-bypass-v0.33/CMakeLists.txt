@@ -351,6 +351,23 @@ if (MSVC)
 endif()
 
 
+add_executable(InlineEqPreviewStatus
+    src/InlineEqPreviewStatus.cpp
+)
+target_link_libraries(InlineEqPreviewStatus PRIVATE InlineEqPreviewClient)
+target_include_directories(InlineEqPreviewStatus PRIVATE src)
+target_compile_features(InlineEqPreviewStatus PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPreviewStatus PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPreviewStatus PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
 add_executable(InlineEqPreviewControlProbe
     src/InlineEqPreviewControlProbe.cpp
 )
