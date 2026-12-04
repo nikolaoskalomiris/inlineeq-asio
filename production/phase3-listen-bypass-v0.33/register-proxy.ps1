@@ -94,3 +94,12 @@ $registration | Select-Object CLSID,Description | Format-List
 "REGISTERED_SHA256=$actualDllHash"
 "CANONICAL_ASIO_NAME=InlineEQ ASIO"
 "LEGACY_PHASE1_KEY_PRESENT=$([bool](Test-Path -LiteralPath $legacyKey))"
+
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$audit = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
+
+& $audit -ExpectedDll $Dll
+
+if ($LASTEXITCODE -ne 0) {
+    throw "InlineEQ registration audit reported stale state."
+}
