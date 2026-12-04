@@ -9882,3 +9882,30 @@ PREVIEW_CONTROL_LOGIC=PASS
 **Current single active frontier:** clean-build v0.33 on the owner Windows
 machine. Do not register v0.33 until the complete build/self-test gate passes.
 The validated v0.12 proxy remains the registered production runtime.
+
+
+### v0.33 clean owner build passed; controlled live registration next
+
+Owner reran the v0.33 build with the previous InlineEQ stream closed. The build
+and every inherited/new self-test gate passed, including bypass-client,
+ASIO callback-contract, and preview commit/restore logic.
+
+Pinned v0.33 DLL:
+
+```text
+size=245248
+SHA256=EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4
+```
+
+The earlier exit-code-20 build was only the bypass probe refusing an already
+existing runtime mapping; it was not a source/build failure.
+
+Registration tooling was hardened after the build without changing runtime
+source:
+
+- v0.33 register script now clears only the v0.33 log;
+- `rollback-to-v0.12.ps1` verifies the known validated v0.12 binary hash and
+  restored CLSID path.
+
+**Current single frontier:** controlled v0.33 live registration with streams
+closed, followed by baseline capture before any Listen interaction.
