@@ -1869,6 +1869,28 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
         return false;
     }
 
+    const std::uint64_t requestedSignature =
+        computePreviewSignature(payload);
+
+    if (previewActive_ &&
+        requestedSignature ==
+            activePreviewSignature_)
+    {
+        const unsigned active =
+            activeParameterBank_.load(
+                std::memory_order_acquire);
+
+        publishedGeneration =
+            parameterBanks_[active].generation;
+
+        previewSignature =
+            activePreviewSignature_;
+
+        responseMessage =
+            L"Listen preview unchanged";
+        return true;
+    }
+
     InlineEqPreset::PresetDefinition candidate =
         preset_;
 
@@ -1990,7 +2012,7 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
     }
 
     previewSignature =
-        computePreviewSignature(payload);
+        requestedSignature;
 
     previewActive_ = true;
     activePreviewSignature_ =
