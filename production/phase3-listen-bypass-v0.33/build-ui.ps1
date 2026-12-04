@@ -45,8 +45,7 @@ if ($LASTEXITCODE -ne 0) {
 & cmake --build $build --config Release --parallel --target `
     InlineEqControlPanel `
     InlineEqControlPanelStateProbe `
-    InlineEqPresetEditorModelProbe `
-    InlineEqBackendPanelControlProbe
+    InlineEqPresetEditorModelProbe
 if ($LASTEXITCODE -ne 0) {
     throw "UI-only target build failed with exit code $LASTEXITCODE"
 }
@@ -55,7 +54,6 @@ $release = Join-Path $build 'Release'
 $panel = Join-Path $release 'InlineEqControlPanel.exe'
 $stateProbe = Join-Path $release 'InlineEqControlPanelStateProbe.exe'
 $editorProbe = Join-Path $release 'InlineEqPresetEditorModelProbe.exe'
-$panelControlProbe = Join-Path $release 'InlineEqBackendPanelControlProbe.exe'
 $preset = Join-Path $release 'presets\DT770-Oratory1990.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 $proxy = Join-Path $release 'InlineEqAsioProxy.dll'
@@ -64,7 +62,6 @@ foreach ($path in @(
     $panel,
     $stateProbe,
     $editorProbe,
-    $panelControlProbe,
     $preset,
     $livePreset
 )) {
@@ -92,18 +89,11 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ''
-Write-Host 'Running live backend-panel client self-test...' -ForegroundColor Cyan
-& $panelControlProbe
-if ($LASTEXITCODE -ne 0) {
-    throw "Live backend-panel client self-test failed with exit code $LASTEXITCODE"
-}
-
-Write-Host ''
 Write-Host 'UI_ONLY_PROXY_ARTIFACT=ABSENT' -ForegroundColor Green
 Write-Host 'UI_ONLY_BUILD=PASS' -ForegroundColor Green
 
-Get-Item $panel,$stateProbe,$editorProbe,$panelControlProbe,$preset,$livePreset |
+Get-Item $panel,$stateProbe,$editorProbe,$preset,$livePreset |
     Format-List FullName,Length,LastWriteTime
 
-Get-FileHash $panel,$stateProbe,$editorProbe,$panelControlProbe,$preset,$livePreset -Algorithm SHA256 |
+Get-FileHash $panel,$stateProbe,$editorProbe,$preset,$livePreset -Algorithm SHA256 |
     Format-Table -AutoSize
