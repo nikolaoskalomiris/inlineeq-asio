@@ -15,6 +15,7 @@
 #include "BypassState.h"
 #include "InlineEqControl.h"
 #include "LivePresetControl.h"
+#include "PreviewControl.h"
 #include "RuntimeStatusControl.h"
 #include "PresetLoader.h"
 
@@ -138,6 +139,10 @@ private:
         std::uint64_t sourceFnv1a64 = 0;
         std::uint64_t filterStateSignature = 0;
         std::uint64_t generation = 0;
+
+        // Apply/restore may request one block-boundary IIR reset. Continuous
+        // Listen preview preserves state across coefficient changes.
+        bool resetStateOnGenerationChange = true;
     };
 
     static_assert(
@@ -169,6 +174,22 @@ private:
         const std::wstring& path,
         std::wstring& responseMessage,
         std::uint64_t& publishedGeneration);
+    bool copyPreviewPayload(
+        InlineEqPreviewControl::PresetPayload& payload);
+    bool applyPreviewPreset(
+        const InlineEqPreviewControl::PresetPayload& payload,
+        std::wstring& responseMessage,
+        std::uint64_t& publishedGeneration,
+        std::uint64_t& previewSignature);
+    bool restoreCommittedPreset(
+        std::wstring& responseMessage,
+        std::uint64_t& publishedGeneration);
+    void completePreviewControlRequest(
+        LONG requestSequence,
+        InlineEqPreviewControl::Result result,
+        const std::wstring& message,
+        std::uint64_t activeGeneration,
+        std::uint64_t previewSignature);
     void completeLivePresetControlRequest(
         LONG requestSequence,
         InlineEqLivePresetControl::Result result,
@@ -176,6 +197,8 @@ private:
         std::uint64_t generation);
     static std::uint64_t computeFilterStateSignature(
         const std::array<BiquadCoefficients, kEqBandCount>& coefficients);
+    static std::uint64_t computePreviewSignature(
+        const InlineEqPreviewControl::PresetPayload& payload);
     void resetCallbackTelemetry();
     void recordCallbackDuration(std::uint64_t ticks);
     void logCallbackTelemetry();
@@ -243,6 +266,13 @@ private:
     std::mutex parameterBankPublishMutex_;
     std::uint64_t nextParameterGeneration_ = 1;
 
+    // The committed bank is updated only by initial preparation or explicit
+    // Apply. Listen preview never overwrites it, so Listen OFF can restore it.
+    PreparedParameterBank committedParameterBank_{};
+    bool committedParameterBankReady_ = false;
+    std::uint64_t committedParameterGeneration_ = 0;
+    bool previewActive_ = false;
+
     // Callback timing is measured in QPC ticks. The callback performs only two
     // timestamp reads plus lock-free relaxed atomic updates; formatting and
     // file logging happen after backend_->stop() returns.
@@ -278,6 +308,12 @@ private:
     HANDLE livePresetStopEvent_ = nullptr;
     HANDLE livePresetThread_ = nullptr;
     InlineEqLivePresetControl::ControlBlock* livePresetControl_ = nullptr;
+
+    HANDLE previewMapping_ = nullptr;
+    HANDLE previewRequestEvent_ = nullptr;
+    HANDLE previewResponseEvent_ = nullptr;
+    InlineEqPreviewControl::ControlBlock* previewControl_ = nullptr;
+
     double livePresetSampleRate_ = 0.0;
     std::array<long, 2> livePresetChannels_{-1, -1};
 
