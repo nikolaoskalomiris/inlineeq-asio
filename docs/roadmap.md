@@ -214,3 +214,32 @@ Next active step is read-only binary isolation verification:
 
 Do not stop Potato, do not change A1, and do not register/load the observer for
 this verification.
+
+
+#### Observer binary isolation passed; controlled swap/rollback design gate
+
+Owner read-only verification closed the v0.32 binary-isolation gate.
+
+Confirmed:
+
+- repository HEAD was
+  `e174e9295476e5182643cb81b594551ba37937fb`;
+- rebuilt `InlineEqAsioProxyObserver.dll` remained 118784 bytes with SHA256
+  `DC0C3ADAE89FD2E8905D066890590A4BBE71201BED694C9715E6E2583F207CDB`;
+- the live `InlineEQ ASIO Phase1` COM server still resolved to the validated
+  v0.12 `InlineEqAsioProxy.dll`;
+- the registered v0.12 SHA256 remained
+  `10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE`;
+- no observer ASIO entry existed;
+- the observer was not loaded in the running Potato process;
+- the observer binary export table contains `DllCanUnloadNow`,
+  `DllGetClassObject`, `DllRegisterServer`, and `DllUnregisterServer`.
+  The already audited observer source keeps registration disabled with
+  `E_ACCESSDENIED`.
+
+The next active gate is **procedure design only**: specify the exact controlled
+observer diagnostic swap and rollback before any registry change or observer
+load. The design must preserve the validated v0.12 artifact untouched, record
+pre/post registry identity and hashes, provide a deterministic rollback path,
+and define the diagnostic runtime-status capture sequence. Do not execute the
+swap until the procedure itself is reviewed and accepted.
