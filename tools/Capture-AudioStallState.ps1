@@ -526,6 +526,42 @@ namespace InlineEqAudioV3
         Format-List
 
     Write-Output ""
+    "=== INLINEEQ MODULES IN POTATO ==="
+
+    $inlineEqModules = @()
+    $inlineEqModuleCaptureErrors = @()
+
+    foreach ($process in $voicemeeter) {
+        try {
+            $inlineEqModules += @(
+                $process.Modules |
+                Where-Object {
+                    $_.ModuleName -like 'InlineEq*'
+                } |
+                Select-Object @{
+                    Name = 'ProcessId'
+                    Expression = { $process.Id }
+                },ModuleName,FileName
+            )
+        }
+        catch {
+            $inlineEqModuleCaptureErrors += $_.Exception.Message
+        }
+    }
+
+    "INLINEEQ_MODULE_COUNT=$($inlineEqModules.Count)"
+
+    $inlineEqModules |
+        Format-Table -AutoSize
+
+    "INLINEEQ_MODULE_CAPTURE_ERROR_COUNT=$($inlineEqModuleCaptureErrors.Count)"
+
+    $inlineEqModuleCaptureErrors |
+        ForEach-Object {
+            "INLINEEQ_MODULE_CAPTURE_ERROR=$_"
+        }
+
+    Write-Output ""
     "=== WINDOWS AUDIO SERVICES ==="
 
     Get-Service Audiosrv,AudioEndpointBuilder |
@@ -660,10 +696,26 @@ namespace InlineEqAudioV3
     "INLINEEQ_STATUS_CLIENT_PRESENT=$statusClientPresent"
 
     if ($statusClientPresent) {
-        & $statusExe status 2>&1 |
-            Tee-Object -FilePath $inlineEqStatusPath
+        $inlineEqStatusErrorPath = Join-Path $OutputDirectory "inlineeq-runtime-status.err.txt"
 
-        "INLINEEQ_STATUS_EXIT_CODE=$LASTEXITCODE"
+        $statusProcess = Start-Process `
+            -FilePath $statusExe `
+            -ArgumentList @("status") `
+            -Wait `
+            -PassThru `
+            -NoNewWindow `
+            -RedirectStandardOutput $inlineEqStatusPath `
+            -RedirectStandardError $inlineEqStatusErrorPath
+
+        "INLINEEQ_STATUS_EXIT_CODE=$($statusProcess.ExitCode)"
+
+        if (Test-Path -LiteralPath $inlineEqStatusPath) {
+            Get-Content -LiteralPath $inlineEqStatusPath
+        }
+
+        if (Test-Path -LiteralPath $inlineEqStatusErrorPath) {
+            Get-Content -LiteralPath $inlineEqStatusErrorPath
+        }
     }
 
     Write-Output ""
