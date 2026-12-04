@@ -2881,14 +2881,11 @@ void schedulePreview(
         return;
     }
 
+    // The fixed Listen timer is armed once for the complete audition
+    // session. Mutations only replace the pending model state, so mouse-move
+    // bursts cannot postpone the publication clock.
     app.previewDirty =
         true;
-
-    SetTimer(
-        app.window,
-        kPreviewPublishTimerId,
-        kPreviewPublishIntervalMs,
-        nullptr);
 }
 
 void submitPreviewNow(
@@ -7648,14 +7645,6 @@ LRESULT CALLBACK windowProc(
             }
 
             submitPreviewNow(*app);
-
-            if (!app->previewDirty)
-            {
-                KillTimer(
-                    window,
-                    kPreviewPublishTimerId);
-            }
-
             return 0;
         }
 
