@@ -1,5 +1,5 @@
-LIBRARY InlineEqAsioProxy
-DESCRIPTION 'InlineEQ ASIO Phase1'
+LIBRARY InlineEqAsioProxyObserver
+DESCRIPTION 'InlineEQ ASIO Proxy Lifecycle Observer'
 EXPORTS
     DllGetClassObject
     DllCanUnloadNow

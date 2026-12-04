@@ -187,3 +187,11 @@ build no longer emits LNK4070 about the observer DLL output name.
 This is build-system hygiene only. Do not alter callback semantics, observer
 logic, CLSID, registration state, or the currently streaming registered v0.12.
 After that single change, owner rebuild is the next gate.
+
+
+#### Observer .def rebuild gate
+
+The observer-only module-definition identity has been corrected. Owner clean
+rebuild is now the sole active gate. Acceptance: no LNK4070 stale output-name
+warning, all inherited tests PASS, and
+`PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS`. Do not register/load the observer DLL.

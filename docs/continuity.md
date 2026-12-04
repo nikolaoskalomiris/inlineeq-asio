@@ -9273,3 +9273,20 @@ loaded.
 Next bounded task: fix the observer .def library-name hygiene only, rebuild, and
 reconfirm the same offline gates and new observer DLL hash. Do not touch the
 registered v0.12 stream.
+
+
+### Observer module-definition identity hygiene fixed
+
+The v0.32 observer module-definition file now declares:
+
+```text
+LIBRARY InlineEqAsioProxyObserver
+DESCRIPTION 'InlineEQ ASIO Proxy Lifecycle Observer'
+```
+
+This removes the stale inherited Phase1 DLL identity that caused LNK4070 in the
+first owner build. No proxy source, callback logic, CLSID, registration behavior,
+observer counters or runtime-status protocol was changed.
+
+Next gate: owner clean rebuild and confirm LNK4070 is absent while all existing
+offline gates still pass.
