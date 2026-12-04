@@ -583,3 +583,32 @@ A guarded one-command rollback to the validated v0.12 binary is committed.
 re-open the validated Yamaha 96 kHz / 64-sample topology, and capture baseline
 runtime/preview state. Listen/bypass interaction testing starts only after that
 baseline is clean.
+
+
+#### Canonical InlineEQ ASIO identity gate inserted before live test
+
+Before the first v0.33 registration, the provisional public name was removed.
+
+The v0.33 successor now uses the final public identity:
+
+```text
+InlineEQ ASIO
+```
+
+for ASIO registry name, description and `getDriverName()`. Registration also
+removes the legacy `InlineEQ ASIO Phase1` key and fails if that migration
+cannot be completed.
+
+The earlier green v0.33 DLL hash `EBE6A3E8...DD7B4` is now obsolete for live
+registration because it predates the canonical-name source change.
+
+**Active gate:** clean-build v0.33 again. Required new outputs include:
+
+```text
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+Do not register until the fresh build emits a matching
+`InlineEqBuildIdentity.txt` manifest.
