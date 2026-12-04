@@ -181,3 +181,58 @@ v0.12 until source/build inspection confirms:
 - no single callback boolean/pending bit remains as the ownership model;
 - legacy Phase1 registration removal and canonical naming are present;
 - all callback/outputReady code paths remain allocation/lock/wait/I/O free.
+
+
+## Revision - outputReady-only completion mode rejected
+
+The exact ASIO 2.3 SDK documentation states that a host may fail to call
+`ASIOOutputReady()` in time under overload, while `bufferSwitch()` must
+continue for every block.
+
+Therefore the earlier proposal to make host `outputReady()` the sole DSP
+completion trigger for supported backends is **rejected**.
+
+Reason:
+
+- it would make EQ application contingent on a notification the SDK does not
+  guarantee for every block;
+- a missed/late `outputReady()` could create intermittent un-EQed blocks or
+  an ambiguous completion queue;
+- moving all DSP into `outputReady()` would also shift deadline pressure to a
+  different host/driver call site without measurement.
+
+The metadata FIFO idea is likewise not approved as a completion authority:
+`outputReady()` carries no buffer index, and the generic ASIO contract does not
+establish enough ordering information to prove a FIFO maps every completion to
+the correct double-buffer index under recursion/deferred processing.
+
+### Revised acceptance requirement
+
+Do not implement a generic completion model yet.
+
+First characterize the exact target behavior at 96 kHz / 64 samples:
+
+1. Yamaha callback `directProcess` values;
+2. Yamaha `outputReady()` support/result;
+3. whether callback entry overlaps/recurses in the direct-Yamaha probe;
+4. subsequently, whether Voicemeeter calls proxy `outputReady()` inside the
+   forwarded callback, outside it, or not at all.
+
+The implementation should preserve the existing zero-audio-FIFO architecture
+and should not introduce silent EQ suspension as normal behavior.
+
+Any fail-safe EQ suspension remains an exceptional diagnostic/error state, not
+an acceptable steady-state completion strategy.
+
+### Performance gate
+
+Before a corrected proxy can replace v0.12, measure rather than assume:
+
+- per-block DSP duration;
+- total callback critical-path duration;
+- `outputReady()` call count and timing/context;
+- callback overlap/recursion count;
+- deadline misses at the validated 96 kHz / 64-sample condition.
+
+The successor must not trade the current synchronization defect for measurable
+audio misses, intermittent EQ loss or unexplained extra realtime overhead.

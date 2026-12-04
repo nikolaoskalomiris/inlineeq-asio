@@ -8944,3 +8944,22 @@ pass-through rather than guessing.
 
 Next bounded task: implement this bridge in a new successor snapshot with
 canonical `InlineEQ ASIO` naming, but do not register it yet.
+
+
+### Bridge design corrected - outputReady-only mode rejected
+
+The exact ASIO 2.3 SDK states that `ASIOOutputReady()` may be late/missing in
+overload cases while buffer-switch callbacks continue. Therefore the proposed
+outputReady-only DSP completion mode is rejected: it could create intermittent
+EQ loss and would move realtime deadline pressure without measurement.
+
+The completion FIFO is also not yet proven because `outputReady()` has no
+buffer index and generic ASIO does not guarantee enough ordering information
+under recursion/deferred processing.
+
+Next bounded task is target-specific capability measurement, not implementation:
+establish Yamaha `directProcess`, `outputReady()`, and callback-overlap
+behavior using the existing native probe, then instrument Voicemeeter host-side
+outputReady context only if still needed.
+
+No successor proxy is approved for registration yet.
