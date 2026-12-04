@@ -317,48 +317,69 @@ InlineEqPreviewClient::RequestResult synchronousCommand(
         return RequestResult::SignalError;
     }
 
-    const DWORD wait =
-        WaitForSingleObject(
-            responseEvent.get(),
+    const ULONGLONG deadline =
+        GetTickCount64() +
+        static_cast<ULONGLONG>(
             kSynchronousTimeoutMs);
 
-    if (wait != WAIT_OBJECT_0)
+    for (;;)
     {
-        state.error =
-            L"Timed out waiting for preview response.";
-        return RequestResult::ResponseTimeout;
+        const ULONGLONG now =
+            GetTickCount64();
+
+        if (now >= deadline)
+        {
+            state.error =
+                L"Timed out waiting for preview response.";
+            return RequestResult::ResponseTimeout;
+        }
+
+        const DWORD remaining =
+            static_cast<DWORD>(
+                deadline - now);
+
+        const DWORD wait =
+            WaitForSingleObject(
+                responseEvent.get(),
+                remaining);
+
+        if (wait != WAIT_OBJECT_0)
+        {
+            state.error =
+                L"Timed out waiting for preview response.";
+            return RequestResult::ResponseTimeout;
+        }
+
+        const LONG responseSequence =
+            InterlockedCompareExchange(
+                &control->responseSequence,
+                0,
+                0);
+
+        // An asynchronous Preview that was already being prepared can finish
+        // after this synchronous command is submitted. Ignore that stale
+        // response and keep waiting for this command's sequence.
+        if (responseSequence != sequence)
+            continue;
+
+        const LONG result =
+            InterlockedCompareExchange(
+                &control->result,
+                0,
+                0);
+
+        state.serverResponded = true;
+        fillState(
+            control,
+            state);
+
+        return
+            result ==
+                    static_cast<LONG>(
+                        Result::Success)
+                ? RequestResult::Success
+                : RequestResult::ServerError;
     }
-
-    const LONG responseSequence =
-        InterlockedCompareExchange(
-            &control->responseSequence,
-            0,
-            0);
-
-    const LONG result =
-        InterlockedCompareExchange(
-            &control->result,
-            0,
-            0);
-
-    state.serverResponded = true;
-    fillState(
-        control,
-        state);
-
-    if (responseSequence != sequence)
-    {
-        state.error =
-            L"Preview response sequence mismatch.";
-        return RequestResult::SequenceMismatch;
-    }
-
-    return
-        result ==
-                static_cast<LONG>(
-                    Result::Success)
-            ? RequestResult::Success
-            : RequestResult::ServerError;
 }
 } // namespace
 
