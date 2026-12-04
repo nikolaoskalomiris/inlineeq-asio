@@ -2858,6 +2858,16 @@ void updateListenApplyUi(
             ? TRUE
             : FALSE);
 
+    if (app.applyBackendButton)
+    {
+        EnableWindow(
+            app.applyBackendButton,
+            (!app.listenEnabled &&
+             app.backendEvaluation.applyEnabled)
+                ? TRUE
+                : FALSE);
+    }
+
     SendMessageW(
         app.listenButton,
         BM_SETCHECK,
