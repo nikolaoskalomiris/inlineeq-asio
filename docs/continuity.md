@@ -9030,3 +9030,30 @@ defects/constraints. They do not mark the registered v0.12 bridge safe.
 The Windows audio system was still in the previously captured silent/wedged
 state during these offline probe runs. No further runtime inference is permitted
 from that state. Recover/reboot before any Yamaha capability measurement.
+
+
+### Official SDK and direct-Yamaha trace pinned
+
+Owner supplied the official ASIO SDK 2.3.4 archive and a fresh direct-Yamaha
+10-second trace. Their identities and full findings are now recorded in
+`docs/asio-sdk-proxy-contract-audit-v1.md` and
+`docs/yamaha-native-streamtrace-2026-12-04.md`.
+
+Key frontier:
+
+- previously used SDK files match the official archive byte-for-byte;
+- omitted SDK files are driver/sample helpers, not evidence by themselves of a
+  missing required implementation;
+- direct Yamaha at 96 kHz / 64 emits only `process_now=1`;
+- Yamaha supports outputReady;
+- callback thread/index/sample-position continuity is clean;
+- Yamaha reports 96 internal samples while exposing 64 ASIO samples;
+- steady callback starts are bursty (~1 ms / ~0.007-0.010 ms / ~1 ms) but
+  average exactly the expected 64/96k cadence;
+- no Yamaha overload/resync/reset was observed.
+
+Next bounded task: inspect/extend the existing native harness source to measure
+callback entry depth/duration and outputReady-triggered recursion without adding
+DSP or changing the proxy. This determines whether the burst cadence itself
+causes recursive callback entry before any registered-driver instrumentation is
+considered.

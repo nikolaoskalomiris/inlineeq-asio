@@ -239,3 +239,65 @@ the Yamaha driver returns `ASE_OK` for `outputReady()` and which
 `directProcess` values it emits, but that is a capability measurement, not a
 stall reproduction and not a prerequisite for specifying the generic safety
 rules above.
+
+
+## Official ASIO SDK 2.3.4 full-archive comparison
+
+Owner supplied the official Steinberg archive:
+
+```text
+ASIO-SDK_2.3.4_2025-10-15.zip
+size=8910208
+SHA256=D5EBF0C20DD2C5F43771FD0C1418F4B361BF52434EE670097CFA6B3A335E2ECA
+```
+
+The eight files previously pinned from the local native-trace SDK subset match
+the official archive byte-for-byte, including all recorded SHA-256 values:
+
+```text
+common/asio.h
+common/asiosys.h
+common/iasiodrv.h
+common/asio.cpp
+host/asiodrivers.h
+host/asiodrivers.cpp
+host/pc/asiolist.h
+host/pc/asiolist.cpp
+```
+
+So the local subset was incomplete as an SDK distribution, but the files it
+contained were not modified or stale relative to this official 2.3.4 archive.
+
+The full archive additionally contains Steinberg's driver-side/sample support:
+`asiodrvr.h`, `asiodrvr.cpp`, `combase.*`, `dllentry.cpp`,
+`register.cpp`, the sample driver and the sample host.
+
+This does **not** establish that the current proxy failed to link a required
+Windows implementation. In particular, official `common/asiodrvr.cpp`
+contains `#error do not use this` on Windows. The official Windows sample
+driver instead supplies its ASIO implementation and uses the COM/class-factory
+and registration helpers.
+
+Static comparison so far:
+
+- official sample driver uses the driver CLSID itself as the ASIO interface IID;
+  current proxy does the same;
+- official sample registration uses `ThreadingModel=Apartment`; current proxy
+  does the same;
+- official sample host calls `CoInitialize(0)` before ASIO COM instantiation;
+- current proxy's inner Yamaha loader calls
+  `CoInitializeEx(..., COINIT_MULTITHREADED)`, tolerating
+  `RPC_E_CHANGED_MODE`.
+
+The COM-apartment difference is not yet a supported stall cause. Historical
+proxy logs show constructor/init/start/stop/destructor on the same host control
+thread in the inspected sessions, reducing concern about mismatched
+`CoUninitialize` thread affinity. The exact Yamaha COM registration/apartment
+and the host thread's prior COM state remain target-specific facts to check only
+if the callback lifecycle evidence does not explain the stall.
+
+The official sample host performs output processing inside
+`bufferSwitchTimeInfo()` and then calls `ASIOOutputReady()` after the output
+bytes are in place when the backend reports support. This supports the intended
+ordering of the InlineEQ zero-FIFO shim for a synchronous host: host writes ->
+InlineEQ modifies -> backend outputReady.
