@@ -703,3 +703,29 @@ The final upper-right switch presentation is:
 
 This is presentation-only; the already validated bypass protocol/semantics are
 unchanged.
+
+
+## First Listen-on observation: transient semantics pass, publication rate not accepted
+
+Observed before the drag-rate measurement:
+
+```text
+previewActive=1
+previewActiveGeneration=141
+previewCommittedGeneration=1
+activeGeneration=141
+callbackBankSwitches=140
+callbackDeadlineMisses=0
+```
+
+This proves preview did not replace the committed generation, but the number of
+preview publications is excessive and the Listen rate gate remains open.
+
+Corrections:
+
+1. backend/status refresh cannot mark the preview dirty;
+2. identical preview payload signatures do not publish a new prepared bank;
+3. regression probe requires `PREVIEW_DUPLICATE_SUPPRESSION=PASS`;
+4. the Listen-rate PowerShell script parser defect is fixed.
+
+The corrected proxy must be rebuilt before further Listen-rate validation.
