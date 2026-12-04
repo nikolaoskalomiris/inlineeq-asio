@@ -11834,3 +11834,50 @@ not explicitly reported in the owner output for this gate.
 already-running v0.34 Yamaha backend without changing sample rate or buffer
 size, then capture final runtime telemetry before closing the host and inspecting
 the v0.34 bridge-fault log.
+
+### v0.34 live Hardware Panel gate passed
+
+Owner exercised the accepted standalone panel's live `Hardware Panel` path
+multiple times while Potato continued streaming through the v0.34 candidate.
+
+Owner report:
+
+- audio remained clean throughout, including the preceding Apply operation;
+- Yamaha Hardware Panel opened successfully multiple times from the already-live
+  backend instance;
+- no Yamaha sample-rate or buffer-size setting was changed.
+
+Final live runtime capture before shutdown:
+
+```text
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+activeGeneration=5
+activeSourceFnv1a64=A06439F31A6098B2
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=1502113
+callbackAverageUs=98.979
+callbackMaximumUs=392.400
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=58.86
+callbackDeadlineMisses=0
+callbackBankSwitches=4
+callbackBypassTransitions=2
+callbackBypassedBlocks=41710
+callbackStateResets=3
+```
+
+**Confirmed:** live vendor-panel access remained functional without opening a
+competing Yamaha instance, the stream identity remained Yamaha 96 kHz / 64
+samples, callbacks continued to advance, and no deadline miss occurred.
+
+**Current single frontier:** close the ASIO host cleanly, preserve and inspect
+the final `%TEMP%\InlineEQ_ASIO_Phase5_v0_34.log`, and require both the final
+`stop` and `disposeBuffers` records to report `bridgeFaultCode=0` and
+`bridgeFaultCount=0`. Only then perform the mandatory accepted-v0.33 rollback
+drill.
