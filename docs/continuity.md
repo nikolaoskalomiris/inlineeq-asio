@@ -11959,3 +11959,31 @@ passed.
 **Current single frontier:** start the accepted v0.33 Potato A1 -> InlineEQ ASIO
 -> Yamaha topology once at 96 kHz / 64 samples / Low Latency and confirm clean
 audio. That final playback check closes the mandatory rollback drill.
+
+### v0.34 controlled substitution + mandatory rollback drill closed
+
+After the audited rollback restored the pinned accepted v0.33 runtime, the owner
+started the reference Potato A1 -> `InlineEQ ASIO` -> Yamaha Steinberg USB ASIO
+topology again at 96 kHz / 64 samples / Low Latency and confirmed clean audio.
+
+**Confirmed:** all v0.34 controlled-substitution acceptance gates passed:
+
+- exact candidate substitution and registration audit;
+- clean reference playback before control interaction;
+- runtime identity/telemetry baseline;
+- hard EQ bypass OFF/ON;
+- Listen preview and committed restore;
+- Apply publication;
+- repeated live Yamaha Hardware Panel access;
+- zero callback deadline misses;
+- final `stop` and `disposeBuffers` with
+  `bridgeFaultCode=0 bridgeFaultCount=0`;
+- preserved v0.34 evidence log SHA256
+  `453B6D0ADA25DA97B74D80ABF52C642D0CA721F767F296613642402ED6FEC22F`;
+- controlled rollback to the pinned accepted v0.33 DLL;
+- clean accepted-v0.33 playback after rollback.
+
+**Current single frontier:** Phase 5 roadmap item 1 — generalize the realtime
+runtime beyond the exact 96 kHz gate only through an explicit non-realtime
+sample-rate reconfiguration path. Do not claim arbitrary/dynamic multi-rate
+support; enumerate and validate backend-supported rates one at a time.
