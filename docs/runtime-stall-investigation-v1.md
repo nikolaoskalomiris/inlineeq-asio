@@ -875,3 +875,57 @@ Next bounded step: verify the locally available Windows Performance Recorder
 profiles and current WPR state, then capture the ongoing stalled state with the
 built-in Audio and CPU profiles if available. Preserve the wedged state until
 that trace is obtained.
+
+
+## Confirmed WPR Audio+CPU stalled-state trace captured
+
+While the recurrent failure remained active, the owner captured a Windows
+Performance Recorder trace using the locally available built-in `Audio` and
+`CPU` profiles.
+
+WPR preflight reported no recording already in progress. The combined trace
+started successfully and ran for approximately 17 seconds in memory logging
+mode. Collector status during the wedged state reported:
+
+```text
+Dropped event: 0
+System collector Events Lost: 0
+Event collector Events Lost: 0
+```
+
+The system collector explicitly included:
+
+```text
+CSwitch
+DPC
+Interrupt
+ReadyThread
+SampledProfile
+ThreadPriority
+WDFDPC
+WDFInterrupt
+```
+
+The event collector explicitly included the `AudioEngine` provider along with
+the built-in multimedia/graphics providers from the Audio profile.
+
+The trace stopped and saved successfully:
+
+```text
+Path:
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-staged-live-control-v0.31\InlineEQ-stall-20261204-044701.etl
+
+Length:
+223346688 bytes
+
+SHA256:
+95B47AF9B499B8B3DFE5749EC75A2B0301B3D33F258CFB05F428B2283D0ABEC5
+```
+
+**Confirmed:** a lossless ETW capture now exists for the actual recurrent
+system-wide stall with kernel scheduling, DPC/ISR and Windows AudioEngine events
+enabled.
+
+This trace becomes the primary artifact for the next investigation step. Do not
+infer a DPC/ISR or audiodg scheduling cause from the one aggregate ASIO deadline
+miss until the ETL is analyzed.

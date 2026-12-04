@@ -8682,3 +8682,28 @@ Do not spend further investigation steps on individual playback applications.
 The next bounded evidence layer is Windows Performance Recorder system tracing
 for the audio engine plus CPU/DPC/ISR activity while the current wedged state is
 preserved.
+
+
+### Confirmed - lossless WPR Audio+CPU trace captured during recurrent stall
+
+The owner captured the current wedged state with Windows Performance Recorder
+using the built-in `Audio` plus `CPU` profiles.
+
+Collector status showed memory logging, zero dropped events and zero lost events.
+The kernel collector included `DPC`, `Interrupt`, `CSwitch`,
+`ReadyThread`, `SampledProfile`, `WDFDPC` and `WDFInterrupt`; the event
+collector included `AudioEngine`.
+
+Trace artifact:
+
+```text
+InlineEQ-stall-20261204-044701.etl
+Length 223346688
+SHA256 95B47AF9B499B8B3DFE5749EC75A2B0301B3D33F258CFB05F428B2283D0ABEC5
+```
+
+The trace saved successfully and WPR returned to the non-recording state.
+
+Next bounded step: analyze this exact ETL locally with the installed Windows
+Performance Toolkit. Do not make additional runtime changes merely to gather
+more point-in-time status data.
