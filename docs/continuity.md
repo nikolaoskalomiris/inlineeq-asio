@@ -9909,3 +9909,30 @@ source:
 
 **Current single frontier:** controlled v0.33 live registration with streams
 closed, followed by baseline capture before any Listen interaction.
+
+
+### Canonical driver-name migration inserted before v0.33 live registration
+
+The owner rejected live registration under the provisional
+`InlineEQ ASIO Phase1` name.
+
+v0.33 now exposes the final public name `InlineEQ ASIO` in the ASIO registry,
+COM description and `getDriverName()`. The stable CLSID is retained.
+
+Registration is fail-closed:
+
+1. write canonical `InlineEQ ASIO` registration;
+2. remove legacy `InlineEQ ASIO Phase1`;
+3. fail `DllRegisterServer` if legacy removal fails;
+4. wrapper verifies canonical presence/description and legacy absence.
+
+Unregister removes both identities. Emergency rollback deliberately removes the
+canonical key and restores validated v0.12 plus its historical Phase1 name.
+
+The previously green v0.33 proxy SHA256
+`EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4`
+predates this source change and must not be registered.
+
+**Current single frontier:** pull the canonical-name migration and clean-build
+v0.33 again with the stream closed. Registration is blocked by a build identity
+manifest until that new build passes.
