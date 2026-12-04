@@ -795,3 +795,26 @@ Corrections now in source:
 **Active gate:** turn Listen OFF and capture rollback on the current runtime,
 then close the stream and rebuild/re-register corrected v0.33. Restart Listen
 validation only on that fresh binary.
+
+
+#### Listen rollback semantics passed; corrected rebuild is next
+
+Pre-fix Listen OFF rollback produced:
+
+```text
+activeGeneration 141 -> 142
+previewActive=0
+previewCommittedGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.8
+callbackDeadlineMisses=0
+```
+
+No extra state reset occurred because the active duplicate previews had the same
+filter-state signature as the committed canonical bank.
+
+Rollback semantics are therefore proven. The Listen rate gate remains open.
+
+**Active gate:** close the stream, unregister the current pre-fix v0.33 DLL,
+clean-build corrected v0.33, re-register it, then repeat baseline and Listen
+validation.
