@@ -615,11 +615,19 @@ void testReentrantAfterOuterCompletion()
         !model.faulted(),
         "safe recursion after outer completion faulted");
 
-    requireOrdered(
-        trace,
-        "commit",
-        "callback-enter",
-        0,
+    const int outerCommit =
+        trace.first(
+            "commit",
+            0);
+    const int innerEnter =
+        trace.first(
+            "callback-enter",
+            1);
+
+    require(
+        outerCommit >= 0 &&
+            innerEnter >= 0 &&
+            outerCommit < innerEnter,
         "recursive callback entered before outer commit");
 
     require(
