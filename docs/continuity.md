@@ -10150,3 +10150,92 @@ source identity and zero deadline misses.
 **Current single frontier:** validate upper-right ON/OFF only. Do not touch
 Listen or Apply until requested/applied bypass transitions and hard bypass
 behavior are confirmed.
+
+
+### v0.33 hard-bypass live gate passed
+
+Owner validated the upper-right bypass control with three captures while Listen
+and Apply remained untouched.
+
+OFF:
+
+```text
+requestedEnabled=0
+appliedEnabled=0
+callbackBypassTransitions=1
+callbackBypassedBlocks=12824
+callbackStateResets=0
+callbackBankSwitches=0
+callbackDeadlineMisses=0
+activeGeneration=1
+previewActive=0
+previewCommittedGeneration=1
+```
+
+ON after re-enable:
+
+```text
+requestedEnabled=1
+appliedEnabled=1
+callbackBypassTransitions=2
+callbackBypassedBlocks=69021
+callbackStateResets=1
+callbackBankSwitches=0
+callbackDeadlineMisses=0
+activeGeneration=1
+previewActive=0
+previewCommittedGeneration=1
+```
+
+Steady ON approximately 20 seconds later:
+
+```text
+callbackCount=410184
+callbackBypassTransitions=2
+callbackBypassedBlocks=69021
+callbackStateResets=1
+callbackBankSwitches=0
+callbackDeadlineMisses=0
+```
+
+The previous ON capture had callbackCount=380146 with the same bypassed-block
+count 69021.
+
+**Confirmed:**
+
+- OFF converges requested/applied to disabled;
+- bypassed blocks advance while OFF;
+- no bank publication occurs during bypass;
+- OFF does not reset IIR state;
+- ON converges requested/applied to enabled;
+- ON performs exactly one state reset;
+- bypassed blocks stop advancing after ON;
+- callback processing continues;
+- zero deadline misses throughout;
+- preview/committed generations are unchanged.
+
+This closes the v0.33 hard-bypass runtime gate.
+
+### Bypass UI presentation revision
+
+Owner requested the control to be a real visual two-state switch rather than a
+pushlike text button.
+
+GUI source now:
+
+- removes the separate `EQ` label;
+- renders a capsule switch with fixed `ON` on the left and `OFF` on the
+  right;
+- highlights the requested state and mutes the inactive state;
+- supplies distinct light/dark theme rendering;
+- retains a compact pending indication when requested != applied;
+- preserves keyboard/button semantics underneath for interaction;
+- no longer changes visible switch text dynamically.
+
+This is a GUI-only source revision and does not alter the currently loaded,
+already validated v0.33 proxy binary. It will be compiled/visually checked on
+the next owner build after the current live control-path gates.
+
+**Current single frontier:** validate Listen preview/rollback. Apply remains
+untouched until Listen ON, edit coalescing, and Listen OFF committed rollback
+are proven.
