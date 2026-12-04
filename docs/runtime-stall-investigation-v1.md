@@ -1,6 +1,14 @@
 # Runtime audio-stall investigation v1
 
-Status: **open evidence gap; cause unknown**
+Status: **bounded comparison complete; no longer blocks Phase 3**
+
+The exact root cause is not proven. The captured failure showed healthy
+InlineEQ/Yamaha callback execution while the Windows/Voicemeeter path was
+stalled. A controlled comparison after complete Equalizer APO /
+`VoicemeeterClient.exe` removal remained stable for 45 minutes under the same
+validated runtime conditions. This strongly supports an Equalizer APO /
+Voicemeeter integration interaction as a trigger, but does not establish
+causality.
 
 This document records the intermittent full-playback stall observed during the
 Phase 3 step-5 control-panel/theme work and defines the read-only capture needed
@@ -492,4 +500,85 @@ Therefore the installed-but-client-killed state is a legitimate external
 confounder for the captured Windows/VAIO-side stall. The controlled comparison
 must use Equalizer APO's own uninstall path first so device/APO registration is
 restored, then residual-file cleanup may follow before reboot.
+
+## Controlled removal comparison result - 2026-12-04
+
+After Equalizer APO and its Voicemeeter client/integration were fully removed
+and Windows rebooted, the owner verified:
+
+```text
+C:\Program Files\EqualizerAPO exists: False
+Equalizer APO uninstall entries: none
+VoicemeeterClient process: absent
+Equalizer APO / VoicemeeterClient startup references: none
+startup-folder references: none
+```
+
+The same validated listening topology was then exercised continuously for
+approximately 45 minutes:
+
+```text
+Registered runtime: InlineEQ ASIO Phase1 / validated v0.12
+Backend: Yamaha Steinberg USB ASIO
+Interface: Steinberg UR22mkII
+Sample rate: 96000 Hz
+ASIO block: 64 samples
+Yamaha mode: Low Latency
+Active preset FNV1a64: 7A3D83EE12CE8281
+Preamp: -5.8 dB
+```
+
+No audio freeze or silence occurred during that interval.
+
+Runtime status near the beginning of the comparison:
+
+```text
+callbackCount=202293
+callbackAverageUs=100.891
+callbackMaximumUs=580.800
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=87.12
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Runtime status near the end:
+
+```text
+callbackCount=3713902
+callbackAverageUs=100.640
+callbackMaximumUs=580.800
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=87.12
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+The callback counter advanced by 3511609 with zero deadline misses.
+
+### Final interpretation for the Phase 3 gate
+
+**Confirmed:** the previously captured stall occurred while InlineEQ/Yamaha
+callbacks continued at the expected rate and was not an allocated-ASIO-callback
+stall.
+
+**Confirmed:** after complete Equalizer APO / VoicemeeterClient removal and
+reboot, the validated 96 kHz / 64-sample path remained stable for the owner's
+45-minute comparison interval.
+
+**Strongly supported:** Equalizer APO / Voicemeeter integration was involved in
+triggering the earlier Windows/VAIO-side stall.
+
+**Unknown:** exact causal mechanism. A single controlled stable interval does
+not prove exclusivity or permanent absence of the fault.
+
+For roadmap purposes the incident is sufficiently bounded and no longer blocks
+Phase 3 step 6. Reopen this investigation only if the same failure mode recurs
+with Equalizer APO / VoicemeeterClient still absent.
 

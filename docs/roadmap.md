@@ -62,8 +62,8 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 Status: **Active**
 
-Single active task: add the preset browser, filter table, response plot and draggable bands
-inside the standalone native control panel using the validated preset/headroom services.
+Single active task: add staged live editing and requested/applied bypass controls
+inside the standalone native control panel using the already validated Phase 2 protocols.
 
 Required sequence:
 
@@ -73,19 +73,15 @@ Required sequence:
 3. **Complete:** Refactor/reuse preset/EQAPO/headroom/backend-catalog services for a standalone
    C++ native GUI.
 4. **Complete:** Add native shell, backend selector and explicit restart-required state.
-5. **Active - local/UI implementation complete; playback acceptance blocked:** Add preset browser,
-   filter table, response plot and draggable bands, including responsive/no-clipping
-   layout, neutral dynamic light/dark presentation, local plot interaction with
-   mouse-wheel Q adjustment, and schema-v1 Save/reload.
-   All local editor/UI acceptance items are complete. Step 5 remains open only
-   because acceptance item 10 requires playback to remain clean while the
-   editor/plot is active, and an unresolved whole-audio-engine stall was observed
-   during step-5 listening.
-   **Stop condition before step 6:** capture the stalled state before
-   reboot/reconfiguration and bound whether the failure is upstream WDM,
-   Voicemeeter engine, Yamaha backend, or InlineEQ lifecycle. Do not start live
-   publication testing while that incident remains unbounded.
-6. Add staged live editing through the existing live-preset v1 protocol plus
+5. **Complete:** Add preset browser, filter table, response plot and draggable bands,
+   including responsive/no-clipping layout, neutral dynamic light/dark presentation,
+   local plot interaction with mouse-wheel Q adjustment, schema-v1 Save/reload,
+   and stable playback with the editor active on the validated Yamaha reference path.
+   The earlier whole-audio-engine stall was captured with healthy InlineEQ/Yamaha
+   callbacks and then did not recur during a 45-minute controlled comparison after
+   complete Equalizer APO / VoicemeeterClient removal. Equalizer APO involvement is
+   strongly supported, not proven causal; the incident no longer blocks Phase 3.
+6. **Active:** Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls, with explicit runtime-capability/error state
    rather than assuming every backend/runtime accepts live publication.
 7. Audit and implement the selected backend hardware control-panel launcher.
@@ -132,3 +128,4 @@ closed:
 
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
+

@@ -7918,3 +7918,71 @@ Next bounded evidence: after reboot, verify Equalizer APO /
 the v0.28 standalone panel active and observe whether the full-audio stall
 reproduces.
 
+### Confirmed - Equalizer APO removal comparison stable; Phase 3 step 5 closed
+
+The owner completely removed Equalizer APO and the
+`VoicemeeterClient.exe` integration, rebooted Windows, and verified:
+
+- `C:\Program Files\EqualizerAPO` absent;
+- no Equalizer APO uninstall entries;
+- no `VoicemeeterClient` process;
+- no matching startup-command or startup-folder references.
+
+The validated v0.12 runtime then ran continuously for approximately 45 minutes
+at Yamaha 96 kHz / 64 samples / Low Latency without any audio freeze or
+silence.
+
+Runtime status advanced from:
+
+```text
+callbackCount=202293
+callbackAverageUs=100.891
+callbackMaximumUs=580.800
+callbackDeadlineMisses=0
+```
+
+to:
+
+```text
+callbackCount=3713902
+callbackAverageUs=100.640
+callbackMaximumUs=580.800
+callbackDeadlineMisses=0
+```
+
+with no bank switches, bypass transitions, bypassed blocks or state resets.
+
+**Confirmed:** the controlled post-removal reference path remained stable for
+the reported 45-minute interval.
+
+**Strongly supported:** the removed Equalizer APO / Voicemeeter integration was
+involved in the earlier Windows/VAIO-side stall. Exact causality remains
+unknown and is not required to advance the roadmap.
+
+This satisfies the previously blocked step-5 playback acceptance and the stall
+stop condition. Phase 3 step 5 is closed.
+
+### Active frontier - Phase 3 step 6 staged live editing and bypass controls
+
+The next task is to integrate the already validated Phase 2 protocols into the
+standalone GUI without changing realtime semantics:
+
+- live-preset v1 path-based request/response;
+- application-owned staging JSON for local editor publication if needed;
+- requested/applied hard-bypass state;
+- explicit runtime capability/error state;
+- no new callback allocation, locks, waits, file I/O, registry I/O, logging or
+  GUI work.
+
+Canonical contracts:
+
+- `docs/live-preset-control-v1.md`
+- `docs/bypass-ab-v1.md`
+- `docs/runtime-status-v1.md`
+- `docs/control-panel-architecture-v1.md`
+
+Next bounded step: audit the current v0.28 control-panel and existing Phase 2
+client code to identify the smallest reusable non-realtime client boundary for
+live publication and bypass. Do not modify the proxy/DSP path during this
+audit.
+
