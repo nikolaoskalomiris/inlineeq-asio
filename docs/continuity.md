@@ -8906,3 +8906,20 @@ A future corrected registered driver must be named only `InlineEQ ASIO` and
 must explicitly delete the legacy `InlineEQ ASIO Phase1` ASIO registry key.
 Do not register a corrected successor until its completion/reentrancy design is
 audited.
+
+
+### Missing Yamaha trace artifacts closed
+
+The local `UR22_ASIO_Native_StreamTrace_v1_src` tree contains no prior runtime
+summary/CSV/log beyond its build log, and the ChatGPT Library contains no
+runtime result either. Do not continue searching for old direct-Yamaha trace
+artifacts.
+
+The ASIO SDK/source evidence already requires a new completion model:
+synchronous callback return may only be used as a completion boundary when that
+is safe; `directProcess=false` must not be treated as completed at callback
+return; host `outputReady()` must cause EQ before Yamaha is notified; recursive
+callbacks require per-frame/generation state; ambiguous ownership must fail safe.
+
+Next bounded task: write/audit that completion-state design against the current
+v0.12 source before implementing a successor.

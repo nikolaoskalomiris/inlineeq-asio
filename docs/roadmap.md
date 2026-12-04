@@ -94,13 +94,16 @@ processing, recursive buffer-switch access, and deferred outputReady ordering.
 The exact SDK now confirms a real callback-bridge correctness gap: host output
 may legally be deferred beyond callback return when directProcess is false, and
 buffer-switch access may be recursive; the current post-return EQ plus single
-inside/pending booleans do not cover those cases. Next resolve actual Yamaha
-outputReady/directProcess behavior from the existing direct-Yamaha trace
-artifacts, then specify a completion-safe/reentrancy-safe bridge before building
-a replacement. Any replacement must migrate the system to the canonical driver
-name "InlineEQ ASIO" and explicitly remove the old "InlineEQ ASIO Phase1" ASIO
-registry entry. Do not test Apply, add Listen-mode audition, or add
-requested/applied bypass UI until this ASIO contract gate is closed.
+inside/pending booleans do not cover those cases. The search for prior direct-Yamaha runtime artifacts is closed: none are
+present locally or in the available Library. Next specify and audit a
+completion-safe/reentrancy-safe bridge against the exact SDK and current v0.12
+source. A later short direct-Yamaha capability probe may establish Yamaha
+outputReady/directProcess behavior, but it is not a stall reproduction and does
+not replace the generic safety requirements. Any replacement must migrate the
+system to the canonical driver name "InlineEQ ASIO" and explicitly remove the
+old "InlineEQ ASIO Phase1" ASIO registry entry. Do not test Apply, add
+Listen-mode audition, or add requested/applied bypass UI until this ASIO
+contract gate is closed.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.

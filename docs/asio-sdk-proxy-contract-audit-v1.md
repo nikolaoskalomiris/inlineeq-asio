@@ -191,3 +191,51 @@ status text must likewise use `InlineEQ ASIO`.
 
 No corrected binary is approved for registration until the callback completion
 strategy is specified and build-audited.
+
+
+## Existing Yamaha trace artifact search closed
+
+Owner inspection of
+`C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src`
+found only:
+
+```text
+STEINBERG_ASIO_SDK_LICENSE.txt
+README.txt
+build.log
+```
+
+No prior runtime summary, CSV or trace log is present. A ChatGPT Library search
+likewise recovered only source excerpts, not a prior runtime result.
+
+**Confirmed:** no existing direct-Yamaha runtime artifact is available to answer
+the Yamaha `ASIOOutputReady()` / `directProcess` questions. Do not repeat
+searches for those missing artifacts.
+
+## Corrected bridge design direction
+
+The source/SDK evidence is sufficient to require a corrected completion model
+before any successor proxy is registered.
+
+A completion-safe bridge must distinguish at least these cases:
+
+1. `directProcess == ASIOTrue`: callback-return processing may be used only
+   when no earlier host `outputReady()` completion has already identified the
+   buffer as complete.
+2. `directProcess == ASIOFalse`: callback return is not a valid completion
+   boundary. EQ must not touch the buffer until a host completion signal is
+   established.
+3. host `outputReady()`: when the completed buffer can be identified, EQ must
+   run before forwarding `outputReady()` to Yamaha.
+4. recursive callback entry: completion state must be per callback frame /
+   generation, not one process-wide boolean plus one pending bit.
+5. ambiguous completion (for example a deferred block with no unambiguous
+   completion mapping): fail safe by ceasing EQ mutation rather than touching
+   a buffer whose ownership is unknown. Surface the condition through runtime
+   capability/error state off the realtime path.
+
+A short direct-Yamaha capability probe may still be useful to establish whether
+the Yamaha driver returns `ASE_OK` for `outputReady()` and which
+`directProcess` values it emits, but that is a capability measurement, not a
+stall reproduction and not a prerequisite for specifying the generic safety
+rules above.
