@@ -376,3 +376,16 @@ InlineEqControlPanel.exe SHA256 144E5D3F2411A4A36F5ADEC5FCB3339FDE2D72813408FA67
 
 This candidate is ready for dark/light visual inspection and Yamaha foreground
 verification against the already accepted live proxy.
+
+
+### UI micro-polish pass 3
+
+The current UI-only source lowers the ASIO Device, EQ Preset and Type dropdown
+surfaces by a shared 3-DIP inset so they align with neighboring native-height
+fields/buttons.
+
+The filter-list header is now 24 DIPs high in both Light and Dark mode, with
+vertically centered labels, to visually match the EQ Graph title band.
+
+Only the control-panel source changed. Re-run `build-ui.ps1`; do not
+unregister or replace the accepted ASIO proxy.

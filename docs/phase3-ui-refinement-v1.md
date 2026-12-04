@@ -334,3 +334,58 @@ No compile, link or probe failure occurred.
 **Next gate:** launch this exact panel binary in both dark and light mode and
 inspect the pass-2 geometry, numeric-field alignment and Yamaha foreground
 behavior.
+
+
+## Visual inspection pass 2 findings and pass 3 micro-polish
+
+Owner inspection of pass 2 accepted the prior fixes and requested three final
+alignment adjustments.
+
+Implementation commits:
+
+```text
+62647fbc654f41e047bc2e5afe95460a7df23825
+644fe4ce004407a4d9776bb84a776e2a6a71a691
+```
+
+### Combo-field vertical centering
+
+A shared `kNativeFieldInsetDip = 3` is now used for the native-height input
+surfaces.
+
+The following dropdowns are lowered by the same 3-DIP inset used by the
+Frequency/Gain/Q/Preamp edit fields:
+
+- ASIO Device;
+- EQ Preset;
+- Type (PK/LSC/HSC).
+
+This aligns the closed dropdown field visually with the 30-DIP action buttons
+beside it while preserving the existing section labels and overall section
+spacing.
+
+### Frequency-list header thickness
+
+The native list-view header layout is overridden to a 24-DIP height through
+`HDM_LAYOUT`.
+
+This applies before the theme-specific paint path, so both Light and Dark mode
+receive the same header geometry.
+
+The dark custom header renderer continues to use `DT_VCENTER`; Light mode
+retains native header rendering. The intended result is a thicker
+`# | Type | Frequency Hz | Gain dB | Q` background band with vertically
+centered labels and a visual thickness matching the 24-DIP `EQ Graph` title
+band.
+
+### Runtime boundary
+
+Only `InlineEqControlPanel.cpp` changed in this pass. The accepted proxy,
+DSP/callback path and ASIO registration remain frozen at:
+
+```text
+83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+**Next gate:** isolated `build-ui.ps1` rebuild, followed by final Light/Dark
+visual live acceptance.

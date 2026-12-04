@@ -11207,3 +11207,32 @@ hardware-panel policy.
 **Current single frontier:** dark/light visual inspection of this exact panel
 binary plus live Yamaha foreground verification. The accepted proxy remains
 frozen and registered.
+
+
+### UI refinement visual pass 3 micro-polish implemented
+
+Owner accepted pass 2 and requested three final alignment changes.
+
+Source:
+
+```text
+62647fbc654f41e047bc2e5afe95460a7df23825
+644fe4ce004407a4d9776bb84a776e2a6a71a691
+```
+
+Changes are UI-only:
+
+- ASIO Device combo lowered 3 DIPs inside its 30-DIP row;
+- EQ Preset combo lowered 3 DIPs inside its 30-DIP row;
+- Type combo lowered 3 DIPs to match the Frequency/Gain/Q edit baseline;
+- list-view header height fixed at 24 DIPs through theme-independent
+  `HDM_LAYOUT`;
+- header labels remain vertically centered;
+- Light and Dark modes share the same header geometry.
+
+Only `InlineEqControlPanel.cpp` changed. The accepted proxy/runtime remains
+frozen at `83EC24F5...7E59`.
+
+**Current single frontier:** run the isolated UI-only build and perform final
+Light/Dark visual live acceptance. Do not rebuild or re-register the accepted
+proxy.

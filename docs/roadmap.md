@@ -1181,3 +1181,22 @@ All UI/model gates passed and
 
 **Active gate:** owner dark/light visual inspection, including Yamaha vendor
 panel foreground behavior. No proxy build or registration change is required.
+
+
+#### UI refinement visual pass 3 ready for final isolated build
+
+The final owner-requested micro-polish is implemented:
+
+```text
+62647fbc654f41e047bc2e5afe95460a7df23825
+644fe4ce004407a4d9776bb84a776e2a6a71a691
+```
+
+Scope is limited to `InlineEqControlPanel.cpp`.
+
+The ASIO Device, EQ Preset and Type dropdowns now use the same 3-DIP native
+field inset as the numeric edit controls. The frequency-list header is 24 DIPs
+high in both themes with vertically centered labels.
+
+**Active gate:** isolated UI-only rebuild and final Light/Dark visual live
+acceptance. The frozen accepted proxy remains untouched.
