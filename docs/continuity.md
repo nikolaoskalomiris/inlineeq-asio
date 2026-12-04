@@ -8064,3 +8064,71 @@ v0.29 proxy. After a clean build, test only
 `InlineEqPresetControl.exe status` against the already registered validated
 v0.12 stream.
 
+
+### Confirmed - Phase 3 v0.29 reusable live-preset client extraction
+
+The owner clean-built the exact v0.29 source revision:
+
+```text
+8f9b0f8cb404da45997b034d9ad0b73244d8c091
+```
+
+with Voicemeeter Potato closed. The retained build/semantic suite remained
+green, including the Phase 2 live-preset capability/fixture gates and all
+retained Phase 3 control-services, control-panel and preset-editor gates.
+
+Exact reusable-client artifacts from that build:
+
+```text
+InlineEqLivePresetClient.lib
+Length 71622 bytes
+SHA256 0514072C477BACAF507820C6539DC5D5589CE0A2F01CAA58CD5AAC1E405B360F
+
+InlineEqPresetControl.exe
+Length 20992 bytes
+SHA256 104B35CF714271183034A468C2E8FE5633BE537F4D2EB1299A08DAED5B70D9DA
+```
+
+Before runtime testing, the registered production ASIO COM identity was
+rechecked read-only and remained the exact validated v0.12 proxy:
+
+```text
+CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Description=InlineEQ ASIO Phase1
+InprocServer32=C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqAsioProxy.dll
+ThreadingModel=Apartment
+Length=119808
+SHA256=10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+The v0.29 proxy was not registered. With a normal v0.12 Voicemeeter/Yamaha
+stream allocated, the newly built v0.29 refactored CLI successfully queried
+the existing live-preset v1 server:
+
+```text
+Live preset control ready
+generation=1
+sourceFnv1a64=7A3D83EE12CE8281
+preampDb=-5.800000
+ExitCode=0
+```
+
+**Confirmed:** all six first-subtask acceptance items in
+`docs/staged-live-editing-v1.md` are satisfied:
+
+1. retained build/semantic gates remain green;
+2. the CLI is linked through the reusable live-preset client;
+3. status/load semantics and failure exit-code classes remain preserved;
+4. realtime proxy source remains unchanged from validated v0.12;
+5. the reusable client library is emitted with an exact recorded hash;
+6. the refactored CLI successfully queried the already registered v0.12 runtime
+   before any GUI publication UI was added.
+
+Status: **reusable live-preset client extraction closed**.
+
+Next bounded subtask: extract the existing requested/applied bypass transport
+into a reusable non-realtime C++ client and refactor the command-line bypass
+helper to use that client. Do not add GUI publication/bypass controls or modify
+the proxy/DSP path in this subtask. Keep the validated v0.12 proxy registered
+as the runtime baseline.
+
