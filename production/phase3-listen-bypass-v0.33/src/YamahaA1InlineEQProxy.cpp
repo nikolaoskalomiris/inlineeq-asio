@@ -903,6 +903,68 @@ std::uint64_t YamahaA1InlineEQProxy::computeFilterStateSignature(
     return hash;
 }
 
+std::uint64_t YamahaA1InlineEQProxy::computePreviewSignature(
+    const InlineEqPreviewControl::PresetPayload& payload)
+{
+    constexpr std::uint64_t kOffset = 14695981039346656037ull;
+    constexpr std::uint64_t kPrime = 1099511628211ull;
+
+    std::uint64_t hash = kOffset;
+
+    auto mixByte = [&](std::uint8_t byte)
+    {
+        hash ^= byte;
+        hash *= kPrime;
+    };
+
+    auto mixLong = [&](LONG value)
+    {
+        const std::uint32_t bits =
+            static_cast<std::uint32_t>(value);
+
+        for (unsigned byteIndex = 0; byteIndex < 4; ++byteIndex)
+        {
+            mixByte(
+                static_cast<std::uint8_t>(
+                    (bits >> (byteIndex * 8u)) & 0xFFu));
+        }
+    };
+
+    auto mixDouble = [&](double value)
+    {
+        std::uint64_t bits = 0;
+        static_assert(sizeof(bits) == sizeof(value));
+        std::memcpy(&bits, &value, sizeof(bits));
+
+        for (unsigned byteIndex = 0; byteIndex < 8; ++byteIndex)
+        {
+            mixByte(
+                static_cast<std::uint8_t>(
+                    (bits >> (byteIndex * 8u)) & 0xFFu));
+        }
+    };
+
+    mixLong(payload.channel0);
+    mixLong(payload.channel1);
+    mixLong(payload.filterCount);
+    mixDouble(payload.preampDb);
+
+    for (std::size_t index = 0;
+         index < InlineEqPreviewControl::kFilterCount;
+         ++index)
+    {
+        const auto& filter =
+            payload.filters[index];
+
+        mixLong(filter.type);
+        mixDouble(filter.frequencyHz);
+        mixDouble(filter.gainDb);
+        mixDouble(filter.q);
+    }
+
+    return hash;
+}
+
 void YamahaA1InlineEQProxy::resetEqState()
 {
     for (auto& channel : eqState_)
@@ -1364,13 +1426,39 @@ bool YamahaA1InlineEQProxy::startLivePresetControl(
     livePresetStopEvent_ =
         CreateEventW(nullptr, TRUE, FALSE, nullptr);
 
+    previewMapping_ = CreateFileMappingW(
+        INVALID_HANDLE_VALUE,
+        nullptr,
+        PAGE_READWRITE,
+        0,
+        static_cast<DWORD>(
+            sizeof(InlineEqPreviewControl::ControlBlock)),
+        InlineEqPreviewControl::kMappingName);
+
+    previewRequestEvent_ =
+        CreateEventW(
+            nullptr,
+            FALSE,
+            FALSE,
+            InlineEqPreviewControl::kRequestEventName);
+
+    previewResponseEvent_ =
+        CreateEventW(
+            nullptr,
+            FALSE,
+            FALSE,
+            InlineEqPreviewControl::kResponseEventName);
+
     if (!livePresetMapping_ ||
         !livePresetRequestEvent_ ||
         !livePresetResponseEvent_ ||
-        !livePresetStopEvent_)
+        !livePresetStopEvent_ ||
+        !previewMapping_ ||
+        !previewRequestEvent_ ||
+        !previewResponseEvent_)
     {
         appendLog(
-            "live preset control object creation failed error=%lu",
+            "live/preview control object creation failed error=%lu",
             GetLastError());
         stopLivePresetControl();
         return false;
@@ -1385,10 +1473,20 @@ bool YamahaA1InlineEQProxy::startLivePresetControl(
                 0,
                 sizeof(InlineEqLivePresetControl::ControlBlock)));
 
-    if (!livePresetControl_)
+    previewControl_ =
+        static_cast<InlineEqPreviewControl::ControlBlock*>(
+            MapViewOfFile(
+                previewMapping_,
+                FILE_MAP_ALL_ACCESS,
+                0,
+                0,
+                sizeof(InlineEqPreviewControl::ControlBlock)));
+
+    if (!livePresetControl_ ||
+        !previewControl_)
     {
         appendLog(
-            "live preset control mapping view failed error=%lu",
+            "live/preview control mapping view failed error=%lu",
             GetLastError());
         stopLivePresetControl();
         return false;
@@ -1401,6 +1499,15 @@ bool YamahaA1InlineEQProxy::startLivePresetControl(
     livePresetControl_->magic = kMagic;
     livePresetControl_->version = kVersion;
 
+    ZeroMemory(
+        previewControl_,
+        sizeof(InlineEqPreviewControl::ControlBlock));
+
+    previewControl_->magic =
+        InlineEqPreviewControl::kMagic;
+    previewControl_->version =
+        InlineEqPreviewControl::kVersion;
+
     const unsigned active =
         activeParameterBank_.load(std::memory_order_acquire);
     const PreparedParameterBank& activeBank =
@@ -1412,6 +1519,16 @@ bool YamahaA1InlineEQProxy::startLivePresetControl(
         activeBank.sourceFnv1a64;
     livePresetControl_->preampDb =
         preset_.preampDb;
+
+    previewControl_->activeGeneration =
+        activeBank.generation;
+    previewControl_->committedGeneration =
+        committedParameterGeneration_;
+    previewControl_->previewSignature =
+        activePreviewSignature_;
+    InterlockedExchange(
+        &previewControl_->previewActive,
+        previewActive_ ? 1 : 0);
 
     livePresetSampleRate_ = sampleRate;
     livePresetChannels_ = preset_.channels;
@@ -1434,13 +1551,15 @@ bool YamahaA1InlineEQProxy::startLivePresetControl(
     }
 
     appendLog(
-        "live preset control ready mapping=Local\\InlineEQLivePresetControl_v1 "
-        "sampleRate=%.6f channels=%ld,%ld generation=%llu",
+        "live preset + preview control ready "
+        "sampleRate=%.6f channels=%ld,%ld generation=%llu committed=%llu",
         livePresetSampleRate_,
         livePresetChannels_[0],
         livePresetChannels_[1],
         static_cast<unsigned long long>(
-            activeBank.generation));
+            activeBank.generation),
+        static_cast<unsigned long long>(
+            committedParameterGeneration_));
 
     return true;
 }
@@ -1459,10 +1578,28 @@ void YamahaA1InlineEQProxy::stopLivePresetControl()
         livePresetThread_ = nullptr;
     }
 
+    if (previewControl_)
+    {
+        UnmapViewOfFile(previewControl_);
+        previewControl_ = nullptr;
+    }
+
     if (livePresetControl_)
     {
         UnmapViewOfFile(livePresetControl_);
         livePresetControl_ = nullptr;
+    }
+
+    if (previewRequestEvent_)
+    {
+        CloseHandle(previewRequestEvent_);
+        previewRequestEvent_ = nullptr;
+    }
+
+    if (previewResponseEvent_)
+    {
+        CloseHandle(previewResponseEvent_);
+        previewResponseEvent_ = nullptr;
     }
 
     if (livePresetRequestEvent_)
@@ -1481,6 +1618,12 @@ void YamahaA1InlineEQProxy::stopLivePresetControl()
     {
         CloseHandle(livePresetStopEvent_);
         livePresetStopEvent_ = nullptr;
+    }
+
+    if (previewMapping_)
+    {
+        CloseHandle(previewMapping_);
+        previewMapping_ = nullptr;
     }
 
     if (livePresetMapping_)
@@ -1546,6 +1689,302 @@ void YamahaA1InlineEQProxy::completeLivePresetControlRequest(
         SetEvent(livePresetResponseEvent_);
 }
 
+bool YamahaA1InlineEQProxy::copyPreviewPayload(
+    InlineEqPreviewControl::PresetPayload& payload)
+{
+    if (!previewControl_)
+        return false;
+
+    constexpr unsigned kMaxAttempts = 32;
+
+    for (unsigned attempt = 0;
+         attempt < kMaxAttempts;
+         ++attempt)
+    {
+        const LONG before =
+            InterlockedCompareExchange(
+                &previewControl_->payloadVersion,
+                0,
+                0);
+
+        if ((before & 1) != 0)
+        {
+            Sleep(0);
+            continue;
+        }
+
+        MemoryBarrier();
+        payload =
+            previewControl_->payload;
+        MemoryBarrier();
+
+        const LONG after =
+            InterlockedCompareExchange(
+                &previewControl_->payloadVersion,
+                0,
+                0);
+
+        if (before == after &&
+            (after & 1) == 0)
+        {
+            return true;
+        }
+
+        Sleep(0);
+    }
+
+    return false;
+}
+
+void YamahaA1InlineEQProxy::completePreviewControlRequest(
+    LONG requestSequence,
+    InlineEqPreviewControl::Result result,
+    const std::wstring& message,
+    std::uint64_t activeGeneration,
+    std::uint64_t previewSignature)
+{
+    if (!previewControl_)
+        return;
+
+    wcsncpy_s(
+        previewControl_->responseMessage,
+        InlineEqPreviewControl::kMessageChars,
+        message.c_str(),
+        _TRUNCATE);
+
+    previewControl_->activeGeneration =
+        activeGeneration;
+    previewControl_->committedGeneration =
+        committedParameterGeneration_;
+    previewControl_->previewSignature =
+        previewSignature;
+
+    InterlockedExchange(
+        &previewControl_->previewActive,
+        previewActive_ ? 1 : 0);
+
+    InterlockedExchange(
+        &previewControl_->result,
+        static_cast<LONG>(result));
+
+    InterlockedExchange(
+        &previewControl_->responseSequence,
+        requestSequence);
+
+    if (previewResponseEvent_)
+        SetEvent(previewResponseEvent_);
+}
+
+bool YamahaA1InlineEQProxy::applyPreviewPreset(
+    const InlineEqPreviewControl::PresetPayload& payload,
+    std::wstring& responseMessage,
+    std::uint64_t& publishedGeneration,
+    std::uint64_t& previewSignature)
+{
+    if (!committedParameterBankReady_)
+    {
+        responseMessage =
+            L"No committed parameter bank is available";
+        return false;
+    }
+
+    if (payload.filterCount !=
+        static_cast<LONG>(
+            InlineEqPreviewControl::kFilterCount))
+    {
+        responseMessage =
+            L"Preview filter count is unsupported";
+        return false;
+    }
+
+    InlineEqPreset::PresetDefinition candidate =
+        preset_;
+
+    candidate.channels = {
+        payload.channel0,
+        payload.channel1
+    };
+
+    candidate.preampDb =
+        payload.preampDb;
+
+    candidate.filters.clear();
+    candidate.filters.reserve(
+        InlineEqPreviewControl::kFilterCount);
+
+    for (std::size_t index = 0;
+         index < InlineEqPreviewControl::kFilterCount;
+         ++index)
+    {
+        InlineEqPreset::FilterDefinition filter;
+
+        switch (
+            static_cast<InlineEqPreviewControl::FilterType>(
+                payload.filters[index].type))
+        {
+        case InlineEqPreviewControl::FilterType::Peaking:
+            filter.type =
+                InlineEqPreset::FilterType::Peaking;
+            break;
+
+        case InlineEqPreviewControl::FilterType::LowShelf:
+            filter.type =
+                InlineEqPreset::FilterType::LowShelf;
+            break;
+
+        case InlineEqPreviewControl::FilterType::HighShelf:
+            filter.type =
+                InlineEqPreset::FilterType::HighShelf;
+            break;
+
+        default:
+            responseMessage =
+                L"Preview filter type is unsupported";
+            return false;
+        }
+
+        filter.frequencyHz =
+            payload.filters[index].frequencyHz;
+        filter.gainDb =
+            payload.filters[index].gainDb;
+        filter.q =
+            payload.filters[index].q;
+
+        candidate.filters.push_back(filter);
+    }
+
+    std::string error;
+    if (!InlineEqLivePreset::validateLivePresetForCurrentStream(
+            candidate,
+            livePresetSampleRate_,
+            livePresetChannels_,
+            kEqBandCount,
+            error))
+    {
+        responseMessage =
+            L"Preview preset is incompatible with the active stream";
+        return false;
+    }
+
+    InlineEqHeadroom::AnalysisResult headroom;
+    if (!InlineEqHeadroom::analyzePreset(
+            candidate,
+            livePresetSampleRate_,
+            headroom,
+            error))
+    {
+        responseMessage =
+            L"Preview headroom analysis failed";
+        return false;
+    }
+
+    PreparedParameterBank prepared{};
+    prepared.preampLinear =
+        std::pow(
+            10.0,
+            candidate.preampDb / 20.0);
+
+    // Keep sourceFnv1a64 as the committed file/source identity. Preview has a
+    // separate semantic signature and never overloads the file-byte identity.
+    prepared.sourceFnv1a64 =
+        committedParameterBank_.sourceFnv1a64;
+
+    for (std::size_t band = 0;
+         band < candidate.filters.size();
+         ++band)
+    {
+        const auto& filter =
+            candidate.filters[band];
+
+        prepared.coefficients[band] =
+            makeBiquad(
+                filter.type,
+                filter.gainDb,
+                filter.frequencyHz,
+                livePresetSampleRate_,
+                filter.q);
+    }
+
+    prepared.filterStateSignature =
+        computeFilterStateSignature(
+            prepared.coefficients);
+
+    // Continuous Listen automation preserves IIR history. Apply and restore
+    // retain the established one-time block-boundary reset policy.
+    prepared.resetStateOnGenerationChange =
+        false;
+
+    unsigned publishedBankIndex = 0;
+    if (!publishPreparedParameterBank(
+            prepared,
+            publishedBankIndex,
+            publishedGeneration))
+    {
+        responseMessage =
+            L"Preview parameter bank publication timed out";
+        return false;
+    }
+
+    previewSignature =
+        computePreviewSignature(payload);
+
+    previewActive_ = true;
+    activePreviewSignature_ =
+        previewSignature;
+
+    responseMessage =
+        L"Listen preview active";
+
+    return true;
+}
+
+bool YamahaA1InlineEQProxy::restoreCommittedPreset(
+    std::wstring& responseMessage,
+    std::uint64_t& publishedGeneration)
+{
+    if (!committedParameterBankReady_)
+    {
+        responseMessage =
+            L"No committed parameter bank is available";
+        return false;
+    }
+
+    PreparedParameterBank restore =
+        committedParameterBank_;
+
+    restore.resetStateOnGenerationChange =
+        true;
+
+    unsigned publishedBankIndex = 0;
+    if (!publishPreparedParameterBank(
+            restore,
+            publishedBankIndex,
+            publishedGeneration))
+    {
+        responseMessage =
+            L"Committed parameter bank restoration timed out";
+        return false;
+    }
+
+    previewActive_ = false;
+    activePreviewSignature_ = 0;
+
+    appendLog(
+        "listen preview restored committed bank=%u generation=%llu "
+        "committedGeneration=%llu sourceFnv1a64=%016llX",
+        publishedBankIndex,
+        static_cast<unsigned long long>(
+            publishedGeneration),
+        static_cast<unsigned long long>(
+            committedParameterGeneration_),
+        static_cast<unsigned long long>(
+            committedParameterBank_.sourceFnv1a64));
+
+    responseMessage =
+        L"Committed playback restored";
+    return true;
+}
+
 bool YamahaA1InlineEQProxy::applyLivePreset(
     const std::wstring& path,
     std::wstring& responseMessage,
@@ -1605,6 +2044,8 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
         std::pow(10.0, candidate.preampDb / 20.0);
     prepared.sourceFnv1a64 =
         candidate.sourceFnv1a64;
+    prepared.resetStateOnGenerationChange =
+        true;
 
     for (std::size_t band = 0;
          band < candidate.filters.size();
@@ -1636,6 +2077,18 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
     const std::uint64_t previousFnv =
         preset_.sourceFnv1a64;
 
+    committedParameterBank_ =
+        prepared;
+    committedParameterBank_.generation =
+        publishedGeneration;
+    committedParameterBankReady_ =
+        true;
+    committedParameterGeneration_ =
+        publishedGeneration;
+
+    previewActive_ = false;
+    activePreviewSignature_ = 0;
+
     preset_ = std::move(candidate);
 
     appendLog(
@@ -1663,20 +2116,20 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
     return true;
 }
 
+
 void YamahaA1InlineEQProxy::livePresetControlLoop()
 {
-    using namespace InlineEqLivePresetControl;
-
-    HANDLE waits[2] = {
+    HANDLE waits[3] = {
         livePresetStopEvent_,
-        livePresetRequestEvent_
+        livePresetRequestEvent_,
+        previewRequestEvent_
     };
 
     for (;;)
     {
         const DWORD waitResult =
             WaitForMultipleObjects(
-                2,
+                3,
                 waits,
                 FALSE,
                 INFINITE);
@@ -1684,81 +2137,196 @@ void YamahaA1InlineEQProxy::livePresetControlLoop()
         if (waitResult == WAIT_OBJECT_0)
             return;
 
-        if (waitResult != WAIT_OBJECT_0 + 1)
+        if (waitResult == WAIT_OBJECT_0 + 1)
         {
-            appendLog(
-                "live preset worker wait failed result=%lu error=%lu",
-                waitResult,
-                GetLastError());
-            return;
-        }
+            if (!livePresetControl_)
+                return;
 
-        if (!livePresetControl_)
-            return;
+            const LONG requestSequence =
+                InterlockedCompareExchange(
+                    &livePresetControl_->requestSequence,
+                    0,
+                    0);
 
-        const LONG requestSequence =
-            InterlockedCompareExchange(
-                &livePresetControl_->requestSequence,
-                0,
-                0);
+            const LONG commandValue =
+                InterlockedCompareExchange(
+                    &livePresetControl_->command,
+                    0,
+                    0);
 
-        const LONG commandValue =
-            InterlockedCompareExchange(
-                &livePresetControl_->command,
-                0,
-                0);
+            const unsigned active =
+                activeParameterBank_.load(
+                    std::memory_order_acquire);
 
-        const unsigned active =
-            activeParameterBank_.load(
-                std::memory_order_acquire);
-        const std::uint64_t currentGeneration =
-            parameterBanks_[active].generation;
+            const std::uint64_t currentGeneration =
+                parameterBanks_[active].generation;
 
-        if (commandValue ==
-            static_cast<LONG>(Command::Status))
-        {
+            if (commandValue ==
+                static_cast<LONG>(
+                    InlineEqLivePresetControl::Command::Status))
+            {
+                completeLivePresetControlRequest(
+                    requestSequence,
+                    InlineEqLivePresetControl::Result::Success,
+                    L"Live preset control ready",
+                    currentGeneration);
+                continue;
+            }
+
+            if (commandValue ==
+                static_cast<LONG>(
+                    InlineEqLivePresetControl::Command::LoadPreset))
+            {
+                livePresetControl_->requestPath[
+                    InlineEqLivePresetControl::kPathChars - 1] = L'\0';
+
+                const std::wstring path(
+                    livePresetControl_->requestPath);
+
+                std::wstring response;
+                std::uint64_t generation =
+                    currentGeneration;
+
+                const bool applied =
+                    applyLivePreset(
+                        path,
+                        response,
+                        generation);
+
+                completeLivePresetControlRequest(
+                    requestSequence,
+                    applied
+                        ? InlineEqLivePresetControl::Result::Success
+                        : InlineEqLivePresetControl::Result::Failure,
+                    response,
+                    generation);
+                continue;
+            }
+
             completeLivePresetControlRequest(
                 requestSequence,
-                Result::Success,
-                L"Live preset control ready",
+                InlineEqLivePresetControl::Result::Failure,
+                L"Unsupported live preset command",
                 currentGeneration);
             continue;
         }
 
-        if (commandValue ==
-            static_cast<LONG>(Command::LoadPreset))
+        if (waitResult == WAIT_OBJECT_0 + 2)
         {
-            livePresetControl_->requestPath[
-                InlineEqLivePresetControl::kPathChars - 1] = L'\0';
+            if (!previewControl_)
+                return;
 
-            const std::wstring path(
-                livePresetControl_->requestPath);
+            const LONG requestSequence =
+                InterlockedCompareExchange(
+                    &previewControl_->requestSequence,
+                    0,
+                    0);
 
-            std::wstring response;
-            std::uint64_t generation =
-                currentGeneration;
+            const LONG commandValue =
+                InterlockedCompareExchange(
+                    &previewControl_->command,
+                    0,
+                    0);
 
-            const bool applied =
-                applyLivePreset(
-                    path,
+            const unsigned active =
+                activeParameterBank_.load(
+                    std::memory_order_acquire);
+
+            const std::uint64_t currentGeneration =
+                parameterBanks_[active].generation;
+
+            if (commandValue ==
+                static_cast<LONG>(
+                    InlineEqPreviewControl::Command::Status))
+            {
+                completePreviewControlRequest(
+                    requestSequence,
+                    InlineEqPreviewControl::Result::Success,
+                    L"Preview control ready",
+                    currentGeneration,
+                    activePreviewSignature_);
+                continue;
+            }
+
+            if (commandValue ==
+                static_cast<LONG>(
+                    InlineEqPreviewControl::Command::Preview))
+            {
+                InlineEqPreviewControl::PresetPayload payload{};
+
+                if (!copyPreviewPayload(payload))
+                {
+                    completePreviewControlRequest(
+                        requestSequence,
+                        InlineEqPreviewControl::Result::Failure,
+                        L"Preview payload was changing during copy",
+                        currentGeneration,
+                        activePreviewSignature_);
+                    continue;
+                }
+
+                std::wstring response;
+                std::uint64_t generation =
+                    currentGeneration;
+                std::uint64_t signature =
+                    activePreviewSignature_;
+
+                const bool applied =
+                    applyPreviewPreset(
+                        payload,
+                        response,
+                        generation,
+                        signature);
+
+                completePreviewControlRequest(
+                    requestSequence,
+                    applied
+                        ? InlineEqPreviewControl::Result::Success
+                        : InlineEqPreviewControl::Result::Failure,
                     response,
-                    generation);
+                    generation,
+                    signature);
+                continue;
+            }
 
-            completeLivePresetControlRequest(
+            if (commandValue ==
+                static_cast<LONG>(
+                    InlineEqPreviewControl::Command::RestoreCommitted))
+            {
+                std::wstring response;
+                std::uint64_t generation =
+                    currentGeneration;
+
+                const bool restored =
+                    restoreCommittedPreset(
+                        response,
+                        generation);
+
+                completePreviewControlRequest(
+                    requestSequence,
+                    restored
+                        ? InlineEqPreviewControl::Result::Success
+                        : InlineEqPreviewControl::Result::Failure,
+                    response,
+                    generation,
+                    activePreviewSignature_);
+                continue;
+            }
+
+            completePreviewControlRequest(
                 requestSequence,
-                applied
-                    ? Result::Success
-                    : Result::Failure,
-                response,
-                generation);
+                InlineEqPreviewControl::Result::Failure,
+                L"Unsupported preview command",
+                currentGeneration,
+                activePreviewSignature_);
             continue;
         }
 
-        completeLivePresetControlRequest(
-            requestSequence,
-            Result::Failure,
-            L"Unsupported live preset command",
-            currentGeneration);
+        appendLog(
+            "live/preview worker wait failed result=%lu error=%lu",
+            waitResult,
+            GetLastError());
+        return;
     }
 }
 
@@ -2075,6 +2643,17 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         return false;
     }
 
+    committedParameterBank_ =
+        prepared;
+    committedParameterBank_.generation =
+        publishedGeneration;
+    committedParameterBankReady_ =
+        true;
+    committedParameterGeneration_ =
+        publishedGeneration;
+    previewActive_ = false;
+    activePreviewSignature_ = 0;
+
     if (!configureCallbackTelemetry(sampleRate, bufferSize))
     {
         appendLog("EQ gate rejected: callback telemetry was not configured");
@@ -2184,7 +2763,8 @@ void YamahaA1InlineEQProxy::processOutputBuffer(long doubleBufferIndex)
         if (lastAppliedParameterGeneration_ != 0)
         {
             if (lastAppliedFilterStateSignature_ !=
-                bank.filterStateSignature)
+                    bank.filterStateSignature &&
+                bank.resetStateOnGenerationChange)
             {
                 stateResetRequired = true;
             }
