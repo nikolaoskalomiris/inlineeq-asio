@@ -1,5 +1,7 @@
 #include "ControlPanelState.h"
 
+#include <cwchar>
+
 namespace InlineEqControlPanelState
 {
 Evaluation evaluate(const Inputs& inputs)
