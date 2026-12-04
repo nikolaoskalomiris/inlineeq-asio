@@ -1,5 +1,6 @@
 #include "BackendCatalog.h"
 #include "BackendInstanceGuard.h"
+#include "BackendPanelLifetime.h"
 
 #include "asiosys.h"
 #include "asio.h"
@@ -321,12 +322,22 @@ int WINAPI wWinMain(
     const ASIOError panelRc =
         driver->controlPanel();
 
-    if (panelRc != ASE_OK &&
+    // ASIO controlPanel() is not guaranteed to be modal. Some drivers return
+    // immediately and keep a modeless vendor window alive. Hold the backend
+    // object and pump this STA until any same-process visible panel closes.
+    const bool observedModelessPanel =
+        InlineEqBackendPanelLifetime::waitForPanelWindows(
+            owner);
+
+    if (!observedModelessPanel &&
+        panelRc != ASE_OK &&
         panelRc != ASE_SUCCESS)
     {
         showError(
             owner,
-            L"The selected ASIO backend rejected controlPanel().");
+            panelRc == ASE_NotPresent
+                ? L"The selected ASIO backend reports that no hardware control panel is available."
+                : L"The selected ASIO backend rejected controlPanel().");
 
         driver->Release();
         DestroyWindow(owner);
