@@ -669,3 +669,37 @@ previewSignature=0
 ```
 
 This closes the baseline gate. Next validation is hard bypass only.
+
+
+## v0.33 hard bypass result - PASS
+
+The ON/OFF runtime behavior is now validated on the canonical Yamaha 96 kHz /
+64-sample stream.
+
+OFF produced one bypass transition, increasing bypassed-block telemetry, no
+state reset, no bank switch, no preview activity and zero deadline misses.
+
+Re-enable produced the second bypass transition and exactly one state reset.
+A later steady-ON capture showed callback count continuing to advance while
+`callbackBypassedBlocks` remained fixed at 69021.
+
+### Final switch presentation contract
+
+The temporary pushlike presentation is retired in source.
+
+The final upper-right switch presentation is:
+
+```text
+[ ON | OFF ]
+```
+
+- ON is the left state;
+- OFF is the right state;
+- selected/requested side is visually bright;
+- inactive side is visually muted/dark;
+- both system light and dark themes have dedicated rendering;
+- requested/applied mismatch receives a compact pending indication;
+- the separate `EQ` label is removed.
+
+This is presentation-only; the already validated bypass protocol/semantics are
+unchanged.
