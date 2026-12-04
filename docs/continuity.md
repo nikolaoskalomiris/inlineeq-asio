@@ -9672,3 +9672,30 @@ A1 after onset.
 The capture tool now records InlineEQ module presence explicitly and uses a
 non-throwing runtime-status invocation so the same script remains useful when
 A1 is direct Yamaha.
+
+
+### Direct-Yamaha A1 still reproduces Voicemeeter Input stall
+
+The owner performed the clean-state trigger with Potato A1 set directly to
+Yamaha Steinberg USB ASIO. The `Voicemeeter Input` Windows endpoint still
+reproduced the immediate stall.
+
+The validated InlineEQ DLL remained resident in Potato
+(`INLINEEQ_MODULE_COUNT=1`), but the v0.12 runtime-status client returned
+exit code 5 both before and after the trigger, showing that the InlineEQ stream
+was not allocated.
+
+v0.12 source confirms that disposal stops the runtime-status server, clears the
+host callback pointer/EQ state and clears `g_activeProxy`. Therefore the
+active InlineEQ audio path is strongly excluded as a requirement for the
+reproduction.
+
+One final caveat remains: the DLL is still resident in the process. The last
+causal exclusion test is to restart Potato while A1 remains direct Yamaha,
+verify `INLINEEQ_MODULE_COUNT=0`, then reselect Windows
+`Voicemeeter Input`.
+
+If the stall reproduces with module count zero, close the InlineEQ-vs-
+Voicemeeter fault investigation and treat the problem as Voicemeeter
+VAIO/internal-engine/Windows-endpoint interaction unless contrary evidence
+appears.
