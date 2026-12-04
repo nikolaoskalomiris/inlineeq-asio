@@ -11922,3 +11922,40 @@ buffer disposal.
 **Current single frontier:** perform the mandatory controlled registration
 rollback to the pinned accepted v0.33 DLL, audit it, then start the accepted
 Potato A1 -> InlineEQ ASIO -> Yamaha topology once and confirm clean audio.
+
+### Mandatory v0.33 rollback audit passed
+
+After the completed v0.34 live candidate regression and zero-fault shutdown
+capture, the owner ran the reviewed controlled rollback tool with all InlineEQ
+and ASIO users closed.
+
+Rollback preflight confirmed the canonical 64-bit registration still pointed to
+the pinned v0.34 candidate:
+
+```text
+CANDIDATE_BYTES=252416
+CANDIDATE_SHA256=B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE
+CURRENT_INPROC_SERVER32=...\InlineEqAsioProxyV034.dll
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+Postflight confirmed restoration of the pinned accepted v0.33 runtime:
+
+```text
+ACCEPTED_BYTES=252928
+ACCEPTED_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+INPROC_SERVER32=...\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll
+INLINEEQ_REGISTRATION_AUDIT=PASS
+V034_ROLLBACK_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V034_ROLLBACK_ACCEPTED_V033=PASS
+```
+
+The stable ASIO name/CLSID, Apartment threading model, empty 32-bit view, absence
+of legacy Phase1 registration and zero stale registrations remained unchanged.
+
+**Confirmed:** the controlled v0.34 -> accepted v0.33 registration rollback gate
+passed.
+
+**Current single frontier:** start the accepted v0.33 Potato A1 -> InlineEQ ASIO
+-> Yamaha topology once at 96 kHz / 64 samples / Low Latency and confirm clean
+audio. That final playback check closes the mandatory rollback drill.
