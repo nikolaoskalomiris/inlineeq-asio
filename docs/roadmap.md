@@ -563,3 +563,23 @@ PREVIEW_CONTROL_LOGIC=PASS
 
 All inherited build probes must also pass. Do not register the v0.33 proxy
 until this gate closes.
+
+
+#### v0.33 owner build gate closed; live baseline gate
+
+The clean Windows x64 owner build passed all inherited and new gates.
+
+Pinned v0.33 proxy:
+
+```text
+InlineEqAsioProxy.dll
+245248 bytes
+SHA256 EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4
+```
+
+A guarded one-command rollback to the validated v0.12 binary is committed.
+
+**Active gate:** with the ASIO stream closed, register v0.33 temporarily,
+re-open the validated Yamaha 96 kHz / 64-sample topology, and capture baseline
+runtime/preview state. Listen/bypass interaction testing starts only after that
+baseline is clean.
