@@ -1,6 +1,6 @@
 # Backend hardware control-panel launcher v1
 
-Status: **Phase 3 step 7 live-instance successor build/registration passed; Yamaha live validation pending**
+Status: **Phase 3 step 7 live-instance Yamaha validation PASS**
 
 ## Product requirement
 
@@ -178,3 +178,43 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 
 Yamaha live-instance hardware-panel validation is now the only remaining
 Phase 3 step-7 gate.
+
+
+## Yamaha live-instance validation result
+
+The exact registered live-instance successor
+
+```text
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+passed the owner Yamaha validation at 96 kHz / 64 samples.
+
+Observed UI:
+
+```text
+Hardware Panel: enabled
+status: Hardware panel: access available
+```
+
+The Yamaha vendor panel opened successfully on every attempt made while the
+InlineEQ stream remained active. Owner report: audio remained clean throughout.
+
+Runtime counters advanced continuously from 76236 callbacks at baseline to
+187001 while the vendor panel was open and 224222 after repeated close/reopen.
+Across all captures:
+
+```text
+callbackMaximumUs=391.900
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackStateResets=0
+previewActive=0
+```
+
+**Result:** Phase 3 step 7 **PASS**.
+
+Sample-rate/buffer changes were deliberately not exercised. Broader live
+reconfiguration remains a later runtime-generalization task.

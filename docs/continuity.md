@@ -10939,3 +10939,108 @@ topology, capture an untouched runtime baseline on this exact hash, then open
 live-access status and must open the existing Yamaha backend panel without
 stopping playback. Do not change sample rate or buffer size during this Phase 3
 gate.
+
+
+### Phase 3 final Yamaha control-panel acceptance - PASS
+
+Exact accepted runtime:
+
+```text
+PROXY_BYTES=252928
+PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+backend=Yamaha Steinberg USB ASIO
+sampleRate=96000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+previewActive=0
+previewCommittedGeneration=1
+```
+
+Untouched successor baseline:
+
+```text
+callbackCount=76236
+callbackAverageUs=100.805
+callbackMaximumUs=391.900
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=58.79
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+With the standalone InlineEQ control panel open, the Hardware Panel button was
+enabled and the exact observed status text was:
+
+```text
+Hardware panel: access available
+```
+
+The Yamaha hardware panel opened from the already-live backend instance on all
+attempts made by the owner. Audio remained clean throughout.
+
+Capture while Yamaha panel was open:
+
+```text
+callbackCount=187001
+callbackAverageUs=100.814
+callbackMaximumUs=391.900
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=58.79
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+previewActive=0
+```
+
+Capture after closing/reopening the Yamaha panel:
+
+```text
+callbackCount=224222
+callbackAverageUs=100.814
+callbackMaximumUs=391.900
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=58.79
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+previewActive=0
+```
+
+**Confirmed:** callbacks continued throughout vendor-panel use; no realtime
+deadline miss, parameter-bank switch, bypass transition, bypassed block or IIR
+state reset was introduced by opening/closing the hardware panel. Stream
+identity remained Yamaha 96 kHz / 64 samples with canonical DT770 playback.
+
+This closes Phase 3 step 7 and also satisfies step 8's final Yamaha/full-control-
+panel revalidation.
+
+### Frozen milestone and next frontier
+
+The accepted runtime milestone is pinned to:
+
+```text
+source build commit 493a383f39a9bd7499bf5ff56d4271919a00da63
+proxy SHA256       83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+The owner requested UI changes after live acceptance. Those changes are now the
+single active frontier. They must be implemented as a post-acceptance successor
+without changing the frozen DSP/callback/control semantics unless explicitly
+authorized.

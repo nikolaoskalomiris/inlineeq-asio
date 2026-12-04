@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **Phase 3 step 7 live-instance hardware-panel validation candidate; clean build passed; registration/Yamaha live validation pending**
+Status: **Phase 3 Yamaha 96 kHz / 64-sample runtime acceptance complete; post-acceptance UI refinement successor pending**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
@@ -288,3 +288,23 @@ PROXY_BYTES=252928
 Do not treat step 7 as accepted until this exact binary is registered and the
 Yamaha hardware panel opens from the live backend while 96 kHz / 64-sample
 playback remains clean.
+
+
+## Phase 3 accepted runtime milestone
+
+The final Phase 3 Yamaha control-panel/runtime acceptance is pinned to:
+
+```text
+source build commit 493a383f39a9bd7499bf5ff56d4271919a00da63
+InlineEqAsioProxy.dll SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+bytes 252928
+```
+
+At Yamaha 96 kHz / 64 samples, the standalone InlineEQ control panel and
+repeated live Yamaha hardware-panel open/close remained audibly clean with
+zero callback deadline misses. Callback count advanced continuously while all
+bank-switch/bypass/state-reset counters stayed unchanged.
+
+This is the frozen runtime baseline for subsequent UI-only refinement. Any UI
+successor must preserve the accepted DSP, callback, Apply/Listen/bypass,
+hardware-panel and routing semantics unless explicitly reopened.

@@ -60,10 +60,16 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 ## Phase 3 - Native control panel
 
-Status: **Active**
+Status: **Runtime acceptance complete; post-acceptance UI refinement active**
 
-Single active task: add staged live editing and requested/applied bypass controls
-inside the standalone native control panel using the already validated Phase 2 protocols.
+The validated Phase 3 runtime/control-panel milestone is frozen at proxy SHA256
+`83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59`,
+built from source commit
+`493a383f39a9bd7499bf5ff56d4271919a00da63`.
+
+Post-acceptance UI refinement may continue as a successor, but must preserve
+the accepted DSP, callback, Apply/Listen/bypass, live hardware-panel, routing
+and realtime semantics unless a later roadmap task explicitly reopens them.
 
 Required sequence:
 
@@ -104,9 +110,11 @@ system to the canonical driver name "InlineEQ ASIO" and explicitly remove the
 old "InlineEQ ASIO Phase1" ASIO registry entry. Do not test Apply, add
 Listen-mode audition, or add requested/applied bypass UI until this ASIO
 contract gate is closed.
-7. **Active:** Audit and implement the selected backend hardware control-panel launcher.
-8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
-   panel active and realtime deadline diagnostics unchanged.
+7. **Complete:** Audit, implement and live-validate the selected backend hardware
+   control-panel launcher against the existing proxy-owned Yamaha ASIO instance.
+8. **Complete:** Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full
+   InlineEQ control panel active, repeated Yamaha hardware-panel open/close, clean
+   playback and realtime deadline diagnostics unchanged.
 
 ## Phase 4 - Installer / lifecycle
 
@@ -1012,3 +1020,68 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 audio, zero callback deadline misses, Hardware Panel enabled with live access,
 successful open/close of the existing Yamaha backend panel, and unchanged
 96 kHz / 64-sample runtime identity afterward.
+
+
+#### Phase 3 steps 7-8 live accepted; UI refinement successor active
+
+The exact registered proxy
+
+```text
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+bytes 252928
+```
+
+passed the final Yamaha 96 kHz / 64-sample live hardware-panel and full-control-
+panel validation.
+
+Baseline:
+
+```text
+callbackCount=76236
+callbackAverageUs=100.805
+callbackMaximumUs=391.900
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackStateResets=0
+previewActive=0
+```
+
+While the Yamaha hardware panel was open from the active InlineEQ backend:
+
+```text
+callbackCount=187001
+callbackAverageUs=100.814
+callbackMaximumUs=391.900
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackStateResets=0
+previewActive=0
+```
+
+After closing/reopening the Yamaha panel repeatedly:
+
+```text
+callbackCount=224222
+callbackAverageUs=100.814
+callbackMaximumUs=391.900
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackStateResets=0
+previewActive=0
+```
+
+Owner confirmation: audio remained clean throughout; Hardware Panel was enabled;
+status displayed `Hardware panel: access available`; the Yamaha panel opened
+successfully on every attempted launch.
+
+**Confirmed:** Phase 3 steps 7 and 8 are complete for the validated Yamaha
+96 kHz / 64-sample topology.
+
+**Active frontier:** post-acceptance UI refinement requested by the owner.
+Treat the accepted proxy/runtime semantics as frozen. UI changes must be
+reviewed as a successor and re-run the relevant build/UI gates before replacing
+this accepted binary.
