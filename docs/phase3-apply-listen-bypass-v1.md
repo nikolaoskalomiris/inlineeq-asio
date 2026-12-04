@@ -217,3 +217,83 @@ Required evidence:
 - callback deadline misses remain zero on the validated 96 kHz / 64-sample
   Yamaha reference path;
 - no additional deliberate audio latency is introduced.
+
+
+## Gate A runtime result - PASS
+
+Owner validation completed on 2026-12-04 against the registered validated v0.12
+runtime with Yamaha Steinberg USB ASIO at 96 kHz / 64 samples.
+
+Deliberately modified staged payload:
+
+```text
+preampDb=-6.0
+filter[1].type=PK
+filter[1].frequencyHz=48
+filter[1].gainDb=-9.8
+filter[1].q=0.3
+```
+
+The remaining nine filters matched the canonical DT770 Oratory1990 baseline.
+
+Exact staged-file identity:
+
+```text
+STAGING_BYTES=906
+STAGING_FNV1A64=262871D706598D08
+```
+
+Runtime after Apply:
+
+```text
+streamActive=1
+sampleRate=96000.000000
+bufferSize=64
+activeGeneration=2
+activeSourceFnv1a64=262871D706598D08
+activePreampDb=-6.000000
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=1
+callbackStateResets=1
+callbackDeadlineMisses=0
+```
+
+Acceptance:
+
+```text
+APPLY_STREAM_ACTIVE=TRUE
+APPLY_FNV_MATCH=TRUE
+APPLY_PREAMP_MATCH=TRUE
+APPLY_GENERATION_ADVANCED=TRUE
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+The proxy log independently recorded the same source FNV and generation 2, with
+the previous active source FNV equal to the canonical baseline
+`7A3D83EE12CE8281`.
+
+**Confirmed:** v0.31 Apply publishes the exact intended staged JSON payload into
+the v0.12 runtime preparation path. This is separate evidence from UI numeric
+normalization and deterministic JSON serialization.
+
+### Mandatory post-test restoration
+
+The modified test bank is not a production listening preset. Before continuing
+with Listen/bypass implementation, restore the canonical
+`presets/DT770-Oratory1990.json` values.
+
+When the canonical preset is the currently loaded baseline, v0.31 Reset restores
+`working_ = baseline_`; Apply must then republish that restored model.
+
+Expected canonical runtime identity after restoration:
+
+```text
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+```
+
+The canonical filter values are the repository preset values, including band 1
+PK 47 Hz / -9.9 dB / Q 0.29.
+
+Do not begin Listen implementation until this restoration is verified.
