@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase3StagedLiveControl VERSION 0.31.0 LANGUAGES CXX)
+project(InlineEqAsioPhase3ListenBypass VERSION 0.33.0 LANGUAGES CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
@@ -64,6 +64,23 @@ target_compile_definitions(InlineEqLivePresetClient PRIVATE
 )
 if (MSVC)
     target_compile_options(InlineEqLivePresetClient PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_library(InlineEqPreviewClient STATIC
+    src/PreviewClient.cpp
+    src/PreviewClient.h
+    src/PreviewControl.h
+)
+target_include_directories(InlineEqPreviewClient PUBLIC src)
+target_compile_features(InlineEqPreviewClient PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqPreviewClient PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPreviewClient PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 add_library(InlineEqBypassClient STATIC
@@ -131,6 +148,7 @@ add_library(InlineEqAsioProxy SHARED
     src/LivePresetValidation.cpp
     src/LivePresetValidation.h
     src/LivePresetControl.h
+    src/PreviewControl.h
     src/BypassState.cpp
     src/BypassState.h
     src/RuntimeStatusMath.cpp
@@ -400,6 +418,8 @@ target_compile_definitions(InlineEqControlPanel PRIVATE
 target_link_libraries(InlineEqControlPanel PRIVATE
     InlineEqControlServices
     InlineEqLivePresetClient
+    InlineEqPreviewClient
+    InlineEqBypassClient
     InlineEqRuntimeStatusClient
     InlineEqControlPanelModel
     InlineEqPresetEditorModel
