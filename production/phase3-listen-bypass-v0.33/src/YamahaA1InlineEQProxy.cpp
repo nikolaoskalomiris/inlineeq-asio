@@ -2502,6 +2502,14 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     eqBufferSize_ = 0;
     resetEqState();
 
+    committedParameterBank_ =
+        PreparedParameterBank{};
+    committedParameterBankReady_ =
+        false;
+    committedParameterGeneration_ = 0;
+    previewActive_ = false;
+    activePreviewSignature_ = 0;
+
     if (!presetLoaded_)
     {
         setError("InlineEQ preset was not loaded");
@@ -2998,6 +3006,14 @@ ASIOError YamahaA1InlineEQProxy::disposeBuffers()
     resetEqState();
     lastAppliedParameterGeneration_ = 0;
     lastAppliedFilterStateSignature_ = 0;
+
+    committedParameterBank_ =
+        PreparedParameterBank{};
+    committedParameterBankReady_ =
+        false;
+    committedParameterGeneration_ = 0;
+    previewActive_ = false;
+    activePreviewSignature_ = 0;
 
     {
         std::lock_guard<std::mutex> guard(runtimeStatusMetadataMutex_);
