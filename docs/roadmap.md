@@ -865,8 +865,7 @@ runtime must be unregistered with all ASIO hosts closed before rebuilding this
 successor. This prevents a registry entry from silently resolving to the new
 unreviewed DLL at the same path.
 
-**Active gate:** owner clean-build v0.33 after unregistering the current
-validation DLL. Require all inherited tests plus:
+**Build gate: PASS. Active gate:** register and live-validate the exact step-7 successor. Require all inherited tests plus:
 
 ```text
 BACKEND_PANEL_LIFETIME_TESTS=PASS
@@ -889,3 +888,25 @@ panel remains open. The clean build must additionally report:
 ```text
 BACKEND_PANEL_LIFETIME_TESTS=PASS
 ```
+
+
+#### Phase 3 step 7 owner build passed; live launcher gate
+
+The clean owner build of commit
+`2de636d70f28ccdd2df068aac580169183336588` passed all inherited gates plus:
+
+```text
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+```
+
+Successor proxy:
+
+```text
+SHA256 9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+```
+
+**Active gate:** canonical registration audit, then Yamaha hardware-panel
+lifecycle validation. Do not mark step 7 complete until live blocking, vendor
+panel launch, ownership exclusion, and post-panel stream restart all pass.

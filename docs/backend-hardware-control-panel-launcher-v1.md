@@ -1,6 +1,6 @@
 # Backend hardware control-panel launcher v1
 
-Status: **Phase 3 step 7 implementation contract; owner build/Yamaha validation pending**
+Status: **Phase 3 step 7 clean owner build passed; Yamaha live validation pending**
 
 ## Decision
 
@@ -137,3 +137,20 @@ registered:
 7. confirm baseline runtime identity and zero callback deadline misses.
 
 Only after that acceptance may Phase 3 step 7 be marked complete.
+
+
+## Owner build result
+
+Clean x64 Release build on 2026-12-04 passed.
+
+```text
+BACKEND_PANEL_LIFETIME_TESTS=PASS
+BACKEND_INSTANCE_GUARD_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+PROXY_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+```
+
+The helper and both new probe executables are present in the Release artifacts.
+
+This closes build acceptance only. Yamaha live validation remains required.

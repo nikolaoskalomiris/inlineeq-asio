@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **Phase 3 step 7 source successor; corrected Listen/bypass runtime gates passed on the prior registered hash; hardware-panel launcher awaiting clean owner build**
+Status: **Phase 3 step 7 validation candidate; clean owner build passed; hardware-panel Yamaha live validation pending**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
