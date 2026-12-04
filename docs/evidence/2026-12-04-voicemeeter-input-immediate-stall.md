@@ -86,3 +86,31 @@ correct:
 The script has been corrected. The two failed runs remain valid for the
 evidence printed before the MMDevice capture point, but they contain no valid
 IMMDevice state/default-role result and must not be used for that purpose.
+
+
+## Direct-MMDevice capture second failure and correction
+
+Two consecutive stalled-state captures reached the corrected
+`IMMDeviceCollection` interface but aborted while enumerating endpoint state
+with:
+
+```text
+0xE000020B
+```
+
+Microsoft documents the corresponding SetupAPI error as
+`SPAPI_E_NO_SUCH_DEVINST`: the device instance does not exist in the hardware
+tree. This is consistent with at least one stale/unresolvable endpoint record,
+but the failed capture did not identify which endpoint operation returned it.
+
+The probe has therefore been changed again:
+
+- embedded type version advanced to `InlineEqAudioV3`;
+- endpoint enumeration no longer throws on an individual endpoint failure;
+- per-endpoint failures are retained in a `CaptureError` field;
+- the script continues to default-endpoint reporting, InlineEQ runtime status
+  and recent System audio/PnP events;
+- no PowerShell `else` clause is used.
+
+The two failed runs remain useful only for the process/service/driver/PnP output
+printed before direct MMDevice enumeration.
