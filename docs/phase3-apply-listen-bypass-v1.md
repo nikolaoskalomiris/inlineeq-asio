@@ -729,3 +729,26 @@ Corrections:
 4. the Listen-rate PowerShell script parser defect is fixed.
 
 The corrected proxy must be rebuilt before further Listen-rate validation.
+
+
+## First Listen rollback - PASS
+
+Turning Listen OFF after the initial pre-fix Listen-on run republished the
+committed bank once:
+
+```text
+activeGeneration=142
+previewActive=0
+previewCommittedGeneration=1
+previewSignature=0
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackDeadlineMisses=0
+```
+
+The prior preview generation was 141. This proves committed rollback semantics.
+Because the repeated preview payload was semantically the same canonical EQ,
+the filter-state signature did not change and no additional state reset was
+required.
+
+Further Listen-rate validation requires the corrected rebuild.
