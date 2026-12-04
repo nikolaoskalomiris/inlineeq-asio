@@ -951,3 +951,46 @@ This closes the corrected Listen duplicate-suppression/publication-rate gate.
 the same running stream. Require preview inactive, committed generation still
 1, source/preamp identity restored to the canonical committed preset, exactly
 one rollback publication relative to generation 29, and zero deadline misses.
+
+
+## Corrected-hash first Listen-off capture: committed restore confirmed, publication count unresolved
+
+After the bounded drag-rate pass (final sampled generation 29), owner turned
+Listen OFF and captured:
+
+```text
+activeGeneration=78
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackDeadlineMisses=0
+callbackBankSwitches=77
+callbackStateResets=0
+previewActive=0
+previewActiveGeneration=78
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+**Confirmed:** committed playback is restored, preview is inactive, committed
+generation remains 1, canonical source/preamp identity is present, and realtime
+telemetry still reports zero deadline misses.
+
+**Not yet attributable:** generation advanced from the rate tool's final sample
+29 to 78 before this capture. Source inspection shows the Listen-OFF path first
+kills the 34 ms timer, clears `previewDirty`, and then performs one synchronous
+`restoreCommitted()`; therefore OFF itself cannot account for 49
+publications. Additional preview publications occurred while Listen was still
+active between the rate sample and the OFF restore.
+
+Because `callbackStateResets=0`, this capture also does not establish a
+coefficient-different rollback. A deterministic single-band mutation is needed
+to close that semantic gate.
+
+**Next gate:** with Listen OFF, Reset the local preset model to its baseline.
+Turn Listen ON, change only the 970 Hz PK gain from -0.7 dB to -0.8 dB, commit
+that local editor change, capture the active preview, then turn Listen OFF and
+capture rollback. The restored committed bank must return to the canonical
+preset and, because the coefficient signature is deliberately different,
+produce exactly one callback state reset.
