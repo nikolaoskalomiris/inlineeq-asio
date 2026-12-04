@@ -9458,3 +9458,47 @@ Status: **procedure specified; execution not yet authorized**.
 Next gate: review the exact PowerShell 5.1 execution commands against this
 design. Do not mutate the registry or load the observer until that command
 sequence is reviewed.
+
+
+### Voicemeeter proxy lifecycle observer gate closed
+
+The controlled v0.32 observer substitution completed successfully and was
+followed by restoration of the validated v0.12 registration/runtime.
+
+Canonical evidence:
+`docs/voicemeeter-proxy-lifecycle-observation-2026-12-04.md`.
+
+The observed target lifecycle is now confirmed over 59413 callbacks:
+
+```text
+directProcess=true                     59413
+directProcess=false                        0
+maximum concurrent callbacks               1
+overlap entries                            0
+same-thread recursive entries              0
+host outputReady calls                 59413
+host outputReady inside callback        59413
+host outputReady outside callback           0
+host outputReady same callback thread   59413
+host outputReady other thread               0
+pending-already-true                        0
+backend outputReady deferred            59413
+backend outputReady direct                  0
+backend outputReady ASE_OK              59413
+```
+
+During the bounded two-snapshot window, 16676 additional callbacks advanced.
+Every one followed the same synchronous pattern and every one had pre-EQ
+nonzero signal progress. No callback deadline miss or Yamaha
+overload/resync/reset/rate/buffer-size notification was observed.
+
+This closes the target-specific ASIO callback-contract blocker: the validated
+Yamaha/Voicemeeter 96 kHz / 64-sample topology does not exercise the known
+unsafe v0.12 branches.
+
+The generic source defect remains open for any future general successor. Do not
+reinterpret this measurement as generic ASIO conformance.
+
+Current active frontier returns to **Phase 3 step 6 staged live editing**:
+resume the paused v0.31 Apply-to-Playback runtime publication validation against
+the restored validated v0.12 stream before adding requested/applied bypass UI.
