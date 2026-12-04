@@ -38,7 +38,7 @@ try {
         throw "This capture must run in 64-bit Windows PowerShell."
     }
 
-    $probeType = "InlineEqAudioV2.EndpointProbe" -as [type]
+    $probeType = "InlineEqAudioV3.EndpointProbe" -as [type]
 
     if ($null -eq $probeType) {
         $source = @'
@@ -46,7 +46,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace InlineEqAudioV2
+namespace InlineEqAudioV3
 {
     internal enum EDataFlow
     {
@@ -178,6 +178,7 @@ namespace InlineEqAudioV2
         public bool DefaultConsole { get; set; }
         public bool DefaultMultimedia { get; set; }
         public bool DefaultCommunications { get; set; }
+        public string CaptureError { get; set; }
     }
 
     public static class EndpointProbe
@@ -204,6 +205,11 @@ namespace InlineEqAudioV2
             return (IMMDeviceEnumerator)Activator.CreateInstance(type);
         }
 
+        private static string FormatHr(int hr)
+        {
+            return "0x" + unchecked((uint)hr).ToString("X8");
+        }
+
         private static string StateName(uint state)
         {
             switch (state)
@@ -221,27 +227,51 @@ namespace InlineEqAudioV2
             }
         }
 
-        private static string GetId(IMMDevice device)
+        private static void AddError(List<string> errors, string operation, int hr)
         {
-            string id;
-            int hr = device.GetId(out id);
-            Marshal.ThrowExceptionForHR(hr);
-            return id;
+            errors.Add(operation + "=" + FormatHr(hr));
         }
 
-        private static string GetFriendlyName(IMMDevice device)
+        private static string GetIdSafe(IMMDevice device, List<string> errors)
+        {
+            string id = "";
+            int hr = device.GetId(out id);
+
+            if (hr < 0)
+            {
+                AddError(errors, "GetId", hr);
+                return "";
+            }
+
+            return id ?? "";
+        }
+
+        private static string GetFriendlyNameSafe(IMMDevice device, List<string> errors)
         {
             IPropertyStore store = null;
             PROPVARIANT value = new PROPVARIANT();
+            bool valueInitialized = false;
 
             try
             {
                 int hr = device.OpenPropertyStore(STGM_READ, out store);
-                Marshal.ThrowExceptionForHR(hr);
+
+                if (hr < 0 || store == null)
+                {
+                    AddError(errors, "OpenPropertyStore", hr);
+                    return "";
+                }
 
                 PROPERTYKEY key = PKEY_Device_FriendlyName;
                 hr = store.GetValue(ref key, out value);
-                Marshal.ThrowExceptionForHR(hr);
+
+                if (hr < 0)
+                {
+                    AddError(errors, "GetFriendlyName", hr);
+                    return "";
+                }
+
+                valueInitialized = true;
 
                 if (value.vt == 31 && value.pointerValue != IntPtr.Zero)
                 {
@@ -257,7 +287,10 @@ namespace InlineEqAudioV2
             }
             finally
             {
-                PropVariantClear(ref value);
+                if (valueInitialized)
+                {
+                    PropVariantClear(ref value);
+                }
 
                 if (store != null)
                 {
@@ -282,7 +315,8 @@ namespace InlineEqAudioV2
                     return "";
                 }
 
-                return GetId(device);
+                List<string> errors = new List<string>();
+                return GetIdSafe(device, errors);
             }
             finally
             {
@@ -291,6 +325,25 @@ namespace InlineEqAudioV2
                     Marshal.FinalReleaseComObject(device);
                 }
             }
+        }
+
+        private static EndpointRecord ErrorRecord(
+            string flowName,
+            string friendlyName,
+            string error)
+        {
+            return new EndpointRecord
+            {
+                Flow = flowName,
+                FriendlyName = friendlyName,
+                Id = "",
+                StateValue = 0,
+                State = "ERROR",
+                DefaultConsole = false,
+                DefaultMultimedia = false,
+                DefaultCommunications = false,
+                CaptureError = error
+            };
         }
 
         private static void CaptureFlow(
@@ -312,11 +365,28 @@ namespace InlineEqAudioV2
                     DEVICE_STATEMASK_ALL,
                     out collection);
 
-                Marshal.ThrowExceptionForHR(hr);
+                if (hr < 0 || collection == null)
+                {
+                    records.Add(
+                        ErrorRecord(
+                            flowName,
+                            "<EnumAudioEndpoints failed>",
+                            "EnumAudioEndpoints=" + FormatHr(hr)));
+                    return;
+                }
 
-                uint count;
+                uint count = 0;
                 hr = collection.GetCount(out count);
-                Marshal.ThrowExceptionForHR(hr);
+
+                if (hr < 0)
+                {
+                    records.Add(
+                        ErrorRecord(
+                            flowName,
+                            "<GetCount failed>",
+                            "GetCount=" + FormatHr(hr)));
+                    return;
+                }
 
                 for (uint index = 0; index < count; ++index)
                 {
@@ -325,14 +395,38 @@ namespace InlineEqAudioV2
                     try
                     {
                         hr = collection.Item(index, out device);
-                        Marshal.ThrowExceptionForHR(hr);
 
-                        uint state;
-                        hr = device.GetState(out state);
-                        Marshal.ThrowExceptionForHR(hr);
+                        if (hr < 0 || device == null)
+                        {
+                            records.Add(
+                                ErrorRecord(
+                                    flowName,
+                                    "<Item " + index.ToString() + " failed>",
+                                    "Item=" + FormatHr(hr)));
+                            continue;
+                        }
 
-                        string id = GetId(device);
-                        string name = GetFriendlyName(device);
+                        List<string> errors = new List<string>();
+
+                        string id = GetIdSafe(device, errors);
+
+                        uint stateValue = 0;
+                        int stateHr = device.GetState(out stateValue);
+                        string state = StateName(stateValue);
+
+                        if (stateHr < 0)
+                        {
+                            AddError(errors, "GetState", stateHr);
+                            state = "ERROR";
+                            stateValue = 0;
+                        }
+
+                        string name = GetFriendlyNameSafe(device, errors);
+
+                        if (String.IsNullOrEmpty(name))
+                        {
+                            name = "<unavailable>";
+                        }
 
                         records.Add(
                             new EndpointRecord
@@ -340,12 +434,27 @@ namespace InlineEqAudioV2
                                 Flow = flowName,
                                 FriendlyName = name,
                                 Id = id,
-                                StateValue = state,
-                                State = StateName(state),
-                                DefaultConsole = String.Equals(id, consoleId, StringComparison.OrdinalIgnoreCase),
-                                DefaultMultimedia = String.Equals(id, multimediaId, StringComparison.OrdinalIgnoreCase),
-                                DefaultCommunications = String.Equals(id, communicationsId, StringComparison.OrdinalIgnoreCase)
+                                StateValue = stateValue,
+                                State = state,
+                                DefaultConsole =
+                                    !String.IsNullOrEmpty(id) &&
+                                    String.Equals(id, consoleId, StringComparison.OrdinalIgnoreCase),
+                                DefaultMultimedia =
+                                    !String.IsNullOrEmpty(id) &&
+                                    String.Equals(id, multimediaId, StringComparison.OrdinalIgnoreCase),
+                                DefaultCommunications =
+                                    !String.IsNullOrEmpty(id) &&
+                                    String.Equals(id, communicationsId, StringComparison.OrdinalIgnoreCase),
+                                CaptureError = String.Join(";", errors.ToArray())
                             });
+                    }
+                    catch (COMException ex)
+                    {
+                        records.Add(
+                            ErrorRecord(
+                                flowName,
+                                "<COM exception at item " + index.ToString() + ">",
+                                "COMException=" + FormatHr(ex.ErrorCode)));
                     }
                     finally
                     {
@@ -355,6 +464,14 @@ namespace InlineEqAudioV2
                         }
                     }
                 }
+            }
+            catch (COMException ex)
+            {
+                records.Add(
+                    ErrorRecord(
+                        flowName,
+                        "<flow COM exception>",
+                        "COMException=" + FormatHr(ex.ErrorCode)));
             }
             finally
             {
@@ -486,7 +603,7 @@ namespace InlineEqAudioV2
     Write-Output ""
     "=== DIRECT MMDEVICE ENDPOINT STATE ==="
 
-    $endpointRecords = @([InlineEqAudioV2.EndpointProbe]::Capture())
+    $endpointRecords = @([InlineEqAudioV3.EndpointProbe]::Capture())
 
     $relevantEndpoints = @(
         $endpointRecords |
@@ -497,16 +614,29 @@ namespace InlineEqAudioV2
     )
 
     $relevantEndpoints |
-        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
+        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id,CaptureError |
         Format-Table -AutoSize
 
+    $endpointErrors = @(
+        $endpointRecords |
+        Where-Object {
+            -not [string]::IsNullOrWhiteSpace($_.CaptureError)
+        }
+    )
+
+    "MMDEVICE_CAPTURE_ERROR_COUNT=$($endpointErrors.Count)"
+
+    $endpointErrors |
+        Select-Object Flow,FriendlyName,Id,State,CaptureError |
+        Format-List
+
     $endpointRecords |
-        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
+        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id,CaptureError |
         Sort-Object Flow,FriendlyName,Id |
         Export-Csv -LiteralPath $endpointCsvPath -NoTypeInformation -Encoding UTF8
 
     $relevantEndpoints |
-        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id |
+        Select-Object Flow,State,StateValue,FriendlyName,DefaultConsole,DefaultMultimedia,DefaultCommunications,Id,CaptureError |
         Export-Csv -LiteralPath $relevantEndpointCsvPath -NoTypeInformation -Encoding UTF8
 
     Write-Output ""
