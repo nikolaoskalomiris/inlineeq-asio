@@ -641,3 +641,24 @@ binary. Require canonical `InlineEQ ASIO` registration and absence of the
 legacy `InlineEQ ASIO Phase1` key. Then open the validated Yamaha
 96 kHz / 64-sample topology and capture baseline state before touching Listen
 or ON/OFF.
+
+
+#### Registration parser defect closed; retry canonical registration
+
+The first canonical registration attempt failed at PowerShell parse time before
+`regsvr32` ran. No registry state changed.
+
+The malformed registration script has been replaced and a PowerShell 5.1 parser
+gate was added at the start of the v0.33 build process so lifecycle-script
+syntax is now a mandatory pre-build check.
+
+The canonical v0.33 DLL itself is unchanged from the successful build:
+
+```text
+SHA256 271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+```
+
+**Active gate:** pull the script fix and rerun `register-proxy.ps1` with all
+ASIO hosts closed. No rebuild is required. After successful canonical
+registration, capture the untouched v0.33 baseline before testing ON/OFF or
+Listen.
