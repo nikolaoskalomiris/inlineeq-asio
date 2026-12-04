@@ -3191,6 +3191,14 @@ bool reloadBackendState(
 
 void applyBackend(App& app)
 {
+    if (app.listenEnabled)
+    {
+        app.listenError =
+            L"Switch Listen off before changing the ASIO backend.";
+        updateLivePublicationUi(app);
+        return;
+    }
+
     const auto* backend =
         selectedBackend(app);
 
@@ -4712,6 +4720,8 @@ void publishWorkingPreset(
     app.livePublication.error.clear();
 
     refreshRuntime(
+        app);
+    refreshPreviewStatus(
         app);
     updateLivePublicationUi(
         app);
@@ -7603,6 +7613,53 @@ LRESULT CALLBACK windowProc(
         }
         return 0;
 
+    case WM_TIMER:
+        if (!app)
+            break;
+
+        if (wParam ==
+            kPreviewPublishTimerId)
+        {
+            if (!app->listenEnabled)
+            {
+                KillTimer(
+                    window,
+                    kPreviewPublishTimerId);
+                return 0;
+            }
+
+            submitPreviewNow(*app);
+
+            if (!app->previewDirty)
+            {
+                KillTimer(
+                    window,
+                    kPreviewPublishTimerId);
+            }
+
+            return 0;
+        }
+
+        if (wParam ==
+            kBypassPollTimerId)
+        {
+            refreshBypassStatus(*app);
+
+            if (app->bypassResult !=
+                    InlineEqBypassClient::Result::Success ||
+                app->bypassState.requestedEnabled ==
+                    app->bypassState.appliedEnabled)
+            {
+                KillTimer(
+                    window,
+                    kBypassPollTimerId);
+            }
+
+            return 0;
+        }
+
+        break;
+
     case WM_COMMAND:
         if (!app)
             break;
@@ -7647,6 +7704,15 @@ LRESULT CALLBACK windowProc(
                 CBN_SELCHANGE)
         {
             updateBackendState(*app);
+            return 0;
+        }
+
+        if (LOWORD(wParam) ==
+                kButtonBypass &&
+            HIWORD(wParam) ==
+                BN_CLICKED)
+        {
+            toggleBypass(*app);
             return 0;
         }
 
@@ -7703,6 +7769,15 @@ LRESULT CALLBACK windowProc(
                 BN_CLICKED)
         {
             savePresetAs(*app);
+            return 0;
+        }
+
+        if (LOWORD(wParam) ==
+                kButtonListen &&
+            HIWORD(wParam) ==
+                BN_CLICKED)
+        {
+            toggleListen(*app);
             return 0;
         }
 
@@ -7916,6 +7991,32 @@ LRESULT CALLBACK windowProc(
     case WM_DESTROY:
         if (app)
         {
+            KillTimer(
+                window,
+                kPreviewPublishTimerId);
+            KillTimer(
+                window,
+                kBypassPollTimerId);
+
+            if (app->listenEnabled)
+            {
+                InlineEqPreviewClient::State restored;
+                const auto restoreResult =
+                    InlineEqPreviewClient::restoreCommitted(
+                        restored);
+
+                if (restoreResult ==
+                    InlineEqPreviewClient::RequestResult::Success)
+                {
+                    app->previewState =
+                        std::move(restored);
+                    app->listenEnabled =
+                        false;
+                }
+            }
+
+            releaseListenOwner(*app);
+
             if (!app->stagingPresetPath.empty())
             {
                 DeleteFileW(
