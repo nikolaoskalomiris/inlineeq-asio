@@ -173,7 +173,7 @@ Initial Phase 4 design gate:
 
 Do not package Yamaha binaries or the Steinberg SDK.
 
-## Phase 5 - Generic runtime hardening / broader sample-rate / backend validation
+## Phase 5 - Generic runtime hardening / broader sample-rate / buffer-size / backend validation
 
 Status: **Active**
 
@@ -186,13 +186,17 @@ Required sequence:
    completion-safe/fail-closed design in
    `docs/callback-completion-bridge-v1.md`. First pass is deterministic
    model-only and must not build/register a proxy.
-1. **Active:** Generalize the realtime runtime beyond the currently validated exact
-   96 kHz gate only through an explicit non-realtime reconfiguration path.
-   Enumerate/test backend-supported rates one at a time rather than assuming
-   arbitrary sample-rate support.
+1. **Active:** Generalize the realtime runtime beyond the currently validated
+   exact 96 kHz gate through an explicit non-realtime reconfiguration path, and
+   validate block-length independence across the required buffer-size set
+   `4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64`.
+   Enumerate/test backend-supported rates and backend buffer constraints rather
+   than assuming arbitrary stream configurations.
 2. On sample-rate change/reset, rebuild coefficients, headroom state and
    telemetry outside the audio callback, reset/reconcile IIR state, and never
-   process a block with coefficients prepared for a stale sample rate.
+   process a block with coefficients prepared for a stale sample rate. On
+   buffer-size reset/recreate, resize shadow buffers and callback-deadline
+   telemetry outside realtime before processing resumes.
 3. Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
    an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
    if a de-cramped design is added, expose it as a distinct mode rather than
@@ -202,24 +206,28 @@ Required sequence:
    not a true-peak/intersample guarantee.
 5. Validate additional ASIO devices one at a time.
 6. Add per-device presets/output-pair mappings.
-7. Document unsupported backend/rate behavior explicitly.
+7. Document unsupported backend/rate/buffer-size behavior explicitly.
 
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
 
-#### v0.35 sample-rate discovery successor
+#### v0.35 stream-configuration discovery successor
 
 **Active bounded subtask:** build the unregistered
 `production/phase5-sample-rate-v0.35/` successor. It inherits the accepted
 v0.34 callback-completion bridge, keeps the realtime DSP gate at exactly 96 kHz,
-adds deterministic sample-rate reconfiguration-state tests, and builds a manual
+adds deterministic sample-rate reconfiguration-state tests, pins the required
+13-size buffer contract and 78-combination target matrix, and builds a manual
 read-only configured-backend capability probe. The capability probe must not
 call `setSampleRate()`, start the driver, allocate ASIO buffers, or open the
 vendor panel.
 
 After the clean build gate passes, close all ASIO/InlineEQ users and run the
-capability probe once. Select only one backend-reported additional rate for the
-next runtime-support increment; do not enable an arbitrary standard-rate list.
+capability probe once. Capture both `canSampleRate()` results and raw
+`getBufferSize()` constraints. Select only one backend-reported additional
+rate for the next runtime-support increment, while validating the required
+buffer sizes against the backend mode one at a time; do not infer unsupported
+rate/size combinations.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
