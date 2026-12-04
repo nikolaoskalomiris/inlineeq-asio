@@ -11712,3 +11712,56 @@ expected one block-boundary IIR state reset; no callback deadline miss occurred.
 live stream. Establish preview inactive/committed baseline, enable Listen, make
 one deliberate bounded filter edit, capture active preview state, then disable
 Listen and require committed playback restoration with zero deadline misses.
+
+### v0.34 Listen preview/restore gate passed
+
+Owner validated Listen preview/restore on the live Yamaha 96 kHz / 64-sample
+stream while audio remained clean.
+
+Baseline preview state:
+
+```text
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+With Listen active after one deliberate +1.0 dB band-gain edit:
+
+```text
+activeGeneration=3
+callbackBankSwitches=2
+callbackStateResets=1
+callbackDeadlineMisses=0
+previewActive=1
+previewActiveGeneration=3
+previewCommittedGeneration=1
+previewSignature=D0E52814F9955147
+```
+
+After Listen OFF:
+
+```text
+activeGeneration=4
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+callbackBankSwitches=3
+callbackStateResets=2
+callbackDeadlineMisses=0
+previewActive=0
+previewActiveGeneration=4
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+**Confirmed:** preview did not replace committed generation 1; Listen OFF
+republished the committed bank exactly once, restored the canonical committed
+source/preamp identity, and incurred one expected block-boundary IIR state reset
+because the edited coefficient signature differed. No callback deadline miss
+occurred.
+
+**Current single frontier:** with Listen OFF and the +1.0 dB local working-model
+edit intentionally still present, click Apply once and prove that the exact
+staged JSON payload becomes the new committed runtime baseline while audio
+remains clean. Then proceed to live Hardware Panel validation.
