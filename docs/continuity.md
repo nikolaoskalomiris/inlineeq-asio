@@ -10048,3 +10048,46 @@ must not be treated as stale runtime state.
 **Current single frontier:** run the cross-view registration audit. If it
 passes, proceed to the untouched v0.33 live baseline. If it reports stale state,
 remove only the exact reported registry entries before opening Potato.
+
+
+### Cross-view registration audit passed
+
+Owner ran `tools/Audit-InlineEqRegistration.ps1` after canonical v0.33
+registration.
+
+Registry64:
+
+```text
+ASIO_INLINEEQ_MATCH_COUNT=1
+ASIO_KEY=InlineEQ ASIO
+ASIO_DESCRIPTION=InlineEQ ASIO
+ASIO_CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+CLSID_PRESENT=True
+CLSID_DESCRIPTION=InlineEQ ASIO
+INPROC_SERVER32=...\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll
+THREADING_MODEL=Apartment
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+Registry32:
+
+```text
+ASIO_INLINEEQ_MATCH_COUNT=0
+CLSID_PRESENT=False
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+Final audit:
+
+```text
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+**Confirmed:** there is no stale/shadow InlineEQ ASIO registration to remove.
+The canonical v0.33 registration is the only active registration state across
+both registry views.
+
+**Current single frontier:** start Potato using canonical `InlineEQ ASIO`,
+restore the validated Yamaha 96 kHz / 64-sample topology, and capture untouched
+runtime/preview/bypass baseline before any ON/OFF, Listen or Apply interaction.
