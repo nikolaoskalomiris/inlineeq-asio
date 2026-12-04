@@ -2059,6 +2059,7 @@ void installThemeSubclasses(
 
     const HWND staticBands[] = {
         app.title,
+        app.bypassLabel,
         app.backendLabel,
         app.configuredText,
         app.runtimeText,
