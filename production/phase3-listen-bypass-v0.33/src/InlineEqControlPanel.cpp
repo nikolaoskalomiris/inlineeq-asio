@@ -102,7 +102,6 @@ struct App
     HWND window = nullptr;
 
     HWND title = nullptr;
-    HWND bypassLabel = nullptr;
     HWND bypassButton = nullptr;
     HWND backendLabel = nullptr;
     HWND separator = nullptr;
@@ -696,6 +695,360 @@ void drawLightButton(
         &paint);
 }
 
+void drawBypassSwitch(
+    App& app,
+    HWND button)
+{
+    PAINTSTRUCT paint{};
+    HDC dc =
+        BeginPaint(
+            button,
+            &paint);
+
+    RECT rect{};
+    GetClientRect(
+        button,
+        &rect);
+
+    const bool enabled =
+        IsWindowEnabled(button) != FALSE;
+
+    const bool requestedOn =
+        app.bypassState.requestedEnabled;
+
+    const bool appliedOn =
+        app.bypassState.appliedEnabled;
+
+    const bool pending =
+        enabled &&
+        requestedOn != appliedOn;
+
+    const bool hot =
+        GetPropW(
+            button,
+            kThemeHotProperty) !=
+        nullptr;
+
+    const bool focused =
+        GetFocus() == button;
+
+    COLORREF inactiveBackground = RGB(45, 45, 50);
+    COLORREF inactiveText = RGB(137, 137, 145);
+    COLORREF activeBackground = RGB(238, 238, 241);
+    COLORREF activeText = RGB(29, 29, 33);
+    COLORREF border = RGB(74, 74, 82);
+    COLORREF pendingBorder = RGB(150, 150, 160);
+
+    if (!app.darkMode)
+    {
+        const LightThemeColors colors =
+            lightThemeColors();
+
+        inactiveBackground =
+            colors.button;
+        inactiveText =
+            enabled
+                ? RGB(104, 110, 117)
+                : GetSysColor(
+                      COLOR_GRAYTEXT);
+        activeBackground =
+            enabled
+                ? colors.accent
+                : colors.buttonPressed;
+        activeText =
+            enabled
+                ? RGB(255, 255, 255)
+                : GetSysColor(
+                      COLOR_GRAYTEXT);
+        border =
+            colors.buttonBorder;
+        pendingBorder =
+            colors.accent;
+    }
+    else if (!enabled)
+    {
+        inactiveText =
+            darkThemeColors().disabledText;
+        activeBackground =
+            darkThemeColors().buttonPressed;
+        activeText =
+            darkThemeColors().disabledText;
+    }
+
+    if (enabled &&
+        hot &&
+        !pending)
+    {
+        border =
+            app.darkMode
+                ? darkThemeColors().focusBorder
+                : lightThemeColors().accent;
+    }
+
+    const int width =
+        rect.right -
+        rect.left;
+
+    const int height =
+        rect.bottom -
+        rect.top;
+
+    const int radius =
+        std::max(
+            4,
+            height / 2);
+
+    HBRUSH inactiveBrush =
+        CreateSolidBrush(
+            inactiveBackground);
+
+    HPEN borderPen =
+        CreatePen(
+            PS_SOLID,
+            1,
+            pending
+                ? pendingBorder
+                : border);
+
+    HGDIOBJ oldBrush =
+        SelectObject(
+            dc,
+            inactiveBrush);
+
+    HGDIOBJ oldPen =
+        SelectObject(
+            dc,
+            borderPen);
+
+    RoundRect(
+        dc,
+        rect.left,
+        rect.top,
+        rect.right,
+        rect.bottom,
+        radius,
+        radius);
+
+    RECT leftRect =
+        rect;
+    leftRect.right =
+        rect.left +
+        width / 2;
+
+    RECT rightRect =
+        rect;
+    rightRect.left =
+        leftRect.right;
+
+    HRGN capsuleRegion =
+        CreateRoundRectRgn(
+            rect.left,
+            rect.top,
+            rect.right + 1,
+            rect.bottom + 1,
+            radius,
+            radius);
+
+    HRGN activeHalfRegion =
+        CreateRectRgnIndirect(
+            requestedOn
+                ? &leftRect
+                : &rightRect);
+
+    CombineRgn(
+        activeHalfRegion,
+        activeHalfRegion,
+        capsuleRegion,
+        RGN_AND);
+
+    HBRUSH activeBrush =
+        CreateSolidBrush(
+            activeBackground);
+
+    FillRgn(
+        dc,
+        activeHalfRegion,
+        activeBrush);
+
+    DeleteObject(
+        activeBrush);
+    DeleteObject(
+        activeHalfRegion);
+    DeleteObject(
+        capsuleRegion);
+
+    const int dividerX =
+        leftRect.right;
+
+    HPEN dividerPen =
+        CreatePen(
+            PS_SOLID,
+            1,
+            border);
+
+    SelectObject(
+        dc,
+        dividerPen);
+
+    MoveToEx(
+        dc,
+        dividerX,
+        rect.top + 4,
+        nullptr);
+
+    LineTo(
+        dc,
+        dividerX,
+        rect.bottom - 4);
+
+    HFONT font =
+        reinterpret_cast<HFONT>(
+            SendMessageW(
+                button,
+                WM_GETFONT,
+                0,
+                0));
+
+    HGDIOBJ oldFont =
+        font
+            ? SelectObject(
+                  dc,
+                  font)
+            : nullptr;
+
+    SetBkMode(
+        dc,
+        TRANSPARENT);
+
+    SetTextColor(
+        dc,
+        requestedOn
+            ? activeText
+            : inactiveText);
+
+    DrawTextW(
+        dc,
+        L"ON",
+        -1,
+        &leftRect,
+        DT_CENTER |
+            DT_VCENTER |
+            DT_SINGLELINE |
+            DT_NOPREFIX);
+
+    SetTextColor(
+        dc,
+        requestedOn
+            ? inactiveText
+            : activeText);
+
+    DrawTextW(
+        dc,
+        L"OFF",
+        -1,
+        &rightRect,
+        DT_CENTER |
+            DT_VCENTER |
+            DT_SINGLELINE |
+            DT_NOPREFIX);
+
+    if (pending)
+    {
+        const int centerX =
+            rect.left +
+            width / 2;
+
+        const int centerY =
+            rect.top +
+            height / 2;
+
+        HBRUSH pendingBrush =
+            CreateSolidBrush(
+                pendingBorder);
+
+        HGDIOBJ oldPendingBrush =
+            SelectObject(
+                dc,
+                pendingBrush);
+
+        HPEN pendingPen =
+            CreatePen(
+                PS_NULL,
+                0,
+                pendingBorder);
+
+        HGDIOBJ oldPendingPen =
+            SelectObject(
+                dc,
+                pendingPen);
+
+        Ellipse(
+            dc,
+            centerX - 2,
+            centerY - 2,
+            centerX + 3,
+            centerY + 3);
+
+        SelectObject(
+            dc,
+            oldPendingPen);
+
+        SelectObject(
+            dc,
+            oldPendingBrush);
+
+        DeleteObject(
+            pendingPen);
+
+        DeleteObject(
+            pendingBrush);
+    }
+
+    if (enabled &&
+        focused)
+    {
+        RECT focus =
+            rect;
+
+        InflateRect(
+            &focus,
+            -3,
+            -3);
+
+        DrawFocusRect(
+            dc,
+            &focus);
+    }
+
+    if (oldFont)
+    {
+        SelectObject(
+            dc,
+            oldFont);
+    }
+
+    SelectObject(
+        dc,
+        oldPen);
+
+    SelectObject(
+        dc,
+        oldBrush);
+
+    DeleteObject(
+        dividerPen);
+
+    DeleteObject(
+        borderPen);
+
+    DeleteObject(
+        inactiveBrush);
+
+    EndPaint(
+        button,
+        &paint);
+}
+
 LRESULT CALLBACK themedButtonSubclassProc(
     HWND window,
     UINT message,
@@ -769,7 +1122,14 @@ LRESULT CALLBACK themedButtonSubclassProc(
         return 0;
 
     case WM_PAINT:
-        if (app->darkMode)
+        if (window ==
+            app->bypassButton)
+        {
+            drawBypassSwitch(
+                *app,
+                window);
+        }
+        else if (app->darkMode)
         {
             drawDarkButton(
                 *app,
@@ -2059,7 +2419,6 @@ void installThemeSubclasses(
 
     const HWND staticBands[] = {
         app.title,
-        app.bypassLabel,
         app.backendLabel,
         app.configuredText,
         app.runtimeText,
@@ -2648,10 +3007,6 @@ void updateBypassUi(
 
     if (!available)
     {
-        SetWindowTextW(
-            app.bypassButton,
-            L"--");
-
         SendMessageW(
             app.bypassButton,
             BM_SETCHECK,
@@ -2664,21 +3019,6 @@ void updateBypassUi(
             FALSE);
         return;
     }
-
-    std::wstring text =
-        app.bypassState.requestedEnabled
-            ? L"ON"
-            : L"OFF";
-
-    if (app.bypassState.requestedEnabled !=
-        app.bypassState.appliedEnabled)
-    {
-        text += L" ...";
-    }
-
-    SetWindowTextW(
-        app.bypassButton,
-        text.c_str());
 
     SendMessageW(
         app.bypassButton,
@@ -6223,23 +6563,15 @@ void layoutControls(
         dpi,
         margin,
         10,
-        std::max(240, innerWidth - 150),
+        std::max(240, innerWidth - 132),
         32);
-
-    moveControlDip(
-        app.bypassLabel,
-        dpi,
-        width - margin - 126,
-        12,
-        34,
-        28);
 
     moveControlDip(
         app.bypassButton,
         dpi,
-        width - margin - 86,
+        width - margin - 112,
         10,
-        86,
+        112,
         30);
 
     moveControlDip(
@@ -6701,35 +7033,18 @@ LRESULT CALLBACK windowProc(
                 nullptr,
                 instance);
 
-        app->bypassLabel =
-            createControl(
-                0,
-                L"STATIC",
-                L"EQ",
-                WS_CHILD |
-                    WS_VISIBLE |
-                    SS_CENTER,
-                1040,
-                14,
-                34,
-                28,
-                window,
-                nullptr,
-                instance);
-
         app->bypassButton =
             createControl(
                 0,
                 L"BUTTON",
-                L"--",
+                L"",
                 WS_CHILD |
                     WS_VISIBLE |
                     WS_TABSTOP |
-                    BS_AUTOCHECKBOX |
-                    BS_PUSHLIKE,
-                1080,
+                    BS_AUTOCHECKBOX,
+                1054,
                 12,
-                86,
+                112,
                 30,
                 window,
                 reinterpret_cast<HMENU>(
@@ -7357,7 +7672,6 @@ LRESULT CALLBACK windowProc(
 
         const HWND controlsToFont[] = {
             app->title,
-            app->bypassLabel,
             app->bypassButton,
             app->backendLabel,
             app->backendCombo,
