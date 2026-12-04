@@ -373,3 +373,138 @@ SHA256=E7EAD50C4D2B06E6B5797AC0428FF88600C51CD8E39F758816B71A4F1879EC0D
 patched UR22_ASIOStreamTrace.cpp
 SHA256=7DC56B8BA9418DC2B43DF8BA7CDA1054E942B58794AD8B4B20628674C6CCCB09
 ```
+
+
+## v1.3 100 us timing-pressure result
+
+Owner supplied the direct-Yamaha v1.3 trace:
+
+```text
+UR22_ASIOStream_20261204_161319.zip
+size=304940
+SHA256=EC85D8AE43D4FCD0CCD3E0ECA584310A5DFB298062D2E8D81B7849066C057248
+```
+
+Contained artifacts:
+
+```text
+callbacks.csv
+size=1556142
+SHA256=E19FF57D887DA5DF00399563966E0E0ED923E23EE6F1CB3CDF27683B7CE1ABBD
+
+summary.txt
+size=3782
+SHA256=6F24C761079B13C4E75E86713F426C905D22E0EC571EACF4AF29956390917111
+
+harness_hash.txt
+size=210
+SHA256=08857AA407DADD2A93FB61B9CC6B1A00AC5800844BD756780C04BF288A69FAB3
+```
+
+Built harness executable recorded by the trace:
+
+```text
+UR22_ASIOStreamTrace.exe
+SHA256=E15C775F0198BBBAB803FC62F51DA6E823FA3D2EE9788D9CD08CA80C128BFF65
+```
+
+The run used:
+
+```text
+sampleRate=96000
+ASIO buffer=64
+internal buffer input/output=96/96
+synthetic pre-outputReady hold=100 us
+callbacks=14940
+```
+
+### Confirmed callback topology under ~100 us occupancy
+
+Across all 14940 callbacks:
+
+```text
+process_now=1 for all callbacks
+one callback thread
+max concurrent callbacks=1
+overlapping callback entries=0
+same-thread recursive entries=0
+max same-thread callback depth=1
+callbacks entered while ASIOOutputReady active=0
+ASIOOutputReady calls=14940
+ASIOOutputReady ASE_OK returns=14940
+other outputReady returns=0
+sample-position delta mismatches=0
+non-alternating buffer transitions=0
+overload/resync/reset/latency/buffer-size/sample-rate notifications=0
+```
+
+Measured callback duration:
+
+```text
+min=100.400 us
+mean=102.115 us
+p50=102.400 us
+p95=102.900 us
+p99=104.900 us
+p99.9=106.100 us
+max=113.500 us
+```
+
+Measured ASIOOutputReady duration:
+
+```text
+min=0.400 us
+mean=1.960 us
+p50=2.300 us
+p95=2.700 us
+p99=3.000 us
+p99.9=4.306 us
+max=6.500 us
+```
+
+### Yamaha serializes the burst under callback occupancy
+
+After excluding the single startup interval (~41.68 ms), the callback-start
+interval mean remains 0.666637 ms, matching the required 64/96 kHz average.
+
+The prior lightweight ~0.007-0.010 ms short intervals no longer occur because
+the callback itself remains active for ~100 us. The short branch is instead
+approximately 0.101-0.114 ms, followed by a complementary approximately
+0.885-0.899 ms interval and then approximately 1.0 ms.
+
+Representative cadence:
+
+```text
+~0.113 ms, ~0.887 ms, ~1.000 ms
+```
+
+The driver therefore waits for the current callback to return and compensates
+the subsequent start timing; it does not overlap or recursively enter the host
+callback merely because the callback occupies approximately the same duration
+as the registered v0.12 proxy average.
+
+This materially demotes ordinary ~100 us DSP/callback occupancy as the direct
+cause of the long-run stall.
+
+It does not prove that the real Voicemeeter/proxy completion lifecycle is safe,
+because the direct harness does not reproduce Voicemeeter's host callback body,
+its call timing to the proxy's `outputReady()`, or any long-run host state.
+
+### Frontier
+
+No further Yamaha-only synthetic timing-pressure test is currently justified.
+
+The next evidence boundary is the actual:
+
+```text
+Yamaha callback
+  -> InlineEQ forwarded host callback
+    -> Voicemeeter host processing
+      -> InlineEQ outputReady()
+  -> InlineEQ in-place EQ
+  -> Yamaha outputReady()
+```
+
+The next diagnostic should measure this real lifecycle with fixed preallocated
+counters/timestamps only, preserving the zero-FIFO audio path and avoiding
+per-callback logging, allocation, locks or waits.

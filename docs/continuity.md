@@ -9104,3 +9104,30 @@ overlap/continuity failures.
 A direct-harness v1.3 100 us QPC-bounded timing-pressure patch is prepared.
 It changes no proxy or system registration and continues to output digital
 silence.
+
+
+### Yamaha 100 us timing-pressure gate passed
+
+The direct-Yamaha v1.3 100 us occupancy test is complete.
+
+Confirmed over 14940 callbacks:
+
+- no overlap or recursion;
+- no callback entry during outputReady;
+- all outputReady calls returned ASE_OK;
+- exact 64-sample continuity and 0/1 buffer alternation;
+- no Yamaha overload/resync/reset notifications;
+- callback mean/max 102.115/113.500 us.
+
+The driver's burst cadence adapts by serializing callback starts: the formerly
+very-short callback gap stretches to about 101-114 us and the complementary
+interval shortens, while the mean remains exactly the required 64/96 kHz rate.
+
+Ordinary ~100 us callback occupancy is therefore demoted as a Yamaha-only stall
+cause.
+
+Next bounded task: design and statically audit minimal fixed-counter
+instrumentation for the real Voicemeeter -> registered proxy -> Yamaha
+completion lifecycle. Do not add buffering, per-callback I/O, locks or waits.
+Do not register a new proxy until that diagnostic delta is source-audited and
+the owner explicitly applies the bounded diagnostic swap.
