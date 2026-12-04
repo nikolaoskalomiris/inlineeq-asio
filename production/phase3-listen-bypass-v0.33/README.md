@@ -308,3 +308,25 @@ bank-switch/bypass/state-reset counters stayed unchanged.
 This is the frozen runtime baseline for subsequent UI-only refinement. Any UI
 successor must preserve the accepted DSP, callback, Apply/Listen/bypass,
 hardware-panel and routing semantics unless explicitly reopened.
+
+
+## Post-acceptance UI refinement v1
+
+The accepted proxy/runtime remains frozen at:
+
+```text
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+The current source contains an owner-requested UI-only successor documented in
+`docs/phase3-ui-refinement-v1.md`.
+
+Use `build-ui.ps1` for this inspection pass. It builds the panel into
+`build-ui-x64`, runs UI/model presentation probes and fails if a proxy DLL is
+produced. The registered accepted ASIO proxy does not need to be unregistered or
+replaced.
+
+The UI successor removes visible development-status bands, simplifies and
+rebalances layout, normalizes sample-rate text, moves the hardware-panel and
+Listen/Apply controls, aligns editor fields, renames the graph caption, and
+removes persistent click focus outlines.

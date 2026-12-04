@@ -11044,3 +11044,47 @@ The owner requested UI changes after live acceptance. Those changes are now the
 single active frontier. They must be implemented as a post-acceptance successor
 without changing the frozen DSP/callback/control semantics unless explicitly
 authorized.
+
+
+### Post-acceptance UI refinement v1 prepared
+
+Owner-requested visual refinement has been implemented without modifying the
+accepted proxy/runtime source.
+
+Source commits:
+
+```text
+08dc6cd3cbb09184e7c276cd444e15574db3c380
+8bec65cc8c96fd70d95008f692166cddd296fab7
+```
+
+The frozen accepted runtime remains:
+
+```text
+InlineEqAsioProxy.dll
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+Implemented visible changes:
+
+- backend/runtime/backend-state diagnostic bands hidden;
+- preset summary/source-path bands hidden;
+- playback generation/preamp band hidden;
+- centered parent-background InlineEQ header;
+- Hardware Panel moved below ASIO Device;
+- clean spacing before EQ Preset and filter/graph area;
+- Listen/Apply centered in the former playback-status row;
+- graph caption renamed to `EQ Graph`;
+- graph-aligned status reduced to Sample Rate + Headroom;
+- compact sample-rate formatter with deterministic common-rate cases;
+- 1-second read-only runtime presentation refresh for future runtime rate/state
+  changes;
+- numeric editor fields aligned to a common 30-DIP row height;
+- persistent custom focus outlines removed from regular buttons and ON/OFF.
+
+A separate `build-ui.ps1` uses `build-ui-x64`; it does not build the proxy
+and fails if a proxy DLL appears in that output.
+
+**Current single frontier:** pull and run the UI-only build while the accepted
+runtime remains registered. Review the build gates before launching the UI-only
+panel for dark/light visual inspection.

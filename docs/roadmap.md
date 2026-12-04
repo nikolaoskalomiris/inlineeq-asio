@@ -1085,3 +1085,34 @@ successfully on every attempted launch.
 Treat the accepted proxy/runtime semantics as frozen. UI changes must be
 reviewed as a successor and re-run the relevant build/UI gates before replacing
 this accepted binary.
+
+
+#### Post-acceptance UI refinement v1 implementation ready for UI-only build
+
+The first owner-requested visual cleanup is implemented in source commits:
+
+```text
+08dc6cd3cbb09184e7c276cd444e15574db3c380
+8bec65cc8c96fd70d95008f692166cddd296fab7
+```
+
+Canonical UI contract:
+`docs/phase3-ui-refinement-v1.md`.
+
+The accepted ASIO proxy remains registered and frozen at:
+
+```text
+83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+This successor removes the visible development-status bands, recenters and
+respaces the UI, moves Hardware Panel beneath ASIO Device, centers Listen/Apply
+at the bottom, simplifies the graph caption/status strip, normalizes dynamic
+sample-rate formatting, aligns numeric fields, and removes persistent custom
+button focus outlines.
+
+A separate `build-ui.ps1` writes to `build-ui-x64` and explicitly rejects
+any generated `InlineEqAsioProxy.dll`.
+
+**Active gate:** UI-only owner build. Do not unregister, rebuild or replace the
+accepted proxy for this inspection.
