@@ -703,3 +703,29 @@ No stale registration cleanup is required.
 **Active gate:** start Potato with canonical `InlineEQ ASIO` and the validated
 Yamaha 96 kHz / 64-sample backend. Before touching ON/OFF, Listen or Apply,
 capture the baseline with `tools/Capture-Phase3ListenState.ps1`.
+
+
+#### v0.33 canonical live baseline closed; ON/OFF gate active
+
+Untouched live baseline passed with canonical `InlineEQ ASIO`:
+
+```text
+streamActive=1
+sampleRate=96000
+bufferSize=64
+activeGeneration=1
+activePreampDb=-5.8
+requestedEnabled=1
+appliedEnabled=1
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+callbackDeadlineMisses=0
+```
+
+Registration is canonical and legacy Phase1 is absent.
+
+**Active gate:** test upper-right ON/OFF only. Require requested/applied state
+to converge correctly, hard-bypassed blocks to advance while OFF, one bypass
+transition per state change, no preview activity/bank switch, and zero callback
+deadline misses. Listen and Apply remain untouched.
