@@ -592,3 +592,19 @@ Registration must report `InlineEQ ASIO`, the SHA256 above, and
 `LEGACY_PHASE1_KEY_PRESENT=False`. Then start the normal Yamaha 96 kHz /
 64-sample topology and take a v0.33 baseline capture before exercising Listen
 or bypass.
+
+
+## Registration-script parser correction
+
+The first live registration command did not reach `regsvr32`. PowerShell 5.1
+rejected the wrapper during parsing because an automated edit had duplicated a
+registration block inside the build-manifest regex.
+
+The wrapper has been replaced completely and is now structurally bounded to a
+single manifest-validation + preflight + registration + verification sequence.
+
+No proxy source/binary changed. The canonical build hash remains
+`271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306`.
+
+Future v0.33 builds now parse all lifecycle PowerShell scripts before CMake and
+must report `POWERSHELL_SCRIPT_PARSER_GATE=PASS`.
