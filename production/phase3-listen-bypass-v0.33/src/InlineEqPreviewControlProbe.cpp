@@ -14,12 +14,21 @@ struct Model
     std::uint64_t activeGeneration = 1;
     bool previewActive = false;
     bool activeResetOnChange = true;
+    std::uint64_t activePreviewSignature = 0;
 
-    void preview()
+    bool preview(std::uint64_t signature)
     {
+        if (previewActive &&
+            activePreviewSignature == signature)
+        {
+            return false;
+        }
+
         activeGeneration = nextGeneration++;
         previewActive = true;
         activeResetOnChange = false;
+        activePreviewSignature = signature;
+        return true;
     }
 
     void restore()
@@ -27,6 +36,7 @@ struct Model
         activeGeneration = nextGeneration++;
         previewActive = false;
         activeResetOnChange = true;
+        activePreviewSignature = 0;
     }
 
     void apply()
@@ -35,6 +45,7 @@ struct Model
         committedGeneration = activeGeneration;
         previewActive = false;
         activeResetOnChange = true;
+        activePreviewSignature = 0;
     }
 };
 
@@ -72,7 +83,12 @@ void testCommitPreviewRestore()
 {
     Model model;
 
-    model.preview();
+    const bool firstPublished =
+        model.preview(100);
+
+    require(
+        firstPublished,
+        "first preview was not published");
 
     require(
         model.previewActive,
@@ -89,11 +105,27 @@ void testCommitPreviewRestore()
     const std::uint64_t firstPreview =
         model.activeGeneration;
 
-    model.preview();
+    const bool duplicatePublished =
+        model.preview(100);
+
+    require(
+        !duplicatePublished,
+        "identical preview incorrectly published a new generation");
+
+    require(
+        model.activeGeneration == firstPreview,
+        "identical preview advanced active generation");
+
+    const bool changedPublished =
+        model.preview(200);
+
+    require(
+        changedPublished,
+        "changed preview did not publish");
 
     require(
         model.activeGeneration > firstPreview,
-        "second preview did not publish a later generation");
+        "changed preview did not publish a later generation");
 
     require(
         model.committedGeneration == 1,
@@ -135,6 +167,7 @@ int main()
 
         testCommitPreviewRestore();
         std::cout << "PREVIEW_COMMIT_RESTORE=PASS\n";
+        std::cout << "PREVIEW_DUPLICATE_SUPPRESSION=PASS\n";
 
         std::cout << "PREVIEW_CONTROL_LOGIC=PASS\n";
         return 0;
