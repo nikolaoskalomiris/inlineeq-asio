@@ -311,3 +311,24 @@ identity, relevant audio/PnP event evidence and callback progression on the next
 recurrence. Any InlineEQ-versus-direct-Yamaha A/B must start from a clean audio
 state and compare matched exposure windows rather than switching A1 after the
 fault.
+
+
+#### Direct MMDevice healthy/stall comparison gate
+
+Post-stall evidence confirms that enabling the UR22mkII Windows endpoint
+restored playback without restarting either `audiodg.exe` or
+`voicemeeter8x64.exe`. Driver/package identity is pinned in
+`docs/evidence/2026-12-04-post-stall-process-driver-baseline.md`.
+
+The next bounded gate is a direct MMDevice state/default-endpoint comparison.
+Use the committed read-only
+`tools/Capture-AudioStallState.ps1` once in the current healthy state and
+again unchanged at the next recurrence before touching any endpoint.
+
+Acceptance evidence is a diff of exact IMMDevice states/default roles and
+endpoint IDs, together with process/service identity, recent System audio/PnP
+events and InlineEQ callback status. Do not infer MMDevice ACTIVE/DISABLED/
+NOTPRESENT/UNPLUGGED state from generic `Get-PnpDevice Status=Unknown`.
+
+Phase 3 staged-live publication remains paused until this endpoint/VAIO
+recurrence is better isolated.
