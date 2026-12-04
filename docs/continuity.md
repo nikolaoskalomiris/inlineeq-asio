@@ -9784,3 +9784,40 @@ than reusing the atomic file-save path for every drag update. The design ceiling
 is 30 control publications/second; coefficient preparation remains non-realtime
 and the callback receives only immutable bank swaps with no new FIFO or audio
 transport buffering.
+
+
+### Existing v0.31 Apply path validated; canonical preset restoration pending
+
+Owner runtime validation passed with a deliberately distinguishable temporary
+payload:
+
+```text
+preampDb=-6.0
+band 1 = PK 48 Hz / -9.8 dB / Q 0.3
+STAGING_FNV1A64=262871D706598D08
+activeGeneration=2
+activeSourceFnv1a64=262871D706598D08
+activePreampDb=-6.000000
+callbackBankSwitches=1
+callbackStateResets=1
+callbackDeadlineMisses=0
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+**Confirmed:** the existing v0.31 Apply action sends the exact staged JSON
+payload through the live-preset v1 worker and activates the corresponding
+prepared bank. This closes the Apply correctness gate independently of UI/JSON
+normalizer behavior.
+
+**Current single active gate:** restore the canonical
+`DT770-Oratory1990.json` baseline before any new implementation. Expected
+runtime identity after Reset + Apply is:
+
+```text
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+```
+
+After restoration is verified, proceed to the bounded Listen + top-right
+requested/applied bypass successor described in
+`docs/phase3-apply-listen-bypass-v1.md`.
