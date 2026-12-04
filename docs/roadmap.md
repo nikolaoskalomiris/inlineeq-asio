@@ -264,3 +264,26 @@ gate is closed.
 Next active gate: review a Windows PowerShell 5.1 command sequence implementing
 that procedure. **Do not execute the registry swap until the command sequence
 has been reviewed and accepted.**
+
+
+#### Target proxy lifecycle measured; Phase 3 publication validation resumes
+
+The controlled v0.32 observer run closed the target-specific callback-contract
+question. Canonical evidence is recorded in
+`docs/voicemeeter-proxy-lifecycle-observation-2026-12-04.md`.
+
+At Yamaha 96 kHz / 64 samples, all 59413 observed callbacks were
+`directProcess=true`, non-overlapping, non-recursive and single-threaded.
+Voicemeeter called proxy `outputReady()` exactly once inside every forwarded
+callback on that same thread. Every resulting backend outputReady was deferred
+until after proxy EQ and returned `ASE_OK`. No outside/cross-thread/duplicate
+outputReady behavior or ASIO overload/resync/reset/rate/buffer-size notification
+was observed.
+
+Therefore the known generic v0.12 bridge defect no longer blocks runtime work
+for the exact validated Yamaha/Voicemeeter topology. It remains a required
+future successor fix before broader backend/rate or generic-production claims.
+
+**Next active gate:** resume the paused v0.31 staged-live
+`Apply to Playback` validation against the restored validated v0.12 runtime.
+Do not add requested/applied bypass UI until that publication validation passes.
