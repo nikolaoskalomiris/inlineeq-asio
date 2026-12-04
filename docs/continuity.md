@@ -11430,3 +11430,17 @@ self-unregistration return `E_ACCESSDENIED`.
 
 **Current single frontier:** owner clean MSVC build of v0.34. Do not register or
 load the successor. The accepted v0.33 proxy remains untouched and registered.
+
+
+### v0.34 final pre-build source audit complete
+
+Pinned source commit:
+`3b4ac361c280242c23ecce0835492dbd845400f0`.
+
+The selected-pair shadow storage is 64-byte aligned and lifecycle-only
+allocated. Static realtime scan found no allocation, locks, waits, logging,
+filesystem/registry or GUI operations in the new bridge execution path.
+
+The accepted v0.33 proxy source blob remains unchanged.
+
+**Current single frontier:** owner clean v0.34 build. No registration/load.

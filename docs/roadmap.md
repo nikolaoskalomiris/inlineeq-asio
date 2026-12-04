@@ -1395,3 +1395,17 @@ build directory: build-successor-x64
 all inherited gates plus bridge model/state tests and source-isolation gates.
 Do not register/load the resulting DLL until its binary identity and source
 diff are reviewed.
+
+
+#### v0.34 final source audit complete; owner build only
+
+Final source commit:
+`3b4ac361c280242c23ecce0835492dbd845400f0`.
+
+Static audit confirms the successor remains isolated and realtime-safe by
+construction at source level. Shadow buffers are 64-byte aligned and allocated
+outside realtime.
+
+**Active gate:** clean owner MSVC build of
+`production/phase5-callback-bridge-v0.34/build.ps1`. Do not register or load
+the resulting DLL until the transcript and binary identity are reviewed.
