@@ -660,11 +660,27 @@ if (MSVC)
 endif()
 
 
+# Deterministic product-contract probe for the required buffer-size set and the
+# sample-rate/buffer-size target matrix. No driver is loaded.
+add_executable(InlineEqBufferSizeContractProbe
+    src/InlineEqBufferSizeContractProbe.cpp
+    src/BufferSizePolicy.cpp
+    src/BufferSizePolicy.h
+)
+target_include_directories(InlineEqBufferSizeContractProbe PRIVATE src)
+target_compile_features(InlineEqBufferSizeContractProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqBufferSizeContractProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
 # Manual read-only backend capability probe. It initializes only the configured
 # backend, queries canSampleRate() for a bounded candidate list, and never calls
 # setSampleRate(), start(), createBuffers(), or controlPanel().
 add_executable(InlineEqSampleRateCapabilityProbe
     src/InlineEqSampleRateCapabilityProbe.cpp
+    src/BufferSizePolicy.cpp
+    src/BufferSizePolicy.h
     src/BackendSelection.cpp
     src/BackendSelection.h
 )
