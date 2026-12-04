@@ -537,3 +537,29 @@ must not be required after deterministic reserialization.
 requested/applied ON/OFF plus bottom Listen/Apply controls and the in-memory
 coalesced preview path described in
 `docs/phase3-apply-listen-bypass-v1.md`.
+
+
+#### v0.33 source implemented; clean-build gate
+
+The bounded Listen/bypass successor now exists at
+`production/phase3-listen-bypass-v0.33/`, copied from frozen v0.31.
+
+Source implementation includes top-right requested/applied bypass, bottom
+Listen/Apply, in-memory coalesced preview, committed-bank restoration,
+single-owner/crash rollback, and the 34 ms control-rate ceiling.
+
+Realtime audit confirms the ASIO callback bridge is unchanged. The only
+`processOutputBuffer()` delta is the immutable per-bank flag controlling
+whether a generation/signature change requests an IIR-state reset.
+
+**Active gate:** clean Windows x64 build using the pinned ASIO SDK. Required
+new probe output:
+
+```text
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+All inherited build probes must also pass. Do not register the v0.33 proxy
+until this gate closes.
