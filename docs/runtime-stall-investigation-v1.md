@@ -835,3 +835,43 @@ and the endpoint mix.
 
 Next bounded step: obtain the supported per-session Core Audio peak for the
 active Chrome session, read-only, while preserving the wedged state.
+
+
+## Confirmed session-level zero is system-wide evidence, not a Chrome lead
+
+The owner additionally probed the already-active Chrome Core Audio session while
+the persistent recurrent failure remained present.
+
+The session reported:
+
+```text
+State=Active
+MasterVolume=1.000000000
+Mute=False
+IAudioMeterInformation=SUPPORTED
+MeteringChannels=2
+```
+
+Thirty 200 ms session-peak samples all returned HRESULT 0 and exactly
+`0.000000000`.
+
+This result must not be interpreted as a Chrome-specific lead. Earlier canonical
+stall evidence had already established that ordinary local audio files also fail
+and local video playback advances only in brief bursts / very low frame rate in
+the same failure mode.
+
+**Confirmed:** an application Core Audio session can remain Active, unmuted and
+at full session volume while its own meter and the endpoint meter both remain
+zero during the system-wide stall.
+
+**Confirmed:** the fault is broader than Chrome and should no longer be pursued
+through application-specific session probes.
+
+**Strongly supported:** the next useful evidence layer is system-wide Windows
+audio-engine scheduling/ETW state (including DPC/ISR/CPU correlation), not
+another individual playback application.
+
+Next bounded step: verify the locally available Windows Performance Recorder
+profiles and current WPR state, then capture the ongoing stalled state with the
+built-in Audio and CPU profiles if available. Preserve the wedged state until
+that trace is obtained.

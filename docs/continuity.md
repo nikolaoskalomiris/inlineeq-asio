@@ -8666,3 +8666,19 @@ remain Active while the endpoint mix is zero during the recurrence.
 
 Next bounded investigation step: read-only per-session peak measurement for the
 active Chrome session. Do not recover/restart yet.
+
+
+### Confirmed - application-specific probe branch closed; move to system ETW
+
+The active Chrome Core Audio session remained `Active`, volume 1.0, unmuted,
+with a supported two-channel session meter, but thirty session-peak samples were
+all exactly zero.
+
+This is consistent with the already-confirmed system-wide failure in which local
+audio files also fail and local video playback advances only in short bursts.
+It is not a Chrome-specific fault discriminator.
+
+Do not spend further investigation steps on individual playback applications.
+The next bounded evidence layer is Windows Performance Recorder system tracing
+for the audio engine plus CPU/DPC/ISR activity while the current wedged state is
+preserved.
