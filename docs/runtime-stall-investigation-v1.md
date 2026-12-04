@@ -1,6 +1,6 @@
 # Runtime audio-stall investigation v1
 
-Status: **bounded comparison complete; no longer blocks Phase 3**
+Status: **reopened; recurrence blocks Phase 3 live-publication runtime validation**
 
 The exact root cause is not proven. The captured failure showed healthy
 InlineEQ/Yamaha callback execution while the Windows/Voicemeeter path was
@@ -582,3 +582,43 @@ For roadmap purposes the incident is sufficiently bounded and no longer blocks
 Phase 3 step 6. Reopen this investigation only if the same failure mode recurs
 with Equalizer APO / VoicemeeterClient still absent.
 
+
+
+## Recurrence after Equalizer APO / VoicemeeterClient removal - 2026-12-04
+
+The same whole-audio-engine failure mode recurred after the prior controlled
+removal comparison had completed and Phase 3 step 6 had begun.
+
+Owner observation during the v0.31 GUI publication-boundary runtime observation:
+
+- the v0.31 standalone control panel had been opened;
+- `Apply to Playback` had **not** been clicked, so no v0.31 live-preset
+  publication had been requested;
+- Voicemeeter indicators froze;
+- audio became silent and video playback also stopped/progressed abnormally;
+- Voicemeeter `Restart Audio Engine` did not recover playback;
+- switching A1 to direct `Yamaha Steinberg USB ASIO` and back to
+  `InlineEQ ASIO Phase1` did not recover playback;
+- closing and reopening Voicemeeter also did not recover playback;
+- the owner reports Equalizer APO and `VoicemeeterClient.exe` remain removed.
+
+This recurrence satisfies the document's explicit reopen condition. The earlier
+45-minute stable post-removal interval remains valid evidence for that interval,
+but removal is no longer sufficient evidence that the stall trigger was
+eliminated.
+
+**Confirmed:** this recurrence occurred before any v0.31 explicit live-preset
+publication, so no v0.31 bank switch caused the incident.
+
+**Strongly supported:** Equalizer APO / `VoicemeeterClient.exe` is no longer a
+sufficient leading explanation for this failure mode.
+
+**Unknown:** whether the initiating fault is Windows audio/VAIO, Voicemeeter
+host/virtual-input lifecycle, Yamaha USB/WDM/ASIO lifecycle, or an interaction
+involving InlineEQ proxy allocation/teardown.
+
+Because recovery actions were already attempted before this recurrence was
+reported, the original pristine pre-recovery state cannot be reconstructed.
+While the machine remains wedged, capture the same read-only runtime/log/PnP/
+service/event evidence defined above before rebooting. Do not start live-preset
+publication validation until the recurrence is bounded.

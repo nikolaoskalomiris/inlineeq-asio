@@ -86,9 +86,12 @@ Required sequence:
    rather than assuming every backend/runtime accepts live publication.
    Reusable live-preset and bypass-client extractions are complete and
    runtime-validated against the already registered validated v0.12 stream.
-   Current bounded subtask: add application-owned staging JSON plus one explicit
-   GUI publication action and structured runtime capability/error state. Do not
-   add requested/applied bypass UI until that publication boundary is validated.
+   Current bounded subtask: the application-owned staging JSON / explicit GUI
+   publication implementation is built, but runtime publication validation is
+   blocked because the whole-audio-engine stall recurred before any Apply action
+   with Equalizer APO / VoicemeeterClient still removed. Reopen
+   `docs/runtime-stall-investigation-v1.md` and bound the recurrence before
+   testing publication, Listen-mode audition or requested/applied bypass UI.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.

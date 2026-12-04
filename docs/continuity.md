@@ -8527,3 +8527,39 @@ normal Voicemeeter/Yamaha stream and launch only the newly built v0.31
 `InlineEqControlPanel.exe`. Do not click `Apply to Playback`. Observe the
 runtime/backend and playback/publication status surfaces before any live
 publication attempt.
+
+
+### Reopened - whole-audio-engine stall recurred after removal comparison
+
+During the v0.31 control-panel runtime observation, before any
+`Apply to Playback` action, the owner reported recurrence of the established
+whole-audio-engine stall:
+
+- Voicemeeter meters froze;
+- audio became silent and video playback was also affected;
+- `Restart Audio Engine` did not recover;
+- switching A1 to direct Yamaha and back to InlineEQ did not recover;
+- closing/reopening Voicemeeter did not recover;
+- Equalizer APO and `VoicemeeterClient.exe` remain removed per the owner.
+
+This directly satisfies the reopen condition in
+`docs/runtime-stall-investigation-v1.md`.
+
+The earlier post-removal 45-minute stable interval remains **Confirmed** for
+that observation only. The prior inference that Equalizer APO / Voicemeeter
+integration was involved is weakened by recurrence after removal and must not
+be treated as a sufficient explanation.
+
+No v0.31 live publication had occurred when the recurrence appeared, so the new
+GUI publication path is not implicated by a bank switch or coefficient change.
+
+Current stop condition: do not test `Apply to Playback`, do not add/validate
+continuous Listen mode, and do not advance to requested/applied bypass GUI
+runtime validation until the current wedged state is captured read-only and the
+failure layer is bounded again.
+
+Next bounded step: while the system is still wedged, run the canonical
+read-only stalled-state PowerShell capture from
+`docs/runtime-stall-investigation-v1.md`. Recovery actions have already been
+attempted, so retain the resulting capture as the current post-recovery-attempt
+state before reboot.
