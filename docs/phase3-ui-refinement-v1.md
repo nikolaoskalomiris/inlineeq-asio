@@ -1,6 +1,6 @@
 # Phase 3 post-acceptance UI refinement v1
 
-Status: **implementation committed; UI-only owner build and live inspection pending**
+Status: **UI-only owner build PASS; live visual inspection pending**
 
 ## Frozen runtime boundary
 
@@ -172,3 +172,32 @@ The owner should inspect both dark and light mode for:
 Runtime behavior should remain the already accepted behavior. If desired after
 visual acceptance, a short status capture can confirm the registered proxy hash
 remains `83EC24F5...7E59` with zero callback deadline misses.
+
+
+## UI-only owner build result
+
+Built from repository HEAD
+`cf8d1925ef4bcc2fa02c4e3ab73a5ee1bb73e251`.
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+Panel artifact:
+
+```text
+InlineEqControlPanel.exe
+345088 bytes
+SHA256 35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A1F77E302A380FB61
+```
+
+The build produced no proxy DLL, so the accepted registered runtime remains
+`83EC24F5...7E59`.
+
+**Next gate:** owner dark/light live visual inspection of this exact panel
+binary against the already accepted proxy.

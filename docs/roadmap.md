@@ -1116,3 +1116,30 @@ any generated `InlineEqAsioProxy.dll`.
 
 **Active gate:** UI-only owner build. Do not unregister, rebuild or replace the
 accepted proxy for this inspection.
+
+
+#### Post-acceptance UI refinement v1 UI-only build passed
+
+The isolated owner build from
+`cf8d1925ef4bcc2fa02c4e3ab73a5ee1bb73e251` passed:
+
+```text
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+UI candidate:
+
+```text
+InlineEqControlPanel.exe
+SHA256 35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A1F77E302A380FB61
+bytes 345088
+```
+
+**Active gate:** live visual inspection in dark and light mode against the
+already accepted proxy `83EC24F5...7E59`. No proxy registration/build change
+is required.

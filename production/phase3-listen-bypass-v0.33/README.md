@@ -330,3 +330,19 @@ The UI successor removes visible development-status bands, simplifies and
 rebalances layout, normalizes sample-rate text, moves the hardware-panel and
 Listen/Apply controls, aligns editor fields, renames the graph caption, and
 removes persistent click focus outlines.
+
+
+### UI-only build result
+
+The isolated UI successor build passed all presentation/model gates and
+confirmed no proxy DLL was generated.
+
+```text
+UI_ONLY_BUILD=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+InlineEqControlPanel.exe SHA256 35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A1F77E302A380FB61
+```
+
+The accepted ASIO runtime remains unchanged and registered at
+`83EC24F5...7E59`. Launch the panel from `build-ui-x64\Release` for visual
+inspection; do not register anything from the UI-only build.

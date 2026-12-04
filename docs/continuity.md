@@ -11088,3 +11088,68 @@ and fails if a proxy DLL appears in that output.
 **Current single frontier:** pull and run the UI-only build while the accepted
 runtime remains registered. Review the build gates before launching the UI-only
 panel for dark/light visual inspection.
+
+
+### UI-only owner build - PASS
+
+Owner clean-built the UI successor from
+`cf8d1925ef4bcc2fa02c4e3ab73a5ee1bb73e251` using the isolated
+`build-ui-x64` output.
+
+Build environment:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+```
+
+Deterministic gates:
+
+```text
+UI_BUILD_SCRIPT_PARSER_GATE=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+UI candidate:
+
+```text
+InlineEqControlPanel.exe
+345088 bytes
+SHA256 35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A1F77E302A380FB61
+```
+
+Other UI-only artifacts:
+
+```text
+InlineEqControlPanelStateProbe.exe
+27648 bytes
+SHA256 86659264A195D59B3CB0D904A20777F844E41FA3E827A9DCB9E06C35C7D2CC04
+
+InlineEqPresetEditorModelProbe.exe
+158208 bytes
+SHA256 81E6EBB80B413969A37FF652D7C30D8D3136F8DA03EDAAC6F3E3A77D2F4DBF3B
+```
+
+Preset fixtures were copied successfully beside the UI-only panel.
+
+Warnings are non-gating and unchanged in class: shared-control-block alignment
+padding (C4324) and the existing unused `app` parameter warning (C4100) in the
+panel. No compile/link/test failure occurred.
+
+**Confirmed:** no `InlineEqAsioProxy.dll` was produced in
+`build-ui-x64\Release`; the accepted registered proxy therefore remains
+untouched.
+
+**Current single frontier:** launch
+`build-ui-x64\Release\InlineEqControlPanel.exe` against the accepted live
+proxy and perform dark/light visual inspection. Do not rebuild, unregister or
+replace the accepted ASIO proxy for this gate.
