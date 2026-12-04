@@ -11533,3 +11533,22 @@ automatically restores v0.33 if candidate postflight fails.
 **Current single frontier:** owner controlled candidate live regression at the
 unchanged Yamaha 96 kHz / 64-sample target, followed by a mandatory v0.33
 rollback drill.
+
+### v0.34 candidate switch PowerShell parser defect fixed
+
+The first owner `Status` attempt against
+`tools/Switch-InlineEqV034Candidate.ps1` failed in the PowerShell parser before
+any file validation or registry access completed.
+
+Root cause: the SHA256 mismatch diagnostic used `$hash:` inside a
+double-quoted string. Windows PowerShell parsed the colon as part of a scoped
+variable reference and rejected the script.
+
+Commit `0e7707033be8da8d3f34d22e4fe203c7be92f2a0` delimits the value as
+`$($hash):`. A static scan of the corrected script finds no remaining
+`$name:` interpolation hazards. No candidate identity, registration behavior,
+callback code, or live-system state changed.
+
+**Current single frontier remains:** owner read-only `Status` on the corrected
+script, then the controlled v0.34 candidate live regression at Yamaha
+96 kHz / 64 samples and mandatory v0.33 rollback drill.
