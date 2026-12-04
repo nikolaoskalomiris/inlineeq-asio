@@ -8632,3 +8632,22 @@ unplugged endpoint state as the immediate explanation.
 
 Next bounded investigation step: read-only `IAudioMeterInformation` sampling on
 the default render endpoint while the wedged state is preserved.
+
+
+### Confirmed - Core Audio endpoint meter is zero during recurrent freeze
+
+Direct `IAudioMeterInformation` activation on the active default
+`Voicemeeter Input (VB-Audio Voicemeeter VAIO)` render endpoint succeeded.
+Thirty `GetPeakValue` samples at 200 ms intervals all returned HRESULT 0 and
+exactly `0.000000000` while playback was being attempted.
+
+This confirms the Windows Settings volume indicator is reflecting a real
+zero-level Core Audio endpoint state rather than only a frozen UI presentation.
+
+**Strongly supported:** the persistent fault is in the application ->
+Windows audio-engine/session -> active VAIO endpoint path, before the healthy
+InlineEQ/Yamaha callback processing observed downstream.
+
+Next single bounded investigation step: read-only Core Audio session enumeration
+on that default render endpoint to identify whether the playback session still
+exists and whether Windows reports it Active.

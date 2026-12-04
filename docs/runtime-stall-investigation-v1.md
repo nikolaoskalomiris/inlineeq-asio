@@ -761,3 +761,44 @@ Next bounded step: query `IAudioMeterInformation` on the default render endpoint
 repeatedly while playback is being attempted. This is read-only and will
 distinguish a frozen/zero Core Audio engine meter from a UI-only meter defect.
 Do not restart services, change endpoints/A1, or reboot before that capture.
+
+
+## Confirmed zero Core Audio endpoint peak during recurrence
+
+While playback was being attempted and the recurrent system remained wedged, the
+owner queried `IAudioMeterInformation` directly on the default Core Audio
+Multimedia render endpoint.
+
+The default endpoint lookup, endpoint-state query and meter activation all
+succeeded:
+
+```text
+GetDefaultAudioEndpoint HRESULT=0x00000000
+EndpointState=0x00000001
+Activate(IAudioMeterInformation) HRESULT=0x00000000
+MeteringChannels=8
+HardwareSupportMask=0x00000007
+```
+
+Thirty peak samples were taken at 200 ms intervals over approximately six
+seconds. Every call returned HRESULT 0 and every peak value was exactly:
+
+```text
+0.000000000
+```
+
+**Confirmed:** the frozen Windows Settings meter is not merely a presentation
+defect. Core Audio's endpoint metering API itself observes zero render level on
+the active default Voicemeeter VAIO endpoint during attempted playback.
+
+**Strongly supported:** non-zero application audio is not reaching the default
+VAIO render endpoint through the Windows audio-engine/session path during the
+persistent failure.
+
+This does not yet distinguish whether the application audio session is absent,
+inactive/stopped, or active but producing/being rendered as zero. It also does
+not by itself establish the initiating component.
+
+Next bounded step: enumerate Core Audio audio sessions on the same default render
+endpoint read-only, including session state and owning process identity. Preserve
+the wedged state; do not restart services, endpoints, Voicemeeter or Windows.
