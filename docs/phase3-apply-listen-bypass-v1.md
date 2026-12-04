@@ -351,3 +351,84 @@ serializer is:
 ```
 
 Gate A and canonical restoration are now closed.
+
+
+## v0.33 bounded successor source implementation
+
+A new snapshot was created from the frozen v0.31 Git tree:
+
+`production/phase3-listen-bypass-v0.33/`
+
+v0.31 remains unchanged.
+
+Implemented source boundary:
+
+- upper-right EQ ON/OFF using the existing bypass v1 mapping;
+- requested/applied bypass transitions are rendered distinctly;
+- bottom `Listen` and `Apply` controls;
+- preset row contains only local preset operations;
+- Listen is single-owner across panels through
+  `Local\InlineEQPreviewListenOwner_v1`;
+- fixed-size preview v1 shared-memory payload for 10 filters plus preamp/channels;
+- odd/even payload-version copy validation on the non-realtime worker;
+- one fixed 34 ms GUI timer while Listen is active;
+- model edits only mark the latest preview state dirty;
+- preview submission does not wait for coefficient preparation;
+- synchronous Listen-off rollback ignores stale async preview responses and
+  waits for its own request sequence;
+- Apply updates the committed prepared-bank baseline;
+- Listen preview updates only the active bank;
+- Listen OFF republishes the committed bank;
+- panel close is blocked if committed playback cannot be restored;
+- proxy monitors the Listen-owner mutex and automatically restores committed
+  playback if the owner process exits unexpectedly;
+- preview updates preserve IIR state across coefficient changes;
+- Apply/restore retain the established state-reset policy;
+- full headroom scanning is omitted from the 30 Hz preview worker path; schema
+  and current-stream validation remain authoritative and coefficient
+  preparation stays off realtime;
+- Apply remains the durable disk-backed publication path.
+
+A deterministic build probe was added:
+
+`InlineEqPreviewControlProbe.exe`
+
+Expected:
+
+```text
+PREVIEW_WIRE_PAYLOAD=PASS
+PREVIEW_COMMIT_RESTORE=PASS
+PREVIEW_CONTROL_LOGIC=PASS
+```
+
+### Realtime source audit
+
+Compared against v0.31:
+
+- `outputReady()`: unchanged;
+- `forwardBufferSwitch()`: unchanged;
+- `forwardBufferSwitchTimeInfo()`: unchanged;
+- `processOutputBuffer()`: identical except for adding
+  `bank.resetStateOnGenerationChange` to the existing
+  coefficient-signature reset condition.
+
+The v0.33 `processOutputBuffer()` source contains no:
+
+- Sleep/wait;
+- mutex/lock;
+- file I/O;
+- registry access;
+- event/IPC creation/signaling;
+- logging;
+- allocation/free.
+
+No new audio FIFO or audio transport buffer exists.
+
+### Active gate
+
+v0.33 is **not yet approved for registration**.
+
+The next gate is a clean Windows x64 owner build with the pinned ASIO SDK and
+all inherited/self-test gates, including the new preview probe. Only after that
+build passes should a controlled v0.33 registration/live test replace v0.12
+temporarily.
