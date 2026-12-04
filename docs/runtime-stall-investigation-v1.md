@@ -1171,3 +1171,46 @@ Next bounded step: inspect sampled CPU stacks/modules for `audiodg.exe` from
 the same ETL to determine whether its observed CPU time is in the audio-engine
 processing path or only unrelated/control activity. No new runtime reproduction
 is required.
+
+
+## ETW branch closed; pivot to causal topology A/B
+
+The final sampled-profile report from the stalled-state ETL does not show a
+system-wide CPU pressure or generic low-latency scheduling problem.
+
+Relevant observations:
+
+```text
+Idle / ntoskrnl.exe: 94.46% sampled usage
+
+audiodg.exe samples include:
+  portcls.sys
+  ks.sys
+  vbvoicemeetervaio64_win10.sys
+  audiodg.exe
+  AUDIOKSE.dll
+
+voicemeeter8x64.exe samples include:
+  AudioSes.dll
+  InlineEqAsioProxy.dll
+  ysusb_asio64.dll
+```
+
+Together with the prior CSwitch data, this confirms that AudioDg and
+Voicemeeter were receiving CPU and that sampled execution reached the relevant
+Windows audio, Voicemeeter VAIO, InlineEQ proxy and Yamaha ASIO modules while
+the failure was present.
+
+**Confirmed:** this captured recurrence is not explained by aggregate CPU load,
+DPC/ISR latency, total AudioDg starvation, endpoint/default-route loss,
+mute/volume policy, or ASIO callback cessation.
+
+**Unknown:** which component first enters the live-but-nonprogressing state.
+
+The ETW branch is therefore closed as non-discriminating. Do not spend further
+owner time on additional generic trace extraction from this incident.
+
+The next investigation must be causal, not descriptive: after recovery, run a
+controlled topology A/B that changes only whether the InlineEQ proxy is in the
+active Voicemeeter A1 path. The validated v0.12 binary remains the only proxy
+candidate; no successor may be registered for this test.

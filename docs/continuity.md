@@ -8832,3 +8832,20 @@ or exclude long waits/blocking on that thread.
 
 Next bounded investigation step: sampled-profile/module analysis of
 `audiodg.exe` from the existing ETL.
+
+
+### ETW branch closed; causal topology A/B is next
+
+The final sampled-profile report shows the machine overwhelmingly idle
+(94.46% Idle/ntoskrnl sampled usage) while `audiodg.exe` samples reach
+`portcls.sys`, `ks.sys`, `vbvoicemeetervaio64_win10.sys`, and
+`AUDIOKSE.dll`; Voicemeeter samples reach `AudioSes.dll`,
+`InlineEqAsioProxy.dll`, and `ysusb_asio64.dll`.
+
+This closes the generic performance/tuning branch. The recurrent failure is a
+live-but-nonprogressing audio-path state, not a demonstrated CPU/DPC scheduling
+failure.
+
+Next bounded step after recovery is a controlled topology A/B with the validated
+v0.12 proxy either absent from or present in the active Voicemeeter A1 path.
+No more generic ETW extraction is warranted from the current trace.
