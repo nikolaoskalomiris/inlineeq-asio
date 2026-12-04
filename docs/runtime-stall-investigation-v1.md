@@ -985,3 +985,26 @@ The DPC/ISR hypothesis is closed for this incident.
 Next bounded step: inspect the AudioEngine ETW provider from the same ETL for
 engine glitch/hang/failure events. Do not collect another live trace unless the
 existing ETL proves insufficient.
+
+
+## AudioEngine provider extraction attempt was empty
+
+The first provider-filtered `xperf -a dumper` extraction attempt produced:
+
+```text
+InlineEQ-stall-20261204-044701-AudioEngine.txt
+```
+
+Inspection of the complete file shows it contains only the xperf dumper schema
+header: it begins with `BeginHeader` and ends with `EndHeader`, with no
+runtime event rows after the header.
+
+Therefore this extraction is **not evidence** that the Windows AudioEngine
+provider emitted no events. The provider GUID supplied for that extraction did
+not select runtime events from this trace/build and must not be reused without
+first resolving the provider identity from the local WPR/WPT installation.
+
+Next bounded step: query WPR's locally registered provider identities for
+`AudioEngine` / Windows audio providers, then re-run the existing ETL
+extraction with the exact returned provider GUID. No new runtime reproduction is
+required.

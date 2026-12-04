@@ -8733,3 +8733,18 @@ whole-audio/video stall.
 Next bounded investigation step: analyze only the `AudioEngine` provider from
 the already captured ETL for glitch/hang/failure evidence. No new runtime
 reproduction is required for this step.
+
+
+### Correction - first AudioEngine xperf extraction contained header only
+
+The uploaded `InlineEQ-stall-20261204-044701-AudioEngine.txt` contains only
+the xperf dumper schema header (`BeginHeader` through `EndHeader`) and no
+runtime event rows.
+
+Do not interpret this as "AudioEngine emitted no events." The provider filter
+identity used for that extraction was not valid for selecting runtime events on
+this Windows/WPT build.
+
+Next bounded investigation step: resolve the exact locally registered
+`AudioEngine` / Windows audio provider GUID from WPR/WPT, then re-extract from
+the already captured ETL. No new stall reproduction is needed.
