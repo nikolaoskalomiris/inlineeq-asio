@@ -297,3 +297,57 @@ The canonical filter values are the repository preset values, including band 1
 PK 47 Hz / -9.9 dB / Q 0.29.
 
 Do not begin Listen implementation until this restoration is verified.
+
+
+## Canonical restoration result - PASS; hash semantics corrected
+
+The owner restored the exact Oratory1990 semantic values with Reset + Apply.
+
+Restored staged payload:
+
+```text
+preampDb=-5.8
+band 1 = PK 47 Hz / -9.9 dB / Q 0.29
+all remaining bands = canonical repository Oratory1990 values
+STAGING_BYTES=909
+STAGING_FNV1A64=96F47CFDF515B6CF
+```
+
+Runtime:
+
+```text
+activeGeneration=3
+activeSourceFnv1a64=96F47CFDF515B6CF
+activePreampDb=-5.800000
+callbackBankSwitches=2
+callbackStateResets=2
+callbackDeadlineMisses=0
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+The previous expectation that restoration should return
+`activeSourceFnv1a64=7A3D83EE12CE8281` was incorrect.
+
+`sourceFnv1a64` is a **byte identity**, not a semantic preset identity.
+The initial runtime value `7A3D83EE12CE8281` described the preset file bytes
+loaded beside the proxy. The v0.31 Apply path deterministically serializes the
+same semantic preset into staging JSON before publication. That deterministic
+serialization is 909 bytes and hashes to
+`96F47CFDF515B6CF`.
+
+Therefore canonical restoration is established by:
+
+1. exact canonical schema/filter/preamp semantics;
+2. staging-file FNV == runtime active-source FNV;
+3. runtime preamp match;
+4. generation/bank-switch advancement;
+5. zero callback deadline misses.
+
+The canonical post-Apply serialized runtime byte identity for the current
+serializer is:
+
+```text
+96F47CFDF515B6CF
+```
+
+Gate A and canonical restoration are now closed.
