@@ -608,3 +608,23 @@ No proxy source/binary changed. The canonical build hash remains
 
 Future v0.33 builds now parse all lifecycle PowerShell scripts before CMake and
 must report `POWERSHELL_SCRIPT_PARSER_GATE=PASS`.
+
+
+## Registration stale-state audit
+
+Canonical v0.33 registration succeeded and the known Phase1 ASIO key is absent.
+
+A cross-view audit now checks Registry64 and Registry32 for shadow ASIO entries,
+same-CLSID duplicates, stale InprocServer32 paths and legacy Phase1 state.
+
+Expected:
+
+```text
+Registry64: exactly one InlineEQ ASIO entry -> canonical v0.33 DLL
+Registry32: no InlineEQ ASIO entry and no InlineEQ CLSID
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+Rollback binaries/scripts are intentionally preserved and are not stale
+registration state.
