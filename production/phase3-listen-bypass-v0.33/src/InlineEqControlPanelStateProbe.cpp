@@ -25,9 +25,11 @@ bool expectHardware(
     const char* name,
     const InlineEqControlPanelState::HardwarePanelEvaluation& value,
     bool launchEnabled,
+    InlineEqControlPanelState::HardwarePanelRoute route,
     const wchar_t* message)
 {
     if (value.launchEnabled != launchEnabled ||
+        value.route != route ||
         value.message != message)
     {
         std::fprintf(stderr, "%s failed\n", name);
@@ -120,35 +122,75 @@ int main()
         L"No backend is selected.");
 
     ok &= expectHardware(
-        "hardware-ready",
-        evaluateHardwarePanel(
+        "hardware-live-ready",
+        evaluateHardwarePanel({
             true,
-            RuntimeAvailability::Unavailable),
+            L"{A}",
+            true,
+            L"{A}",
+            RuntimeAvailability::Available}),
         true,
-        L"Hardware panel: ready for the selected ASIO device.");
+        HardwarePanelRoute::LiveBackend,
+        L"Hardware panel: live access available.");
 
     ok &= expectHardware(
-        "hardware-allocated",
-        evaluateHardwarePanel(
+        "hardware-live-selection-mismatch",
+        evaluateHardwarePanel({
             true,
-            RuntimeAvailability::Available),
+            L"{B}",
+            true,
+            L"{A}",
+            RuntimeAvailability::Available}),
         false,
-        L"Hardware panel: close the allocated InlineEQ stream first.");
+        HardwarePanelRoute::Disabled,
+        L"Hardware panel: select the active InlineEQ backend to open its live panel.");
+
+    ok &= expectHardware(
+        "hardware-live-control-missing",
+        evaluateHardwarePanel({
+            true,
+            L"{A}",
+            false,
+            L"",
+            RuntimeAvailability::Available}),
+        false,
+        HardwarePanelRoute::Disabled,
+        L"Hardware panel: live backend control is unavailable for the allocated runtime.");
+
+    ok &= expectHardware(
+        "hardware-standalone-ready",
+        evaluateHardwarePanel({
+            true,
+            L"{A}",
+            false,
+            L"",
+            RuntimeAvailability::Unavailable}),
+        true,
+        HardwarePanelRoute::StandaloneHelper,
+        L"Hardware panel: standalone access available.");
 
     ok &= expectHardware(
         "hardware-runtime-error",
-        evaluateHardwarePanel(
+        evaluateHardwarePanel({
             true,
-            RuntimeAvailability::Error),
+            L"{A}",
+            false,
+            L"",
+            RuntimeAvailability::Error}),
         false,
+        HardwarePanelRoute::Disabled,
         L"Hardware panel: runtime state is unknown, so launch is blocked.");
 
     ok &= expectHardware(
         "hardware-no-selection",
-        evaluateHardwarePanel(
+        evaluateHardwarePanel({
             false,
-            RuntimeAvailability::Unavailable),
+            L"",
+            false,
+            L"",
+            RuntimeAvailability::Unavailable}),
         false,
+        HardwarePanelRoute::Disabled,
         L"Hardware panel: select an installed ASIO device.");
 
     if (!ok)

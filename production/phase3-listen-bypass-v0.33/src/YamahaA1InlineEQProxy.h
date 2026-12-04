@@ -13,6 +13,7 @@
 #include "asiosys.h"
 #include "asio.h"
 #include "BackendInstanceGuard.h"
+#include "BackendPanelControl.h"
 #include "BypassState.h"
 #include "InlineEqControl.h"
 #include "LivePresetControl.h"
@@ -95,6 +96,15 @@ public:
 private:
     bool openBackend(void* sysHandle);
     void closeBackend();
+    bool startBackendPanelControl();
+    void stopBackendPanelControl();
+    LRESULT handleBackendPanelRequest(
+        LONG requestSequence);
+    static LRESULT CALLBACK BackendPanelWindowProc(
+        HWND window,
+        UINT message,
+        WPARAM wParam,
+        LPARAM lParam);
     void setError(const char* message);
 
     static void BackendBufferSwitch(long doubleBufferIndex, ASIOBool directProcess);
@@ -244,6 +254,14 @@ private:
     IASIO* backend_ = nullptr;
     CLSID backendClsid_{};
     bool comInitializedHere_ = false;
+
+    HANDLE backendPanelMapping_ = nullptr;
+    HANDLE backendPanelAcceptedEvent_ = nullptr;
+    HANDLE backendPanelCompletedEvent_ = nullptr;
+    InlineEqBackendPanelControl::ControlBlock*
+        backendPanelControl_ = nullptr;
+    HWND backendPanelDispatchWindow_ = nullptr;
+    DWORD backendPanelDispatchThreadId_ = 0;
     bool backendInitialized_ = false;
     bool buffersCreated_ = false;
     bool started_ = false;

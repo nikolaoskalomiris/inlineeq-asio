@@ -92,27 +92,47 @@ Evaluation evaluate(const Inputs& inputs)
 }
 
 HardwarePanelEvaluation evaluateHardwarePanel(
-    bool hasSelectedBackend,
-    RuntimeAvailability runtimeAvailability)
+    const HardwarePanelInputs& inputs)
 {
     HardwarePanelEvaluation result;
 
-    if (!hasSelectedBackend)
+    if (!inputs.hasSelectedBackend ||
+        inputs.selectedClsid.empty())
     {
         result.message =
             L"Hardware panel: select an installed ASIO device.";
         return result;
     }
 
-    if (runtimeAvailability ==
-        RuntimeAvailability::Available)
+    if (inputs.liveControlAvailable)
     {
+        if (!inputs.liveBackendClsid.empty() &&
+            _wcsicmp(
+                inputs.selectedClsid.c_str(),
+                inputs.liveBackendClsid.c_str()) != 0)
+        {
+            result.message =
+                L"Hardware panel: select the active InlineEQ backend to open its live panel.";
+            return result;
+        }
+
+        result.launchEnabled = true;
+        result.route =
+            HardwarePanelRoute::LiveBackend;
         result.message =
-            L"Hardware panel: close the allocated InlineEQ stream first.";
+            L"Hardware panel: live access available.";
         return result;
     }
 
-    if (runtimeAvailability ==
+    if (inputs.runtimeAvailability ==
+        RuntimeAvailability::Available)
+    {
+        result.message =
+            L"Hardware panel: live backend control is unavailable for the allocated runtime.";
+        return result;
+    }
+
+    if (inputs.runtimeAvailability ==
         RuntimeAvailability::Error)
     {
         result.message =
@@ -121,8 +141,10 @@ HardwarePanelEvaluation evaluateHardwarePanel(
     }
 
     result.launchEnabled = true;
+    result.route =
+        HardwarePanelRoute::StandaloneHelper;
     result.message =
-        L"Hardware panel: ready for the selected ASIO device.";
+        L"Hardware panel: standalone access available.";
     return result;
 }
 } // namespace InlineEqControlPanelState

@@ -65,6 +65,24 @@ if (MSVC)
     target_compile_options(InlineEqBackendInstanceGuard PRIVATE /W4 /permissive- /EHsc)
 endif()
 
+add_library(InlineEqBackendPanelClient STATIC
+    src/BackendPanelClient.cpp
+    src/BackendPanelClient.h
+    src/BackendPanelControl.h
+)
+target_include_directories(InlineEqBackendPanelClient PUBLIC src)
+target_compile_features(InlineEqBackendPanelClient PUBLIC cxx_std_17)
+target_compile_definitions(InlineEqBackendPanelClient PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+target_link_libraries(InlineEqBackendPanelClient PUBLIC user32)
+if (MSVC)
+    target_compile_options(InlineEqBackendPanelClient PRIVATE /W4 /permissive- /EHsc)
+endif()
+
 add_library(InlineEqBackendPanelLifetime STATIC
     src/BackendPanelLifetime.cpp
     src/BackendPanelLifetime.h
@@ -186,6 +204,7 @@ add_library(InlineEqAsioProxy SHARED
     src/RuntimeStatusMath.cpp
     src/RuntimeStatusMath.h
     src/RuntimeStatusControl.h
+    src/BackendPanelControl.h
     src/InlineEqControl.h
     src/InlineEqAsioProxy.def
 )
@@ -217,6 +236,7 @@ target_link_libraries(InlineEqAsioProxy PRIVATE
     InlineEqBackendInstanceGuard
     ole32
     advapi32
+    user32
 )
 
 set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxy")
@@ -491,6 +511,7 @@ target_link_libraries(InlineEqControlPanel PRIVATE
     InlineEqPreviewClient
     InlineEqBypassClient
     InlineEqRuntimeStatusClient
+    InlineEqBackendPanelClient
     InlineEqControlPanelModel
     InlineEqPresetEditorModel
     comctl32
@@ -527,6 +548,19 @@ target_link_libraries(InlineEqBackendPanelLauncher PRIVATE
 )
 if (MSVC)
     target_compile_options(InlineEqBackendPanelLauncher PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqBackendPanelControlProbe
+    src/InlineEqBackendPanelControlProbe.cpp
+)
+target_include_directories(InlineEqBackendPanelControlProbe PRIVATE src)
+target_compile_features(InlineEqBackendPanelControlProbe PRIVATE cxx_std_17)
+target_link_libraries(InlineEqBackendPanelControlProbe PRIVATE
+    InlineEqBackendPanelClient
+    user32
+)
+if (MSVC)
+    target_compile_options(InlineEqBackendPanelControlProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 add_executable(InlineEqBackendPanelLifetimeProbe

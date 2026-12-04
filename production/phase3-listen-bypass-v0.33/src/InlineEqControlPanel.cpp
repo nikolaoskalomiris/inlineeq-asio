@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "BackendCatalog.h"
+#include "BackendPanelClient.h"
 #include "BypassClient.h"
 #include "ControlPanelState.h"
 #include "HeadroomAnalysis.h"
@@ -171,6 +172,14 @@ struct App
     bool runtimeStreamActive = false;
 
     InlineEqControlPanelState::Evaluation backendEvaluation;
+    InlineEqControlPanelState::HardwarePanelEvaluation
+        hardwarePanelEvaluation;
+
+    InlineEqBackendPanelClient::RequestResult
+        backendPanelResult =
+            InlineEqBackendPanelClient::RequestResult::Unavailable;
+    InlineEqBackendPanelClient::State
+        backendPanelState;
 
     std::vector<PresetFileEntry> presetFiles;
     InlineEqPresetEditor::Model presetModel;
@@ -2808,6 +2817,17 @@ void updateConfiguredText(App& app)
         text.c_str());
 }
 
+void refreshBackendPanelCapability(
+    App& app)
+{
+    app.backendPanelState =
+        InlineEqBackendPanelClient::State{};
+
+    app.backendPanelResult =
+        InlineEqBackendPanelClient::status(
+            app.backendPanelState);
+}
+
 void updateBackendState(App& app)
 {
     InlineEqControlPanelState::Inputs inputs;
@@ -2826,24 +2846,39 @@ void updateBackendState(App& app)
             ? TRUE
             : FALSE);
 
-    const auto hardwarePanel =
+    InlineEqControlPanelState::HardwarePanelInputs
+        hardwareInputs;
+
+    hardwareInputs.hasSelectedBackend =
+        selectedBackend(app) != nullptr;
+    hardwareInputs.selectedClsid =
+        selectedClsid(app);
+    hardwareInputs.liveControlAvailable =
+        app.backendPanelResult ==
+            InlineEqBackendPanelClient::RequestResult::Success;
+    hardwareInputs.liveBackendClsid =
+        app.backendPanelState.backendClsid;
+    hardwareInputs.runtimeAvailability =
+        app.runtimeAvailability;
+
+    app.hardwarePanelEvaluation =
         InlineEqControlPanelState::evaluateHardwarePanel(
-            selectedBackend(app) != nullptr,
-            app.runtimeAvailability);
+            hardwareInputs);
 
     EnableWindow(
         app.hardwarePanelButton,
-        hardwarePanel.launchEnabled
+        app.hardwarePanelEvaluation.launchEnabled
             ? TRUE
             : FALSE);
 
     std::wstring message =
         app.backendEvaluation.message;
 
-    if (!hardwarePanel.message.empty())
+    if (!app.hardwarePanelEvaluation.message.empty())
     {
         message += L"   ";
-        message += hardwarePanel.message;
+        message +=
+            app.hardwarePanelEvaluation.message;
     }
 
     SetWindowTextW(
@@ -3567,6 +3602,7 @@ bool reloadBackendState(
     populateBackendCombo(app);
     updateConfiguredText(app);
     refreshRuntime(app);
+    refreshBackendPanelCapability(app);
     updateBackendState(app);
     refreshLivePublicationCapability(app);
     refreshBypassStatus(app);
@@ -3586,24 +3622,72 @@ void launchBackendHardwarePanel(
     App& app)
 {
     refreshRuntime(app);
+    refreshBackendPanelCapability(app);
     updateBackendState(app);
 
     const auto* backend =
         selectedBackend(app);
 
-    const auto evaluation =
-        InlineEqControlPanelState::evaluateHardwarePanel(
-            backend != nullptr,
-            app.runtimeAvailability);
-
-    if (!evaluation.launchEnabled ||
+    if (!app.hardwarePanelEvaluation.launchEnabled ||
         !backend)
     {
         MessageBoxW(
             app.window,
-            evaluation.message.c_str(),
+            app.hardwarePanelEvaluation.message.c_str(),
             kWindowTitle,
             MB_OK | MB_ICONWARNING);
+        return;
+    }
+
+    const std::wstring clsid =
+        backend->clsidText.empty()
+            ? InlineEqBackendCatalog::formatClsid(
+                  backend->clsid)
+            : backend->clsidText;
+
+    if (clsid.empty())
+    {
+        MessageBoxW(
+            app.window,
+            L"The selected ASIO backend CLSID could not be formatted.",
+            kWindowTitle,
+            MB_OK | MB_ICONERROR);
+        return;
+    }
+
+    if (app.hardwarePanelEvaluation.route ==
+        InlineEqControlPanelState::HardwarePanelRoute::LiveBackend)
+    {
+        InlineEqBackendPanelClient::State state;
+        const auto result =
+            InlineEqBackendPanelClient::open(
+                clsid,
+                state);
+
+        app.backendPanelResult =
+            result;
+        app.backendPanelState =
+            std::move(state);
+
+        if (result !=
+            InlineEqBackendPanelClient::RequestResult::Success)
+        {
+            const std::wstring error =
+                !app.backendPanelState.error.empty()
+                    ? app.backendPanelState.error
+                    : !app.backendPanelState.message.empty()
+                          ? app.backendPanelState.message
+                          : L"Could not open the active backend hardware panel.";
+
+            MessageBoxW(
+                app.window,
+                error.c_str(),
+                kWindowTitle,
+                MB_OK | MB_ICONERROR);
+        }
+
+        refreshBackendPanelCapability(app);
+        updateBackendState(app);
         return;
     }
 
@@ -3636,22 +3720,6 @@ void launchBackendHardwarePanel(
         MessageBoxW(
             app.window,
             L"InlineEqBackendPanelLauncher.exe is missing from the build output.",
-            kWindowTitle,
-            MB_OK | MB_ICONERROR);
-        return;
-    }
-
-    const std::wstring clsid =
-        backend->clsidText.empty()
-            ? InlineEqBackendCatalog::formatClsid(
-                  backend->clsid)
-            : backend->clsidText;
-
-    if (clsid.empty())
-    {
-        MessageBoxW(
-            app.window,
-            L"The selected ASIO backend CLSID could not be formatted.",
             kWindowTitle,
             MB_OK | MB_ICONERROR);
         return;

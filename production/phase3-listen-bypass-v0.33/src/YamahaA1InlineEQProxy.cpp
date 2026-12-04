@@ -419,6 +419,412 @@ void YamahaA1InlineEQProxy::setError(const char* message)
     strncpy_s(errorMessage_, message, _TRUNCATE);
 }
 
+LRESULT CALLBACK
+YamahaA1InlineEQProxy::BackendPanelWindowProc(
+    HWND window,
+    UINT message,
+    WPARAM wParam,
+    LPARAM lParam)
+{
+    if (message == WM_NCCREATE)
+    {
+        const auto* create =
+            reinterpret_cast<CREATESTRUCTW*>(
+                lParam);
+
+        SetWindowLongPtrW(
+            window,
+            GWLP_USERDATA,
+            reinterpret_cast<LONG_PTR>(
+                create->lpCreateParams));
+    }
+
+    auto* proxy =
+        reinterpret_cast<YamahaA1InlineEQProxy*>(
+            GetWindowLongPtrW(
+                window,
+                GWLP_USERDATA));
+
+    if (proxy &&
+        message ==
+            InlineEqBackendPanelControl::messageId())
+    {
+        return proxy->handleBackendPanelRequest(
+            static_cast<LONG>(
+                wParam));
+    }
+
+    if (message == WM_CLOSE)
+    {
+        DestroyWindow(
+            window);
+        return 0;
+    }
+
+    return DefWindowProcW(
+        window,
+        message,
+        wParam,
+        lParam);
+}
+
+bool YamahaA1InlineEQProxy::startBackendPanelControl()
+{
+    using namespace InlineEqBackendPanelControl;
+
+    stopBackendPanelControl();
+
+    if (!backend_)
+        return false;
+
+    backendPanelMapping_ =
+        CreateFileMappingW(
+            INVALID_HANDLE_VALUE,
+            nullptr,
+            PAGE_READWRITE,
+            0,
+            static_cast<DWORD>(
+                sizeof(ControlBlock)),
+            kMappingName);
+
+    if (!backendPanelMapping_ ||
+        GetLastError() ==
+            ERROR_ALREADY_EXISTS)
+    {
+        const DWORD error =
+            GetLastError();
+
+        if (backendPanelMapping_)
+        {
+            CloseHandle(
+                backendPanelMapping_);
+            backendPanelMapping_ =
+                nullptr;
+        }
+
+        appendLog(
+            "backend panel control mapping unavailable error=%lu",
+            error);
+        return false;
+    }
+
+    backendPanelControl_ =
+        static_cast<ControlBlock*>(
+            MapViewOfFile(
+                backendPanelMapping_,
+                FILE_MAP_ALL_ACCESS,
+                0,
+                0,
+                sizeof(ControlBlock)));
+
+    if (!backendPanelControl_)
+    {
+        appendLog(
+            "backend panel control map view failed error=%lu",
+            GetLastError());
+        stopBackendPanelControl();
+        return false;
+    }
+
+    backendPanelAcceptedEvent_ =
+        CreateEventW(
+            nullptr,
+            TRUE,
+            FALSE,
+            kAcceptedEventName);
+    backendPanelCompletedEvent_ =
+        CreateEventW(
+            nullptr,
+            TRUE,
+            FALSE,
+            kCompletedEventName);
+
+    if (!backendPanelAcceptedEvent_ ||
+        !backendPanelCompletedEvent_)
+    {
+        appendLog(
+            "backend panel control events failed error=%lu",
+            GetLastError());
+        stopBackendPanelControl();
+        return false;
+    }
+
+    WNDCLASSEXW windowClass{};
+    windowClass.cbSize =
+        sizeof(windowClass);
+    windowClass.lpfnWndProc =
+        &YamahaA1InlineEQProxy::BackendPanelWindowProc;
+    windowClass.hInstance =
+        g_module;
+    windowClass.lpszClassName =
+        kWindowClassName;
+
+    if (!RegisterClassExW(
+            &windowClass) &&
+        GetLastError() !=
+            ERROR_CLASS_ALREADY_EXISTS)
+    {
+        appendLog(
+            "backend panel dispatch class registration failed error=%lu",
+            GetLastError());
+        stopBackendPanelControl();
+        return false;
+    }
+
+    backendPanelDispatchWindow_ =
+        CreateWindowExW(
+            0,
+            kWindowClassName,
+            L"",
+            0,
+            0,
+            0,
+            0,
+            0,
+            HWND_MESSAGE,
+            nullptr,
+            g_module,
+            this);
+
+    if (!backendPanelDispatchWindow_)
+    {
+        appendLog(
+            "backend panel dispatch window creation failed error=%lu",
+            GetLastError());
+        stopBackendPanelControl();
+        return false;
+    }
+
+    backendPanelDispatchThreadId_ =
+        GetCurrentThreadId();
+
+    ZeroMemory(
+        backendPanelControl_,
+        sizeof(ControlBlock));
+
+    backendPanelControl_->magic =
+        kMagic;
+    backendPanelControl_->version =
+        kVersion;
+    backendPanelControl_->dispatcherHwnd =
+        static_cast<std::uint64_t>(
+            reinterpret_cast<std::uintptr_t>(
+                backendPanelDispatchWindow_));
+    backendPanelControl_->dispatcherThreadId =
+        backendPanelDispatchThreadId_;
+
+    const std::wstring backendClsid =
+        clsidString(
+            backendClsid_);
+
+    wcsncpy_s(
+        backendPanelControl_->backendClsid,
+        kClsidChars,
+        backendClsid.c_str(),
+        _TRUNCATE);
+
+    wcsncpy_s(
+        backendPanelControl_->responseMessage,
+        kMessageChars,
+        L"Live backend hardware-panel control ready.",
+        _TRUNCATE);
+
+    appendLog(
+        "backend panel live control ready hwnd=%p tid=%lu backend=%ls",
+        backendPanelDispatchWindow_,
+        static_cast<unsigned long>(
+            backendPanelDispatchThreadId_),
+        backendClsid.c_str());
+
+    return true;
+}
+
+void YamahaA1InlineEQProxy::stopBackendPanelControl()
+{
+    if (backendPanelDispatchWindow_)
+    {
+        if (GetCurrentThreadId() ==
+            backendPanelDispatchThreadId_)
+        {
+            DestroyWindow(
+                backendPanelDispatchWindow_);
+        }
+        else
+        {
+            DWORD_PTR result = 0;
+            SendMessageTimeoutW(
+                backendPanelDispatchWindow_,
+                WM_CLOSE,
+                0,
+                0,
+                SMTO_ABORTIFHUNG |
+                    SMTO_BLOCK,
+                2000,
+                &result);
+        }
+
+        backendPanelDispatchWindow_ =
+            nullptr;
+    }
+
+    backendPanelDispatchThreadId_ = 0;
+
+    if (backendPanelControl_)
+    {
+        backendPanelControl_->dispatcherHwnd = 0;
+        UnmapViewOfFile(
+            backendPanelControl_);
+        backendPanelControl_ =
+            nullptr;
+    }
+
+    if (backendPanelCompletedEvent_)
+    {
+        CloseHandle(
+            backendPanelCompletedEvent_);
+        backendPanelCompletedEvent_ =
+            nullptr;
+    }
+
+    if (backendPanelAcceptedEvent_)
+    {
+        CloseHandle(
+            backendPanelAcceptedEvent_);
+        backendPanelAcceptedEvent_ =
+            nullptr;
+    }
+
+    if (backendPanelMapping_)
+    {
+        CloseHandle(
+            backendPanelMapping_);
+        backendPanelMapping_ =
+            nullptr;
+    }
+}
+
+LRESULT YamahaA1InlineEQProxy::handleBackendPanelRequest(
+    LONG requestSequence)
+{
+    using namespace InlineEqBackendPanelControl;
+
+    if (!backendPanelControl_ ||
+        !backend_ ||
+        requestSequence <= 0)
+    {
+        return 0;
+    }
+
+    if (InterlockedCompareExchange(
+            &backendPanelControl_->inProgress,
+            1,
+            0) != 0)
+    {
+        wcsncpy_s(
+            backendPanelControl_->responseMessage,
+            kMessageChars,
+            L"Live backend hardware panel is already processing a request.",
+            _TRUNCATE);
+
+        InterlockedExchange(
+            &backendPanelControl_->result,
+            static_cast<LONG>(
+                Result::Busy));
+        InterlockedExchange(
+            &backendPanelControl_->acceptedSequence,
+            requestSequence);
+        InterlockedExchange(
+            &backendPanelControl_->completedSequence,
+            requestSequence);
+
+        SetEvent(
+            backendPanelAcceptedEvent_);
+        SetEvent(
+            backendPanelCompletedEvent_);
+        return 0;
+    }
+
+    ResetEvent(
+        backendPanelCompletedEvent_);
+
+    wcsncpy_s(
+        backendPanelControl_->responseMessage,
+        kMessageChars,
+        L"Live backend hardware-panel request accepted.",
+        _TRUNCATE);
+
+    InterlockedExchange(
+        &backendPanelControl_->result,
+        static_cast<LONG>(
+            Result::Accepted));
+    InterlockedExchange(
+        &backendPanelControl_->acceptedSequence,
+        requestSequence);
+
+    SetEvent(
+        backendPanelAcceptedEvent_);
+
+    appendLog(
+        "backend panel live request begin sequence=%ld tid=%lu streamActive=%d",
+        requestSequence,
+        static_cast<unsigned long>(
+            GetCurrentThreadId()),
+        started_ ? 1 : 0);
+
+    const ASIOError rc =
+        backend_->controlPanel();
+
+    InterlockedExchange(
+        &backendPanelControl_->asioResult,
+        static_cast<LONG>(
+            rc));
+
+    if (rc == ASE_NotPresent)
+    {
+        wcsncpy_s(
+            backendPanelControl_->responseMessage,
+            kMessageChars,
+            L"The active ASIO backend reports that no hardware panel is available.",
+            _TRUNCATE);
+
+        InterlockedExchange(
+            &backendPanelControl_->result,
+            static_cast<LONG>(
+                Result::Failed));
+    }
+    else
+    {
+        wcsncpy_s(
+            backendPanelControl_->responseMessage,
+            kMessageChars,
+            L"Live backend hardware-panel call completed.",
+            _TRUNCATE);
+
+        InterlockedExchange(
+            &backendPanelControl_->result,
+            static_cast<LONG>(
+                Result::Completed));
+    }
+
+    InterlockedExchange(
+        &backendPanelControl_->completedSequence,
+        requestSequence);
+    InterlockedExchange(
+        &backendPanelControl_->inProgress,
+        0);
+
+    SetEvent(
+        backendPanelCompletedEvent_);
+
+    appendLog(
+        "backend panel live request end sequence=%ld rc=%ld",
+        requestSequence,
+        static_cast<long>(
+            rc));
+
+    return 0;
+}
+
 bool YamahaA1InlineEQProxy::openBackend(void* sysHandle)
 {
     closeBackend();
@@ -545,6 +951,12 @@ bool YamahaA1InlineEQProxy::openBackend(void* sysHandle)
         static_cast<long>(channelRc),
         inputs, outputs);
 
+    if (!startBackendPanelControl())
+    {
+        appendLog(
+            "backend panel live control unavailable; audio path remains available");
+    }
+
     setError("No error");
     return true;
 }
@@ -553,6 +965,7 @@ void YamahaA1InlineEQProxy::closeBackend()
 {
     stopRuntimeStatusControl();
     stopLivePresetControl();
+    stopBackendPanelControl();
 
     if (started_)
         stop();
