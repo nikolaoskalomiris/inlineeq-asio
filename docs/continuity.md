@@ -11153,3 +11153,37 @@ untouched.
 `build-ui-x64\Release\InlineEqControlPanel.exe` against the accepted live
 proxy and perform dark/light visual inspection. Do not rebuild, unregister or
 replace the accepted ASIO proxy for this gate.
+
+
+### UI refinement visual pass 2 implemented
+
+First UI-only build/inspection confirmed the broad cleanup and exposed four
+minor balance issues plus hardware-panel Z-order behavior.
+
+Pass 2 commit:
+
+```text
+1a3564075b89709cf4db4c6f7b7add22958d2ff3
+```
+
+Changes:
+
+- filter list, EQ Graph and bottom editor rows shifted upward 14 DIPs as a
+  coordinated block;
+- EQ Graph caption and Sample Rate/Headroom band normalized to the same 24-DIP
+  height;
+- Frequency/Gain/Q/Preamp single-line edit boxes restored to a native 24-DIP
+  height and centered within 30-DIP rows;
+- resulting preset-to-editor and editor-to-Listen/Apply gaps are balanced at
+  roughly 32 DIPs at the default window size;
+- live backend-panel client exposes the dispatcher host PID and grants it
+  foreground permission;
+- the UI asynchronously detects the new vendor top-level window after a
+  Hardware Panel request and brings it to the foreground;
+- all layout changes are shared by light and dark themes.
+
+The accepted proxy/runtime remains frozen at
+`83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59`.
+
+**Current single frontier:** pull pass 2 and run the isolated UI-only build.
+Do not rebuild or re-register the accepted proxy.

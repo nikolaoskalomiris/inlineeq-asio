@@ -1,6 +1,6 @@
 # Phase 3 post-acceptance UI refinement v1
 
-Status: **UI-only owner build PASS; live visual inspection pending**
+Status: **first UI-only build PASS; visual pass 2 implemented; second UI-only build/live inspection pending**
 
 ## Frozen runtime boundary
 
@@ -201,3 +201,83 @@ The build produced no proxy DLL, so the accepted registered runtime remains
 
 **Next gate:** owner dark/light live visual inspection of this exact panel
 binary against the already accepted proxy.
+
+
+## Visual inspection pass 1 findings and pass 2 changes
+
+Owner inspected the first UI-only candidate
+`35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A1F77E302A380FB61`
+in dark mode and provided a screenshot.
+
+The major cleanup was accepted, with these remaining issues:
+
+- the `EQ Graph` caption band and the Sample Rate/Headroom band had different
+  vertical thickness;
+- Frequency Hz / Gain dB / Q / Preamp dB edit controls still looked vertically
+  off-center;
+- the filter-list/graph/editor block sat too low, crowding the centered
+  Listen/Apply buttons;
+- the Yamaha hardware panel opened behind InlineEQ instead of foregrounding;
+- spacing must remain visually balanced across ASIO Device, EQ Preset and the
+  editor/graph block, consistently in light and dark modes.
+
+Pass 2 source commit:
+
+```text
+1a3564075b89709cf4db4c6f7b7add22958d2ff3
+```
+
+### Geometry changes
+
+The editor/graph block moves upward by 14 DIPs as one unit:
+
+```text
+editorTop: 278 -> 264
+```
+
+At the default client height this makes the gaps approximately balanced:
+
+- Hardware Panel bottom -> EQ Preset heading: ~34 DIPs;
+- preset-control row bottom -> filter list / EQ Graph heading: ~32 DIPs;
+- graph status/preamp editor row -> Listen/Apply: ~32 DIPs.
+
+The graph caption and graph status band now both use 24-DIP control heights.
+
+Frequency/Gain/Q/Preamp edit controls use the native 24-DIP edit height,
+vertically centered by 3 DIPs inside their 30-DIP action rows. This avoids
+artificially stretching standard Win32 single-line edit controls, whose text
+baseline does not vertically recenter when the outer control is made taller.
+
+The layout is theme-independent, so dark and light mode use identical geometry.
+
+### Yamaha hardware-panel foreground promotion
+
+The UI client now records the process ID owning the live backend dispatcher.
+
+When the user clicks `Hardware Panel`:
+
+1. the UI snapshots visible top-level windows owned by that live ASIO host
+   process;
+2. it grants that process foreground permission for the user-initiated action;
+3. it sends the existing live backend-panel request;
+4. after request acceptance, a short asynchronous 25 ms poll detects a newly
+   visible top-level window from the host process;
+5. the new vendor window is brought to the top and requested as the foreground
+   window;
+6. the promotion poll stops immediately on success or after 1.5 seconds.
+
+No audio callback, proxy DSP, backend callback-forwarding or registered ASIO
+binary is modified by this foreground behavior.
+
+### Pass 2 acceptance
+
+Run the isolated `build-ui.ps1` again. The accepted proxy remains registered.
+
+After build review, inspect both dark and light modes and require:
+
+- matched EQ Graph/status band thickness;
+- visually centered numeric input text/boxes;
+- balanced vertical spacing around the moved editor/graph block;
+- comfortable separation above centered Listen/Apply;
+- Yamaha control panel foregrounded when Hardware Panel is clicked;
+- no regression in Hardware Panel access or accepted audio behavior.

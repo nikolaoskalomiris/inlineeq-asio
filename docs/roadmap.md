@@ -1143,3 +1143,24 @@ bytes 345088
 **Active gate:** live visual inspection in dark and light mode against the
 already accepted proxy `83EC24F5...7E59`. No proxy registration/build change
 is required.
+
+
+#### UI refinement visual pass 2 ready for isolated build
+
+Owner inspection of the first UI-only candidate accepted the major cleanup and
+requested a final balance pass.
+
+Source commit:
+
+```text
+1a3564075b89709cf4db4c6f7b7add22958d2ff3
+```
+
+Pass 2 normalizes graph-band height, moves the editor/graph block upward,
+centers native-height numeric edits inside their action rows, and adds
+user-initiated foreground promotion for the live Yamaha hardware panel.
+
+The same layout/rendering path is used in light and dark mode.
+
+**Active gate:** isolated `build-ui.ps1` rebuild and dark/light live visual
+inspection. The accepted ASIO proxy remains frozen and registered.

@@ -346,3 +346,21 @@ InlineEqControlPanel.exe SHA256 35E9D624BD597C90F81E556AA0DAB9E744F40382F742206A
 The accepted ASIO runtime remains unchanged and registered at
 `83EC24F5...7E59`. Launch the panel from `build-ui-x64\Release` for visual
 inspection; do not register anything from the UI-only build.
+
+
+### UI visual balance pass 2
+
+After owner inspection of the first UI-only candidate, the current panel source
+adds a second UI-only balance pass:
+
+- list/graph/editor block shifted upward as one unit;
+- EQ Graph and Sample Rate/Headroom bands use matching heights;
+- numeric edit controls use native-height fields centered in their rows;
+- bottom spacing around Listen/Apply is increased;
+- live Yamaha hardware-panel windows are promoted to the foreground after a
+  user-initiated Hardware Panel request.
+
+These changes are shared across light and dark themes and do not modify the
+accepted proxy/runtime.
+
+Re-run `build-ui.ps1`; do not unregister or replace the accepted ASIO proxy.
