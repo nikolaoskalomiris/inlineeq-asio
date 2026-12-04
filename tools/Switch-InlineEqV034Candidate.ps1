@@ -47,7 +47,7 @@ function Get-VerifiedFile {
     }
 
     if (-not [string]::Equals($hash,$ExpectedHash,[System.StringComparison]::OrdinalIgnoreCase)) {
-        throw "$Label SHA256 mismatch. Expected $ExpectedHash, got $hash: $full"
+        throw "$Label SHA256 mismatch. Expected $ExpectedHash, got $($hash): $full"
     }
 
     [pscustomobject]@{
