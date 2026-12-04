@@ -929,3 +929,59 @@ enabled.
 This trace becomes the primary artifact for the next investigation step. Do not
 infer a DPC/ISR or audiodg scheduling cause from the one aggregate ASIO deadline
 miss until the ETL is analyzed.
+
+
+## Confirmed DPC/ISR latency is not the stall mechanism
+
+The owner analyzed the exact stalled-state ETL:
+
+```text
+InlineEQ-stall-20261204-044701.etl
+SHA256 95B47AF9B499B8B3DFE5749EC75A2B0301B3D33F258CFB05F428B2283D0ABEC5
+```
+
+with `xperf -a dpcisr`.
+
+The complete DPC report contained 50,522 DPC executions. The highest duration
+bucket present was:
+
+```text
+>64 us and <=128 us
+```
+
+with 767 executions (1.52%). No DPC bucket above 128 us was present.
+
+Major DPC contributors were:
+
+```text
+USBXHCI.SYS  35188
+nvlddmkm.sys  8569
+dxgkrnl.sys   4632
+```
+
+All remained within the same <=128 us upper bucket.
+
+The complete ISR report contained 42,214 interrupt executions. Its highest
+duration bucket was also:
+
+```text
+>64 us and <=128 us
+```
+
+with 220 executions (0.52%). No ISR bucket above 128 us was present.
+
+The per-2-second DPC/ISR utilization distribution showed no interval above 5%
+on any CPU; all reported combined intervals were <=5%.
+
+**Confirmed:** the recurrent system-wide stall is not explained by
+millisecond-class DPC or ISR execution.
+
+**Strongly supported:** the single aggregate InlineEQ callback overrun
+(1102.3 us) is not attributable to a corresponding long-running DPC/ISR in this
+captured stalled interval.
+
+The DPC/ISR hypothesis is closed for this incident.
+
+Next bounded step: inspect the AudioEngine ETW provider from the same ETL for
+engine glitch/hang/failure events. Do not collect another live trace unless the
+existing ETL proves insufficient.

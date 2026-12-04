@@ -8707,3 +8707,29 @@ The trace saved successfully and WPR returned to the non-recording state.
 Next bounded step: analyze this exact ETL locally with the installed Windows
 Performance Toolkit. Do not make additional runtime changes merely to gather
 more point-in-time status data.
+
+
+### Confirmed - DPC/ISR hypothesis closed for recurrent stall
+
+The exact stalled-state ETL was processed with `xperf -a dpcisr`.
+
+Results:
+
+```text
+DPC executions: 50522
+Highest DPC duration bucket: >64 us and <=128 us
+ISR executions: 42214
+Highest ISR duration bucket: >64 us and <=128 us
+No DPC/ISR execution bucket above 128 us
+No 2-second DPC/ISR utilization interval above 5%
+```
+
+Dominant DPC modules were `USBXHCI.SYS`, `nvlddmkm.sys` and
+`dxgkrnl.sys`, but all observed executions remained sub-128-us.
+
+**Confirmed:** kernel DPC/ISR latency is not the mechanism behind this captured
+whole-audio/video stall.
+
+Next bounded investigation step: analyze only the `AudioEngine` provider from
+the already captured ETL for glitch/hang/failure evidence. No new runtime
+reproduction is required for this step.
