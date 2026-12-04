@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **Phase 3 Yamaha 96 kHz / 64-sample runtime acceptance complete; post-acceptance UI refinement successor pending**
+Status: **Phase 3 complete; Yamaha 96 kHz / 64-sample runtime and final Light/Dark control-panel UI accepted**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
@@ -389,3 +389,36 @@ vertically centered labels, to visually match the EQ Graph title band.
 
 Only the control-panel source changed. Re-run `build-ui.ps1`; do not
 unregister or replace the accepted ASIO proxy.
+
+
+### Final UI acceptance
+
+Final UI-only source HEAD:
+
+```text
+ae9c5121a77ac5e2a38fb942ce9e3afe749a2417
+```
+
+Accepted panel artifact:
+
+```text
+InlineEqControlPanel.exe
+bytes 349184
+SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+```
+
+All UI-only build/model gates passed and
+`UI_ONLY_PROXY_ARTIFACT=ABSENT`.
+
+Owner live-tested both Light and Dark modes, every UI element, and every
+implemented control-panel behavior and accepted the panel as stable.
+
+The accepted proxy remains independently frozen at:
+
+```text
+InlineEqAsioProxy.dll
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+Phase 3 is complete. The repository frontier moves to Phase 4 installer /
+lifecycle design.

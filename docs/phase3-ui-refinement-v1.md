@@ -1,6 +1,6 @@
 # Phase 3 post-acceptance UI refinement v1
 
-Status: **first UI-only build PASS; visual pass 2 implemented; second UI-only build/live inspection pending**
+Status: **Complete - final UI-only build and Light/Dark live acceptance PASS**
 
 ## Frozen runtime boundary
 
@@ -389,3 +389,43 @@ DSP/callback path and ASIO registration remain frozen at:
 
 **Next gate:** isolated `build-ui.ps1` rebuild, followed by final Light/Dark
 visual live acceptance.
+
+
+## Final pass 3 owner build and live acceptance
+
+Final source HEAD:
+
+```text
+ae9c5121a77ac5e2a38fb942ce9e3afe749a2417
+```
+
+Build result:
+
+```text
+UI_BUILD_SCRIPT_PARSER_GATE=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+Final candidate:
+
+```text
+InlineEqControlPanel.exe
+349184 bytes
+SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+```
+
+Owner then opened this panel, tested both Light and Dark mode, exercised every
+UI element and every implemented behavior, and reported the panel stable.
+
+**Result:** post-acceptance UI refinement v1 **PASS**.
+
+The accepted runtime proxy was not rebuilt or replaced and remains
+`83EC24F5...7E59`.

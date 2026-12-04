@@ -11236,3 +11236,93 @@ frozen at `83EC24F5...7E59`.
 **Current single frontier:** run the isolated UI-only build and perform final
 Light/Dark visual live acceptance. Do not rebuild or re-register the accepted
 proxy.
+
+
+### Phase 3 UI refinement final live acceptance - PASS
+
+Final UI-only owner build from repository HEAD:
+
+```text
+ae9c5121a77ac5e2a38fb942ce9e3afe749a2417
+```
+
+Build gates:
+
+```text
+UI_BUILD_SCRIPT_PARSER_GATE=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+Final UI artifact:
+
+```text
+InlineEqControlPanel.exe
+bytes 349184
+SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+```
+
+Probe artifacts:
+
+```text
+InlineEqControlPanelStateProbe.exe
+bytes 27648
+SHA256 C4549455333441CA1150AA0E542C2F6D5DCCE268BDE66BD3599FA3A1F34FB257
+
+InlineEqPresetEditorModelProbe.exe
+bytes 158208
+SHA256 95095C56D440CE06CCC588B4A688B731461E9D761A38074F45BEB161ACD0AB66
+```
+
+Owner live acceptance:
+
+- opened the final panel and tested both Light and Dark modes;
+- exercised every UI element;
+- exercised every implementation completed so far;
+- reported the UI and behavior stable;
+- accepted the final visual alignment and control behavior.
+
+The isolated UI build again produced no proxy DLL. The accepted runtime remains:
+
+```text
+InlineEqAsioProxy.dll
+bytes 252928
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+**Confirmed:** Phase 3, including post-acceptance UI refinement, is complete.
+
+### Current single frontier
+
+Phase 4 - Installer / lifecycle.
+
+First bounded task is design-only: define the installer/lifecycle contract and
+acceptance matrix before selecting implementation details that could disturb
+the accepted runtime.
+
+The design must cover:
+
+- x64 install/uninstall and elevation;
+- exact file layout;
+- canonical `InlineEQ ASIO` COM/ASIO registration;
+- upgrade and rollback with no duplicate/stale registry entries;
+- preset/config migration;
+- installed-backend detection;
+- reversible Equalizer APO / Voicemeeter startup integration handling;
+- clean uninstall/interrupted-install recovery;
+- original application branding/resources;
+- deterministic file/registry identity audits;
+- no Yamaha binary or Steinberg SDK redistribution.
+
+Phase 5 remains after Phase 4 and will generalize sample rates/backends. Before
+claiming broad generic ASIO support, the deferred/reentrant callback-completion
+bridge limitation documented during Phase 3 must also be resolved rather than
+assuming Yamaha's observed synchronous directProcess behavior applies to other
+drivers.

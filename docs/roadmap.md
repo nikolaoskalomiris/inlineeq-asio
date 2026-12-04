@@ -60,16 +60,29 @@ the realtime callback remains free of allocation, locks, waits and I/O.
 
 ## Phase 3 - Native control panel
 
-Status: **Runtime acceptance complete; post-acceptance UI refinement active**
+Status: **Complete**
 
-The validated Phase 3 runtime/control-panel milestone is frozen at proxy SHA256
-`83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59`,
-built from source commit
-`493a383f39a9bd7499bf5ff56d4271919a00da63`.
+The accepted Phase 3 runtime/control-panel milestone is split deliberately
+across two independently validated artifacts:
 
-Post-acceptance UI refinement may continue as a successor, but must preserve
-the accepted DSP, callback, Apply/Listen/bypass, live hardware-panel, routing
-and realtime semantics unless a later roadmap task explicitly reopens them.
+```text
+Runtime proxy:
+  source build commit 493a383f39a9bd7499bf5ff56d4271919a00da63
+  InlineEqAsioProxy.dll
+  SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+  bytes 252928
+
+Stable control panel:
+  source HEAD ae9c5121a77ac5e2a38fb942ce9e3afe749a2417
+  InlineEqControlPanel.exe
+  SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+  bytes 349184
+```
+
+The owner live-accepted the final panel in both Light and Dark mode and tested
+every implemented UI/control behavior. The accepted proxy/DSP/runtime was not
+rebuilt during UI refinement. Phase 4 must preserve this artifact boundary or
+explicitly create and revalidate a successor.
 
 Required sequence:
 
@@ -118,6 +131,15 @@ contract gate is closed.
 
 ## Phase 4 - Installer / lifecycle
 
+Status: **Active**
+
+**Single active task:** define the installer/lifecycle contract and acceptance
+matrix before writing packaging code. The contract must preserve the exact
+accepted Phase 3 runtime proxy and stable control-panel identities, define
+upgrade/rollback behavior, and prevent stale/duplicate ASIO registrations.
+
+Required work:
+
 - x64 installer and uninstaller.
 - ASIO COM/registry registration.
 - migrate the provisional ASIO display/registry name `InlineEQ ASIO Phase1`
@@ -130,6 +152,22 @@ contract gate is closed.
 - final application resources/branding, including an original InlineEQ audio/EQ
   icon rather than a derivative third-party vendor logo.
 - no Yamaha binary redistribution.
+
+Initial Phase 4 design gate:
+
+1. choose installer technology and privilege model;
+2. define exact installed file layout and ownership;
+3. define canonical ASIO COM/registry create/remove/upgrade semantics;
+4. define preservation/rollback rules for the accepted proxy and control panel;
+5. define preset/config migration and existing-backend detection;
+6. define reversible Equalizer APO / Voicemeeter startup integration handling;
+7. define clean uninstall and interrupted-install recovery;
+8. define application resources/branding inputs without third-party logo
+   derivation;
+9. produce deterministic preflight/postflight registration and file-identity
+   audits before the first installer build.
+
+Do not package Yamaha binaries or the Steinberg SDK.
 
 ## Phase 5 - Broader sample-rate / backend validation
 
@@ -1200,3 +1238,38 @@ high in both themes with vertically centered labels.
 
 **Active gate:** isolated UI-only rebuild and final Light/Dark visual live
 acceptance. The frozen accepted proxy remains untouched.
+
+
+#### Post-acceptance UI refinement v1 final live acceptance - PASS
+
+Final isolated UI build from
+`ae9c5121a77ac5e2a38fb942ce9e3afe749a2417`:
+
+```text
+UI_BUILD_SCRIPT_PARSER_GATE=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+
+InlineEqControlPanel.exe
+bytes 349184
+SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+```
+
+Owner live inspection/behavior acceptance:
+
+- Light mode: PASS;
+- Dark mode: PASS;
+- all UI elements exercised: PASS;
+- all implemented behavior exercised: PASS;
+- visual layout/stability: PASS;
+- Yamaha hardware-panel behavior: PASS;
+- accepted runtime remained stable.
+
+**Result:** Phase 3 is complete.
