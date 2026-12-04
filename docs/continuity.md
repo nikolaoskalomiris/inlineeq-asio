@@ -8382,3 +8382,70 @@ explicit GUI publication action and structured runtime capability/error state.
 Do not add requested/applied bypass UI yet. Keep the validated v0.12 proxy
 registered as the runtime baseline and do not register successor proxies merely
 to test GUI client code.
+
+
+### Strongly supported - Phase 3 staged live-control v0.31 GUI publication pre-build audit
+
+Implementation snapshot:
+
+```text
+production/phase3-staged-live-control-v0.31/
+```
+
+Implementation commit:
+
+```text
+1280db0754c90f159128aafe86cc823d946f4fec
+```
+
+This is implementation-sequence item 3 from
+`docs/staged-live-editing-v1.md`: application-owned staging JSON plus one
+explicit GUI publication action and structured runtime capability/error state.
+
+The standalone panel now:
+
+- links the already validated `InlineEqLivePresetClient` directly;
+- adds exactly one explicit `Apply to Playback` action;
+- checks runtime-status availability and `streamActive` before publication;
+- issues live-preset `status` as the protocol-capability gate;
+- serializes the current schema-v1 working model through the existing
+  deterministic preset serializer;
+- writes that model through the existing atomic preset writer to a
+  process-specific staging file under
+  `%LOCALAPPDATA%\InlineEQ\Staging`;
+- sends the existing path-based live-preset v1 load request;
+- records response generation, source FNV-1a64 and preamp on success;
+- surfaces no-runtime, stopped-stream, live-control-unavailable,
+  local-not-applied, publication-failure and applied states separately;
+- determines applied-vs-pending presentation by comparing the current
+  deterministic in-memory JSON serialization with the exact serialization last
+  published, so later local edits cannot leave a stale applied claim;
+- removes its process-specific staging file on normal panel exit.
+
+No drag, mouse-wheel, numeric edit, Open, Reset or Save path calls live
+publication. The only `InlineEqLivePresetClient::loadPreset` call in the panel
+is inside the explicit publish action.
+
+Isolation audit:
+
+- v0.30 contains 56 snapshot blobs; v0.31 contains 56;
+- exactly three relative paths differ:
+  `CMakeLists.txt`, `README.md`,
+  `src/InlineEqControlPanel.cpp`;
+- `InlineEqControlPanel` now links `InlineEqLivePresetClient`;
+- `YamahaA1InlineEQProxy.cpp` remains byte-identical to the validated runtime
+  source, Git blob `95ea0c88a71ef9233717d1d5be8f2c22773167ab`;
+- the v0.31 panel source contains no `InlineEqBypassClient` dependency and no
+  requested/applied bypass widget;
+- source brace balance is clean;
+- the inherited `build.ps1` is byte-identical to v0.30, still deletes
+  `build-x64` before configure/build and still runs the retained live-preset,
+  bypass-client, control-services and preset-editor semantic probes.
+
+Status: **implementation/source-isolation audit complete; owner clean build
+pending**.
+
+Next bounded gate: clean-build v0.31 with Voicemeeter Potato closed. Do not
+register the v0.31 proxy. Require all retained semantic gates and
+`Build succeeded.` before any GUI runtime observation. Do not click
+`Apply to Playback` during the build gate.
