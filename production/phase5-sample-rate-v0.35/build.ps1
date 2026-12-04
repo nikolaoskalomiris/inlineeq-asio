@@ -102,13 +102,14 @@ $asioCallbackContractProbe = Join-Path $release 'InlineEqAsioCallbackContractPro
 $callbackBridgeModelProbe = Join-Path $release 'InlineEqCallbackCompletionBridgeProbe.exe'
 $callbackCompletionStateProbe = Join-Path $release 'InlineEqCallbackCompletionStateProbe.exe'
 $sampleRateReconfigurationProbe = Join-Path $release 'InlineEqSampleRateReconfigurationProbe.exe'
+$bufferSizeContractProbe = Join-Path $release 'InlineEqBufferSizeContractProbe.exe'
 $sampleRateCapabilityProbe = Join-Path $release 'InlineEqSampleRateCapabilityProbe.exe'
 $previewControlProbe = Join-Path $release 'InlineEqPreviewControlProbe.exe'
 $previewStatus = Join-Path $release 'InlineEqPreviewStatus.exe'
 $preset = Join-Path $release 'presets\DT770-Oratory1990.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 
-foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$sampleRateCapabilityProbe,$preset,$livePreset)) {
+foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$preset,$livePreset)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Expected build artifact is missing: $path"
     }
@@ -308,7 +309,14 @@ Write-Host 'Running sample-rate reconfiguration model...' -ForegroundColor Cyan
 if ($LASTEXITCODE -ne 0) {
     throw "Sample-rate reconfiguration model failed with exit code $LASTEXITCODE"
 }
+Write-Host ''
+Write-Host 'Running buffer-size/stream-configuration contract tests...' -ForegroundColor Cyan
+& $bufferSizeContractProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Buffer-size contract tests failed with exit code $LASTEXITCODE"
+}
 Write-Host 'SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS' -ForegroundColor Green
+Write-Host 'BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS' -ForegroundColor Green
 
 Write-Host ''
 Write-Host 'Running preview commit/restore self-test...' -ForegroundColor Cyan
@@ -372,6 +380,14 @@ if (-not $proxySourceText.Contains('InlineEQ validated runtime requires exactly 
 }
 Write-Host 'SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS' -ForegroundColor Green
 
+if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
+    throw 'v0.35 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
+}
+if (-not $proxySourceText.Contains('eqBufferSize_ = bufferSize;')) {
+    throw 'v0.35 variable buffer-size preparation assignment is missing.'
+}
+Write-Host 'BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS' -ForegroundColor Green
+
 
 
 if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV035')) {
@@ -400,5 +416,5 @@ Write-Host 'CANONICAL_ASIO_IDENTITY_BUILD=PASS'
 
 Write-Host ''
 Write-Host 'Build succeeded.' -ForegroundColor Green
-Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$sampleRateCapabilityProbe,$buildIdentity,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
+Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$buildIdentity,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
 Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$sampleRateCapabilityProbe,$buildIdentity,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
