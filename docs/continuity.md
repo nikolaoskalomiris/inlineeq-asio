@@ -10444,3 +10444,46 @@ The corrected implementation should publish at most the initial preview needed
 to enter Listen, keep committed generation at 1, and then remain stable until
 an actual EQ-model edit occurs. If that capture is clean, run the bounded
 `Measure-Phase3ListenRate.ps1` drag test.
+
+
+### Corrected-hash v0.33 idle Listen gate - PASS
+
+Owner enabled Listen on the exact corrected v0.33 runtime and left the EQ model
+untouched before capturing state.
+
+```text
+activeGeneration=2
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=422136
+callbackAverageUs=101.208
+callbackMaximumUs=595.400
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=89.31
+callbackDeadlineMisses=0
+callbackBankSwitches=1
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+
+previewActive=1
+previewActiveGeneration=2
+previewCommittedGeneration=1
+previewSignature=D1E8A7D0DF00EE5D
+```
+
+**Confirmed:** entering Listen published exactly one preview bank from the
+untouched generation-1 baseline, committed generation remained 1, the
+canonical source/preamp identity remained unchanged, no IIR state reset
+occurred, and no further idle publication churn appeared during the observation.
+
+The callback maximum reached 595.400 us (89.31% of the 666.667 us block
+deadline) but recorded zero deadline misses. Continue to watch this during the
+bounded edit-rate test; this single maximum is not by itself a failure.
+
+**Current single frontier:** keep Listen ON and run
+`tools/Measure-Phase3ListenRate.ps1`. Perform continuous EQ-graph editing only
+inside the script's printed drag window. Require committed generation unchanged,
+the 34 ms publication-rate bound to pass, and zero callback deadline misses.
