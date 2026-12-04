@@ -510,3 +510,30 @@ activePreampDb=-5.800000
 
 Only after canonical restoration is confirmed should the bounded Listen +
 requested/applied bypass successor be implemented.
+
+
+#### Canonical restoration closed; advance to Listen + bypass successor
+
+Reset + Apply restored the exact Oratory1990 semantics and produced the
+deterministic serialized payload:
+
+```text
+STAGING_BYTES=909
+STAGING_FNV1A64=96F47CFDF515B6CF
+activeGeneration=3
+activeSourceFnv1a64=96F47CFDF515B6CF
+activePreampDb=-5.800000
+callbackBankSwitches=2
+callbackStateResets=2
+callbackDeadlineMisses=0
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+Correction: `sourceFnv1a64` is a byte identity. The initial
+`7A3D83EE12CE8281` value is not the semantic canonical preset identifier and
+must not be required after deterministic reserialization.
+
+**Active gate:** implement the bounded successor containing top-right
+requested/applied ON/OFF plus bottom Listen/Apply controls and the in-memory
+coalesced preview path described in
+`docs/phase3-apply-listen-bypass-v1.md`.
