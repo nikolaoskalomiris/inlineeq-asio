@@ -1164,3 +1164,20 @@ The same layout/rendering path is used in light and dark mode.
 
 **Active gate:** isolated `build-ui.ps1` rebuild and dark/light live visual
 inspection. The accepted ASIO proxy remains frozen and registered.
+
+
+#### UI refinement visual pass 2 build passed; inspection active
+
+Pass-2 UI-only build:
+
+```text
+InlineEqControlPanel.exe
+SHA256 144E5D3F2411A4A36F5ADEC5FCB3339FDE2D72813408FA67E3B8C8A7130EE596
+bytes 349184
+```
+
+All UI/model gates passed and
+`UI_ONLY_PROXY_ARTIFACT=ABSENT` remained true.
+
+**Active gate:** owner dark/light visual inspection, including Yamaha vendor
+panel foreground behavior. No proxy build or registration change is required.

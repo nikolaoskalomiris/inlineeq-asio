@@ -364,3 +364,15 @@ These changes are shared across light and dark themes and do not modify the
 accepted proxy/runtime.
 
 Re-run `build-ui.ps1`; do not unregister or replace the accepted ASIO proxy.
+
+
+### UI visual balance pass 2 build result
+
+```text
+UI_ONLY_BUILD=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+InlineEqControlPanel.exe SHA256 144E5D3F2411A4A36F5ADEC5FCB3339FDE2D72813408FA67E3B8C8A7130EE596
+```
+
+This candidate is ready for dark/light visual inspection and Yamaha foreground
+verification against the already accepted live proxy.

@@ -11187,3 +11187,23 @@ The accepted proxy/runtime remains frozen at
 
 **Current single frontier:** pull pass 2 and run the isolated UI-only build.
 Do not rebuild or re-register the accepted proxy.
+
+
+### UI visual balance pass 2 build - PASS
+
+The isolated pass-2 build completed from
+`1c7b9b074ffc73e30e057c764cd9281b42bc4a62`.
+
+```text
+UI_ONLY_BUILD=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+InlineEqControlPanel.exe SHA256 144E5D3F2411A4A36F5ADEC5FCB3339FDE2D72813408FA67E3B8C8A7130EE596
+bytes 349184
+```
+
+All presentation/model probes passed, including sample-rate presentation and
+hardware-panel policy.
+
+**Current single frontier:** dark/light visual inspection of this exact panel
+binary plus live Yamaha foreground verification. The accepted proxy remains
+frozen and registered.

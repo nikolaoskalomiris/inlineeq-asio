@@ -281,3 +281,56 @@ After build review, inspect both dark and light modes and require:
 - comfortable separation above centered Listen/Apply;
 - Yamaha control panel foregrounded when Hardware Panel is clicked;
 - no regression in Hardware Panel access or accepted audio behavior.
+
+
+## UI visual balance pass 2 owner build result
+
+Built from repository HEAD
+`1c7b9b074ffc73e30e057c764cd9281b42bc4a62`.
+
+```text
+UI_BUILD_SCRIPT_PARSER_GATE=PASS
+CONTROL_PANEL_STATE_TESTS=PASS
+HARDWARE_PANEL_POLICY_TESTS=PASS
+SAMPLE_RATE_PRESENTATION_TESTS=PASS
+MOUSE_WHEEL_Q_TESTS=PASS
+EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS
+PLOT_RANGE_TESTS=PASS
+PRESET_EDITOR_MODEL_TESTS=PASS
+UI_ONLY_PROXY_ARTIFACT=ABSENT
+UI_ONLY_BUILD=PASS
+```
+
+Pass-2 UI candidate:
+
+```text
+InlineEqControlPanel.exe
+349184 bytes
+SHA256 144E5D3F2411A4A36F5ADEC5FCB3339FDE2D72813408FA67E3B8C8A7130EE596
+```
+
+UI probe artifacts:
+
+```text
+InlineEqControlPanelStateProbe.exe
+27648 bytes
+SHA256 3A61D58652C7865EB59F1ACD20A26494BB3B610D7BEE2F04BCC432C19E6ABF56
+
+InlineEqPresetEditorModelProbe.exe
+158208 bytes
+SHA256 A4B338B381E3CE5B3189761BC66D4AE292D08D21CDAD8E4006D3CD4F1F9C6382
+```
+
+Preset fixtures retained their expected hashes.
+
+Warnings remain the known non-gating classes: C4324 alignment padding on shared
+control blocks and C4100 for the existing unused `app` parameter in the panel.
+No compile, link or probe failure occurred.
+
+**Confirmed:** the isolated build again produced no
+`InlineEqAsioProxy.dll`, so the accepted runtime at
+`83EC24F5...7E59` remains untouched.
+
+**Next gate:** launch this exact panel binary in both dark and light mode and
+inspect the pass-2 geometry, numeric-field alignment and Yamaha foreground
+behavior.
