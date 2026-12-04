@@ -21,9 +21,12 @@
 #include <vector>
 
 #include "BackendCatalog.h"
+#include "BypassClient.h"
 #include "ControlPanelState.h"
 #include "HeadroomAnalysis.h"
 #include "LivePresetClient.h"
+#include "PreviewClient.h"
+#include "PreviewControl.h"
 #include "PresetEditorModel.h"
 #include "PresetLoader.h"
 #include "RuntimeStatusClient.h"
@@ -48,12 +51,19 @@ constexpr std::size_t kResponsePointCount = 768;
 constexpr int kComboBackend = 1001;
 constexpr int kButtonApplyBackend = 1002;
 constexpr int kButtonRefreshBackend = 1003;
+constexpr int kButtonBypass = 1004;
 
 constexpr int kComboPreset = 1101;
 constexpr int kButtonOpenPreset = 1102;
 constexpr int kButtonResetPreset = 1103;
 constexpr int kButtonSavePreset = 1104;
 constexpr int kButtonPublishPreset = 1105;
+constexpr int kButtonListen = 1106;
+
+constexpr UINT_PTR kPreviewPublishTimerId = 2001;
+constexpr UINT_PTR kBypassPollTimerId = 2002;
+constexpr UINT kPreviewPublishIntervalMs = 34;
+constexpr UINT kBypassPollIntervalMs = 50;
 
 constexpr int kListFilters = 1201;
 constexpr int kComboFilterType = 1202;
@@ -92,6 +102,8 @@ struct App
     HWND window = nullptr;
 
     HWND title = nullptr;
+    HWND bypassLabel = nullptr;
+    HWND bypassButton = nullptr;
     HWND backendLabel = nullptr;
     HWND separator = nullptr;
     HWND presetLabel = nullptr;
@@ -113,6 +125,7 @@ struct App
     HWND openPresetButton = nullptr;
     HWND resetPresetButton = nullptr;
     HWND savePresetButton = nullptr;
+    HWND listenButton = nullptr;
     HWND publishPresetButton = nullptr;
     HWND presetSummaryText = nullptr;
     HWND presetPathText = nullptr;
@@ -165,6 +178,17 @@ struct App
     LivePublicationState livePublication;
     std::wstring stagingPresetPath;
 
+    InlineEqBypassClient::Result bypassResult =
+        InlineEqBypassClient::Result::Unavailable;
+    InlineEqBypassClient::State bypassState;
+
+    InlineEqPreviewClient::RequestResult previewResult =
+        InlineEqPreviewClient::RequestResult::Unavailable;
+    InlineEqPreviewClient::State previewState;
+    bool listenEnabled = false;
+    bool previewDirty = false;
+    HANDLE listenOwnerMutex = nullptr;
+
     double plotSampleRate = kReferencePlotSampleRate;
     bool plotUsesRuntimeSampleRate = false;
     InlineEqPresetEditor::PlotRange plotRange;
@@ -189,6 +213,15 @@ void updateLivePublicationUi(
     App& app);
 
 void refreshLivePublicationCapability(
+    App& app);
+
+void schedulePreview(
+    App& app);
+
+void refreshBypassStatus(
+    App& app);
+
+void updateListenApplyUi(
     App& app);
 
 struct PlotRect
@@ -409,13 +442,17 @@ void drawDarkButton(
     const bool enabled =
         IsWindowEnabled(button) != FALSE;
 
+    const LRESULT buttonState =
+        SendMessageW(
+            button,
+            BM_GETSTATE,
+            0,
+            0);
+
     const bool pressed =
-        (SendMessageW(
-             button,
-             BM_GETSTATE,
-             0,
-             0) &
-         BST_PUSHED) != 0;
+        (buttonState & BST_PUSHED) != 0;
+    const bool checked =
+        (buttonState & BST_CHECKED) != 0;
 
     const bool hot =
         GetPropW(
@@ -424,7 +461,7 @@ void drawDarkButton(
         nullptr;
 
     HBRUSH background =
-        pressed
+        (pressed || checked)
             ? app.themeButtonPressedBrush
             : hot
                   ? app.themeButtonHotBrush
@@ -534,13 +571,17 @@ void drawLightButton(
     const bool enabled =
         IsWindowEnabled(button) != FALSE;
 
+    const LRESULT buttonState =
+        SendMessageW(
+            button,
+            BM_GETSTATE,
+            0,
+            0);
+
     const bool pressed =
-        (SendMessageW(
-             button,
-             BM_GETSTATE,
-             0,
-             0) &
-         BST_PUSHED) != 0;
+        (buttonState & BST_PUSHED) != 0;
+    const bool checked =
+        (buttonState & BST_CHECKED) != 0;
 
     const bool hot =
         GetPropW(
@@ -556,7 +597,7 @@ void drawLightButton(
 
     if (enabled)
     {
-        if (pressed)
+        if (pressed || checked)
             background =
                 colors.buttonPressed;
         else if (hot ||
