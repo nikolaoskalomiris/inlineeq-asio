@@ -477,3 +477,36 @@ After this passes, create a bounded successor with:
 
 Do not implement Listen by repeatedly invoking the durable atomic JSON file
 write path.
+
+
+#### Apply gate closed; restore canonical Oratory1990 bank
+
+The v0.31 Apply runtime test passed against the validated v0.12 Yamaha
+96 kHz / 64-sample stream.
+
+Temporary test payload identity:
+
+```text
+STAGING_FNV1A64=262871D706598D08
+activeGeneration=2
+activeSourceFnv1a64=262871D706598D08
+activePreampDb=-6.000000
+callbackBankSwitches=1
+callbackStateResets=1
+callbackDeadlineMisses=0
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+This proves exact staged payload -> runtime prepared-bank publication and closes
+the Apply correctness gate independently of UI/JSON normalization.
+
+**Immediate gate:** restore the canonical DT770 Oratory1990 baseline with Reset
++ Apply and verify:
+
+```text
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+```
+
+Only after canonical restoration is confirmed should the bounded Listen +
+requested/applied bypass successor be implemented.
