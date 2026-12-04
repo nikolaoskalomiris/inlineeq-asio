@@ -915,3 +915,39 @@ bounded edit-rate test; this single maximum is not by itself a failure.
 `tools/Measure-Phase3ListenRate.ps1`. Perform continuous EQ-graph editing only
 inside the script's printed drag window. Require committed generation unchanged,
 the 34 ms publication-rate bound to pass, and zero callback deadline misses.
+
+
+## Corrected-hash v0.33 Listen publication-rate gate - PASS
+
+Owner kept Listen ON and ran the committed 5-second bounded drag measurement
+against the exact corrected v0.33 runtime.
+
+```text
+LISTEN_RATE_INITIAL_GENERATION=2
+LISTEN_RATE_INITIAL_COMMITTED_GENERATION=1
+LISTEN_RATE_FINAL_GENERATION=29
+LISTEN_RATE_FINAL_COMMITTED_GENERATION=1
+LISTEN_RATE_GENERATION_DELTA=27
+LISTEN_RATE_GENERATIONS_PER_SECOND=5.400
+LISTEN_RATE_MAX_EXPECTED_DELTA=150
+LISTEN_COMMITTED_UNCHANGED=TRUE
+LISTEN_RATE_WITHIN_34MS_BOUND=TRUE
+RUNTIME_ACTIVE_GENERATION=29
+RUNTIME_CALLBACK_BANK_SWITCHES=28
+RUNTIME_CALLBACK_STATE_RESETS=0
+RUNTIME_CALLBACK_DEADLINE_MISSES=0
+LISTEN_RATE_MEASUREMENT=PASS
+```
+
+**Confirmed:** committed generation remained unchanged at 1; continuous graph
+editing produced 27 preview publications over five seconds (5.4 Hz), well
+inside the fixed 34 ms publication ceiling; preview bank switches tracked the
+expected generation progression; no IIR state reset occurred during preview;
+and the callback recorded zero deadline misses.
+
+This closes the corrected Listen duplicate-suppression/publication-rate gate.
+
+**Current single frontier:** turn Listen OFF and capture committed rollback on
+the same running stream. Require preview inactive, committed generation still
+1, source/preamp identity restored to the canonical committed preset, exactly
+one rollback publication relative to generation 29, and zero deadline misses.
