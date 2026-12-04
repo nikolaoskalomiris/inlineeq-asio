@@ -9356,3 +9356,80 @@ The registered/live production driver is still the validated v0.12
 Next bounded gate: verify binary isolation properties of the rebuilt observer
 and verify the currently registered Phase1 path/hash remain unchanged before
 any diagnostic swap design is considered.
+
+
+### Proxy lifecycle observer v0.32 binary isolation gate passed
+
+Owner verification was performed from Windows PowerShell 5.1 with Potato
+continuing to run and without changing A1, registering the observer, or loading
+the observer DLL.
+
+Repository identity:
+
+```text
+HEAD=e174e9295476e5182643cb81b594551ba37937fb
+```
+
+Observer binary identity assertions passed:
+
+```text
+InlineEqAsioProxyObserver.dll
+size=118784
+SHA256=DC0C3ADAE89FD2E8905D066890590A4BBE71201BED694C9715E6E2583F207CDB
+OBSERVER_IDENTITY=PASS
+```
+
+The live ASIO registration remained the validated production entry:
+
+```text
+Description : InlineEQ ASIO Phase1
+CLSID       : {2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+
+InprocServer32:
+C:\Users\SoR\Downloads\inlineeq-asio\production\phase3-control-services-v0.12\build-x64\Release\InlineEqAsioProxy.dll
+
+SHA256:
+10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE
+```
+
+The registered DLL therefore remains the validated v0.12 artifact and is not
+the observer:
+
+```text
+REGISTERED_V012_IDENTITY=PASS
+OBSERVER_NOT_ACTIVE_COM_SERVER=PASS
+```
+
+No ASIO registry entry with observer identity was found and no observer module
+was present in the running `voicemeeter8x64` process:
+
+```text
+OBSERVER_ASIO_REGISTRATION=ABSENT
+OBSERVER_LOADED_IN_POTATO=NO
+BINARY_ISOLATION_CHECK=PASS
+```
+
+The rebuilt observer export table was then inspected directly with the VS 2022
+x64 `dumpbin.exe`. The binary exports all four expected COM entrypoints:
+
+```text
+DllCanUnloadNow
+DllGetClassObject
+DllRegisterServer
+DllUnregisterServer
+OBSERVER_EXPORTS=PASS
+```
+
+The implementation audit already established that the observer's exported
+`DllRegisterServer` and `DllUnregisterServer` paths are source-disabled and
+return `E_ACCESSDENIED`. The exact observer binary hash above matches the
+audited owner rebuild, binding this export-table check to that reviewed build.
+
+Status: **binary isolation verification gate closed**.
+
+Next bounded task: design and review the controlled observer diagnostic
+swap/rollback procedure before any registry mutation or observer load. The
+procedure must preserve an exact rollback to the validated v0.12 path/hash,
+record pre/post registry identity, avoid in-place binary replacement, and define
+the observer runtime-status capture/acceptance steps. Do not execute the swap
+until that procedure is explicitly reviewed.
