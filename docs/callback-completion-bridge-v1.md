@@ -519,3 +519,19 @@ rollback runtime.
 **Next gate:** controlled registry-path-only substitution to the exact v0.34
 DLL with preflight hash/ownership checks and deterministic rollback. Do not use
 regsvr32.
+
+
+## Controlled live substitution gate ready
+
+The source/build gate passed for InlineEqAsioProxyV034.dll:
+
+~~~text
+bytes 252416
+SHA256 B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE
+~~~
+
+The next gate is defined in docs/v0.34-controlled-live-substitution.md.
+
+Only the 64-bit canonical CLSID InprocServer32 default value is substituted;
+no regsvr32/self-registration is used. A mandatory rollback drill to the
+accepted v0.33 hash is part of acceptance.

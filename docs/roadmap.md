@@ -1482,3 +1482,24 @@ rollback runtime.
 **Next gate:** controlled registry-path-only substitution to the exact v0.34
 DLL with preflight hash/ownership checks and deterministic rollback. Do not use
 regsvr32.
+
+
+#### v0.34 controlled live substitution ready
+
+Candidate:
+
+~~~text
+InlineEqAsioProxyV034.dll
+252416 bytes
+B47334F86FA9ECF868AEAD5AD857B9BDE6771B2A03DD0904B6A70F2886DBE3BE
+~~~
+
+The controlled live gate changes only the canonical 64-bit CLSID
+InprocServer32 path and has deterministic automatic/manual rollback to the
+accepted v0.33 proxy.
+
+See docs/v0.34-controlled-live-substitution.md.
+
+**Active gate:** Yamaha 96 kHz / 64 regression with v0.34, clean bridge fault
+summary, then mandatory rollback drill. Do not generalize rates/backends until
+this closes.

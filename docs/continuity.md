@@ -11517,3 +11517,19 @@ rollback runtime.
 **Next gate:** controlled registry-path-only substitution to the exact v0.34
 DLL with preflight hash/ownership checks and deterministic rollback. Do not use
 regsvr32.
+
+
+### v0.34 controlled live substitution gate prepared
+
+Tool: tools/Switch-InlineEqV034Candidate.ps1.
+
+Contract: docs/v0.34-controlled-live-substitution.md.
+
+The tool defaults read-only, verifies exact v0.33/v0.34 hashes, refuses while
+the backend ownership mutex is active, changes only the 64-bit canonical CLSID
+InprocServer32 default value, runs the existing registration audit, and
+automatically restores v0.33 if candidate postflight fails.
+
+**Current single frontier:** owner controlled candidate live regression at the
+unchanged Yamaha 96 kHz / 64-sample target, followed by a mandatory v0.33
+rollback drill.
