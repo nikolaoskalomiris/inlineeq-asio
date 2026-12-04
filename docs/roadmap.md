@@ -84,6 +84,9 @@ Required sequence:
 6. **Active:** Add staged live editing through the existing live-preset v1 protocol plus
    requested/applied bypass controls, with explicit runtime-capability/error state
    rather than assuming every backend/runtime accepts live publication.
+   Current bounded subtask: extract and validate the existing live-preset v1
+   request transport as a reusable non-realtime C++ client before adding GUI
+   publication controls.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.
