@@ -1,5 +1,6 @@
 #include "BackendInstanceGuard.h"
 #include "BackendSelection.h"
+#include "BufferSizePolicy.h"
 
 #include "asiosys.h"
 #include "asio.h"
@@ -106,6 +107,13 @@ constexpr std::array<CandidateRate, 6> kCandidateRates = {{
     {176400},
     {192000}
 }};
+
+const char* supportText(
+    InlineEqStreamConfig::ConstraintSupport support)
+{
+    return InlineEqStreamConfig::constraintSupportText(
+        support);
+}
 } // namespace
 
 int wmain()
@@ -302,7 +310,30 @@ int wmain()
             << "\n"
             << "BUFFER_GRANULARITY="
             << granularity
+            << "\n"
+            << "BUFFER_TARGET_COUNT="
+            << InlineEqStreamConfig::kTargetBufferSizes.size()
             << "\n";
+
+        for (const long target :
+             InlineEqStreamConfig::kTargetBufferSizes)
+        {
+            const auto support =
+                InlineEqStreamConfig::classifyBufferSizeFromAsioConstraints(
+                    target,
+                    minSize,
+                    maxSize,
+                    preferredSize,
+                    granularity);
+
+            std::cout
+                << "BUFFER_TARGET_"
+                << target
+                << "_CURRENT_CONSTRAINT="
+                << supportText(
+                       support)
+                << "\n";
+        }
     }
 
     long inputs = 0;
@@ -357,6 +388,7 @@ int wmain()
     CoUninitialize();
 
     std::cout
-        << "SAMPLE_RATE_CAPABILITY_PROBE=PASS\n";
+        << "SAMPLE_RATE_CAPABILITY_PROBE=PASS\n"
+        << "BUFFER_SIZE_CAPABILITY_PROBE=PASS\n";
     return 0;
 }
