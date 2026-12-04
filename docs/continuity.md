@@ -8563,3 +8563,44 @@ read-only stalled-state PowerShell capture from
 `docs/runtime-stall-investigation-v1.md`. Recovery actions have already been
 attempted, so retain the resulting capture as the current post-recovery-attempt
 state before reboot.
+
+
+### Confirmed - recurrence capture keeps callbacks alive while Windows/VAIO meters freeze
+
+The reopened whole-audio-engine stall was captured at approximately
+2026-12-04 04:27 +02:00 while the system remained wedged.
+
+Owner-visible state:
+
+```text
+VAIO/input meter: FROZEN
+A1/output meter: FROZEN
+Windows Settings -> System -> Sound volume indicator: FROZEN
+```
+
+Two read-only v0.12 runtime-status snapshots approximately two seconds apart
+advanced `callbackCount` from 1126081 to 1129115 (+3034), consistent with the
+expected callback rate at 96 kHz / 64 samples. Both retained the canonical
+generation/FNV/preamp identity and reported zero bank switches, bypass
+transitions, bypassed blocks and state resets.
+
+The current stream has one aggregate deadline miss with
+`callbackMaximumUs=1102.300` against `callbackDeadlineUs=666.667`.
+This is material evidence but is not yet causal: the telemetry does not timestamp
+the miss relative to freeze onset, and callbacks continue to advance normally.
+
+Yamaha/Voicemeeter PnP devices remain present/OK; Yamaha driver remains 2.1.12.0;
+`AudioEndpointBuilder` and `Audiosrv` are Running; the selected audio-related
+processes report Responding; the filtered recent System/Application error/warning
+queries produced no matching entries.
+
+**Confirmed:** the persistent recurrence is not a stopped allocated ASIO
+callback engine.
+
+**Strongly supported:** the immediate stuck layer is at or above the Windows
+audio-engine / Voicemeeter VAIO endpoint/session handoff. The frozen Windows
+Sound volume indicator strengthens this boundary.
+
+Next single bounded investigation step: read-only Core Audio
+endpoint/default-route inspection while the current wedged state is preserved.
+Do not test Apply/Listen/bypass UI and do not reboot yet.

@@ -622,3 +622,101 @@ reported, the original pristine pre-recovery state cannot be reconstructed.
 While the machine remains wedged, capture the same read-only runtime/log/PnP/
 service/event evidence defined above before rebooting. Do not start live-preset
 publication validation until the recurrence is bounded.
+
+
+## Confirmed recurrence capture - 2026-12-04 04:27 +02:00
+
+The reopened stall was captured while the machine remained wedged after recovery
+attempts.
+
+Owner-visible state:
+
+- Voicemeeter VAIO/input meter: frozen;
+- Voicemeeter A1/output meter: frozen;
+- Windows Settings -> System -> Sound volume indicator: frozen;
+- audio silent; video/audio progression affected as in the established failure
+  mode.
+
+The registered validated v0.12 runtime remained active at the canonical Yamaha
+96 kHz / 64-sample operating point. Two status snapshots about two seconds apart
+reported:
+
+```text
+snapshot 1:
+callbackCount=1126081
+callbackAverageUs=100.541
+callbackMaximumUs=1102.300
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=165.34
+callbackDeadlineMisses=1
+
+snapshot 2:
+callbackCount=1129115
+callbackAverageUs=100.539
+callbackMaximumUs=1102.300
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=165.34
+callbackDeadlineMisses=1
+```
+
+The callback count increased by 3034 over the capture interval, consistent with
+the expected approximately 1500 callbacks/second at 96 kHz with 64-sample
+buffers.
+
+Both snapshots retained:
+
+```text
+streamActive=1
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.8
+requestedEnabled=1
+appliedEnabled=1
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+The current session therefore contains one observed callback deadline miss and a
+1102.3 us historical maximum against the 666.667 us block deadline. This datum
+must be retained. Its timestamp relative to the onset of the persistent
+Windows/VAIO freeze is not established by the current aggregate telemetry, so
+causality is **Unknown**. Continued callback progression after the recorded miss
+means the miss is not evidence that the allocated callback engine itself
+remained stalled.
+
+The lifecycle log tail shows repeated successful stop/dispose/destructor and
+subsequent reopen/create/start sequences from the owner's recovery attempts. The
+current stream ends with successful backend open, buffer creation and
+`start rc=0`; no live-preset bank publication occurred.
+
+PnP still reported the Yamaha UR22mkII media device and Voicemeeter endpoints as
+present/OK. Yamaha Steinberg USB Audio driver remained 2.1.12.0. Windows
+`AudioEndpointBuilder` and `Audiosrv` were both Running. `audiodg`,
+Voicemeeter, Chrome and the standalone InlineEQ control panel processes all
+reported Responding. The filtered 20-minute System/Application warning/error
+queries returned no matching entries.
+
+**Confirmed:** this recurrence is again not an allocated-ASIO-callback-engine
+stall. Callbacks continue at the expected rate while Windows/Voicemeeter
+metering is frozen.
+
+**Strongly supported:** the immediate persistent failure is at or above the
+Windows audio-engine / Voicemeeter VAIO endpoint/session handoff. The frozen
+Windows Sound volume indicator narrows the symptom beyond the Voicemeeter GUI
+alone.
+
+**Unknown:** whether the initiating event is a Windows audio-engine/session
+failure, Voicemeeter VAIO virtual-driver/host lifecycle fault, Yamaha
+ASIO/WDM/USB interaction, or an interaction initiated by InlineEQ proxy
+allocation/teardown.
+
+**Unknown:** whether the single recorded callback deadline miss is causal,
+correlated, or incidental. Aggregate telemetry cannot time-correlate the miss
+with the freeze onset.
+
+Next bounded step: inspect the Windows Core Audio endpoint/default-route state
+read-only while the machine remains wedged. Do not restart services, disable or
+re-enable endpoints, change A1/sample rate/buffer, or reboot before that
+capture.
