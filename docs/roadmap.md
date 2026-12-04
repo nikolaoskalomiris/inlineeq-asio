@@ -766,3 +766,32 @@ light/dark rendering, no separate `EQ` label.
 **Active gate:** Listen only. Prove preview publication, bounded/coalesced
 generation changes, no committed-generation replacement, and exact committed
 rollback when Listen is turned OFF. Do not Apply until that gate closes.
+
+
+#### Listen prevalidation found duplicate publication churn; rebuild required
+
+Initial Listen-on capture showed:
+
+```text
+previewActive=1
+activeGeneration=141
+previewActiveGeneration=141
+previewCommittedGeneration=1
+callbackBankSwitches=140
+callbackDeadlineMisses=0
+```
+
+Committed state was preserved, but the publication count is not acceptable.
+
+Corrections now in source:
+
+- backend/status refresh no longer marks preview dirty;
+- identical preview signatures are suppressed in the non-realtime worker;
+- preview regression probe requires
+  `PREVIEW_DUPLICATE_SUPPRESSION=PASS`;
+- `Measure-Phase3ListenRate.ps1` PowerShell 5.1 interpolation defect fixed;
+- next build also includes the final visual ON/OFF switch.
+
+**Active gate:** turn Listen OFF and capture rollback on the current runtime,
+then close the stream and rebuild/re-register corrected v0.33. Restart Listen
+validation only on that fresh binary.
