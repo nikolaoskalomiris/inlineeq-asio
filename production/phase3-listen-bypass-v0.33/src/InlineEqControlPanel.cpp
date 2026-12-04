@@ -188,6 +188,7 @@ struct App
     bool listenEnabled = false;
     bool previewDirty = false;
     HANDLE listenOwnerMutex = nullptr;
+    std::wstring listenError;
 
     double plotSampleRate = kReferencePlotSampleRate;
     bool plotUsesRuntimeSampleRate = false;
@@ -2583,8 +2584,11 @@ void refreshLivePublicationCapability(
             true;
 
         if (state.hasPublishedJson &&
-            state.generation !=
-                response.generation)
+            (state.sourceFnv1a64 !=
+                 response.sourceFnv1a64 ||
+             std::fabs(
+                 state.preampDb -
+                 response.preampDb) > 0.0005))
         {
             state.hasPublishedJson =
                 false;
