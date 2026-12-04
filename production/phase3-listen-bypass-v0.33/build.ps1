@@ -52,10 +52,11 @@ $controlPanel = Join-Path $release 'InlineEqControlPanel.exe'
 $controlPanelStateProbe = Join-Path $release 'InlineEqControlPanelStateProbe.exe'
 $presetEditorModelProbe = Join-Path $release 'InlineEqPresetEditorModelProbe.exe'
 $asioCallbackContractProbe = Join-Path $release 'InlineEqAsioCallbackContractProbe.exe'
+$previewControlProbe = Join-Path $release 'InlineEqPreviewControlProbe.exe'
 $preset = Join-Path $release 'presets\DT770-Oratory1990.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 
-foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$preset,$livePreset)) {
+foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$preset,$livePreset)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Expected build artifact is missing: $path"
     }
@@ -215,6 +216,13 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ''
+Write-Host 'Running preview commit/restore self-test...' -ForegroundColor Cyan
+& $previewControlProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Preview control self-test failed with exit code $LASTEXITCODE"
+}
+
+Write-Host ''
 Write-Host 'Build succeeded.' -ForegroundColor Green
-Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
-Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
+Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
+Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$controlPanel,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
