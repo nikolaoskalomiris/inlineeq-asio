@@ -2084,6 +2084,45 @@ LRESULT CALLBACK themedHeaderSubclassProc(
             subclassId);
     }
 
+    if (message == HDM_LAYOUT &&
+        lParam != 0)
+    {
+        const LRESULT result =
+            DefSubclassProc(
+                window,
+                message,
+                wParam,
+                lParam);
+
+        auto* layout =
+            reinterpret_cast<HDLAYOUT*>(
+                lParam);
+
+        if (layout &&
+            layout->prc &&
+            layout->pwpos)
+        {
+            const UINT dpi =
+                GetDpiForWindow(
+                    window);
+
+            const int height =
+                MulDiv(
+                    kListHeaderHeightDip,
+                    static_cast<int>(
+                        dpi),
+                    96);
+
+            layout->pwpos->cy =
+                height;
+            layout->prc->top =
+                layout->pwpos->y +
+                height;
+        }
+
+        return result;
+    }
+
     if (app &&
         app->darkMode &&
         message == WM_PAINT)
@@ -6829,6 +6868,8 @@ constexpr int kMinimumClientWidthDip = 1100;
 constexpr int kMinimumClientHeightDip = 700;
 constexpr int kInitialClientWidthDip = 1180;
 constexpr int kInitialClientHeightDip = 760;
+constexpr int kNativeFieldInsetDip = 3;
+constexpr int kListHeaderHeightDip = 24;
 
 int dipToPx(
     int value,
@@ -6978,7 +7019,7 @@ void layoutControls(
         app.backendCombo,
         dpi,
         margin,
-        76,
+        75 + kNativeFieldInsetDip,
         backendComboWidth,
         260);
 
@@ -7034,7 +7075,7 @@ void layoutControls(
         app.presetCombo,
         dpi,
         margin,
-        202,
+        201 + kNativeFieldInsetDip,
         presetComboWidth,
         260);
 
@@ -7185,7 +7226,7 @@ void layoutControls(
         app.filterTypeCombo,
         dpi,
         typeX,
-        bandEditY,
+        bandEditY + kNativeFieldInsetDip,
         typeWidth,
         160);
 
@@ -7201,7 +7242,7 @@ void layoutControls(
         app.frequencyEdit,
         dpi,
         frequencyX,
-        bandEditY + 3,
+        bandEditY + kNativeFieldInsetDip,
         frequencyWidth,
         24);
 
@@ -7217,7 +7258,7 @@ void layoutControls(
         app.gainEdit,
         dpi,
         gainX,
-        bandEditY + 3,
+        bandEditY + kNativeFieldInsetDip,
         gainWidth,
         24);
 
@@ -7233,7 +7274,7 @@ void layoutControls(
         app.qEdit,
         dpi,
         qX,
-        bandEditY + 3,
+        bandEditY + kNativeFieldInsetDip,
         qWidth,
         24);
 
@@ -7257,7 +7298,7 @@ void layoutControls(
         app.preampEdit,
         dpi,
         margin,
-        preampEditY + 3,
+        preampEditY + kNativeFieldInsetDip,
         92,
         24);
 
