@@ -63,7 +63,7 @@ void appendLog(const char* fmt, ...)
     if (!GetTempPathA(MAX_PATH, tempPath))
         return;
 
-    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase3_v0_33.log";
+    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase5_v0_34.log";
     HANDLE h = CreateFileA(path.c_str(), FILE_APPEND_DATA,
                            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                            OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -341,12 +341,14 @@ extern "C" HRESULT __stdcall DllCanUnloadNow()
 
 extern "C" HRESULT __stdcall DllRegisterServer()
 {
-    return registerDriver();
+    // Build-only v0.34 successor: registration requires a later reviewed
+    // controlled substitution procedure and cannot happen via regsvr32.
+    return E_ACCESSDENIED;
 }
 
 extern "C" HRESULT __stdcall DllUnregisterServer()
 {
-    return unregisterDriver();
+    return E_ACCESSDENIED;
 }
 
 YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()
@@ -1063,15 +1065,37 @@ ASIOError YamahaA1InlineEQProxy::start()
 
     resetCallbackTelemetry();
 
-    const ASIOError rc = backend_->start();
-    started_ = (rc == ASE_OK || rc == ASE_SUCCESS);
-
+    if (buffersCreated_ &&
+        eqReady_ &&
+        !prepareInitialOutputBuffer())
     {
-        std::lock_guard<std::mutex> guard(runtimeStatusMetadataMutex_);
-        runtimeStatusMetadata_.streamActive = started_;
+        setError(
+            "InlineEQ callback bridge could not prepare initial output buffer");
+        return ASE_HWMalfunction;
     }
 
-    appendLog("start rc=%ld", static_cast<long>(rc));
+    const ASIOError rc =
+        backend_->start();
+
+    started_ =
+        (rc == ASE_OK ||
+         rc == ASE_SUCCESS);
+
+    {
+        std::lock_guard<std::mutex> guard(
+            runtimeStatusMetadataMutex_);
+        runtimeStatusMetadata_.streamActive =
+            started_;
+    }
+
+    appendLog(
+        "start rc=%ld bridgeFaultCode=%u bridgeFaultCount=%llu",
+        static_cast<long>(rc),
+        static_cast<unsigned>(
+            callbackCompletionState_.faultCode()),
+        static_cast<unsigned long long>(
+            callbackCompletionState_.faultCount()));
+
     return rc;
 }
 
@@ -1091,7 +1115,13 @@ ASIOError YamahaA1InlineEQProxy::stop()
     // backend_->stop() has returned, so realtime callback activity has ended.
     // It is now safe to format and write the aggregate telemetry summary.
     logCallbackTelemetry();
-    appendLog("stop rc=%ld", static_cast<long>(rc));
+    appendLog(
+        "stop rc=%ld bridgeFaultCode=%u bridgeFaultCount=%llu",
+        static_cast<long>(rc),
+        static_cast<unsigned>(
+            callbackCompletionState_.faultCode()),
+        static_cast<unsigned long long>(
+            callbackCompletionState_.faultCount()));
     return rc;
 }
 
@@ -3272,15 +3302,160 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     return true;
 }
 
-void YamahaA1InlineEQProxy::processOutputBuffer(long doubleBufferIndex)
+bool YamahaA1InlineEQProxy::initializeShadowOutputBuffers(
+    long bufferSize)
 {
-    if (!eqReady_ || doubleBufferIndex < 0 || doubleBufferIndex > 1 ||
-        eqBufferSize_ <= 0 || outputEntryL_ < 0 || outputEntryR_ < 0)
+    if (bufferSize <= 0)
+        return false;
+
+    try
+    {
+        for (auto& half : shadowOutputLeft_)
+        {
+            half.assign(
+                static_cast<std::size_t>(
+                    bufferSize),
+                0);
+        }
+
+        for (auto& half : shadowOutputRight_)
+        {
+            half.assign(
+                static_cast<std::size_t>(
+                    bufferSize),
+                0);
+        }
+    }
+    catch (const std::bad_alloc&)
+    {
+        clearShadowOutputBuffers();
+        return false;
+    }
+
+    return true;
+}
+
+void YamahaA1InlineEQProxy::clearShadowOutputBuffers()
+{
+    for (auto& half : shadowOutputLeft_)
+        half.clear();
+
+    for (auto& half : shadowOutputRight_)
+        half.clear();
+}
+
+void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
+    long doubleBufferIndex)
+{
+    if (!buffersCreated_ ||
+        doubleBufferIndex < 0 ||
+        doubleBufferIndex > 1 ||
+        eqBufferSize_ <= 0 ||
+        outputEntryL_ < 0 ||
+        outputEntryR_ < 0)
     {
         return;
     }
 
-    const bool requestedEnabled = isEqEnabled();
+    auto* left =
+        static_cast<std::int32_t*>(
+            backendBufferInfos_[
+                static_cast<std::size_t>(
+                    outputEntryL_)]
+                .buffers[
+                    doubleBufferIndex]);
+
+    auto* right =
+        static_cast<std::int32_t*>(
+            backendBufferInfos_[
+                static_cast<std::size_t>(
+                    outputEntryR_)]
+                .buffers[
+                    doubleBufferIndex]);
+
+    if (!left ||
+        !right)
+    {
+        callbackCompletionState_.forceFault(
+            InlineEqCallbackCompletion::FaultCode::CommitFailure);
+        return;
+    }
+
+    const std::size_t bytes =
+        static_cast<std::size_t>(
+            eqBufferSize_) *
+        sizeof(std::int32_t);
+
+    std::memset(
+        left,
+        0,
+        bytes);
+    std::memset(
+        right,
+        0,
+        bytes);
+}
+
+bool YamahaA1InlineEQProxy::commitOutputBuffer(
+    long doubleBufferIndex,
+    bool recordCallbackCounters)
+{
+    if (!eqReady_ ||
+        doubleBufferIndex < 0 ||
+        doubleBufferIndex > 1 ||
+        eqBufferSize_ <= 0 ||
+        outputEntryL_ < 0 ||
+        outputEntryR_ < 0)
+    {
+        return false;
+    }
+
+    const std::size_t half =
+        static_cast<std::size_t>(
+            doubleBufferIndex);
+
+    if (shadowOutputLeft_[half].size() !=
+            static_cast<std::size_t>(
+                eqBufferSize_) ||
+        shadowOutputRight_[half].size() !=
+            static_cast<std::size_t>(
+                eqBufferSize_))
+    {
+        return false;
+    }
+
+    const auto* sourceLeft =
+        shadowOutputLeft_[half].data();
+    const auto* sourceRight =
+        shadowOutputRight_[half].data();
+
+    auto* destinationLeft =
+        static_cast<std::int32_t*>(
+            backendBufferInfos_[
+                static_cast<std::size_t>(
+                    outputEntryL_)]
+                .buffers[
+                    doubleBufferIndex]);
+
+    auto* destinationRight =
+        static_cast<std::int32_t*>(
+            backendBufferInfos_[
+                static_cast<std::size_t>(
+                    outputEntryR_)]
+                .buffers[
+                    doubleBufferIndex]);
+
+    if (!sourceLeft ||
+        !sourceRight ||
+        !destinationLeft ||
+        !destinationRight)
+    {
+        return false;
+    }
+
+    const bool requestedEnabled =
+        isEqEnabled();
+
     const InlineEqBypass::Decision bypass =
         InlineEqBypass::observeRequestedState(
             requestedEnabled,
@@ -3288,221 +3463,510 @@ void YamahaA1InlineEQProxy::processOutputBuffer(long doubleBufferIndex)
 
     if (bypass.transitionObserved)
     {
-        callbackBypassTransitions_.fetch_add(
-            1u,
-            std::memory_order_relaxed);
+        if (recordCallbackCounters)
+        {
+            callbackBypassTransitions_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
 
         if (eqControl_)
         {
             InterlockedExchange(
                 &eqControl_->appliedEnabled,
-                requestedEnabled ? 1 : 0);
+                requestedEnabled
+                    ? 1
+                    : 0);
         }
     }
 
     if (!bypass.processEq)
     {
-        callbackBypassedBlocks_.fetch_add(
-            1u,
-            std::memory_order_relaxed);
-        return;
+        const std::size_t bytes =
+            static_cast<std::size_t>(
+                eqBufferSize_) *
+            sizeof(std::int32_t);
+
+        std::memcpy(
+            destinationLeft,
+            sourceLeft,
+            bytes);
+        std::memcpy(
+            destinationRight,
+            sourceRight,
+            bytes);
+
+        if (recordCallbackCounters)
+        {
+            callbackBypassedBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
+
+        return true;
     }
 
-    auto* left = static_cast<std::int32_t*>(
-        backendBufferInfos_[static_cast<std::size_t>(outputEntryL_)]
-            .buffers[doubleBufferIndex]);
-    auto* right = static_cast<std::int32_t*>(
-        backendBufferInfos_[static_cast<std::size_t>(outputEntryR_)]
-            .buffers[doubleBufferIndex]);
-
-    if (!left || !right)
-        return;
-
-    // Pin one published bank for this entire audio block. Validation after
-    // increment handles a publication racing with acquisition: a stale bank
-    // index is released and retried before any coefficient data is read.
     unsigned bankIndex = 0;
     for (;;)
     {
-        bankIndex = activeParameterBank_.load(std::memory_order_acquire);
-        parameterBankReaders_[bankIndex].fetch_add(
-            1u, std::memory_order_acq_rel);
+        bankIndex =
+            activeParameterBank_.load(
+                std::memory_order_acquire);
+
+        parameterBankReaders_[
+            bankIndex]
+            .fetch_add(
+                1u,
+                std::memory_order_acq_rel);
 
         if (bankIndex ==
-            activeParameterBank_.load(std::memory_order_acquire))
+            activeParameterBank_.load(
+                std::memory_order_acquire))
         {
             break;
         }
 
-        parameterBankReaders_[bankIndex].fetch_sub(
-            1u, std::memory_order_release);
+        parameterBankReaders_[
+            bankIndex]
+            .fetch_sub(
+                1u,
+                std::memory_order_release);
     }
 
-    const PreparedParameterBank& bank = parameterBanks_[bankIndex];
+    const PreparedParameterBank& bank =
+        parameterBanks_[
+            bankIndex];
 
-    bool stateResetRequired = bypass.resetState;
+    bool stateResetRequired =
+        bypass.resetState;
 
-    if (lastAppliedParameterGeneration_ != bank.generation)
+    if (lastAppliedParameterGeneration_ !=
+        bank.generation)
     {
-        if (lastAppliedParameterGeneration_ != 0)
+        if (lastAppliedParameterGeneration_ !=
+            0)
         {
             if (lastAppliedFilterStateSignature_ !=
                     bank.filterStateSignature &&
                 bank.resetStateOnGenerationChange)
             {
-                stateResetRequired = true;
+                stateResetRequired =
+                    true;
             }
 
-            callbackBankSwitches_.fetch_add(
-                1u,
-                std::memory_order_relaxed);
+            if (recordCallbackCounters)
+            {
+                callbackBankSwitches_.fetch_add(
+                    1u,
+                    std::memory_order_relaxed);
+            }
         }
 
-        lastAppliedParameterGeneration_ = bank.generation;
+        lastAppliedParameterGeneration_ =
+            bank.generation;
         lastAppliedFilterStateSignature_ =
             bank.filterStateSignature;
     }
 
-    // Coalesce bypass re-enable and coefficient-change reset requests into
-    // one actual state reset before the first sample of this enabled block.
     if (stateResetRequired)
     {
         resetEqState();
-        callbackStateResets_.fetch_add(
-            1u,
-            std::memory_order_relaxed);
+
+        if (recordCallbackCounters)
+        {
+            callbackStateResets_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
     }
 
 #if !defined(_M_ARM64)
-    const unsigned oldMxcsr = _mm_getcsr();
-    _mm_setcsr(oldMxcsr | 0x8040u); // FTZ + DAZ, matching Equalizer APO RT policy.
+    const unsigned oldMxcsr =
+        _mm_getcsr();
+    _mm_setcsr(
+        oldMxcsr |
+        0x8040u);
 #endif
 
-    constexpr double kInt32ToDouble = 1.0 / 2147483648.0;
+    constexpr double kInt32ToDouble =
+        1.0 /
+        2147483648.0;
 
-    for (long frame = 0; frame < eqBufferSize_; ++frame)
+    for (long frame = 0;
+         frame < eqBufferSize_;
+         ++frame)
     {
-        double l =
-            static_cast<double>(left[frame]) * kInt32ToDouble * bank.preampLinear;
-        double r =
-            static_cast<double>(right[frame]) * kInt32ToDouble * bank.preampLinear;
+        double left =
+            static_cast<double>(
+                sourceLeft[frame]) *
+            kInt32ToDouble *
+            bank.preampLinear;
 
-        for (std::size_t bandIndex = 0; bandIndex < kEqBandCount; ++bandIndex)
+        double right =
+            static_cast<double>(
+                sourceRight[frame]) *
+            kInt32ToDouble *
+            bank.preampLinear;
+
+        for (std::size_t bandIndex = 0;
+             bandIndex < kEqBandCount;
+             ++bandIndex)
         {
-            l = processBiquad(
-                l, bank.coefficients[bandIndex], eqState_[0][bandIndex]);
-            r = processBiquad(
-                r, bank.coefficients[bandIndex], eqState_[1][bandIndex]);
+            left =
+                processBiquad(
+                    left,
+                    bank.coefficients[
+                        bandIndex],
+                    eqState_[0][
+                        bandIndex]);
+
+            right =
+                processBiquad(
+                    right,
+                    bank.coefficients[
+                        bandIndex],
+                    eqState_[1][
+                        bandIndex]);
         }
 
-        left[frame] = doubleToInt32(l);
-        right[frame] = doubleToInt32(r);
+        destinationLeft[frame] =
+            doubleToInt32(
+                left);
+        destinationRight[frame] =
+            doubleToInt32(
+                right);
     }
 
 #if !defined(_M_ARM64)
-    _mm_setcsr(oldMxcsr);
+    _mm_setcsr(
+        oldMxcsr);
 #endif
 
-    parameterBankReaders_[bankIndex].fetch_sub(
-        1u, std::memory_order_release);
+    parameterBankReaders_[
+        bankIndex]
+        .fetch_sub(
+            1u,
+            std::memory_order_release);
+
+    return true;
+}
+
+bool YamahaA1InlineEQProxy::prepareInitialOutputBuffer()
+{
+    if (!buffersCreated_ ||
+        !eqReady_)
+    {
+        return true;
+    }
+
+    clearBackendOutputBuffer(
+        1);
+
+    if (!commitOutputBuffer(
+            1,
+            false))
+    {
+        callbackCompletionState_.forceFault(
+            InlineEqCallbackCompletion::FaultCode::CommitFailure);
+        return false;
+    }
+
+    return true;
+}
+
+void YamahaA1InlineEQProxy::completeForwardedCallback(
+    long doubleBufferIndex,
+    ASIOBool directProcess,
+    std::uint32_t threadToken)
+{
+    const auto decision =
+        callbackCompletionState_.hostCallbackReturned(
+            static_cast<int>(
+                doubleBufferIndex),
+            directProcess !=
+                ASIOFalse,
+            threadToken);
+
+    if (decision.action !=
+        InlineEqCallbackCompletion::CallbackReturnAction::CommitNow)
+    {
+        return;
+    }
+
+    if (!commitOutputBuffer(
+            doubleBufferIndex,
+            true))
+    {
+        callbackCompletionState_.forceFault(
+            InlineEqCallbackCompletion::FaultCode::CommitFailure);
+    }
+
+    callbackCompletionState_.synchronousCommitFinished(
+        static_cast<int>(
+            doubleBufferIndex),
+        threadToken);
 }
 
 ASIOError YamahaA1InlineEQProxy::createBuffers(
-    ASIOBufferInfo* bufferInfos, long numChannels,
-    long bufferSize, ASIOCallbacks* callbacks)
+    ASIOBufferInfo* bufferInfos,
+    long numChannels,
+    long bufferSize,
+    ASIOCallbacks* callbacks)
 {
     appendLog(
         "createBuffers infos=%p numChannels=%ld bufferSize=%ld callbacks=%p",
-        bufferInfos, numChannels, bufferSize, callbacks);
+        bufferInfos,
+        numChannels,
+        bufferSize,
+        callbacks);
 
-    if (!backend_ || !bufferInfos || !callbacks || numChannels <= 0)
+    if (!backend_ ||
+        !bufferInfos ||
+        !callbacks ||
+        numChannels <= 0)
+    {
         return ASE_InvalidParameter;
+    }
 
     if (buffersCreated_)
         disposeBuffers();
 
-    YamahaA1InlineEQProxy* expected = nullptr;
-    if (!g_activeProxy.compare_exchange_strong(expected, this))
+    YamahaA1InlineEQProxy* expected =
+        nullptr;
+
+    if (!g_activeProxy.compare_exchange_strong(
+            expected,
+            this))
     {
-        setError("Another InlineEQ ASIO instance is active");
-        appendLog("createBuffers rejected: another active instance=%p", expected);
+        setError(
+            "Another InlineEQ ASIO instance is active");
+        appendLog(
+            "createBuffers rejected: another active instance=%p",
+            expected);
         return ASE_HWMalfunction;
     }
 
-    ASIOSampleRate currentSampleRate = 0.0;
-    const ASIOError sampleRateRc = backend_->getSampleRate(&currentSampleRate);
-    if ((sampleRateRc != ASE_OK && sampleRateRc != ASE_SUCCESS) ||
-        !preparePresetEq(static_cast<double>(currentSampleRate), bufferSize,
-                        bufferInfos, numChannels))
+    ASIOSampleRate currentSampleRate =
+        0.0;
+
+    const ASIOError sampleRateRc =
+        backend_->getSampleRate(
+            &currentSampleRate);
+
+    if ((sampleRateRc != ASE_OK &&
+         sampleRateRc != ASE_SUCCESS) ||
+        !preparePresetEq(
+            static_cast<double>(
+                currentSampleRate),
+            bufferSize,
+            bufferInfos,
+            numChannels))
     {
         appendLog(
             "createBuffers rejected by EQ gate sampleRateRc=%ld sampleRate=%.6f error=%s",
-            static_cast<long>(sampleRateRc),
-            static_cast<double>(currentSampleRate), errorMessage_);
-        YamahaA1InlineEQProxy* current = this;
-        g_activeProxy.compare_exchange_strong(current, nullptr);
+            static_cast<long>(
+                sampleRateRc),
+            static_cast<double>(
+                currentSampleRate),
+            errorMessage_);
+
+        YamahaA1InlineEQProxy* current =
+            this;
+        g_activeProxy.compare_exchange_strong(
+            current,
+            nullptr);
         return ASE_InvalidParameter;
     }
 
-    hostCallbacks_ = callbacks;
-    backendBufferInfos_.assign(
-        static_cast<size_t>(numChannels), ASIOBufferInfo{});
-
-    for (long i = 0; i < numChannels; ++i)
+    if (!initializeShadowOutputBuffers(
+            bufferSize))
     {
-        backendBufferInfos_[static_cast<size_t>(i)].isInput =
-            bufferInfos[i].isInput;
-        backendBufferInfos_[static_cast<size_t>(i)].channelNum =
-            bufferInfos[i].channelNum;
-        backendBufferInfos_[static_cast<size_t>(i)].buffers[0] = nullptr;
-        backendBufferInfos_[static_cast<size_t>(i)].buffers[1] = nullptr;
+        setError(
+            "InlineEQ could not allocate fixed selected-pair shadow buffers");
+
+        YamahaA1InlineEQProxy* current =
+            this;
+        g_activeProxy.compare_exchange_strong(
+            current,
+            nullptr);
+        return ASE_NoMemory;
     }
 
-    const ASIOError rc = backend_->createBuffers(
-        backendBufferInfos_.data(), numChannels,
-        bufferSize, &backendCallbacks_);
+    callbackCompletionState_.reset();
 
-    if (rc != ASE_OK && rc != ASE_SUCCESS)
+    hostCallbacks_ =
+        callbacks;
+
+    backendBufferInfos_.assign(
+        static_cast<std::size_t>(
+            numChannels),
+        ASIOBufferInfo{});
+
+    for (long i = 0;
+         i < numChannels;
+         ++i)
     {
-        appendLog("backend createBuffers failed rc=%ld", static_cast<long>(rc));
-        hostCallbacks_ = nullptr;
+        const std::size_t entry =
+            static_cast<std::size_t>(
+                i);
+
+        backendBufferInfos_[entry].isInput =
+            bufferInfos[i].isInput;
+        backendBufferInfos_[entry].channelNum =
+            bufferInfos[i].channelNum;
+        backendBufferInfos_[entry].buffers[0] =
+            nullptr;
+        backendBufferInfos_[entry].buffers[1] =
+            nullptr;
+    }
+
+    const ASIOError rc =
+        backend_->createBuffers(
+            backendBufferInfos_.data(),
+            numChannels,
+            bufferSize,
+            &backendCallbacks_);
+
+    if (rc != ASE_OK &&
+        rc != ASE_SUCCESS)
+    {
+        appendLog(
+            "backend createBuffers failed rc=%ld",
+            static_cast<long>(
+                rc));
+
+        hostCallbacks_ =
+            nullptr;
         backendBufferInfos_.clear();
-        eqReady_ = false;
-        outputEntryL_ = -1;
-        outputEntryR_ = -1;
-        eqBufferSize_ = 0;
-        g_activeProxy.store(nullptr);
+        clearShadowOutputBuffers();
+        callbackCompletionState_.reset();
+        eqReady_ =
+            false;
+        outputEntryL_ =
+            -1;
+        outputEntryR_ =
+            -1;
+        eqBufferSize_ =
+            0;
+        g_activeProxy.store(
+            nullptr);
         return rc;
     }
 
-    for (long i = 0; i < numChannels; ++i)
+    for (long i = 0;
+         i < numChannels;
+         ++i)
     {
-        bufferInfos[i].buffers[0] =
-            backendBufferInfos_[static_cast<size_t>(i)].buffers[0];
-        bufferInfos[i].buffers[1] =
-            backendBufferInfos_[static_cast<size_t>(i)].buffers[1];
+        const std::size_t entry =
+            static_cast<std::size_t>(
+                i);
+
+        if (i ==
+            outputEntryL_)
+        {
+            bufferInfos[i].buffers[0] =
+                shadowOutputLeft_[0].data();
+            bufferInfos[i].buffers[1] =
+                shadowOutputLeft_[1].data();
+        }
+        else if (i ==
+                 outputEntryR_)
+        {
+            bufferInfos[i].buffers[0] =
+                shadowOutputRight_[0].data();
+            bufferInfos[i].buffers[1] =
+                shadowOutputRight_[1].data();
+        }
+        else
+        {
+            bufferInfos[i].buffers[0] =
+                backendBufferInfos_[entry]
+                    .buffers[0];
+            bufferInfos[i].buffers[1] =
+                backendBufferInfos_[entry]
+                    .buffers[1];
+        }
     }
 
-    buffersCreated_ = true;
+    const std::size_t selectedLeftEntry =
+        static_cast<std::size_t>(
+            outputEntryL_);
 
-    long inputLatency = 0;
-    long outputLatency = 0;
+    const std::size_t selectedRightEntry =
+        static_cast<std::size_t>(
+            outputEntryR_);
+
+    if (!backendBufferInfos_[
+            selectedLeftEntry]
+             .buffers[0] ||
+        !backendBufferInfos_[
+            selectedLeftEntry]
+             .buffers[1] ||
+        !backendBufferInfos_[
+            selectedRightEntry]
+             .buffers[0] ||
+        !backendBufferInfos_[
+            selectedRightEntry]
+             .buffers[1])
+    {
+        appendLog(
+            "backend selected output buffers are null");
+
+        backend_->disposeBuffers();
+        hostCallbacks_ =
+            nullptr;
+        backendBufferInfos_.clear();
+        clearShadowOutputBuffers();
+        callbackCompletionState_.reset();
+        eqReady_ =
+            false;
+        outputEntryL_ =
+            -1;
+        outputEntryR_ =
+            -1;
+        eqBufferSize_ =
+            0;
+
+        YamahaA1InlineEQProxy* current =
+            this;
+        g_activeProxy.compare_exchange_strong(
+            current,
+            nullptr);
+        return ASE_HWMalfunction;
+    }
+
+    buffersCreated_ =
+        true;
+
+    long inputLatency =
+        0;
+    long outputLatency =
+        0;
+
     const ASIOError latRc =
-        backend_->getLatencies(&inputLatency, &outputLatency);
+        backend_->getLatencies(
+            &inputLatency,
+            &outputLatency);
 
     {
-        std::lock_guard<std::mutex> guard(runtimeStatusMetadataMutex_);
-        runtimeStatusMetadata_.streamActive = false;
+        std::lock_guard<std::mutex> guard(
+            runtimeStatusMetadataMutex_);
+
+        runtimeStatusMetadata_.streamActive =
+            false;
         runtimeStatusMetadata_.sampleRate =
-            static_cast<double>(currentSampleRate);
+            static_cast<double>(
+                currentSampleRate);
         runtimeStatusMetadata_.bufferSize =
             bufferSize;
         runtimeStatusMetadata_.inputLatency =
-            (latRc == ASE_OK || latRc == ASE_SUCCESS)
+            (latRc == ASE_OK ||
+             latRc == ASE_SUCCESS)
                 ? inputLatency
                 : 0;
         runtimeStatusMetadata_.outputLatency =
-            (latRc == ASE_OK || latRc == ASE_SUCCESS)
+            (latRc == ASE_OK ||
+             latRc == ASE_SUCCESS)
                 ? outputLatency
                 : 0;
         runtimeStatusMetadata_.outputChannelL =
@@ -3514,22 +3978,36 @@ ASIOError YamahaA1InlineEQProxy::createBuffers(
         runtimeStatusMetadata_.outputEntryR =
             outputEntryR_;
         runtimeStatusMetadata_.sampleType =
-            static_cast<long>(ASIOSTInt32LSB);
+            static_cast<long>(
+                ASIOSTInt32LSB);
     }
 
     if (!startLivePresetControl(
-            static_cast<double>(currentSampleRate)))
+            static_cast<double>(
+                currentSampleRate)))
     {
-        appendLog("createBuffers rejected: live preset control initialization failed");
+        appendLog(
+            "createBuffers rejected: live preset control initialization failed");
+
         backend_->disposeBuffers();
-        buffersCreated_ = false;
-        hostCallbacks_ = nullptr;
+        buffersCreated_ =
+            false;
+        hostCallbacks_ =
+            nullptr;
         backendBufferInfos_.clear();
-        eqReady_ = false;
-        outputEntryL_ = -1;
-        outputEntryR_ = -1;
-        eqBufferSize_ = 0;
-        YamahaA1InlineEQProxy* current = this;
+        clearShadowOutputBuffers();
+        callbackCompletionState_.reset();
+        eqReady_ =
+            false;
+        outputEntryL_ =
+            -1;
+        outputEntryR_ =
+            -1;
+        eqBufferSize_ =
+            0;
+
+        YamahaA1InlineEQProxy* current =
+            this;
         g_activeProxy.compare_exchange_strong(
             current,
             nullptr);
@@ -3543,9 +4021,11 @@ ASIOError YamahaA1InlineEQProxy::createBuffers(
     }
 
     appendLog(
-        "createBuffers -> rc=%ld latencyRc=%ld inLatency=%ld outLatency=%ld",
-        static_cast<long>(rc),
-        static_cast<long>(latRc),
+        "createBuffers shadowBridge=1 -> rc=%ld latencyRc=%ld inLatency=%ld outLatency=%ld",
+        static_cast<long>(
+            rc),
+        static_cast<long>(
+            latRc),
         inputLatency,
         outputLatency);
 
@@ -3564,48 +4044,87 @@ ASIOError YamahaA1InlineEQProxy::disposeBuffers()
 
     stopRuntimeStatusControl();
 
-    ASIOError rc = ASE_OK;
+    ASIOError rc =
+        ASE_OK;
+
     if (buffersCreated_)
-        rc = backend_->disposeBuffers();
+    {
+        rc =
+            backend_->disposeBuffers();
+    }
 
-    appendLog("disposeBuffers rc=%ld", static_cast<long>(rc));
+    appendLog(
+        "disposeBuffers rc=%ld bridgeFaultCode=%u bridgeFaultCount=%llu",
+        static_cast<long>(
+            rc),
+        static_cast<unsigned>(
+            callbackCompletionState_.faultCode()),
+        static_cast<unsigned long long>(
+            callbackCompletionState_.faultCount()));
 
-    buffersCreated_ = false;
-    hostCallbacks_ = nullptr;
+    buffersCreated_ =
+        false;
+    hostCallbacks_ =
+        nullptr;
     backendBufferInfos_.clear();
-    eqReady_ = false;
-    outputEntryL_ = -1;
-    outputEntryR_ = -1;
-    eqBufferSize_ = 0;
-    insideHostCallback_ = false;
-    pendingOutputReady_ = false;
+    clearShadowOutputBuffers();
+    callbackCompletionState_.reset();
+    eqReady_ =
+        false;
+    outputEntryL_ =
+        -1;
+    outputEntryR_ =
+        -1;
+    eqBufferSize_ =
+        0;
+
     resetEqState();
-    lastAppliedParameterGeneration_ = 0;
-    lastAppliedFilterStateSignature_ = 0;
+
+    lastAppliedParameterGeneration_ =
+        0;
+    lastAppliedFilterStateSignature_ =
+        0;
 
     committedParameterBank_ =
         PreparedParameterBank{};
     committedParameterBankReady_ =
         false;
-    committedParameterGeneration_ = 0;
-    previewActive_ = false;
-    activePreviewSignature_ = 0;
+    committedParameterGeneration_ =
+        0;
+    previewActive_ =
+        false;
+    activePreviewSignature_ =
+        0;
 
     {
-        std::lock_guard<std::mutex> guard(runtimeStatusMetadataMutex_);
-        runtimeStatusMetadata_.streamActive = false;
-        runtimeStatusMetadata_.bufferSize = 0;
-        runtimeStatusMetadata_.inputLatency = 0;
-        runtimeStatusMetadata_.outputLatency = 0;
-        runtimeStatusMetadata_.outputChannelL = -1;
-        runtimeStatusMetadata_.outputChannelR = -1;
-        runtimeStatusMetadata_.outputEntryL = -1;
-        runtimeStatusMetadata_.outputEntryR = -1;
-        runtimeStatusMetadata_.sampleType = -1;
+        std::lock_guard<std::mutex> guard(
+            runtimeStatusMetadataMutex_);
+
+        runtimeStatusMetadata_.streamActive =
+            false;
+        runtimeStatusMetadata_.bufferSize =
+            0;
+        runtimeStatusMetadata_.inputLatency =
+            0;
+        runtimeStatusMetadata_.outputLatency =
+            0;
+        runtimeStatusMetadata_.outputChannelL =
+            -1;
+        runtimeStatusMetadata_.outputChannelR =
+            -1;
+        runtimeStatusMetadata_.outputEntryL =
+            -1;
+        runtimeStatusMetadata_.outputEntryR =
+            -1;
+        runtimeStatusMetadata_.sampleType =
+            -1;
     }
 
-    YamahaA1InlineEQProxy* current = this;
-    g_activeProxy.compare_exchange_strong(current, nullptr);
+    YamahaA1InlineEQProxy* current =
+        this;
+    g_activeProxy.compare_exchange_strong(
+        current,
+        nullptr);
 
     return rc;
 }
@@ -3630,12 +4149,63 @@ ASIOError YamahaA1InlineEQProxy::outputReady()
     if (!backend_)
         return ASE_NotPresent;
 
-    if (insideHostCallback_)
+    const std::uint32_t threadToken =
+        static_cast<std::uint32_t>(
+            GetCurrentThreadId());
+
+    const auto decision =
+        callbackCompletionState_.beginOutputReady(
+            threadToken);
+
+    if (decision.action ==
+        InlineEqCallbackCompletion::OutputReadyAction::Fault)
     {
-        pendingOutputReady_ = true;
-        return ASE_OK;
+        return ASE_InvalidMode;
     }
 
+    if (decision.action ==
+        InlineEqCallbackCompletion::OutputReadyAction::ForwardDirect)
+    {
+        return backend_->outputReady();
+    }
+
+    const long bufferIndex =
+        static_cast<long>(
+            decision.bufferIndex);
+
+    const bool deferredCompletion =
+        callbackCompletionState_.slotState(
+            decision.bufferIndex) ==
+        InlineEqCallbackCompletion::SlotState::Completing;
+
+    if (!commitOutputBuffer(
+            bufferIndex,
+            true))
+    {
+        callbackCompletionState_.forceFault(
+            InlineEqCallbackCompletion::FaultCode::CommitFailure);
+
+        if (deferredCompletion)
+        {
+            callbackCompletionState_.deferredCommitFinished(
+                decision.bufferIndex);
+        }
+
+        return ASE_HWMalfunction;
+    }
+
+    if (deferredCompletion)
+    {
+        // The data and IIR state are complete before backend outputReady().
+        // If that backend call recursively issues the next callback, no
+        // unresolved deferred slot remains.
+        callbackCompletionState_.deferredCommitFinished(
+            decision.bufferIndex);
+    }
+
+    // In the active-callback case beginOutputReady() changed the frame to
+    // ActiveCommitted before the commit. This likewise permits a recursive
+    // same-thread callback from backend outputReady().
     return backend_->outputReady();
 }
 
@@ -3675,60 +4245,99 @@ ASIOTime* YamahaA1InlineEQProxy::BackendBufferSwitchTimeInfo(
 }
 
 void YamahaA1InlineEQProxy::forwardBufferSwitch(
-    long doubleBufferIndex, ASIOBool directProcess)
+    long doubleBufferIndex,
+    ASIOBool directProcess)
 {
-    ASIOCallbacks* callbacks = hostCallbacks_;
-    if (!callbacks || !callbacks->bufferSwitch)
-        return;
+    ASIOCallbacks* callbacks =
+        hostCallbacks_;
 
-    const std::uint64_t callbackStart = beginCallbackTiming();
-
-    pendingOutputReady_ = false;
-    insideHostCallback_ = true;
-    callbacks->bufferSwitch(doubleBufferIndex, directProcess);
-    insideHostCallback_ = false;
-
-    processOutputBuffer(doubleBufferIndex);
-
-    if (pendingOutputReady_)
+    if (!callbacks ||
+        !callbacks->bufferSwitch)
     {
-        pendingOutputReady_ = false;
-        backend_->outputReady();
+        return;
     }
 
-    finishCallbackTiming(callbackStart);
+    const std::uint64_t callbackStart =
+        beginCallbackTiming();
+
+    clearBackendOutputBuffer(
+        doubleBufferIndex);
+
+    const std::uint32_t threadToken =
+        static_cast<std::uint32_t>(
+            GetCurrentThreadId());
+
+    if (callbackCompletionState_.beginCallback(
+            static_cast<int>(
+                doubleBufferIndex),
+            threadToken))
+    {
+        callbacks->bufferSwitch(
+            doubleBufferIndex,
+            directProcess);
+
+        completeForwardedCallback(
+            doubleBufferIndex,
+            directProcess,
+            threadToken);
+    }
+
+    finishCallbackTiming(
+        callbackStart);
 }
 
 ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
-    ASIOTime* params, long doubleBufferIndex, ASIOBool directProcess)
+    ASIOTime* params,
+    long doubleBufferIndex,
+    ASIOBool directProcess)
 {
-    ASIOCallbacks* callbacks = hostCallbacks_;
+    ASIOCallbacks* callbacks =
+        hostCallbacks_;
+
     if (!callbacks)
         return params;
 
-    const std::uint64_t callbackStart = beginCallbackTiming();
+    const std::uint64_t callbackStart =
+        beginCallbackTiming();
 
-    pendingOutputReady_ = false;
-    insideHostCallback_ = true;
+    clearBackendOutputBuffer(
+        doubleBufferIndex);
 
-    ASIOTime* result = params;
-    if (callbacks->bufferSwitchTimeInfo)
-        result = callbacks->bufferSwitchTimeInfo(
-            params, doubleBufferIndex, directProcess);
-    else if (callbacks->bufferSwitch)
-        callbacks->bufferSwitch(doubleBufferIndex, directProcess);
+    const std::uint32_t threadToken =
+        static_cast<std::uint32_t>(
+            GetCurrentThreadId());
 
-    insideHostCallback_ = false;
+    ASIOTime* result =
+        params;
 
-    processOutputBuffer(doubleBufferIndex);
-
-    if (pendingOutputReady_)
+    if (callbackCompletionState_.beginCallback(
+            static_cast<int>(
+                doubleBufferIndex),
+            threadToken))
     {
-        pendingOutputReady_ = false;
-        backend_->outputReady();
+        if (callbacks->bufferSwitchTimeInfo)
+        {
+            result =
+                callbacks->bufferSwitchTimeInfo(
+                    params,
+                    doubleBufferIndex,
+                    directProcess);
+        }
+        else if (callbacks->bufferSwitch)
+        {
+            callbacks->bufferSwitch(
+                doubleBufferIndex,
+                directProcess);
+        }
+
+        completeForwardedCallback(
+            doubleBufferIndex,
+            directProcess,
+            threadToken);
     }
 
-    finishCallbackTiming(callbackStart);
+    finishCallbackTiming(
+        callbackStart);
     return result;
 }
 

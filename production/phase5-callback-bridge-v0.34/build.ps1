@@ -326,9 +326,31 @@ if (-not $proxySourceText.Contains('std::strcpy(name, "InlineEQ ASIO");')) {
     throw 'Canonical ASIO driver name is not pinned in getDriverName().'
 }
 
-if (-not $proxySourceText.Contains('return E_ACCESSDENIED;')) {
+$registrationDisableBlock = @'
+extern "C" HRESULT __stdcall DllRegisterServer()
+{
+    // Build-only v0.34 successor: registration requires a later reviewed
+    // controlled substitution procedure and cannot happen via regsvr32.
+    return E_ACCESSDENIED;
+}
+
+extern "C" HRESULT __stdcall DllUnregisterServer()
+{
+    return E_ACCESSDENIED;
+}
+'@
+
+if (-not $proxySourceText.Contains($registrationDisableBlock)) {
     throw 'v0.34 successor registration-disable source gate failed.'
 }
+
+foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_')) {
+    if ($proxySourceText.Contains($forbiddenBridgeSymbol)) {
+        throw "Legacy callback bridge symbol remains in v0.34 source: $forbiddenBridgeSymbol"
+    }
+}
+
+Write-Host 'SUCCESSOR_LEGACY_BOOLEAN_BRIDGE_ABSENT=PASS' -ForegroundColor Green
 
 if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV034')) {
     throw 'v0.34 distinct DLL module identity gate failed.'

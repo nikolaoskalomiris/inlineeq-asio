@@ -15,6 +15,7 @@
 #include "BackendInstanceGuard.h"
 #include "BackendPanelControl.h"
 #include "BypassState.h"
+#include "CallbackCompletionState.h"
 #include "InlineEqControl.h"
 #include "LivePresetControl.h"
 #include "PreviewControl.h"
@@ -216,7 +217,17 @@ private:
     std::uint64_t beginCallbackTiming() const;
     void finishCallbackTiming(std::uint64_t startTicks);
     void resetEqState();
-    void processOutputBuffer(long doubleBufferIndex);
+    bool initializeShadowOutputBuffers(long bufferSize);
+    void clearShadowOutputBuffers();
+    void clearBackendOutputBuffer(long doubleBufferIndex);
+    bool commitOutputBuffer(
+        long doubleBufferIndex,
+        bool recordCallbackCounters);
+    bool prepareInitialOutputBuffer();
+    void completeForwardedCallback(
+        long doubleBufferIndex,
+        ASIOBool directProcess,
+        std::uint32_t threadToken);
     bool initializeEqControl();
     void closeEqControl();
     bool isEqEnabled() const;
@@ -349,11 +360,12 @@ private:
     HANDLE runtimeStatusThread_ = nullptr;
     InlineEqRuntimeStatus::ControlBlock* runtimeStatusControl_ = nullptr;
 
-    // Some ASIO hosts call outputReady() from inside the buffer callback.
-    // Defer it until after the in-place EQ has completed so Yamaha never sees
-    // a buffer marked ready before correction is applied.
-    bool insideHostCallback_ = false;
-    bool pendingOutputReady_ = false;
+    // Fixed storage is allocated before realtime processing. Only the selected
+    // output pair is shadowed; all other ASIO channels remain backend-direct.
+    std::array<std::vector<std::int32_t>, 2> shadowOutputLeft_{};
+    std::array<std::vector<std::int32_t>, 2> shadowOutputRight_{};
+
+    InlineEqCallbackCompletion::State callbackCompletionState_{};
 
     char errorMessage_[256]{};
 };
