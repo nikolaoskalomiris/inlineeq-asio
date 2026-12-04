@@ -10902,3 +10902,40 @@ acceptance-gate failure occurred.
 `83EC24F5...7E59` successor with all ASIO hosts closed, audit both registry
 views, then live-validate that Hardware Panel is enabled and opens the existing
 Yamaha backend during clean 96 kHz / 64-sample playback.
+
+
+### Step 7 live-instance successor canonical registration - PASS
+
+The clean-built live-instance successor was registered with all ASIO hosts
+closed.
+
+```text
+REGISTERED_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+Cross-view audit:
+
+```text
+Registry64: ASIO_INLINEEQ_MATCH_COUNT=1
+Registry64: CLSID_PRESENT=True
+Registry64: THREADING_MODEL=Apartment
+Registry32: ASIO_INLINEEQ_MATCH_COUNT=0
+Registry32: CLSID_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+The configured/installed backend remains Yamaha Steinberg USB ASIO with CLSID
+`{CB7F9FFD-A33B-48B2-8BC0-437D94F37142}`.
+
+**Confirmed:** the exact reviewed live-instance successor is now the sole
+canonical 64-bit InlineEQ ASIO registration.
+
+**Current single frontier:** start the validated Yamaha 96 kHz / 64-sample
+topology, capture an untouched runtime baseline on this exact hash, then open
+`InlineEqControlPanel.exe`. The Hardware Panel button must be enabled with
+live-access status and must open the existing Yamaha backend panel without
+stopping playback. Do not change sample rate or buffer size during this Phase 3
+gate.

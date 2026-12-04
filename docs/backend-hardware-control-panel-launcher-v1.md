@@ -1,6 +1,6 @@
 # Backend hardware control-panel launcher v1
 
-Status: **Phase 3 step 7 live-instance successor clean build passed; registration/Yamaha live validation pending**
+Status: **Phase 3 step 7 live-instance successor build/registration passed; Yamaha live validation pending**
 
 ## Product requirement
 
@@ -164,3 +164,17 @@ PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
 
 The proxy is 252928 bytes. Registration and Yamaha live-instance validation
 remain pending.
+
+
+## Live-instance canonical registration result
+
+```text
+REGISTERED_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+Yamaha live-instance hardware-panel validation is now the only remaining
+Phase 3 step-7 gate.

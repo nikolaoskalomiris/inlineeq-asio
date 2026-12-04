@@ -994,3 +994,21 @@ PROXY_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
 **Active gate:** register/audit this exact binary, then open the Yamaha hardware
 panel from InlineEQ while the validated 96 kHz / 64-sample stream remains
 active and clean. Do not change rate/buffer values during the Phase 3 gate.
+
+
+#### Step 7 live-instance successor registration passed; Yamaha live launch active
+
+The exact clean-built live-instance successor is now the sole canonical
+64-bit InlineEQ ASIO registration:
+
+```text
+REGISTERED_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+```
+
+**Active gate:** Yamaha 96 kHz / 64-sample live panel launch. Require clean
+audio, zero callback deadline misses, Hardware Panel enabled with live access,
+successful open/close of the existing Yamaha backend panel, and unchanged
+96 kHz / 64-sample runtime identity afterward.
