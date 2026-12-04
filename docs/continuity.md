@@ -8790,3 +8790,20 @@ the TraceLogging provider `Microsoft.Windows.Audio.Service`.
 
 Next bounded investigation step: extract that exact provider from the existing
 ETL.
+
+
+### Confirmed - Audio Service sees running unattenuated render stream while meters remain zero
+
+The `Microsoft.Windows.Audio.Service` ETW export contains actual state rows.
+For Chrome PID 7400 on the expected VAIO render endpoint it reports a 2-channel
+96 kHz 32-bit-float `WAVEFORMATEXTENSIBLE` stream with `IsRunning=1` and
+minimum stream-channel volume 1.0. The associated policy-volume row reports all
+policy gains at 1.0.
+
+Combined with the previously captured zero session/endpoint meters, this
+strongly localizes the persistent failure to the shared Windows audio-engine /
+render-delivery path rather than routing, mute/volume, endpoint presence or
+DPC/ISR latency.
+
+Next bounded investigation step: offline `audiodg.exe` scheduling analysis from
+the existing ETL's CSwitch/ReadyThread/SampledProfile data.

@@ -1068,3 +1068,50 @@ Next bounded step: extract only
 `Microsoft.Windows.Audio.Service`
 `{3d2b6366-47a4-5e10-6974-e5f7de0d3f28}` from the existing ETL. No new
 runtime reproduction is required.
+
+
+## Confirmed Audio Service reports render stream running while meters are zero
+
+The provider-filtered export for
+`Microsoft.Windows.Audio.Service`
+`{3d2b6366-47a4-5e10-6974-e5f7de0d3f28}` contains six actual runtime/state
+rows after the xperf header.
+
+The relevant render-stream state row identifies Chrome PID 7400 on the expected
+default Voicemeeter VAIO render endpoint
+`{0.0.0.00000000}.{04688b97-5c28-4757-b437-6569efdabaa5}` with:
+
+```text
+FormatType=WAVEFORMATEXTENSIBLE
+NumberOfChannels=2
+SampleRate=96000
+AvgBytesPerSec=768000
+SubFormat={00000003-0000-0010-8000-00aa00389b71}  # IEEE float
+ValidBitsPerSample=32
+IsRunning=1
+MinStreamChannelVolume=1.000000
+```
+
+The immediately adjacent policy-volume row reports every policy gain as
+`1.000000` for the same endpoint/process.
+
+These service-side state rows must be interpreted together with the previously
+captured facts that the Chrome Core Audio session was `Active`, unmuted and at
+volume 1.0 while both its session meter and the endpoint meter returned exactly
+zero.
+
+**Confirmed:** Windows Audio Service considers the expected render stream
+running and fully unattenuated while no measurable audio samples are reaching
+the session/endpoint meters.
+
+**Strongly supported:** the fault is inside the shared Windows audio-engine /
+render-delivery path after session creation/state accounting and before valid
+sample progression reaches the endpoint mix.
+
+This further excludes default-route change, endpoint disappearance, session
+disappearance, mute/volume policy and DPC/ISR latency as explanations for this
+captured recurrence.
+
+Next bounded step: use the same ETL's CSwitch/ReadyThread/SampledProfile data to
+inspect `audiodg.exe` scheduling during the captured stall. No new runtime
+reproduction is required.
