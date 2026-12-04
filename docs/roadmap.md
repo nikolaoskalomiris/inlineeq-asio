@@ -1372,3 +1372,26 @@ bytes 47104
 with selected-pair shadow halves and completion-safe/fail-closed lifecycle
 state. Do not touch the registered accepted proxy until source diff, inherited
 tests and successor binary identity have been reviewed.
+
+
+#### v0.34 callback-completion successor owner build gate
+
+The separate successor is implemented under
+`production/phase5-callback-bridge-v0.34`.
+
+It uses selected-pair shadow double-buffer halves plus the concrete
+`CallbackCompletionState` helper. The accepted v0.33 tree is unchanged.
+
+Safety isolation:
+
+```text
+output: InlineEqAsioProxyV034.dll
+DllRegisterServer: E_ACCESSDENIED
+DllUnregisterServer: E_ACCESSDENIED
+build directory: build-successor-x64
+```
+
+**Active gate:** owner clean-build v0.34 and paste the full transcript. Require
+all inherited gates plus bridge model/state tests and source-isolation gates.
+Do not register/load the resulting DLL until its binary identity and source
+diff are reviewed.

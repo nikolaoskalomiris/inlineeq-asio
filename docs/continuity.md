@@ -11402,3 +11402,31 @@ SHA256 03FC839E3C62BCAFEB7E19225F29C6C008C1C7242E549F1434F22BE80CDDF543
 **Current single frontier:** separate unregistered v0.34 proxy successor
 implementation. The accepted registered proxy
 `83EC24F5...7E59` remains untouched.
+
+
+### v0.34 callback-completion successor implemented; owner build gate active
+
+Separate unregistered successor:
+
+```text
+production/phase5-callback-bridge-v0.34
+```
+
+Implementation commits:
+
+```text
+482859c6552be60b554be063132f7ec0f0077f69
+f1b85ca1740b5de75e26057c1917dc5208462299
+eff9391fa25065f020e7965bf33e9d60a80087cf
+```
+
+The v0.34 source removes the single
+`insideHostCallback_` / `pendingOutputReady_` bridge, shadows only the
+selected stereo pair, processes initial buffer B before start, propagates real
+backend outputReady results, and fails closed on lifecycle ambiguity.
+
+The successor output is `InlineEqAsioProxyV034.dll`; self-registration and
+self-unregistration return `E_ACCESSDENIED`.
+
+**Current single frontier:** owner clean MSVC build of v0.34. Do not register or
+load the successor. The accepted v0.33 proxy remains untouched and registered.

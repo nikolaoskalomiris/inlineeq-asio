@@ -326,21 +326,26 @@ if (-not $proxySourceText.Contains('std::strcpy(name, "InlineEQ ASIO");')) {
     throw 'Canonical ASIO driver name is not pinned in getDriverName().'
 }
 
-$registrationDisableBlock = @'
-extern "C" HRESULT __stdcall DllRegisterServer()
-{
-    // Build-only v0.34 successor: registration requires a later reviewed
-    // controlled substitution procedure and cannot happen via regsvr32.
-    return E_ACCESSDENIED;
+$registerStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllRegisterServer()')
+$unregisterStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllUnregisterServer()')
+
+if ($registerStart -lt 0 -or $unregisterStart -le $registerStart) {
+    throw 'v0.34 successor registration exports are missing from source.'
 }
 
-extern "C" HRESULT __stdcall DllUnregisterServer()
-{
-    return E_ACCESSDENIED;
-}
-'@
+$registerBlock = $proxySourceText.Substring(
+    $registerStart,
+    $unregisterStart - $registerStart)
 
-if (-not $proxySourceText.Contains($registrationDisableBlock)) {
+$unregisterTail = $proxySourceText.Substring($unregisterStart)
+$nextFunction = $unregisterTail.IndexOf('YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()')
+if ($nextFunction -lt 0) {
+    throw 'v0.34 successor unregister source boundary is missing.'
+}
+$unregisterBlock = $unregisterTail.Substring(0,$nextFunction)
+
+if (-not $registerBlock.Contains('return E_ACCESSDENIED;') -or
+    -not $unregisterBlock.Contains('return E_ACCESSDENIED;')) {
     throw 'v0.34 successor registration-disable source gate failed.'
 }
 

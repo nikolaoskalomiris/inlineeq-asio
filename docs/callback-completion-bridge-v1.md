@@ -346,3 +346,89 @@ SHA256 03FC839E3C62BCAFEB7E19225F29C6C008C1C7242E549F1434F22BE80CDDF543
 **Next gate:** implement a separate unregistered v0.34 proxy successor using the
 reviewed selected-pair shadow-buffer/completion-state design. Do not modify,
 unregister or replace the accepted Phase 3 proxy during the source/build gate.
+
+
+## v0.34 unregistered successor implementation
+
+Successor tree:
+
+```text
+production/phase5-callback-bridge-v0.34
+```
+
+Source commits:
+
+```text
+482859c6552be60b554be063132f7ec0f0077f69
+  isolated v0.34 snapshot, distinct DLL identity, concrete state helper/probe
+
+f1b85ca1740b5de75e26057c1917dc5208462299
+  selected-pair shadow buffers and completion-state audio path
+
+eff9391fa25065f020e7965bf33e9d60a80087cf
+  rejected-callback destination clearing hardening
+```
+
+The successor currently retains the accepted Phase 3 capabilities other than
+the callback bridge: exact 96 kHz runtime gate, Int32LSB stereo selected pair,
+existing parameter-bank/Listen/Apply/bypass/UI/backend-panel protocols.
+
+Implementation boundaries:
+
+- selected output pair only is redirected to two proxy-owned shadow halves;
+- shadow storage is allocated in `createBuffers()`, never in realtime;
+- other channels remain direct backend mappings;
+- backend selected-pair destination is cleared after callback ownership is
+  accepted, before forwarding the host callback;
+- `directProcess=true` without host outputReady commits on callback return;
+- in-callback outputReady commits first, then calls backend outputReady and
+  propagates its actual result;
+- one unambiguous `directProcess=false` deferred frame may complete from a
+  later outputReady call;
+- backend outputReady recursion is supported after the older frame is marked
+  committed;
+- cross-thread overlap, unsafe recursion, duplicate/ambiguous completion and
+  unresolved deferred overlap fail closed;
+- buffer B/index 1 is committed from shadow storage before backend start;
+- bypass copies the selected shadow pair bit-for-bit to backend storage;
+- bridge fault code/count are logged only outside callback execution at
+  start/stop/dispose boundaries.
+
+Self-registration is disabled:
+
+```text
+DllRegisterServer   -> E_ACCESSDENIED
+DllUnregisterServer -> E_ACCESSDENIED
+```
+
+Successor DLL filename:
+
+```text
+InlineEqAsioProxyV034.dll
+```
+
+The accepted v0.33 proxy remains the registered rollback runtime.
+
+### v0.34 owner build gate
+
+Run only the successor build:
+
+```powershell
+.\production\phase5-callback-bridge-v0.34\build.ps1 `
+    -AsioSdkDir "<local ASIO SDK root>"
+```
+
+Required additional gates:
+
+```text
+CALLBACK_COMPLETION_BRIDGE_MODEL=PASS
+CALLBACK_COMPLETION_STATE_TESTS=PASS
+SUCCESSOR_LEGACY_BOOLEAN_BRIDGE_ABSENT=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+```
+
+All inherited deterministic Phase 3 probes must also pass.
+
+Do not register/load the successor after build. First review the complete
+transcript, warnings, exact DLL hash/size, and binary isolation.
