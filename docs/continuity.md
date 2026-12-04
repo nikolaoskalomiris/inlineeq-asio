@@ -9290,3 +9290,69 @@ observer counters or runtime-status protocol was changed.
 
 Next gate: owner clean rebuild and confirm LNK4070 is absent while all existing
 offline gates still pass.
+
+
+### Proxy lifecycle observer v0.32 owner rebuild passed
+
+Owner checkout:
+
+```text
+64ec7598a3934f5224c374350cd9441fdafb4b40
+```
+
+The clean owner MSVC rebuild passed all inherited gates and the complete
+lifecycle-classification gate.
+
+Observer gate:
+
+```text
+INSIDE_CALLBACK_CLASSIFICATION=PASS
+OUTSIDE_CALLBACK_CLASSIFICATION=PASS
+DUPLICATE_INSIDE_CLASSIFICATION=PASS
+CROSS_THREAD_CLASSIFICATION=PASS
+SEMANTIC_DEPTH_MISMATCH_CLASSIFICATION=PASS
+DEFERRED_BACKEND_RESULT_CLASSIFICATION=PASS
+DIRECT_BACKEND_RESULT_CLASSIFICATION=PASS
+OTHER_BACKEND_RESULT_CLASSIFICATION=PASS
+PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS
+```
+
+Build result:
+
+```text
+Build succeeded.
+```
+
+The previous observer-specific LNK4070 stale output-name warning is absent.
+
+Primary rebuilt diagnostic identities:
+
+```text
+InlineEqAsioProxyObserver.dll
+size=118784
+SHA256=DC0C3ADAE89FD2E8905D066890590A4BBE71201BED694C9715E6E2583F207CDB
+
+InlineEqRuntimeStatusObserver.exe
+size=19456
+SHA256=8595B37E7CAD217D84DC30B21D827A64DA318B1E27725B4086A9D068252CB4A5
+
+InlineEqProxyLifecycleObserverProbe.exe
+size=13312
+SHA256=CFA007C02466E0FB0800B6FB4D10B96B63778B07E41D0D932915A7994EFF5195
+```
+
+Remaining warnings are inherited/non-blocking for this gate:
+
+- C4005 WIN32_LEAN_AND_MEAN macro redefinition in utility executables;
+- C4324 alignment padding notices on control blocks;
+- LNK4017 DESCRIPTION ignored;
+- LNK4104 exported COM entrypoints should be PRIVATE.
+
+No LNK4070 output-name mismatch remains.
+
+The registered/live production driver is still the validated v0.12
+`InlineEQ ASIO Phase1`; the observer has not been registered or loaded.
+
+Next bounded gate: verify binary isolation properties of the rebuilt observer
+and verify the currently registered Phase1 path/hash remain unchanged before
+any diagnostic swap design is considered.

@@ -195,3 +195,22 @@ The observer-only module-definition identity has been corrected. Owner clean
 rebuild is now the sole active gate. Acceptance: no LNK4070 stale output-name
 warning, all inherited tests PASS, and
 `PROXY_LIFECYCLE_OBSERVER_LOGIC=PASS`. Do not register/load the observer DLL.
+
+
+#### Owner rebuild passed; binary isolation verification gate
+
+The observer v0.32 owner rebuild at
+`64ec7598a3934f5224c374350cd9441fdafb4b40` passed all offline gates and
+removed the stale LNK4070 module-name warning.
+
+Next active step is read-only binary isolation verification:
+
+- rebuilt observer DLL exact path/size/hash;
+- exported registration functions present but source-disabled;
+- currently registered `InlineEQ ASIO Phase1` InprocServer32 path remains the
+  validated v0.12 DLL;
+- registered v0.12 DLL hash remains
+  `10468703C154318255A79008973321A123D7D0726032788DA3C34DFD6D8050AE`.
+
+Do not stop Potato, do not change A1, and do not register/load the observer for
+this verification.
