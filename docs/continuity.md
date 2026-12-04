@@ -10011,3 +10011,40 @@ SHA256=271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
 ```
 
 A rebuild is not required for this script-only correction.
+
+
+### Canonical registration succeeded; cross-view stale-registration audit added
+
+The owner successfully registered the canonical v0.33 proxy:
+
+```text
+Description : InlineEQ ASIO
+REGISTERED_SHA256=271B08DB1A88F0D65E8D51E5F2DCDFAD279170EBF17191A4C230C071B0CE7306
+CANONICAL_ASIO_NAME=InlineEQ ASIO
+LEGACY_PHASE1_KEY_PRESENT=False
+```
+
+This confirms the known 64-bit legacy `InlineEQ ASIO Phase1` ASIO key was
+removed by the migration.
+
+Before starting live validation, a read-only cross-view audit was added:
+
+`tools/Audit-InlineEqRegistration.ps1`
+
+It inspects both Registry64 and Registry32 for:
+
+- any InlineEQ-named ASIO entry;
+- any ASIO entry using the stable InlineEQ CLSID;
+- the stable CLSID class itself;
+- InprocServer32 path/ThreadingModel;
+- legacy Phase1 key presence.
+
+Expected state is exactly one canonical 64-bit registration pointing to the
+v0.33 DLL and no 32-bit InlineEQ registration/CLSID.
+
+Validated v0.12 binaries/scripts remain intentionally retained for rollback and
+must not be treated as stale runtime state.
+
+**Current single frontier:** run the cross-view registration audit. If it
+passes, proceed to the untouched v0.33 live baseline. If it reports stale state,
+remove only the exact reported registry entries before opening Potato.
