@@ -303,3 +303,39 @@ The final clean exclusion test is:
 
 If it does, InlineEQ can be excluded from this failure mode to a very strong
 practical standard.
+
+
+## Fresh-process final InlineEQ exclusion
+
+The owner restarted Potato while A1 remained configured directly to Yamaha.
+The new Potato process was PID 14964 and had never loaded InlineEQ:
+
+```text
+INLINEEQ_MODULE_COUNT=0
+INLINEEQ_MODULE_CAPTURE_ERROR_COUNT=0
+```
+
+The Windows default render endpoint at baseline was the working Steinberg
+UR22mkII endpoint. The InlineEQ runtime-status client returned exit code 5,
+consistent with no InlineEQ stream being allocated.
+
+The owner then changed only the Windows playback endpoint back to
+`Voicemeeter Input`. The same immediate stall reproduced.
+
+### Confirmed for this failure mode
+
+The stall reproduces in a fresh Potato process with:
+
+- A1 routed directly to Yamaha Steinberg USB ASIO;
+- no InlineEQ module loaded in Potato;
+- no InlineEQ runtime stream allocated.
+
+Therefore InlineEQ is not required for this failure mode and can be excluded
+from the causal path to a strong practical standard.
+
+The remaining fault domain is the Windows render-client -> Voicemeeter VAIO /
+Voicemeeter internal-engine path, including any interaction with current
+Windows endpoint state or the installed Voicemeeter VAIO driver.
+
+This finding does not prove a specific Voicemeeter implementation defect; it
+closes only the InlineEQ/Yamaha causality branch.
