@@ -151,4 +151,4 @@ PRESET_JSON_WRITE_TESTS=PASS
 This snapshot still does not add GUI live-preset publication, bypass UI or hardware control-panel launch.
 
 The validated v0.12 ASIO proxy remains the registered runtime proxy during GUI
-validation. Do not register the v0.26 proxy.
+validation. Do not register the v0.29 proxy.
