@@ -188,3 +188,48 @@ control-panel launch remains a later Phase 3 step.
 
 The validated v0.12 ASIO proxy remains the registered production runtime until
 the v0.33 clean-build gate passes. Do not register v0.33 before that gate.
+
+
+## Canonical ASIO identity migration
+
+Before the first v0.33 live registration, the provisional public identity was
+removed from this successor.
+
+v0.33 now registers and reports exactly:
+
+```text
+InlineEQ ASIO
+```
+
+This applies to:
+
+- the HKLM `SOFTWARE\ASIO` key name;
+- the ASIO registry Description;
+- the COM class description;
+- `IASIO::getDriverName()`.
+
+Registration uses the existing stable InlineEQ CLSID, writes the canonical
+identity first, then removes the legacy:
+
+```text
+InlineEQ ASIO Phase1
+```
+
+If the legacy key cannot be removed, `DllRegisterServer` fails. The
+PowerShell registration wrapper independently verifies that the canonical key
+exists and the legacy key does not.
+
+`unregister-proxy.ps1` removes both canonical and legacy ASIO keys.
+
+`rollback-to-v0.12.ps1` is intentionally an emergency compatibility rollback:
+it removes the canonical key and restores the validated v0.12 binary and its
+historical `InlineEQ ASIO Phase1` identity.
+
+The earlier successful v0.33 build with proxy SHA256
+`EBE6A3E88FC3D618BD4987BAB60F4F978CCAD2E7DC9C76653D3FAD29186DD7B4`
+predates this identity migration and **must not be registered**.
+
+A fresh build is mandatory. The build emits
+`InlineEqBuildIdentity.txt`; registration refuses to proceed unless that
+manifest says `CANONICAL_ASIO_NAME=InlineEQ ASIO` and its proxy SHA256 matches
+the DLL being registered.
