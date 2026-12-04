@@ -8849,3 +8849,19 @@ failure.
 Next bounded step after recovery is a controlled topology A/B with the validated
 v0.12 proxy either absent from or present in the active Voicemeeter A1 path.
 No more generic ETW extraction is warranted from the current trace.
+
+
+### Runtime-stall investigation disposition - closed without deterministic reproducer
+
+The recurrence is not known to be deterministic. A "wait until it happens
+again" topology A/B would therefore be unbounded and cannot serve as a Phase 3
+acceptance gate.
+
+The captured evidence materially narrowed the failure but did not identify an
+initiator. The event also occurred before any v0.31 Apply action.
+
+The owner is deleting the local ETL; committed derived evidence remains the
+canonical record. No further generic ETW extraction is planned.
+
+Close the current stall investigation as unresolved/non-reproducible. Reopen
+only on a future recurrence with a clearly known active topology.

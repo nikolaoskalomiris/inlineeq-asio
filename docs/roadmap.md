@@ -86,15 +86,14 @@ Required sequence:
    rather than assuming every backend/runtime accepts live publication.
    Reusable live-preset and bypass-client extractions are complete and
    runtime-validated against the already registered validated v0.12 stream.
-   Current bounded subtask: the application-owned staging JSON / explicit GUI
-publication implementation is built, but runtime publication validation remains
-blocked by the recurrent whole-audio-engine stall. Generic ETW analysis of the
-captured recurrence is now closed: DPC/ISR latency, aggregate CPU pressure,
-total AudioDg starvation, routing/default-endpoint loss, mute/volume policy and
-ASIO callback cessation are not supported as causes. The next bounded action is
-a causal topology A/B after recovery, changing only whether the validated v0.12
-proxy is in the active Voicemeeter A1 path. Do not test Apply, Listen-mode
-audition or requested/applied bypass UI until that discriminator is complete.
+   Current bounded subtask: resume v0.31 runtime publication validation. The
+recurrent whole-audio-engine stall investigation is closed as an unresolved,
+non-deterministic system-integration incident: the captured evidence did not
+identify an initiator, the recurrence occurred before any v0.31 Apply action,
+and waiting for another recurrence is not a bounded acceptance criterion.
+Proceed with the existing validated v0.12 registered runtime and test only the
+already-built explicit Apply publication boundary. Do not add Listen-mode
+audition or requested/applied bypass UI until that Apply boundary is validated.
 7. Audit and implement the selected backend hardware control-panel launcher.
 8. Revalidate Yamaha 96 kHz / 64 samples / Low Latency with the full control
    panel active and realtime deadline diagnostics unchanged.

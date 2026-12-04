@@ -1214,3 +1214,35 @@ The next investigation must be causal, not descriptive: after recovery, run a
 controlled topology A/B that changes only whether the InlineEQ proxy is in the
 active Voicemeeter A1 path. The validated v0.12 binary remains the only proxy
 candidate; no successor may be registered for this test.
+
+
+## Investigation disposition - unresolved initiator, no indefinite recurrence gate
+
+The recurrent whole-audio/video stall is not known to be deterministic or
+reliably reproducible. Therefore absence of recurrence during any finite
+observation window cannot prove that a topology is safe, and waiting for another
+occurrence is not a bounded development gate.
+
+The existing stalled-state evidence has already excluded or strongly disfavored
+the following mechanisms for the captured recurrence:
+
+- ASIO callback cessation;
+- aggregate CPU saturation;
+- DPC/ISR latency;
+- complete AudioDg CPU starvation;
+- default endpoint loss or route change;
+- mute/volume attenuation;
+- AudioDg crash/watchdog restart.
+
+The initiating component remains **Unknown**. The evidence does not establish
+that InlineEQ initiated the failure, and the recurrence occurred before any
+v0.31 Apply/publication action.
+
+The owner may delete the local ETL after preserving the committed derived
+evidence. No further generic ETW analysis is planned for this incident.
+
+**Disposition:** close this incident as an unresolved, non-deterministic system
+integration failure. Do not require indefinite direct-Yamaha or proxy-present
+observation before continuing Phase 3. If the same failure recurs later under a
+clearly known topology, treat that future occurrence as new evidence and reopen
+only then.
