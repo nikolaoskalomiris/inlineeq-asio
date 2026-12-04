@@ -1,0 +1,219 @@
+# Phase 3 Apply / Listen / bypass interaction contract v1
+
+Status: **design pinned; Apply runtime validation is the active gate**
+
+## Purpose
+
+This document pins the owner-approved control-panel interaction model before
+further Phase 3 implementation.
+
+The three playback actions are intentionally distinct:
+
+1. **ON / OFF** - hard EQ bypass state, placed at the upper-right of the panel.
+2. **Apply** - explicit committed publication of the current working preset.
+3. **Listen** - opt-in transient live audition while editing.
+
+The local preset model, UI numeric normalization and JSON normalization remain
+separate concerns. A successful UI edit or deterministic JSON serialization is
+not itself evidence that the ASIO runtime received and activated the intended
+values.
+
+## Production-backend audit after the stall investigation
+
+### Confirmed
+
+The validated production proxy was not modified during the stall investigation.
+
+Current Git blob:
+
+```text
+production/phase3-control-services-v0.12/src/YamahaA1InlineEQProxy.cpp
+95ea0c88a71ef9233717d1d5be8f2c22773167ab
+```
+
+The v0.31 staged-live snapshot carries the exact same proxy blob:
+
+```text
+production/phase3-staged-live-control-v0.31/src/YamahaA1InlineEQProxy.cpp
+95ea0c88a71ef9233717d1d5be8f2c22773167ab
+```
+
+A repository comparison from the v0.31 publication-boundary commit
+`1280db0754c90f159128aafe86cc823d946f4fec` through the final stall-causality
+closure found no modification under
+`production/phase3-control-services-v0.12/`.
+
+The only v0.31 build-tree addition touching ASIO-contract work was
+`InlineEqAsioCallbackContractProbe.cpp`, a test-only executable. It models
+known v0.12 lifecycle limitations and does not load an ASIO driver or modify the
+proxy DLL.
+
+The v0.32 observer is a separate build-only diagnostic snapshot. It is not a
+production successor and must not be merged into the release runtime merely
+because it was useful during diagnosis.
+
+Therefore there is currently **nothing to revert in the validated v0.12 audio
+backend as a consequence of the Voicemeeter stall investigation**.
+
+## Gate A - prove Apply before implementing Listen
+
+v0.31 `Apply to Playback` currently:
+
+1. serializes `presetModel.working()` with the deterministic schema-v1
+   serializer;
+2. writes that exact serialization to
+   `%LOCALAPPDATA%\InlineEQ\Staging\live-preset-<pid>.json`;
+3. uses the existing live-preset v1 path IPC to request `LoadPreset`;
+4. the non-realtime proxy worker reads and validates the file;
+5. the worker converts the candidate preamp and every candidate filter into a
+   prepared parameter bank;
+6. the worker atomically publishes the prepared bank;
+7. the response returns generation, source FNV-1a64 and preamp;
+8. runtime status exposes the active generation, active source FNV-1a64 and
+   active preamp.
+
+The source FNV is calculated from the exact staging-file bytes before parsing.
+Therefore a match between the staging-file FNV and runtime
+`activeSourceFnv1a64`, together with the generation change and runtime preamp
+match, binds the active runtime bank to the exact staged JSON payload.
+
+A read-only owner probe is provided at:
+
+`tools/Validate-Phase3Apply.ps1`
+
+Acceptance for Gate A:
+
+```text
+APPLY_STREAM_ACTIVE=TRUE
+APPLY_FNV_MATCH=TRUE
+APPLY_PREAMP_MATCH=TRUE
+APPLY_GENERATION_ADVANCED=TRUE
+APPLY_PAYLOAD_RUNTIME_MATCH=PASS
+```
+
+The probe also prints every exact staged filter value so the owner can verify
+the payload independently of the UI-normalization presentation.
+
+Do not implement Listen until this gate passes on the validated Yamaha
+96 kHz / 64-sample v0.12 runtime.
+
+## Gate B - control layout
+
+After Gate A passes, create a bounded Phase 3 successor rather than changing the
+validated v0.31 snapshot in place.
+
+### Upper-right hard bypass
+
+Add one compact ON/OFF switch at the upper-right of the main panel.
+
+Semantics:
+
+- ON requests EQ enabled;
+- OFF requests hard bypass;
+- use the existing validated bypass client;
+- requested state and callback-applied state remain distinct;
+- while requested and applied state differ, the UI must show a pending
+  transition rather than falsely claiming the change is already active;
+- OFF remains the existing hard block-boundary bypass: samples are untouched;
+- ON after OFF preserves the existing one-time IIR-state reset behavior.
+
+This control does not publish a preset.
+
+### Bottom action area
+
+Remove `Apply to Playback` from the EQ Preset row.
+
+Add a compact bottom action group in the existing lower status/action area:
+
+```text
+[ Listen ]  [ Apply ]
+```
+
+The preset row remains concerned only with local preset operations:
+
+```text
+[preset] [Open] [Reset] [Save]
+```
+
+The shorter labels are authoritative:
+
+- `Listen`
+- `Apply`
+
+## Gate C - Listen architecture
+
+`Listen` is an audition mode, not a second Apply command.
+
+### Required semantics
+
+- Listen OFF: local graph/table/editor changes remain local.
+- Listen ON: accepted working-model changes are auditioned continuously.
+- Listen OFF again: playback returns to the last successfully Applied preset.
+- Apply is the only action that changes the committed playback baseline.
+- Apply is disabled while Listen is active; the owner turns Listen off before
+  committing, matching the intended workflow.
+- If no restorable Applied baseline is known for the current runtime session,
+  Listen remains disabled rather than creating an unrecoverable preview state.
+
+This transient/revert behavior is required to preserve a meaningful distinction
+between Listen and Apply.
+
+### Realtime boundary
+
+Do **not** implement Listen by calling the existing disk-backed
+`savePresetFile()` path for every graph mouse move.
+
+That path deliberately performs:
+
+- temporary-file creation;
+- `WriteFile`;
+- `FlushFileBuffers`;
+- `MoveFileEx(..., MOVEFILE_WRITE_THROUGH)`.
+
+Those durability semantics are correct for Apply/Save and undesirable for
+continuous audition.
+
+Listen instead uses a new in-memory preview control path:
+
+- GUI-side changes mark a preview snapshot dirty;
+- a non-realtime GUI publisher coalesces updates with latest-value-wins
+  semantics;
+- maximum preview publication rate is initially 30 Hz;
+- the GUI publisher writes a fixed-size versioned parameter payload to shared
+  memory and signals the existing/non-realtime control side;
+- no filesystem access occurs for preview updates;
+- the proxy control worker validates the candidate and calculates coefficients
+  off the callback;
+- only a fully prepared immutable parameter bank is atomically published;
+- the callback performs no parsing, allocation, lock, wait, file I/O, GUI call
+  or blocking IPC;
+- no audio FIFO or additional audio transport buffer is added.
+
+The initial 30 Hz control rate is a UI/control-rate ceiling, not an audio
+buffering rate. Audio continues to use the existing Yamaha ASIO callback and
+the bank becomes visible at a normal callback block boundary.
+
+### Preview rollback
+
+The runtime must preserve a non-realtime copy of the last committed prepared
+parameter bank.
+
+- Apply updates both the active bank and the committed baseline.
+- Listen preview updates the active bank only.
+- Listen OFF republishes the committed prepared bank through the same atomic
+  bank-swap mechanism.
+- repeated previews must never overwrite the only recoverable committed copy.
+
+## Validation after implementation
+
+Required evidence:
+
+- no proxy callback allocations, locks, waits, file I/O or new transport FIFO;
+- Apply still passes Gate A;
+- Listen ON drag produces bounded/coalesced bank-generation changes;
+- Listen OFF restores the committed source/preset state;
+- Apply after Listen OFF commits the current local model;
+- upper-right bypass reports requested/applied transitions accurately;
+- callback deadline misses remain zero on the validated 96 kHz / 64-sample
+  Yamaha reference path;
+- no additional deliberate audio latency is introduced.
