@@ -1,0 +1,300 @@
+# ASIO callback-completion bridge v1
+
+Status: **design + deterministic model implemented; owner build gate active**
+
+Date: 2026-12-05
+
+## Why this gate moved ahead of installer implementation
+
+The accepted Yamaha/Voicemeeter runtime is valid for its measured lifecycle,
+but it is not a sufficient generic release runtime.
+
+Observed target lifecycle:
+
+```text
+directProcess=true
+single callback thread
+no overlap/recursion
+host outputReady exactly once inside callback
+backend outputReady after EQ
+```
+
+The current production proxy still uses:
+
+```text
+bool insideHostCallback_
+bool pendingOutputReady_
+```
+
+and therefore cannot generically represent deferred completion or recursive
+callback ownership.
+
+Packaging that proxy as the final release artifact would prematurely freeze a
+known-generic-defect runtime. Phase 4 installer **implementation** is therefore
+deferred until this bridge is hardened and the successor runtime is accepted.
+
+The Phase 4 lifecycle design remains valid and is retained.
+
+## Contract evidence
+
+Pinned public ASIO 2.1 header mirror:
+
+```text
+repository: kxproject/kx-audio-driver
+path: asio_sdk/asio.h
+last path commit:
+c8a47f192aa8dfc60308489c6c50bf9c26b7925b
+```
+
+The contract states:
+
+- `bufferSwitch(index)` identifies the double-buffer half the host should fill;
+- `directProcess=false` allows host processing to be deferred;
+- buffer-switch access may occur recursively;
+- `ASIOOutputReady()` tells the driver that output processing is complete;
+- `ASIOOutputReady()` carries no buffer index;
+- before `ASIOStart()`, output buffer B/index 1 may already be filled.
+
+These facts mean the existing post-callback-return EQ ordering cannot be used as
+the sole completion signal.
+
+## Design goals
+
+The successor must:
+
+- preserve the accepted selected stereo output-pair semantics;
+- add no audio FIFO;
+- add no intentional block of transport latency;
+- allocate no memory in callback/outputReady paths;
+- acquire no mutex/wait in callback/outputReady paths;
+- never read an output buffer while the host may still be writing it;
+- never expose an un-EQed selected-pair buffer to the backend as "ready";
+- return the actual backend `outputReady()` result when that backend call is
+  made;
+- handle unambiguous deferred completion;
+- handle safe recursive entry;
+- fail closed on lifecycle shapes whose completed buffer cannot be identified;
+- preserve the accepted Yamaha synchronous path as a regression target.
+
+## Selected-pair shadow buffers
+
+The successor presents proxy-owned double-buffer storage only for the selected
+EQ output pair.
+
+```text
+host writes:
+  shadow L[2][bufferSize]
+  shadow R[2][bufferSize]
+
+backend owns:
+  existing backend L/R double-buffer halves
+```
+
+All shadow storage is allocated during `createBuffers()`, outside realtime.
+
+Other host channels remain directly mapped to the backend buffers.
+
+This is a mirror of the same two ASIO buffer halves, **not an audio FIFO**. It
+does not queue an extra block.
+
+For the selected pair, the backend half is cleared at callback entry. It is
+filled from the shadow half only when completion is known. If completion becomes
+ambiguous/unsupported, the selected pair therefore fails closed to silence
+instead of replaying stale or partially written samples.
+
+## Completion rules
+
+### 1. outputReady inside the active forwarded callback
+
+An `outputReady()` call on the active callback thread identifies the
+innermost active callback frame.
+
+At that point the host has explicitly declared output processing complete.
+
+The proxy:
+
+1. commits that frame's shadow half to the matching backend half;
+2. applies bypass copy-through or EQ exactly once;
+3. calls backend `outputReady()`;
+4. returns the backend's actual ASIOError to the host;
+5. marks that frame completed.
+
+EQ may therefore execute inside the proxy's `outputReady()` call rather than
+after the host callback returns.
+
+### 2. directProcess=true with no outputReady call
+
+When the forwarded host callback returns and no explicit completion was
+signaled, the frame is treated as synchronously complete.
+
+The proxy commits/EQs that buffer before returning the backend callback.
+
+No backend `outputReady()` is fabricated because the host did not request it.
+
+This preserves the ordinary synchronous ASIO path.
+
+### 3. directProcess=false with no in-callback outputReady
+
+Callback return is **not** treated as completion.
+
+The frame becomes one deferred pending completion and the corresponding backend
+selected-pair half remains cleared.
+
+A later outside-callback `outputReady()` may bind to that frame only when it
+is the sole deferred outstanding frame. The proxy then commits/EQs it, calls
+backend `outputReady()`, and returns the actual backend result.
+
+### 4. outside-callback outputReady with no pending frame
+
+This is treated as a capability/direct backend call and is forwarded to the
+backend unchanged.
+
+This covers a host probing `outputReady()` when no audio-frame completion is
+pending.
+
+### 5. recursion/re-entry
+
+A recursive callback is safe only when every older active frame that precedes
+it in audio order has already been completed/committed.
+
+Example supported shape:
+
+```text
+outer callback
+  host finishes outer output
+  host calls outputReady -> outer committed
+  recursive next callback
+    host processes next buffer
+    next buffer committed
+  return to outer callback
+```
+
+If recursion occurs while the older frame is still uncommitted, chronological
+IIR state and buffer ownership are ambiguous. The bridge fails closed rather
+than processing buffers out of order.
+
+### 6. multiple deferred frames
+
+Because `ASIOOutputReady()` has no buffer index, two simultaneously
+outstanding deferred frames cannot be mapped generically without an additional
+contract that ASIO does not provide.
+
+The successor does not guess FIFO/LIFO ownership.
+
+A new callback arriving while a deferred frame remains unresolved is an
+unsupported lifecycle fault. The selected-pair destination halves stay cleared
+and the bridge enters fail-closed state.
+
+### 7. duplicate outputReady
+
+A second `outputReady()` for an already completed active frame is a lifecycle
+fault. The backend call is not duplicated.
+
+## Initial output buffer B
+
+ASIO permits the host to prefill output buffer B/index 1 before
+`ASIOStart()`.
+
+With selected-pair shadow buffers, the proxy must therefore commit/EQ shadow
+index 1 to backend index 1 **before** calling backend `start()`.
+
+This also establishes the correct first-block IIR history.
+
+## Bypass semantics
+
+With shadow output buffers, bypass can no longer simply "return" from EQ
+processing.
+
+On completion while bypassed, the selected-pair shadow samples are copied
+bit-for-bit to the backend selected-pair half.
+
+When enabled, shadow samples are converted/processed through the existing EQ
+cascade into the backend half.
+
+No additional buffer traversal is required beyond the selected pair.
+
+## Realtime state requirements
+
+Production implementation may use:
+
+- exactly two fixed per-buffer slot records;
+- fixed-size callback-frame bookkeeping;
+- lock-free atomics where cross-thread observation is required;
+- thread-local/fixed callback-frame context for same-thread recursion;
+- preallocated selected-pair shadow samples.
+
+It must not use:
+
+- `std::vector` growth or any allocation from callback/outputReady paths;
+- locks;
+- waits/spins;
+- filesystem/registry/logging/GUI calls.
+
+Cross-thread callback overlap that would require serializing IIR processing is
+not processed speculatively; it fails closed.
+
+## Fault behavior
+
+A lifecycle fault means:
+
+- no partially written selected-pair data is committed;
+- selected-pair backend halves remain/are cleared to silence;
+- no duplicate backend outputReady is fabricated;
+- an atomic diagnostic fault code/counter is recorded;
+- the stream requires dispose/recreate before normal EQ resumes.
+
+A later implementation may request a host reset from a safe non-realtime
+context, but reset/recovery behavior is not part of bridge v1.
+
+## Deterministic model gate
+
+Test-only source:
+
+```text
+production/phase3-listen-bypass-v0.33/src/
+  InlineEqCallbackCompletionBridgeProbe.cpp
+```
+
+Isolated build:
+
+```powershell
+.\production\phase3-listen-bypass-v0.33\build-bridge-probe.ps1 `
+    -AsioSdkDir "<local ASIO SDK root>"
+```
+
+Required output:
+
+```text
+BRIDGE_SYNC_INCALL_RESULT=PASS
+BRIDGE_SYNC_RETURN_COMPLETION=PASS
+BRIDGE_DEFERRED_FALSE_COMPLETION=PASS
+BRIDGE_REENTRANT_AFTER_COMPLETION=PASS
+BRIDGE_REENTRANT_BEFORE_COMPLETION_FAIL_CLOSED=PASS
+BRIDGE_DEFERRED_OVERLAP_FAIL_CLOSED=PASS
+BRIDGE_DUPLICATE_READY_FAIL_CLOSED=PASS
+BRIDGE_CAPABILITY_FORWARD=PASS
+BRIDGE_INITIAL_PREFILL_B=PASS
+BRIDGE_BYPASS_COPY=PASS
+BRIDGE_FIXED_TWO_SLOT_MODEL=PASS
+CALLBACK_COMPLETION_BRIDGE_MODEL=PASS
+BRIDGE_PROBE_PROXY_ARTIFACT=ABSENT
+BRIDGE_PROBE_BUILD=PASS
+```
+
+The model build must not produce or replace `InlineEqAsioProxy.dll`.
+
+## Production successor gate after model PASS
+
+Only after the deterministic model passes:
+
+1. create a separate unregistered proxy successor tree;
+2. implement selected-pair shadow halves and the completion state machine;
+3. extend deterministic tests to the concrete helper/state implementation;
+4. clean-build without touching the registered accepted proxy;
+5. record exact source diff and binary hash;
+6. controlled Yamaha registration swap with deterministic rollback;
+7. re-run 96 kHz / 64-sample full runtime/UI/hardware-panel acceptance;
+8. then implement sample-rate reconfiguration and broader backend validation.
+
+The accepted Phase 3 proxy remains the rollback artifact until those gates
+close.

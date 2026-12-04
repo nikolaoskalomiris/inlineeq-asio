@@ -24,21 +24,17 @@ The proxy should discover and instantiate an already-installed Yamaha ASIO backe
 Equalizer APO and the Mixomo fork were used as behavioral/reference material for filter semantics and to isolate the Voicemeeter Remote callback problem. Do not copy third-party source into the production tree without preserving its license and attribution obligations.
 
 
-## WiX Toolset
+## Installer authoring tooling
 
-Phase 4 selects WiX Toolset v7 as the preferred MSI authoring stack.
+The Phase 4 lifecycle contract is tool-independent. Installer implementation is
+deferred until the release runtime is finalized.
 
-At the 2026-12-05 design review, WiX v7.0.1 is the current release. WiX v7 uses
-the Open Source Maintenance Fee/EULA v1.1 and requires an explicit acceptance
-gesture before use. Do not download or invoke the WiX v7 build tooling in this
-repository until the owner explicitly accepts the current terms.
+WiX is one candidate, but current WiX v6/v7 binary releases participate in the
+Open Source Maintenance Fee model. No paid-tooling assumption is allowed.
 
-The installer source may be GPL-compatible project source, but release-tool
-terms are a separate obligation and must be reviewed again if the WiX version
-or usage model changes.
+When packaging resumes, select an authoring tool whose current license is
+acceptable for the owner's intended distribution model and does not introduce a
+mandatory paid signing/service dependency.
 
-References:
-
-- https://docs.firegiant.com/wix/
-- https://docs.firegiant.com/wix/whatsnew/releasenotes/
-- https://docs.firegiant.com/wix/using-wix/
+Reference:
+https://github.com/wixtoolset/wix/releases

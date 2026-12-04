@@ -11362,3 +11362,26 @@ owner acceptance is obtained.
 **Current single frontier:** read-only Phase 4 payload identity capture with
 `tools/Capture-Phase4Payload.ps1`. The launcher hash is the principal
 unresolved payload identity.
+
+
+### Release sequencing correction - callback bridge before installer implementation
+
+Owner correctly rejected pinning/building a release installer around the
+target-specific Phase 3 proxy while its generic ASIO callback-completion defect
+remains known.
+
+The Phase 4 lifecycle contract is retained as design evidence, but packaging
+implementation and final payload pinning are deferred.
+
+Unsigned distribution is explicitly acceptable: paid code-signing,
+Microsoft Store publication and SmartScreen reputation are not release gates.
+
+**Current single frontier:** Phase 5 step 0,
+`docs/callback-completion-bridge-v1.md`.
+
+A deterministic model has been added without modifying the accepted proxy
+runtime source. The next owner action is the isolated
+`build-bridge-probe.ps1` build. It must not produce a proxy DLL.
+
+Only after the bridge model passes will a separate unregistered proxy successor
+be created.

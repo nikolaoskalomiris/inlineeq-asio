@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **Design gate complete; payload identity capture active**
+Status: **Design retained; installer implementation deferred until generic runtime hardening and broader runtime validation complete**
 
 Date: 2026-12-05
 
@@ -42,45 +42,35 @@ pinned. Capturing that hash is the next payload gate.
 
 ## Installer technology
 
-Selected authoring direction:
+The ownership/lifecycle requirements in this document remain valid, but the
+installer authoring tool is **not yet locked** because packaging implementation
+is deferred until the release runtime is finalized.
 
-```text
-WiX Toolset v7
-standalone Windows Installer MSI
-x64
-per-machine
-elevated
-no Burn bootstrapper for v1
-```
+Required properties of the eventual toolchain:
 
-Current reference release at design time: WiX v7.0.1.
+- x64 per-machine installation;
+- elevated machine registry/file ownership;
+- deterministic upgrade/rollback/uninstall;
+- direct authored ASIO/COM registry state;
+- no mandatory paid signing/service dependency;
+- acceptable licensing for the owner's intended distribution model.
 
-Rationale:
+WiX remains a candidate because MSI gives strong transactional semantics, but
+WiX v6/v7 binary releases participate in the Open Source Maintenance Fee model.
+No WiX download/use/payment is assumed or required at this stage.
 
-- InlineEQ owns per-machine HKLM ASIO registration and per-machine COM
-  registration, so a per-user package cannot represent the product correctly.
-- Windows Installer provides transactional file/registry changes, repair,
-  uninstall and rollback.
-- Microsoft explicitly recommends authoring COM/registry state in MSI registry
-  tables instead of invoking DLL self-registration.
-- InlineEQ has no prerequisite runtime that currently requires a bootstrapper.
+Alternative free/no-mandatory-fee authoring options may be evaluated when
+Phase 4 implementation resumes.
 
-WiX v7 currently carries the Open Source Maintenance Fee/EULA v1.1 and requires
-an explicit acceptance gesture. **Do not download/use the WiX v7 build tool in
-this project until the owner explicitly accepts those current terms.**
+The product lifecycle contract below is intentionally tool-independent where
+possible.
 
-Official references reviewed for this decision:
+References already reviewed:
 
-- https://docs.firegiant.com/wix/
-- https://docs.firegiant.com/wix/whatsnew/releasenotes/
-- https://docs.firegiant.com/wix/using-wix/
 - https://learn.microsoft.com/windows/win32/msi/windows-installer-best-practices
 - https://learn.microsoft.com/windows/win32/msi/rollback-installation
 - https://learn.microsoft.com/windows/win32/msi/major-upgrades
-
-If the WiX terms are rejected, installer authoring stops and an alternative MSI
-authoring stack must be selected before implementation. The lifecycle contract
-below remains applicable.
+- https://github.com/wixtoolset/wix/releases
 
 ## Package identity
 
@@ -419,6 +409,37 @@ installation can complete without choosing hardware.
 
 Post-install configuration can be performed later through the control panel.
 
+## Code signing / SmartScreen policy
+
+Release v1 is allowed to ship **unsigned**.
+
+There is no requirement to:
+
+- purchase a Microsoft/third-party code-signing certificate;
+- enroll in Microsoft Store;
+- create a Microsoft Store developer account;
+- block release on SmartScreen reputation.
+
+Expected consequence: Windows may display Unknown Publisher / SmartScreen
+warnings for downloaded unsigned installer/application binaries.
+
+This is accepted as a distribution tradeoff.
+
+Release integrity will instead be documented with:
+
+- repository release tags/commits;
+- SHA256 checksums;
+- `InlineEqReleaseManifest.json`;
+- reproducible file/registry audits.
+
+Checksums provide integrity verification, not publisher authentication.
+
+No claim is made that SmartScreen reputation will improve on any guaranteed
+schedule.
+
+If signing is added voluntarily in the future, signed files become new binary
+identities and their post-signing hashes must be pinned separately.
+
 ## Branding/resources
 
 Before release-candidate packaging, add original project-owned resources:
@@ -489,11 +510,14 @@ model because InlineEQ must own HKLM ASIO and machine COM registration.
 Publisher/Manufacturer string, original icon/resources, and owner acceptance of
 the current WiX v7 OSMF/EULA.
 
-## Next gate
+## Deferred packaging gate
 
-Run the read-only Phase 4 payload audit to pin the existing
-`InlineEqBackendPanelLauncher.exe` and reconfirm all already accepted payload
-hashes.
+Do not pin a final installer payload or author the installer yet.
 
-No ASIO host shutdown, registry modification or rebuild is required for that
-audit.
+The next release-runtime gate is
+`docs/callback-completion-bridge-v1.md`.
+
+After the generic callback-completion successor and broader sample-rate/backend
+runtime are accepted, return here, capture the final payload identities, select
+a no-mandatory-paid-fee installer toolchain, and implement this lifecycle
+contract.

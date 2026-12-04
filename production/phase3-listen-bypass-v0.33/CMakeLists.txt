@@ -629,3 +629,14 @@ target_compile_features(InlineEqAsioCallbackContractProbe PRIVATE cxx_std_17)
 if (MSVC)
     target_compile_options(InlineEqAsioCallbackContractProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
+
+
+# Test-only deterministic model of the proposed completion-safe bridge.
+# This target does not link or build the production proxy.
+add_executable(InlineEqCallbackCompletionBridgeProbe
+    src/InlineEqCallbackCompletionBridgeProbe.cpp
+)
+target_compile_features(InlineEqCallbackCompletionBridgeProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqCallbackCompletionBridgeProbe PRIVATE /W4 /permissive- /EHsc)
+endif()

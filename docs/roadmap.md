@@ -131,10 +131,14 @@ contract gate is closed.
 
 ## Phase 4 - Installer / lifecycle
 
-Status: **Active**
+Status: **Design complete; implementation deferred until Phase 5 release-runtime hardening completes**
 
-**Single active task:** define the installer/lifecycle contract and acceptance
-matrix before writing packaging code. The contract must preserve the exact
+The lifecycle/ownership contract is defined in
+`docs/installer-lifecycle-v1.md`.
+
+Do not pin a final installer payload or write packaging code around the current
+Phase 3 proxy because the generic callback-completion defect is intentionally
+being fixed first. The contract must preserve the exact
 accepted Phase 3 runtime proxy and stable control-panel identities, define
 upgrade/rollback behavior, and prevent stale/duplicate ASIO registrations.
 
@@ -169,11 +173,19 @@ Initial Phase 4 design gate:
 
 Do not package Yamaha binaries or the Steinberg SDK.
 
-## Phase 5 - Broader sample-rate / backend validation
+## Phase 5 - Generic runtime hardening / broader sample-rate / backend validation
 
-Only after Yamaha/UR22mkII remains stable and the Phase 3 control panel is
-closed:
+Status: **Active**
 
+Phase 5 now precedes Phase 4 packaging implementation so the installer pins the
+actual release runtime rather than the known target-specific Phase 3 proxy.
+
+Required sequence:
+
+0. **Active:** replace the single-boolean ASIO callback bridge with the
+   completion-safe/fail-closed design in
+   `docs/callback-completion-bridge-v1.md`. First pass is deterministic
+   model-only and must not build/register a proxy.
 1. Generalize the realtime runtime beyond the currently validated exact
    96 kHz gate only through an explicit non-realtime reconfiguration path.
    Enumerate/test backend-supported rates one at a time rather than assuming
@@ -1307,6 +1319,38 @@ v1.
 WiX v7's current OSMF/EULA requires explicit owner acceptance before its build
 tool is downloaded/used.
 
-**Active gate:** run `tools/Capture-Phase4Payload.ps1`. This read-only audit
-must reconfirm the accepted proxy/panel/preset and pin the currently unrecorded
-backend-panel launcher identity. No rebuild or registration change is required.
+**Deferred:** final payload identity capture waits until the generic runtime
+successor and broader validation are complete.
+
+
+#### Generic callback-completion bridge v1 model gate active
+
+Installer implementation is deliberately deferred until the release runtime is
+final.
+
+Canonical bridge design:
+`docs/callback-completion-bridge-v1.md`.
+
+The proposed successor uses preallocated shadow halves only for the selected
+stereo EQ pair. Completion is bound to the active callback frame when
+`outputReady()` is called inside a callback, to one uniquely deferred frame
+for `directProcess=false`, or to callback return for synchronous
+`directProcess=true` without outputReady.
+
+Unsafe recursive/unresolved lifecycle shapes fail closed to cleared selected
+output rather than guessing buffer ownership.
+
+The initial ASIO output-B prefill is processed before backend start.
+
+A test-only model and isolated build script are now present:
+
+```text
+production/phase3-listen-bypass-v0.33/src/InlineEqCallbackCompletionBridgeProbe.cpp
+production/phase3-listen-bypass-v0.33/build-bridge-probe.ps1
+```
+
+**Active gate:** owner clean-build/run this probe. It must report
+`CALLBACK_COMPLETION_BRIDGE_MODEL=PASS` and
+`BRIDGE_PROBE_PROXY_ARTIFACT=ABSENT`.
+
+The accepted registered proxy remains untouched.
