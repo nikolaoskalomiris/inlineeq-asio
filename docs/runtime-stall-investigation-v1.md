@@ -1039,3 +1039,32 @@ The prior note that the AudioEngine GUID itself was invalid is superseded.
 
 Next bounded step: extract only `Microsoft-Windows-Audio` from the existing
 ETL. No new runtime reproduction is required.
+
+
+## Microsoft-Windows-Audio provider export also contained header only
+
+The owner extracted the separately registered manifest provider:
+
+```text
+ae4bd3be-f36f-45b6-8d21-bdd6fb832853 : Microsoft-Windows-Audio
+```
+
+from the exact stalled-state ETL with `xperf -a dumper -provider`.
+
+The complete resulting file again contains only the xperf schema header and ends
+at `EndHeader`, with no runtime event rows.
+
+**Confirmed:** neither the classic `AudioEngine` provider nor the manifest
+`Microsoft-Windows-Audio` provider emitted runtime rows in this captured
+interval.
+
+This does not close Windows audio ETW analysis. The WPR collector status from the
+same trace explicitly enabled TraceLogging provider
+`3d2b6366-47a4-5e10-6974-e5f7de0d3f28`, which corresponds to
+`Microsoft.Windows.Audio.Service`. Microsoft documents this provider as the
+source of AudioDg crash/watchdog-related events.
+
+Next bounded step: extract only
+`Microsoft.Windows.Audio.Service`
+`{3d2b6366-47a4-5e10-6974-e5f7de0d3f28}` from the existing ETL. No new
+runtime reproduction is required.

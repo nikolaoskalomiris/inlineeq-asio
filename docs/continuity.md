@@ -8772,3 +8772,21 @@ ae4bd3be-f36f-45b6-8d21-bdd6fb832853 : Microsoft-Windows-Audio
 
 Next bounded step: provider-filtered extraction of
 `Microsoft-Windows-Audio` from the existing ETL.
+
+
+### Confirmed - Microsoft-Windows-Audio export also header-only
+
+The provider-filtered export for
+`Microsoft-Windows-Audio`
+`{ae4bd3be-f36f-45b6-8d21-bdd6fb832853}` contains only the xperf schema
+header and no runtime rows.
+
+Combined with the classic `AudioEngine` result, both legacy/manifest audio
+provider branches are quiet in this stalled interval.
+
+The captured WPR provider list separately includes
+`3d2b6366-47a4-5e10-6974-e5f7de0d3f28`,
+the TraceLogging provider `Microsoft.Windows.Audio.Service`.
+
+Next bounded investigation step: extract that exact provider from the existing
+ETL.
