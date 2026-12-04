@@ -9502,3 +9502,44 @@ reinterpret this measurement as generic ASIO conformance.
 Current active frontier returns to **Phase 3 step 6 staged live editing**:
 resume the paused v0.31 Apply-to-Playback runtime publication validation against
 the restored validated v0.12 stream before adding requested/applied bypass UI.
+
+
+### Whole-audio stall recurred while v0.12 ASIO callbacks continued
+
+New canonical evidence:
+`docs/evidence/2026-12-04-live-stall-asio-callbacks-continue.md`.
+
+During an active recurrence, YouTube stopped, audio went silent, Voicemeeter
+meters froze and Windows audio-settings meters froze. The owner confirms that
+changing Potato A1 after onset does not recover this failure and has not done so
+in prior recurrences.
+
+Two v0.12 runtime-status snapshots taken while the failure remained active
+showed the validated Yamaha stream still allocated at 96 kHz / 64 samples.
+`callbackCount` advanced from 1049876 to 1057423 (+7547) with zero callback
+deadline misses. AudioEndpointBuilder and Audiosrv were running, and both
+`audiodg` and `voicemeeter8x64` were present.
+
+After capture, enabling the UR22mkII Windows audio endpoint in Windows audio
+settings coincided with recovery of audible audio and YouTube playback. Exact
+default-endpoint state before/after was not programmatically captured.
+
+**Confirmed:** the observed whole-audio stall is not a simple stoppage of the
+Yamaha/InlineEQ ASIO callback loop.
+
+**Strongly supported:** the active fault boundary is now upstream toward the
+Windows shared-mode/endpoint -> Voicemeeter VAIO path or a Voicemeeter internal
+engine/driver interaction.
+
+**Unknown:** whether InlineEQ is an indirect trigger. Continued A1 callbacks do
+not prove the Voicemeeter virtual-input/shared-mode side is healthy.
+
+The earlier post-fault A1 switching proposal is retired: because A1 switching
+does not recover the fault, it is not a valid causal A/B. Any future InlineEQ
+A/B must compare matched clean-start exposure windows with direct Yamaha versus
+InlineEQ proxy.
+
+Current active frontier: capture Windows endpoint/VAIO driver identity and
+endpoint state evidence around the next recurrence before any recovery action.
+Phase 3 staged-live publication validation is paused again until this recurrent
+stall is better isolated.
