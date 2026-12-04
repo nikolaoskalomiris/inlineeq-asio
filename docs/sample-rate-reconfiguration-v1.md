@@ -1,4 +1,4 @@
-# Sample-rate reconfiguration contract v1
+# Sample-rate / buffer-size reconfiguration contract v1
 
 Status: **design pinned; v0.35 capability discovery active**
 
@@ -6,7 +6,7 @@ Date: 2026-12-05
 
 ## Purpose
 
-Phase 5 item 1 generalizes InlineEQ beyond the exact 96 kHz runtime gate without
+Phase 5 item 1 generalizes InlineEQ beyond the exact 96 kHz runtime gate and validates the required buffer-size range without
 ever allowing the realtime callback to calculate coefficients, query hardware,
 wait for control work, or process audio with coefficients prepared for a stale
 sample rate.
@@ -52,6 +52,68 @@ parameter bank from that notification.
 8. The 96 kHz / 64-sample Yamaha path remains the accepted baseline until a new
    rate has independently passed the same transfer/headroom/realtime gates.
 
+## Required stream-configuration target matrix
+
+InlineEQ's product target is the following six sample rates:
+
+~~~text
+44100
+48000
+88200
+96000
+176400
+192000
+~~~
+
+and the following thirteen ASIO block sizes:
+
+~~~text
+4096
+3072
+2048
+1536
+1024
+768
+512
+384
+256
+192
+128
+96
+64
+~~~
+
+That is a 78-combination target matrix.
+
+**Confirmed source property:** the inherited v0.34/v0.35 processing path does
+not hard-code 64 frames. The requested `bufferSize` is used to size the
+selected-pair shadow buffers, configure the callback deadline, set
+`eqBufferSize_`, and call the backend's `createBuffers()`.
+
+This source property is necessary but not sufficient evidence that every
+backend/rate/size combination works. Each backend can advertise its own buffer
+constraints and can change those constraints with device configuration.
+
+## ASIO buffer-size capability semantics
+
+ASIO has no `canBufferSize()` method. The backend reports
+`minSize`, `maxSize`, `preferredSize`, and `granularity` through
+`getBufferSize()`.
+
+For stage-A classification:
+
+- `minSize == maxSize` is treated as a fixed current buffer size;
+- `granularity == -1` is classified as the ASIO power-of-two progression
+  from minimum through maximum;
+- positive granularity is classified as a regular step from minimum;
+- a ranged result with `granularity == 0` is reported as `UNKNOWN` rather
+  than guessed.
+
+A current-mode constraint result is not a permanent capability claim. In
+particular, a vendor driver may expose a single fixed size for the current
+hardware-panel latency setting and a different fixed size after controlled
+reconfiguration.
+
 ## v0.35 stage A — capability discovery
 
 The first v0.35 build deliberately keeps the realtime runtime 96-kHz-only.
@@ -73,6 +135,9 @@ It initializes the currently configured backend and queries only:
 - `getChannels()`;
 - `canSampleRate()` for 44.1, 48, 88.2, 96, 176.4 and 192 kHz.
 
+The raw `getBufferSize()` values are preserved and each of the 13 required
+product target sizes is classified against those **current** constraints.
+
 It does **not** call:
 
 - `setSampleRate()`;
@@ -83,23 +148,27 @@ It does **not** call:
 The fixed candidate list is a bounded discovery list, not a declaration that all
 six rates are supported and not an exhaustive ASIO capability model.
 
-## v0.35 stage B — first additional rate
+## v0.35 stage B — first additional stream configuration
 
 Only after stage-A owner evidence is captured will one additional backend-
-reported rate be selected.
+reported sample rate be selected. Buffer-size validation proceeds against the
+required 13-size product set, but live claims are made only for sizes actually
+accepted by the backend in the tested mode.
 
 The subsequent runtime change must:
 
-1. keep 96 kHz supported;
+1. keep 96 kHz / 64 samples supported;
 2. add only the selected evidence-backed rate;
-3. reject all other unvalidated rates;
-4. prepare coefficients/headroom/telemetry at the actual backend rate during
+3. preserve runtime-variable block processing and explicitly validate the
+   required buffer sizes supported by the backend;
+4. reject all other unvalidated sample-rate/backend-mode combinations;
+5. prepare coefficients/headroom/telemetry at the actual backend rate during
    non-realtime buffer creation;
-5. require the selected preset to pass Nyquist validation at that rate;
-6. reset IIR state at the new prepared-generation boundary;
-7. expose the actual rate through runtime status;
-8. pass deterministic transfer/headroom tests before any live substitution;
-9. use a reviewed controlled substitution and rollback drill equivalent to the
+6. require the selected preset to pass Nyquist validation at that rate;
+7. reset IIR state at the new prepared-generation boundary;
+8. expose the actual rate and buffer size through runtime status;
+9. pass deterministic transfer/headroom tests before any live substitution;
+10. use a reviewed controlled substitution and rollback drill equivalent to the
    v0.34 procedure.
 
 ## Rate-change/reset semantics
@@ -134,8 +203,14 @@ SAMPLE_RATE_RECONFIGURATION_INVALID_NOTIFICATION_CLOSED=PASS
 SAMPLE_RATE_RECONFIGURATION_DISPOSE=PASS
 SAMPLE_RATE_RECONFIGURATION_INVALID_PREPARE_REJECTED=PASS
 SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_TARGET_POLICY=PASS
+BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
+STREAM_CONFIGURATION_TARGET_MATRIX=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
 SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS
+BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS
 SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
 ~~~
 
 Only after that build passes should the manual read-only capability probe be run.
