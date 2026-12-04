@@ -50,6 +50,31 @@ if (Test-Path -LiteralPath $inproc) {
 "REGISTERED_INPROC=$registeredPath"
 "REGISTERED_THREADING_MODEL=$threadingModel"
 
+$canonicalAsioKey = 'HKLM:\SOFTWARE\ASIO\InlineEQ ASIO'
+$legacyAsioKey = 'HKLM:\SOFTWARE\ASIO\InlineEQ ASIO Phase1'
+
+$canonicalPresent = Test-Path -LiteralPath $canonicalAsioKey
+$legacyPresent = Test-Path -LiteralPath $legacyAsioKey
+
+"CANONICAL_ASIO_KEY_PRESENT=$canonicalPresent"
+"LEGACY_PHASE1_KEY_PRESENT=$legacyPresent"
+
+if (-not $canonicalPresent) {
+    throw "Canonical InlineEQ ASIO registry key is missing."
+}
+
+if ($legacyPresent) {
+    throw "Legacy InlineEQ ASIO Phase1 registry key is still present."
+}
+
+$canonicalRegistration = Get-ItemProperty -LiteralPath $canonicalAsioKey
+"CANONICAL_ASIO_DESCRIPTION=$($canonicalRegistration.Description)"
+"CANONICAL_ASIO_CLSID=$($canonicalRegistration.CLSID)"
+
+if ([string]$canonicalRegistration.Description -ne 'InlineEQ ASIO') {
+    throw "Canonical ASIO description mismatch."
+}
+
 ""
 "=== RUNTIME STATUS ==="
 
