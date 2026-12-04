@@ -11326,3 +11326,39 @@ claiming broad generic ASIO support, the deferred/reentrant callback-completion
 bridge limitation documented during Phase 3 must also be resolved rather than
 assuming Yamaha's observed synchronous directProcess behavior applies to other
 drivers.
+
+
+### Phase 4 installer/lifecycle design gate - COMPLETE
+
+Canonical contract:
+`docs/installer-lifecycle-v1.md`.
+
+Phase 4 now has a defined ownership model:
+
+- WiX Toolset v7 authoring direction;
+- standalone x64 per-machine MSI;
+- direct 64-bit Registry-table ASIO/COM authoring, no SelfReg/regsvr32;
+- stable UpgradeCode
+  `{6FC8F889-B702-5B13-BAD3-42DCE016E776}`;
+- major upgrades remove the prior MSI after InstallInitialize so failed
+  upgrades can restore the old product;
+- downgrades blocked;
+- Program Files payload MSI-owned;
+- HKCU backend selection, user presets and LocalAppData state user-owned;
+- no automatic Equalizer APO / Voicemeeter modification;
+- active ASIO/runtime replacement blocked rather than force-terminated or
+  normally deferred to reboot;
+- ambiguous/stale registry state fails closed;
+- deterministic fresh-install/migration/repair/upgrade/rollback/uninstall
+  matrix defined.
+
+The accepted Phase 3 proxy and final UI remain separate pinned inputs. Do not
+rebuild the proxy merely for packaging convenience.
+
+WiX v7.0.1 is current at design time, but the current WiX OSMF/EULA requires
+an explicit acceptance gesture. Do not invoke/download the WiX build tool until
+owner acceptance is obtained.
+
+**Current single frontier:** read-only Phase 4 payload identity capture with
+`tools/Capture-Phase4Payload.ps1`. The launcher hash is the principal
+unresolved payload identity.

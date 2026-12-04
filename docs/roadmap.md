@@ -1273,3 +1273,40 @@ Owner live inspection/behavior acceptance:
 - accepted runtime remained stable.
 
 **Result:** Phase 3 is complete.
+
+
+#### Phase 4 installer/lifecycle contract v1 complete
+
+Canonical design:
+`docs/installer-lifecycle-v1.md`.
+
+Selected technical direction:
+
+```text
+WiX Toolset v7
+standalone x64 per-machine MSI
+no Burn bootstrapper for v1
+direct MSI registry authoring; no regsvr32/SelfReg
+major upgrade schedule afterInstallInitialize
+```
+
+Stable UpgradeCode:
+
+```text
+{6FC8F889-B702-5B13-BAD3-42DCE016E776}
+```
+
+The installer owns Program Files payload and 64-bit canonical ASIO/COM
+registration. Backend selection in
+`HKCU\Software\InlineEQ ASIO`, user presets and LocalAppData runtime state
+remain user-owned and are preserved.
+
+Equalizer APO / Voicemeeter state is not modified automatically in installer
+v1.
+
+WiX v7's current OSMF/EULA requires explicit owner acceptance before its build
+tool is downloaded/used.
+
+**Active gate:** run `tools/Capture-Phase4Payload.ps1`. This read-only audit
+must reconfirm the accepted proxy/panel/preset and pin the currently unrecorded
+backend-panel launcher identity. No rebuild or registration change is required.
