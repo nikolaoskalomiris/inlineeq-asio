@@ -1,6 +1,6 @@
 # InlineEQ ASIO Phase 3 Listen + bypass v0.33
 
-Status: **Phase 3 step 7 validation candidate; clean owner build passed; hardware-panel Yamaha live validation pending**
+Status: **Phase 3 step 7 live-instance hardware-panel successor; prior helper-only candidate baseline passed but its close-stream policy was rejected; clean rebuild pending**
 
 This snapshot is copied from the frozen v0.31 staged-live publication tree. It
 preserves the already-validated Apply semantics while adding the owner-approved
@@ -251,3 +251,25 @@ PREVIEW_DUPLICATE_SUPPRESSION=PASS
 ```
 
 Further Listen validation requires a fresh build of this corrected source.
+
+
+## Live hardware-panel successor
+
+The first step-7 build safely disabled hardware-panel launch while an InlineEQ
+backend was allocated. Owner validation rejected that UX requirement.
+
+The current source instead routes `Hardware Panel` to the backend instance
+already owned by the live proxy, using a message-only dispatcher created on the
+backend initialization thread. When no InlineEQ runtime exists, the standalone
+helper remains the fallback.
+
+Build acceptance adds:
+
+```text
+BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS
+```
+
+The realtime EQ and buffer-forwarding bodies are unchanged.
+
+Current DSP capability is still exactly 96 kHz. Live panel validation must not
+change sample rate or buffer size until the later runtime-generalization work.

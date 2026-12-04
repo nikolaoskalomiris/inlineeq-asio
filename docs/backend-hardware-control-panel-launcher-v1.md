@@ -1,171 +1,148 @@
 # Backend hardware control-panel launcher v1
 
-Status: **Phase 3 step 7 clean owner build passed; Yamaha live validation pending**
+Status: **Phase 3 step 7 live-instance successor implemented; clean owner rebuild/Yamaha validation pending**
 
-## Decision
+## Product requirement
 
-InlineEQ does not call a selected backend's ASIO `controlPanel()` from the
-standalone GUI process and does not invoke the live proxy-owned backend object
-from an arbitrary IPC worker thread.
+The selected ASIO device's hardware panel must remain available while InlineEQ
+owns and streams through that backend. Requiring the user to close the stream
+first is rejected product behavior.
 
-The selected backend hardware panel is instead opened by a short-lived helper:
+The initial helper-only implementation proved safe second-instance exclusion,
+but its active-stream UI policy was intentionally superseded after owner
+validation showed that it disabled the Hardware Panel button during otherwise
+clean Yamaha playback.
 
-```text
-InlineEqBackendPanelLauncher.exe
-```
+## ASIO lifecycle contract
 
-The helper is spawned by `InlineEqControlPanel.exe` only when no allocated
-InlineEQ runtime-status server is observable.
+An ASIO driver's control panel is part of the driver/host reconfiguration
+contract. A settings change may cause the driver to notify the host through the
+registered callbacks, including reset/buffer-size/sample-rate notifications.
+The host performs any required reset at a safe point.
 
-## Lifecycle rationale
+InlineEQ already forwards backend `asioMessage()` and
+`sampleRateDidChange()` callbacks to the real host. The hardware-panel path
+therefore must operate on the backend instance already owned by InlineEQ rather
+than creating a competing instance while audio is live.
 
-The existing production proxy loads a selected ASIO backend by resolving the
-installed backend CLSID, creating that COM class, calling `IASIO::init(sysRef)`
-and retaining the object for the backend lifetime.
+## Primary live-instance path
 
-The project has no validated portable contract for either:
+When an InlineEQ backend instance is allocated:
 
-- creating a second instance while the same backend is already owned by an
-  active/allocated InlineEQ proxy; or
-- invoking the live proxy-owned backend's `controlPanel()` from an unrelated
-  control-worker thread.
+1. the proxy creates a hidden message-only dispatch window on the same thread
+   that initialized the selected ASIO backend;
+2. the proxy publishes a small local shared-memory control block containing the
+   live backend CLSID and dispatcher identity;
+3. the standalone InlineEQ panel confirms that the selected combo-box backend
+   matches the live backend;
+4. clicking `Hardware Panel` posts a registered Windows message to that live
+   dispatcher;
+5. the dispatcher calls `backend_->controlPanel()` on the backend-owning
+   lifecycle thread;
+6. the GUI waits only for bounded request acceptance, not for the vendor panel
+   to close;
+7. backend reset/sample-rate/buffer notifications continue through the existing
+   ASIO callback forwarding path.
 
-Both paths are therefore rejected.
+The audio callback never reads or waits on this protocol.
 
-## Helper lifecycle
+If the host lifecycle thread does not pump the dispatch message, the client
+times out after a bounded interval and fails closed. It must not fall back to a
+second live backend instance.
+
+## No-runtime fallback
+
+When no InlineEQ backend is allocated, `InlineEqBackendPanelLauncher.exe`
+remains available as a convenience fallback.
 
 The helper:
 
-1. receives one backend CLSID from the GUI;
-2. re-enumerates the 64-bit installed ASIO catalog and rejects a missing,
-   stale or InlineEQ-self CLSID;
-3. acquires the shared InlineEQ backend-instance ownership guard;
-4. initializes COM as an STA;
-5. creates a hidden same-process top-level owner window;
-6. instantiates the selected backend COM server using the same CLSID
-   class/interface convention as the audited proxy;
-7. calls `IASIO::init(ownerWindow)`;
-8. calls `IASIO::controlPanel()`;
-9. if the call returns while a same-process vendor top-level panel remains
-   visible, keeps the backend alive and pumps the helper STA message queue until
-   that panel closes;
-10. releases the backend, COM apartment and ownership guard only after the
-    modal call has returned and any observed modeless vendor panel has closed.
+- validates the selected installed 64-bit ASIO backend CLSID;
+- acquires `Local\InlineEQBackendInstanceOwner_v1`;
+- creates and initializes one temporary backend instance;
+- calls `IASIO::controlPanel()`;
+- keeps the backend alive while an observed modeless same-process vendor panel
+  remains visible;
+- releases the backend and exits when the panel lifecycle is complete.
 
-The helper never creates ASIO buffers and never starts an audio stream.
+The proxy and helper share the ownership guard so two InlineEQ-owned backend
+instances cannot coexist.
 
-The modeless-panel hold is required because `IASIO::controlPanel()` is not a
-portable modal-dialog contract. A driver may return from the call while its
-control-panel window remains open. The helper therefore keeps the COM object
-alive and services the STA queue for same-process visible top-level vendor
-windows. A short initial grace interval catches panels created immediately
-after the call returns.
+## GUI routing policy
 
-## Cross-process backend ownership
+The `Hardware Panel` button has three states:
 
-Both the production proxy backend lifetime and the helper use:
+- **LiveBackend:** enabled when a live InlineEQ backend control endpoint exists
+  and the selected backend matches it;
+- **StandaloneHelper:** enabled when no InlineEQ runtime is allocated;
+- **Disabled:** no backend selected, runtime state unknown, selected backend does
+  not match the live backend, or an allocated runtime lacks the live-control
+  endpoint.
 
-```text
-Local\InlineEQBackendInstanceOwner_v1
-```
+The old message `close the allocated InlineEQ stream first` is no longer an
+accepted policy.
 
-The proxy acquires the guard before backend COM initialization and releases it
-after backend teardown. The helper holds it for its entire vendor-panel backend
-lifetime.
+## Realtime boundary
 
-This closes the race where an audio host begins InlineEQ initialization while
-the hardware-panel helper is opening, or vice versa. The losing path fails
-closed rather than allowing two InlineEQ-owned instances of the selected
-backend.
+The validated bodies of:
 
-The guard is acquired only during non-realtime lifecycle work. It is not read,
-waited on or modified by `processOutputBuffer()`, buffer-switch forwarding,
-`outputReady()`, or any realtime callback.
+- `processOutputBuffer()`;
+- `forwardBufferSwitch()`;
+- `forwardBufferSwitchTimeInfo()`
 
-## GUI policy
+remain unchanged by the live-instance control-panel successor.
 
-The standalone UI exposes a `Hardware Panel` button next to the ASIO Device
-selector.
+The new mapping, events, Windows-message dispatch and vendor
+`controlPanel()` invocation are lifecycle/UI operations only.
 
-Launch is allowed only when:
+## Current capability boundary
 
-- an installed backend is selected; and
-- runtime-status reports no allocated InlineEQ runtime.
+The current DSP runtime still fail-closes unless the sample rate is exactly
+96 kHz. Buffer size is not hard-coded to 64 samples, but 64 samples is the
+validated target.
 
-If an InlineEQ backend instance is allocated, even with `streamActive=0`,
-launch is blocked because the backend object still exists.
+Therefore Phase 3 step 7 validates only opening/closing the Yamaha panel during
+the existing 96 kHz / 64-sample stream. Do **not** change sample rate or buffer
+size during this gate.
 
-If runtime-status itself is in an error state, launch is fail-closed.
+Supporting all backend-exposed rates/buffer sizes, and preserving audible
+playback across supported driver reconfiguration, remains a later runtime
+generalization task.
 
-The selected combo-box backend is used. It does not have to be written as the
-saved InlineEQ backend before its hardware panel can be inspected.
+## Build acceptance for the live-instance successor
 
-## Build acceptance
-
-The clean owner build must retain every inherited gate and additionally report:
+The clean owner rebuild must retain every inherited gate and additionally
+report:
 
 ```text
+BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS
 BACKEND_PANEL_LIFETIME_TESTS=PASS
 BACKEND_INSTANCE_GUARD_TESTS=PASS
 HARDWARE_PANEL_POLICY_TESTS=PASS
 ```
 
-The Release artifact set must include:
+The Release artifact set must additionally contain:
 
 ```text
-InlineEqBackendPanelLauncher.exe
-InlineEqBackendPanelLifetimeProbe.exe
-InlineEqBackendPanelLifetime.lib
-InlineEqBackendInstanceGuardProbe.exe
-InlineEqBackendInstanceGuard.lib
+InlineEqBackendPanelClient.lib
+InlineEqBackendPanelControlProbe.exe
 ```
+
+alongside the existing helper/lifetime/guard artifacts.
 
 ## Yamaha owner validation
 
-After the clean build has been reviewed and the successor proxy has been
-registered:
+After build/registration review of the successor:
 
-1. start the validated InlineEQ/Yamaha topology and confirm the GUI blocks
-   `Hardware Panel` while an InlineEQ backend instance is allocated;
-2. dispose/close the InlineEQ stream and refresh the GUI runtime state;
-3. select Yamaha Steinberg USB ASIO and open `Hardware Panel`;
-4. require the Yamaha hardware panel to open and close normally;
-5. while the vendor panel is open, an attempted InlineEQ backend start must
-   fail closed rather than create a second InlineEQ-owned backend instance;
-6. after closing the vendor panel, restart the validated Yamaha
-   96 kHz / 64-sample topology;
-7. confirm baseline runtime identity and zero callback deadline misses.
+1. start the validated Yamaha 96 kHz / 64-sample topology;
+2. confirm clean audio and zero callback deadline misses;
+3. open `InlineEqControlPanel.exe`;
+4. require `Hardware Panel` to be enabled with live-access status;
+5. click it while audio continues;
+6. require the Yamaha panel to open from the existing live backend instance;
+7. do not alter Yamaha sample rate or buffer size during this Phase 3 gate;
+8. close/reopen the Yamaha panel at least once;
+9. capture runtime telemetry after panel use and require the same backend,
+   96 kHz / 64-sample stream and zero callback deadline misses.
 
-Only after that acceptance may Phase 3 step 7 be marked complete.
-
-
-## Owner build result
-
-Clean x64 Release build on 2026-12-04 passed.
-
-```text
-BACKEND_PANEL_LIFETIME_TESTS=PASS
-BACKEND_INSTANCE_GUARD_TESTS=PASS
-HARDWARE_PANEL_POLICY_TESTS=PASS
-CANONICAL_ASIO_IDENTITY_BUILD=PASS
-PROXY_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
-```
-
-The helper and both new probe executables are present in the Release artifacts.
-
-This closes build acceptance only. Yamaha live validation remains required.
-
-
-## Canonical registration result
-
-The clean-built successor proxy was registered and independently audited:
-
-```text
-REGISTERED_SHA256=9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
-CANONICAL_ASIO_NAME=InlineEQ ASIO
-LEGACY_PHASE1_KEY_PRESENT=False
-STALE_REGISTRATION_COUNT=0
-INLINEEQ_REGISTRATION_AUDIT=PASS
-```
-
-Live Yamaha lifecycle validation remains pending.
+Only after that sequence passes may Phase 3 step 7 be marked complete.

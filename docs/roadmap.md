@@ -931,3 +931,47 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 
 **Active gate:** fresh Yamaha 96 kHz / 64-sample runtime baseline, then
 allocated-stream Hardware Panel blocking.
+
+
+#### Step 7 active-stream policy correction: live backend instance required
+
+The first registered step-7 candidate
+`9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820`
+passed an untouched Yamaha 96 kHz / 64-sample runtime baseline:
+
+```text
+streamActive=1
+activeGeneration=1
+callbackCount=84189
+callbackAverageUs=100.919
+callbackMaximumUs=316.200
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackStateResets=0
+previewActive=0
+```
+
+Owner also confirmed playback was clean.
+
+That candidate correctly disabled `Hardware Panel` while the backend was
+allocated, but the owner rejected this policy because the hardware panel must
+remain available during normal playback and later runtime generalization is
+intended to support backend-exposed sample-rate/buffer changes.
+
+The ASIO lifecycle audit confirms that device control-panel reconfiguration is
+communicated back to the host through the driver callback contract. InlineEQ
+already forwards those callbacks.
+
+Source successor
+`bf49929987ca05d32bfebb1e5b50d0e0e7b10435` routes live panel requests to
+the existing proxy-owned backend instance on its initialization/lifecycle
+thread. Commit
+`5c00de8a644a8987c2175c8d9b694a030b5f775c` adds the clean-build gate
+`BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS`.
+
+The validated realtime callback and host-buffer-forwarding bodies are unchanged.
+
+**Active gate:** close the currently running old candidate, unregister it, pull
+the live-instance successor, and clean-build. Do not register the rebuild until
+all inherited gates plus the new live backend-panel control probe pass.

@@ -10765,3 +10765,78 @@ The configured/installed backend remains Yamaha Steinberg USB ASIO with CLSID
 topology and capture an untouched runtime baseline before interacting with the
 new Hardware Panel button. Then verify the GUI blocks Hardware Panel while the
 backend is allocated.
+
+
+### Step 7 live baseline passed; close-stream hardware-panel policy rejected
+
+The registered step-7 candidate
+
+```text
+SHA256 9AE92DF0813228AC8EFEBC8D2F7CEA239C3A3A87D75D193AA294CAC433292820
+```
+
+passed the fresh Yamaha 96 kHz / 64-sample baseline:
+
+```text
+PROXY_BYTES=246784
+streamActive=1
+backendConfiguredName=Yamaha Steinberg USB ASIO
+sampleRate=96000.000000
+bufferSize=64
+inputLatency=224
+outputLatency=224
+outputChannels=0,1
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=84189
+callbackAverageUs=100.919
+callbackMaximumUs=316.200
+callbackDeadlineUs=666.667
+callbackMaximumLoadPercent=47.43
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+previewActive=0
+previewActiveGeneration=1
+previewCommittedGeneration=1
+previewSignature=0
+```
+
+Owner explicitly confirmed audio was clean.
+
+The UI also behaved exactly as the first helper-only policy specified:
+`Hardware Panel` was disabled and reported
+`Hardware panel: close the allocated InlineEQ stream first.`
+
+That behavior is **not accepted**. The owner requires the hardware panel to be
+available during playback and intends later runtime work to support the
+sample-rate/buffer choices exposed by the hardware driver.
+
+ASIO lifecycle review supports that requirement: control-panel changes may
+request host reconfiguration through the driver's callback contract, and
+InlineEQ already forwards the backend's `asioMessage()` and
+`sampleRateDidChange()` notifications.
+
+A live-instance successor is now in source:
+
+- `bf49929987ca05d32bfebb1e5b50d0e0e7b10435`: route Hardware Panel to the
+  existing proxy-owned backend instance on the backend initialization thread;
+- `5c00de8a644a8987c2175c8d9b694a030b5f775c`: add the live-control build
+  probe/artifact gate.
+
+The standalone helper remains only for the no-runtime case.
+
+The current DSP still requires exactly 96 kHz. For this Phase 3 gate, open and
+close the Yamaha panel while remaining at 96 kHz / 64 samples; sample-rate and
+buffer reconfiguration acceptance remains later work.
+
+**Current single frontier:** close all ASIO hosts, unregister the old
+`9AE92D...` candidate, pull the live-instance successor, and clean-build it.
+Do not register the new binary until
+`BACKEND_PANEL_LIVE_CONTROL_TESTS=PASS` and every inherited gate are reviewed.

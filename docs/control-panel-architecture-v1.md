@@ -181,23 +181,29 @@ mutate DSP state.
 
 ## Hardware control-panel launcher
 
-Status: **Lifecycle contract established; owner build/Yamaha validation pending**
+Status: **Live-instance successor implemented; owner rebuild/Yamaha validation pending**
 
-The dedicated audit rejected both direct second-instance launch while an
-InlineEQ stream owns the backend and arbitrary-worker invocation of the live
-backend object.
+The first bounded implementation used a separate helper only when no InlineEQ
+runtime was allocated. That safely avoided concurrent backend instances, but
+owner validation showed that disabling the Hardware Panel button during active
+audio is not acceptable product behavior.
 
-The selected path is a separate STA helper process with a shared cross-process
-backend-instance ownership guard. The GUI permits launch only when no allocated
-InlineEQ runtime is observable. The helper validates the selected installed
-CLSID, initializes the backend with a same-process hidden owner window, invokes
-`controlPanel()`, and if the driver returns modelessly it keeps the backend
-alive while pumping the helper message queue until the vendor panel closes.
-Only then does it release the backend and exit.
+The canonical design now uses the proxy-owned backend instance whenever one is
+live. A message-only dispatcher is created on the same lifecycle thread that
+initialized the backend; the standalone GUI sends a bounded local request to
+that dispatcher and `backend_->controlPanel()` executes against the existing
+driver instance. The existing backend `asioMessage()` and
+`sampleRateDidChange()` forwarding remains responsible for propagating driver
+reconfiguration notifications to the real host.
+
+The standalone helper remains only as the no-runtime fallback, protected by the
+cross-process backend ownership guard.
+
+No live hardware-panel protocol operation occurs in the realtime audio callback.
+The callback/EQ/host-buffer-forwarding bodies are unchanged.
 
 Canonical contract:
 `docs/backend-hardware-control-panel-launcher-v1.md`.
-
 ## Native GUI technology
 
 The first implementation should use project-owned C++ with Windows-native UI
