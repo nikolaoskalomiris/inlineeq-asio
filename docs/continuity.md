@@ -9699,3 +9699,38 @@ If the stall reproduces with module count zero, close the InlineEQ-vs-
 Voicemeeter fault investigation and treat the problem as Voicemeeter
 VAIO/internal-engine/Windows-endpoint interaction unless contrary evidence
 appears.
+
+
+### Final InlineEQ exclusion gate closed
+
+The owner restarted Potato with A1 still routed directly to Yamaha. The new
+Potato process was PID 14964 and the capture reported:
+
+```text
+INLINEEQ_MODULE_COUNT=0
+INLINEEQ_MODULE_CAPTURE_ERROR_COUNT=0
+INLINEEQ_STATUS_EXIT_CODE=5
+```
+
+With the direct Steinberg Windows render endpoint selected, playback was
+healthy. Changing only the Windows playback endpoint to `Voicemeeter Input`
+immediately reproduced the stall again.
+
+**Confirmed:** InlineEQ is not required for this failure mode. The same fault
+reproduces with a fresh Potato process that has never loaded the InlineEQ DLL
+and with A1 routed directly to Yamaha.
+
+The active fault domain is now the Windows render-client -> Voicemeeter VAIO /
+Voicemeeter internal-engine side. Do not spend further InlineEQ development
+time trying to explain this particular stall unless new contradictory evidence
+appears.
+
+Project frontier returns to InlineEQ product completion:
+
+1. resume Phase 3 step 6 staged live publication and requested/applied bypass;
+2. complete hardware control-panel launcher audit/implementation;
+3. perform full Yamaha 96 kHz / 64-sample control-panel validation;
+4. complete Phase 4 installer/lifecycle and final `InlineEQ ASIO` identity;
+5. only after a stable installable InlineEQ release candidate exists, perform a
+   controlled Voicemeeter clean uninstall/reinstall and repeat the same endpoint
+   trigger test.
