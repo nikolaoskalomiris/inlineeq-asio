@@ -1620,6 +1620,12 @@ void YamahaA1InlineEQProxy::stopLivePresetControl()
         livePresetStopEvent_ = nullptr;
     }
 
+    if (previewOwnerMutex_)
+    {
+        CloseHandle(previewOwnerMutex_);
+        previewOwnerMutex_ = nullptr;
+    }
+
     if (previewMapping_)
     {
         CloseHandle(previewMapping_);
@@ -1786,6 +1792,22 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
         responseMessage =
             L"No committed parameter bank is available";
         return false;
+    }
+
+    if (!previewOwnerMutex_)
+    {
+        previewOwnerMutex_ =
+            OpenMutexW(
+                SYNCHRONIZE | MUTEX_MODIFY_STATE,
+                FALSE,
+                InlineEqPreviewControl::kListenOwnerMutexName);
+
+        if (!previewOwnerMutex_)
+        {
+            responseMessage =
+                L"Listen owner is unavailable";
+            return false;
+        }
     }
 
     if (payload.filterCount !=
@@ -1969,6 +1991,12 @@ bool YamahaA1InlineEQProxy::restoreCommittedPreset(
     previewActive_ = false;
     activePreviewSignature_ = 0;
 
+    if (previewOwnerMutex_)
+    {
+        CloseHandle(previewOwnerMutex_);
+        previewOwnerMutex_ = nullptr;
+    }
+
     appendLog(
         "listen preview restored committed bank=%u generation=%llu "
         "committedGeneration=%llu sourceFnv1a64=%016llX",
@@ -2089,6 +2117,12 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
     previewActive_ = false;
     activePreviewSignature_ = 0;
 
+    if (previewOwnerMutex_)
+    {
+        CloseHandle(previewOwnerMutex_);
+        previewOwnerMutex_ = nullptr;
+    }
+
     preset_ = std::move(candidate);
 
     appendLog(
@@ -2119,17 +2153,24 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
 
 void YamahaA1InlineEQProxy::livePresetControlLoop()
 {
-    HANDLE waits[3] = {
-        livePresetStopEvent_,
-        livePresetRequestEvent_,
-        previewRequestEvent_
-    };
-
     for (;;)
     {
+        HANDLE waits[4] = {
+            livePresetStopEvent_,
+            livePresetRequestEvent_,
+            previewRequestEvent_,
+            previewOwnerMutex_
+        };
+
+        const DWORD waitCount =
+            (previewActive_ &&
+             previewOwnerMutex_)
+                ? 4u
+                : 3u;
+
         const DWORD waitResult =
             WaitForMultipleObjects(
-                3,
+                waitCount,
                 waits,
                 FALSE,
                 INFINITE);
@@ -2319,6 +2360,50 @@ void YamahaA1InlineEQProxy::livePresetControlLoop()
                 L"Unsupported preview command",
                 currentGeneration,
                 activePreviewSignature_);
+            continue;
+        }
+
+        if (waitCount == 4u &&
+            (waitResult == WAIT_OBJECT_0 + 3 ||
+             waitResult == WAIT_ABANDONED_0 + 3))
+        {
+            // Waiting on a mutex acquires it. Detach the member before restore
+            // so restoreCommittedPreset() does not close the acquired handle.
+            HANDLE acquiredOwner =
+                previewOwnerMutex_;
+            previewOwnerMutex_ =
+                nullptr;
+
+            std::wstring response;
+            std::uint64_t generation = 0;
+
+            const unsigned active =
+                activeParameterBank_.load(
+                    std::memory_order_acquire);
+
+            generation =
+                parameterBanks_[active].generation;
+
+            const bool restored =
+                restoreCommittedPreset(
+                    response,
+                    generation);
+
+            if (acquiredOwner)
+            {
+                ReleaseMutex(acquiredOwner);
+                CloseHandle(acquiredOwner);
+            }
+
+            appendLog(
+                "listen owner ended restored=%d generation=%llu",
+                restored ? 1 : 0,
+                static_cast<unsigned long long>(
+                    generation));
+
+            if (!restored)
+                return;
+
             continue;
         }
 
