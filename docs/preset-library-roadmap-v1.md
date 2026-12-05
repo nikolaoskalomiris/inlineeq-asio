@@ -164,6 +164,28 @@ Before shipping a catalog integration:
 
 Keep the existing Neutral and validated DT770 examples in the installer.
 
-After v0.39 release lifecycle acceptance, prototype an **OPRA/AutoEq importer**
-outside the realtime path. Prefer downloading/converting on demand before
-deciding whether a large preset dataset should be bundled in the installer.
+The first **OPRA importer prototype is now source-complete outside the realtime
+path**:
+
+- `tools/Get-OpraCatalog.ps1` can explicitly refresh a per-user OPRA JSONL
+  cache, search vendor/product/author/details, and import one exact profile;
+- the converter accepts only OPRA `parametric_eq` records composed of
+  `peak_dip`, `low_shelf`, and `high_shelf`, mapping them to InlineEQ
+  `PK`, `LSC`, and `HSC`;
+- all other OPRA filter types fail closed rather than being approximated;
+- the v0.39 64-band capacity and schema-v1 numeric bounds are enforced before
+  writing a preset;
+- provenance is written to a sidecar because schema v1 intentionally rejects
+  unknown metadata fields;
+- `tests/opra-catalog/mini-database_v1.jsonl` plus
+  `tools/Test-OpraCatalog.ps1` provide a deterministic offline search/import/
+  unsupported-filter fixture.
+
+The prototype follows OPRA's documented JSONL distribution model and records
+the dataset as CC BY-SA 4.0. It is not yet wired into the control-panel UI and
+has not yet received an owner Windows execution transcript.
+
+Next preset gate: run the deterministic offline test under Windows PowerShell
+5.1, then exercise `Refresh` against the current OPRA distribution and import
+one reviewed real profile. Only after that evidence should catalog browsing be
+integrated into the native control panel.

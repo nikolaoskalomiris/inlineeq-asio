@@ -1,0 +1,5 @@
+{"type":"vendor","id":"acme","data":{"name":"Acme Audio"}}
+{"type":"product","id":"acme::example_one","data":{"name":"Example One","type":"headphones","subtype":"over_the_ear","vendor_id":"acme"}}
+{"type":"eq","id":"acme:example_one::reference","data":{"author":"Fixture Author","details":"Fixture Target","type":"parametric_eq","link":"https://example.invalid/reference","parameters":{"gain_db":-4.5,"bands":[{"type":"low_shelf","frequency":105,"gain_db":3.0,"q":0.71},{"type":"peak_dip","frequency":1200,"gain_db":-2.0,"q":1.4},{"type":"high_shelf","frequency":10000,"gain_db":-1.0,"q":0.71}]},"product_id":"acme::example_one"}}
+{"type":"product","id":"acme::unsupported","data":{"name":"Unsupported Example","type":"headphones","subtype":"over_the_ear","vendor_id":"acme"}}
+{"type":"eq","id":"acme:unsupported::lowpass","data":{"author":"Fixture Author","details":"Unsupported filter fixture","type":"parametric_eq","parameters":{"gain_db":0.0,"bands":[{"type":"low_pass","frequency":18000,"slope":12}]},"product_id":"acme::unsupported"}}
