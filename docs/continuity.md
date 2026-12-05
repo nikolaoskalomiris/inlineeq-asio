@@ -13845,3 +13845,156 @@ Equalizer-APO-compatible RBJ/BLT behavior as an explicit compatibility mode,
 audit high-frequency/Nyquist cramping, and add deterministic evidence. Any
 de-cramped design must be a distinct mode and must not silently alter imported
 Equalizer APO preset semantics.
+
+
+### v0.37 filter-fidelity successor staged; owner build gate active
+
+Accepted canonical runtime remains unchanged and registered:
+
+```text
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+A distinct successor tree was forked:
+
+```text
+production/phase5-filter-fidelity-v0.37/
+build-filter-fidelity-x64/
+InlineEqAsioProxyV037.dll
+```
+
+No accepted v0.36 build path is reused.
+
+#### Equalizer APO source comparison
+
+Pinned reference:
+
+```text
+PureLin/EqualizerAPO
+commit d8acbd795cc7792161653c4be437439c9a6c7562
+filters/BiQuad.cpp
+```
+
+For Q-based peaking and shelf filters, the inspected source uses:
+
+```text
+A = 10^(gainDb/40)
+omega = 2*pi*frequency/sampleRate
+alpha = sin(omega)/(2*Q)
+beta = 2*sqrt(A)*alpha
+```
+
+and the normalized PK/LS/H coefficient equations match the accepted InlineEQ
+runtime/headroom equations.
+
+**Confirmed:** current InlineEQ Q-based PK/LSC/HSC semantics match the pinned
+Equalizer APO implementation for this parameterization.
+
+#### Shared compatibility-mode design
+
+Before v0.37, coefficient equations were duplicated in runtime preparation and
+`HeadroomAnalysis`.
+
+v0.37 adds:
+
+```text
+src/FilterDesign.h
+src/FilterDesign.cpp
+Mode::EqualizerApoRbjQ
+kCompatibilityMode
+```
+
+The legacy runtime `makeBiquad` and HeadroomAnalysis `designBiquad`
+implementations are removed. Shared `InlineEqFilterDesign::design()` is now
+used by:
+
+- initial stream parameter-bank preparation;
+- live Apply;
+- Listen preview;
+- HeadroomAnalysis;
+- response-curve calculation.
+
+Coefficient work remains outside realtime. Filter-design failure is fail-closed
+before parameter-bank publication.
+
+Prepared runtime logs now include:
+
+```text
+filterMode=EQUALIZER_APO_RBJ_Q
+```
+
+#### Nyquist-cramping audit
+
+Deterministic Q-alpha warp ratios:
+
+```text
+1 kHz / 48 kHz      0.997146657
+10 kHz / 44.1 kHz   0.694402156
+20 kHz / 44.1 kHz   0.101048857
+20 kHz / 192 kHz    0.930118950
+```
+
+For +6 dB / Q=1 / 20 kHz peaking:
+
+```text
+44.1 kHz: lower 18770.258 Hz, upper 20777.443 Hz, bandwidth 2007.185 Hz
+192 kHz:  lower 12638.388 Hz, upper 30696.242 Hz, bandwidth 18057.854 Hz
+```
+
+**Confirmed:** high-frequency/Nyquist cramping is observable in the accepted
+compatibility design.
+
+**Policy:** preserve this behavior for Equalizer APO compatibility. Any future
+de-cramped/Orfanidis-style design must be a distinct mode and must not silently
+change existing imported presets.
+
+Evidence:
+
+```text
+docs/evidence/2026-12-05-equalizer-apo-filter-fidelity-audit.md
+docs/sample-rate-filter-fidelity-v1.md
+```
+
+#### v0.37 build isolation and gates
+
+v0.37 has a distinct CMake project/output identity, fail-closed
+register/unregister scripts, a separate `InlineEQ_ASIO_Phase5_v0_37.log`, and
+an early registry path-isolation gate. If the future v0.37 target DLL path is
+already canonical, the build refuses to delete/rebuild that tree and requires a
+new successor instead.
+
+New required markers:
+
+```text
+V037_BUILD_BACKEND_IDLE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+FILTER_MODE_EQUALIZER_APO_RBJ_Q=PASS
+FILTER_EQUALIZER_APO_COEFFICIENT_VECTORS=PASS
+FILTER_DESIGN_FAIL_CLOSED=PASS
+FILTER_RBJ_NYQUIST_CRAMPING_AUDIT=PASS
+FILTER_FIDELITY_COMPATIBILITY_CONTRACT=PASS
+FILTER_FIDELITY_PROBE_TESTS=PASS
+FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+```
+
+All inherited v0.36 deterministic gates remain required.
+
+**Unknown until owner build:** full MSVC x64 compilation and deterministic
+probe result for this exact v0.37 source.
+
+**Current single frontier:** close active ASIO hosts but leave accepted v0.36
+registered. Clean-build v0.37 with the established pinned SDK:
+
+```powershell
+.\production\phase5-filter-fidelity-v0.37\build.ps1 `
+    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+```
+
+If and only if the complete build passes, record exact
+`InlineEqAsioProxyV037.dll` bytes/SHA256 before creating any live-substitution
+tool.

@@ -295,7 +295,13 @@ v0.36 is now the accepted canonical development runtime. v0.35 is the immediate 
 
 **Evidence boundary:** deterministic adapter coverage exists for all 18 inspected PCM sample representations, but real-driver evidence still exists only for Yamaha type 18. Do not claim hardware validation of the other PCM formats until a backend exposing them is tested.
 
-**Active bounded subtask (Phase 5 step 3):** formalize the existing Equalizer-APO-compatible RBJ/BLT filter semantics as an explicit compatibility mode, audit high-frequency/Nyquist cramping against the current imported-preset behavior, and add deterministic evidence. If a de-cramped design is introduced, expose it as a distinct mode; do not silently change existing preset semantics.
+**Phase 5 step 3 source/audit staged:** v0.37 now exists at `production/phase5-filter-fidelity-v0.37/` as a distinct build-only successor. The previously duplicated runtime `makeBiquad` and HeadroomAnalysis `designBiquad` paths are replaced by one shared `FilterDesign` module. The accepted behavior is explicitly named `Mode::EqualizerApoRbjQ` / `EQUALIZER_APO_RBJ_Q`. Initial preparation, Apply, Listen preview, headroom analysis and response-curve calculation all consume that same non-realtime designer.
+
+The pinned Equalizer APO source comparison confirms the current Q-based PK/LSC/HSC equations match `PureLin/EqualizerAPO` commit `d8acbd795cc7792161653c4be437439c9a6c7562`, `filters/BiQuad.cpp`. The deterministic cramping audit records `sin(omega0)/omega0` falling from approximately 0.9971 at 1 kHz/48 kHz to 0.1010 at 20 kHz/44.1 kHz. A +6 dB, Q=1 peaking filter centered at 20 kHz has approximately 2007 Hz +3 dB bandwidth at 44.1 kHz versus 18058 Hz at 192 kHz. This quantifies compatibility-mode cramping; no de-cramped runtime mode is introduced and existing imported-preset semantics are unchanged.
+
+v0.37 builds only to `build-filter-fidelity-x64/InlineEqAsioProxyV037.dll`, keeps registration disabled, and adds a canonical-path isolation gate that refuses to rebuild its own output if that path is ever the registered canonical DLL.
+
+**Active bounded subtask:** owner clean-build v0.37 with the established pinned ASIO SDK. Close Potato/DAW/other ASIO hosts for deterministic named-object isolation, but **do not** rollback, unregister or switch the accepted v0.36 runtime. Require `V037_BUILD_BACKEND_IDLE=PASS`, `V037_BUILD_CANONICAL_PATH_ISOLATION=PASS`, all inherited v0.36 gates, `FILTER_MODE_EQUALIZER_APO_RBJ_Q=PASS`, `FILTER_EQUALIZER_APO_COEFFICIENT_VECTORS=PASS`, `FILTER_DESIGN_FAIL_CLOSED=PASS`, `FILTER_RBJ_NYQUIST_CRAMPING_AUDIT=PASS`, `FILTER_FIDELITY_COMPATIBILITY_CONTRACT=PASS`, `FILTER_FIDELITY_PROBE_TESTS=PASS`, `FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS`, registration-disabled/distinct-DLL identity gates and final `Build succeeded.`. Capture exact v0.37 DLL bytes/SHA256 before any live substitution.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
