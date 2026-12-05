@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "InlineEQ Neutral",
+  "description": "Universal neutral startup preset. No EQ bands and 0 dB preamp.",
+  "channels": [0, 1],
+  "preampDb": 0.0,
+  "filters": []
+}
