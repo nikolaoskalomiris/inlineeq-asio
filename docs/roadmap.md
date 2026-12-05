@@ -1737,9 +1737,14 @@ Future non-release work is now explicitly designed in:
 - `docs/voicemeeter-free-audio-path-v1.md` - direct ASIO mode plus isolated
   research toward an optional Windows system-audio host.
 
-**Active gate:** finish the installer lifecycle acceptance matrix on the exact
-accepted setup candidate: repair, active installed-release install/uninstall
-rejection, successful uninstall/absence audit/reinstall, normal user-state
-preservation, recognized-manual migration while idle and deterministic rollback
-injection. Do not merge the temporary branch or rebuild accepted v0.39 until
-these cases are dispositioned.
+The active installed-release install and uninstall rejection gates are now
+accepted. The install attempt returned 30; the real NSIS uninstall worker also
+returned 30 when invoked with `_?=<install root>`. Both preserved the exact
+Yamaha backend / durable Oratory user state, canonical registration, installed
+payload and zero transaction residue.
+
+**Active gate:** close all ASIO hosts and control panels, introduce bounded
+installer-owned drift, and run an idle repair. Require the exact v0.39 payload,
+canonical registration/ARP/shortcut and generated uninstaller identity to be
+restored while the Yamaha backend and durable CurrentPreset fingerprint remain
+unchanged. Then continue to successful uninstall/reinstall and rollback cases.
