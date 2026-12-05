@@ -3369,6 +3369,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     // realtime callback until publishPreparedParameterBank() succeeds.
     PreparedParameterBank prepared{};
     prepared.preampLinear = std::pow(10.0, preset_.preampDb / 20.0);
+    prepared.filterCount = preset_.filters.size();
     prepared.sourceFnv1a64 = preset_.sourceFnv1a64;
 
     for (std::size_t band = 0; band < preset_.filters.size(); ++band)
@@ -3392,7 +3393,9 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         }
     }
     prepared.filterStateSignature =
-        computeFilterStateSignature(prepared.coefficients);
+        computeFilterStateSignature(
+            prepared.coefficients,
+            prepared.filterCount);
 
     unsigned publishedBankIndex = 0;
     std::uint64_t publishedGeneration = 0;
