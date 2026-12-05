@@ -41,9 +41,11 @@ processing. The selected output pair is shadowed as raw bytes whose size is:
 bufferFrames * bytesPerSample
 ~~~
 
-The callback then converts each selected PCM sample to the existing normalized
+The callback converts each selected PCM sample to the existing normalized
 double DSP domain, applies the existing preamp/biquads, and converts back to the
-same ASIO PCM representation.
+same ASIO PCM representation. The accepted signed-32-bit little-endian layout
+is recognized structurally and retains a direct Int32 conversion fast path so
+the Yamaha regression does not pay the generic adapter dispatch cost.
 
 No sample-format discovery, allocation, logging, file I/O, registry access,
 mutex acquisition or coefficient construction is added to the callback.
@@ -127,6 +129,7 @@ SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
 SAMPLE_FORMAT_PCM_ADAPTERS=PASS
 SAMPLE_FORMAT_ADAPTER_TESTS=PASS
 SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS
 ~~~
 
 The static enum assertions compile against the owner's pinned local SDK headers,
