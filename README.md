@@ -57,15 +57,30 @@ not part of the stable v0.39 runtime yet.
 The project currently ships as a public **unsigned** x64 installer.
 
 1. Install the ASIO driver for your audio interface.
-2. Install InlineEQ ASIO.
-3. Open **InlineEQ Control Panel**.
-4. Choose the real ASIO backend and click the backend **Apply** button.
-5. In your ASIO host, choose **InlineEQ ASIO** as the output driver.
-6. Load or edit an EQ preset.
-7. Use **Listen** to audition changes and **Apply** to commit them.
+2. **Close Voicemeeter, DAWs and any other application currently using ASIO.**
+3. Install InlineEQ ASIO. Setup creates Start Menu and Desktop shortcuts for
+   **InlineEQ Control Panel**.
+4. Open **InlineEQ Control Panel**.
+5. Choose the real ASIO backend and click the backend **Apply** button.
+6. Fully close/restart the ASIO host after changing the backend, then choose
+   **InlineEQ ASIO** as the host's output driver.
+7. Load or edit an EQ preset.
+8. Use **Listen** to audition changes and **Apply** to commit them.
+
+Install/upgrade intentionally preserves existing InlineEQ user state. In
+particular, the last applied preset in
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` is loaded on startup and can
+override the factory Neutral preset. To start clean, choose
+`InlineEQ-Neutral.json` and Apply it, or remove that user-state file while
+all InlineEQ/ASIO hosts are closed.
 
 If no backend has been configured yet, InlineEQ fails closed instead of silently
 choosing a driver.
+
+On uninstall, the normal/default choice preserves the current user's InlineEQ
+settings for reinstall. The next installer revision adds an explicit checkbox
+to remove `HKCU\Software\InlineEQ ASIO` and
+`%LOCALAPPDATA%\InlineEQ` as part of a user-requested clean uninstall.
 
 ## Presets
 
@@ -81,7 +96,9 @@ must retain source attribution and compatible licensing.
 
 ## Current release state
 
-The first public release candidate is **InlineEQ ASIO v1.0.0**.
+The first public release is **InlineEQ ASIO v1.0.0**. Post-release installer
+UX improvements are being prepared for the next patch revision without changing
+the published v1.0.0 tag or artifact.
 
 The proxy, control panel, backend-panel launcher and setup are now versioned as
 v1.0.0 public binaries. The build-time proxy artifact is
