@@ -301,6 +301,9 @@ $requiredCleanBaseline = @(
     'CLEAN_BASELINE_USER_STATE=REMOVED_AND_BACKED_UP',
     'Audit-InlineEqRegistration.ps1',
     '-ExpectAbsent',
+    'reg.exe',
+    'import $path /reg:64',
+    'CLEAN_BASELINE_ROLLBACK=PASS',
     'CLEAN_BASELINE_REGISTRATION_AUDIT=PASS',
     'CLEAN_BASELINE=PASS'
 )
