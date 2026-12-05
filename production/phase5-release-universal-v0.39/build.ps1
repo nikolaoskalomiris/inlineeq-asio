@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$build = Join-Path $root 'build-headroom-claim-x64'
+$build = Join-Path $root 'build-release-universal-x64'
 
 $scriptGate = @(
     (Join-Path $root 'register-proxy.ps1'),
@@ -84,7 +84,7 @@ try {
         }
 
         if (-not $backendMutexAcquired) {
-            throw 'InlineEQ backend ownership is active. Close Potato/DAW/ASIO hosts before the v0.38 build. Leave the accepted v0.37 registration unchanged.'
+            throw 'InlineEQ backend ownership is active. Close Potato/DAW/ASIO hosts before the v0.39 build. Leave accepted v0.38 registered unchanged.'
         }
     }
 }
@@ -98,10 +98,10 @@ finally {
     }
 }
 
-Write-Host 'V038_BUILD_BACKEND_IDLE=PASS' -ForegroundColor Green
+Write-Host 'V039_BUILD_BACKEND_IDLE=PASS' -ForegroundColor Green
 
 $targetDllPath = [System.IO.Path]::GetFullPath(
-    (Join-Path $build 'Release\InlineEqAsioProxyV038.dll'))
+    (Join-Path $build 'Release\InlineEqAsioProxyV039.dll'))
 
 $canonicalClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
 $lm = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
@@ -127,7 +127,7 @@ try {
                         $registeredFull,
                         $targetDllPath,
                         [System.StringComparison]::OrdinalIgnoreCase)) {
-                    throw 'Refusing to rebuild the currently registered canonical v0.38 DLL path. Fork a distinct successor tree/artifact before further runtime development.'
+                    throw 'Refusing to rebuild the v0.39 successor path while it is registered. Leave accepted v0.38 registered during this build.'
                 }
             }
         }
@@ -140,7 +140,7 @@ finally {
     $lm.Dispose()
 }
 
-Write-Host 'V038_BUILD_CANONICAL_PATH_ISOLATION=PASS' -ForegroundColor Green
+Write-Host 'V039_BUILD_CANONICAL_PATH_ISOLATION=PASS' -ForegroundColor Green
 
 if (Test-Path -LiteralPath $build) {
     Remove-Item -LiteralPath $build -Recurse -Force
@@ -156,7 +156,7 @@ if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXI
 if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE" }
 
 $release = Join-Path $build 'Release'
-$dll = Join-Path $release 'InlineEqAsioProxyV038.dll'
+$dll = Join-Path $release 'InlineEqAsioProxyV039.dll'
 $control = Join-Path $release 'YamahaInlineEQControl.exe'
 $probe = Join-Path $release 'InlineEqPresetProbe.exe'
 $eqapoProbe = Join-Path $release 'InlineEqEqApoProbe.exe'
@@ -197,9 +197,10 @@ $filterFidelityProbe = Join-Path $release 'InlineEqFilterFidelityProbe.exe'
 $previewControlProbe = Join-Path $release 'InlineEqPreviewControlProbe.exe'
 $previewStatus = Join-Path $release 'InlineEqPreviewStatus.exe'
 $preset = Join-Path $release 'presets\DT770-Oratory1990.json'
+$neutralPreset = Join-Path $release 'presets\InlineEQ-Neutral.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 
-foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$preset,$livePreset)) {
+foreach ($path in @($dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$preset,$neutralPreset,$livePreset)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Expected build artifact is missing: $path"
     }
@@ -254,6 +255,14 @@ foreach ($invalidName in @(
 )) {
     Assert-PresetRejected -Path (Join-Path $schemaTests $invalidName) -Name $invalidName
 }
+
+Write-Host ''
+Write-Host 'Running universal neutral-preset schema gate...' -ForegroundColor Cyan
+& $probe $neutralPreset
+if ($LASTEXITCODE -ne 0) {
+    throw "Neutral preset schema gate failed with exit code $LASTEXITCODE"
+}
+Write-Host 'UNIVERSAL_ZERO_FILTER_PRESET=PASS' -ForegroundColor Green
 
 Write-Host 'SCHEMA_V1_TESTS=PASS' -ForegroundColor Green
 
@@ -454,7 +463,7 @@ $registerStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllRegis
 $unregisterStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllUnregisterServer()')
 
 if ($registerStart -lt 0 -or $unregisterStart -le $registerStart) {
-    throw 'v0.36 successor registration exports are missing from source.'
+    throw 'v0.39 successor registration exports are missing from source.'
 }
 
 $registerBlock = $proxySourceText.Substring(
@@ -464,18 +473,18 @@ $registerBlock = $proxySourceText.Substring(
 $unregisterTail = $proxySourceText.Substring($unregisterStart)
 $nextFunction = $unregisterTail.IndexOf('YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()')
 if ($nextFunction -lt 0) {
-    throw 'v0.36 successor unregister source boundary is missing.'
+    throw 'v0.39 successor unregister source boundary is missing.'
 }
 $unregisterBlock = $unregisterTail.Substring(0,$nextFunction)
 
 if (-not $registerBlock.Contains('return E_ACCESSDENIED;') -or
     -not $unregisterBlock.Contains('return E_ACCESSDENIED;')) {
-    throw 'v0.36 successor registration-disable source gate failed.'
+    throw 'v0.39 successor registration-disable source gate failed.'
 }
 
 foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_')) {
     if ($proxySourceText.Contains($forbiddenBridgeSymbol)) {
-        throw "Legacy callback bridge symbol remains in v0.36 source: $forbiddenBridgeSymbol"
+        throw "Legacy callback bridge symbol remains in v0.39 source: $forbiddenBridgeSymbol"
     }
 }
 
@@ -485,19 +494,19 @@ if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kH
     $proxySourceText.Contains('normalizeTargetSampleRate') -or
     $proxySourceText.Contains('isTargetSampleRate') -or
     $proxySourceText.Contains('unsupported-target-rate')) {
-    throw 'v0.36 runtime still contains a fixed sample-rate whitelist.'
+    throw 'v0.39 runtime still contains a fixed sample-rate whitelist.'
 }
 if (-not $proxySourceText.Contains('isUsableSampleRate') -or
     -not $proxySourceText.Contains('backend_->canSampleRate') -or
     -not $proxySourceText.Contains('backend_->setSampleRate')) {
-    throw 'v0.36 backend-driven sample-rate capability gate is incomplete.'
+    throw 'v0.39 backend-driven sample-rate capability gate is incomplete.'
 }
 Write-Host 'SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange') -or
     -not $proxySourceText.Contains('callbackStaleRateBypassedBlocks_') -or
     -not $proxySourceText.Contains('processingTokenStillValid')) {
-    throw 'v0.36 stale-rate fail-safe source gate failed.'
+    throw 'v0.39 stale-rate fail-safe source gate failed.'
 }
 Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
@@ -507,35 +516,35 @@ if (-not $proxySourceText.Contains('callback publication telemetry') -or
     -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_') -or
     -not $proxySourceText.Contains('callbackBackendPreCommitNonzeroBlocks_') -or
     -not $proxySourceText.Contains('callbackShadowPostActiveCommitNonzeroBlocks_')) {
-    throw 'v0.36 callback publication diagnostic source gate failed.'
+    throw 'v0.39 callback publication diagnostic source gate failed.'
 }
 Write-Host 'CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
-    throw 'v0.36 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
+    throw 'v0.39 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
 }
 if (-not $proxySourceText.Contains('eqBufferSize_ = bufferSize;')) {
-    throw 'v0.36 variable buffer-size preparation assignment is missing.'
+    throw 'v0.39 variable buffer-size preparation assignment is missing.'
 }
 Write-Host 'BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText.Contains('requires ASIOSTInt32LSB') -or
     $proxySourceText -match 'type\s*!=\s*ASIOSTInt32LSB' -or
     $proxySourceText -match 'sizeof\s*\(\s*std::int32_t\s*\)') {
-    throw 'v0.38 runtime still contains an Int32LSB-only selected-output transport gate.'
+    throw 'v0.39 runtime still contains an Int32LSB-only selected-output transport gate.'
 }
 if (-not $proxySourceText.Contains('InlineEqSampleFormat::describe') -or
     -not $proxySourceText.Contains('InlineEqSampleFormat::decode') -or
     -not $proxySourceText.Contains('InlineEqSampleFormat::encode') -or
     -not $proxySourceText.Contains('outputSampleFormat_.bytesPerSample') -or
     -not $proxySourceText.Contains('shadowBufferBytes_')) {
-    throw 'v0.38 PCM sample-format runtime integration gate is incomplete.'
+    throw 'v0.39 PCM sample-format runtime integration gate is incomplete.'
 }
 Write-Host 'SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('nativeInt32LittleFastPath') -or
     -not $proxySourceText.Contains('kInt32ToDouble')) {
-    throw 'v0.38 inherited Int32LSB realtime fast path is missing.'
+    throw 'v0.39 inherited Int32LSB realtime fast path is missing.'
 }
 Write-Host 'SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS' -ForegroundColor Green
 
@@ -546,7 +555,7 @@ $filterDesignSourceText = Get-Content -LiteralPath $filterDesignSource -Raw
 
 if ($proxySourceText.Contains('makeBiquad(') -or
     $headroomSourceText.Contains('designBiquad(')) {
-    throw 'v0.38 still contains a duplicated legacy coefficient designer.'
+    throw 'v0.39 still contains a duplicated legacy coefficient designer.'
 }
 
 if (-not $proxySourceText.Contains('InlineEqFilterDesign::design') -or
@@ -556,9 +565,51 @@ if (-not $proxySourceText.Contains('InlineEqFilterDesign::design') -or
     -not $filterDesignSourceText.Contains('d8acbd795cc7792161653c4be437439c9a6c7562') -or
     -not $filterDesignSourceText.Contains('alpha =') -or
     -not $filterDesignSourceText.Contains('filter.q')) {
-    throw 'v0.38 shared Equalizer APO compatibility-mode source gate is incomplete.'
+    throw 'v0.39 shared Equalizer APO compatibility-mode source gate is incomplete.'
 }
 Write-Host 'FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS' -ForegroundColor Green
+
+$filterCapacityHeader = Join-Path $PSScriptRoot 'src\FilterCapacity.h'
+$filterCapacityText = Get-Content -LiteralPath $filterCapacityHeader -Raw
+$previewControlHeader = Join-Path $PSScriptRoot 'src\PreviewControl.h'
+$previewControlText = Get-Content -LiteralPath $previewControlHeader -Raw
+$presetPersistenceSource = Join-Path $PSScriptRoot 'src\PresetPersistence.cpp'
+$presetPersistenceText = Get-Content -LiteralPath $presetPersistenceSource -Raw
+
+if (-not $filterCapacityText.Contains('kMaxFilterCount = 64u')) {
+    throw 'v0.39 universal filter capacity is not pinned to 64.'
+}
+Write-Host 'UNIVERSAL_FILTER_CAPACITY=64' -ForegroundColor Green
+
+if ($proxySourceText.Contains('DT770-Oratory1990.json') -or
+    $controlPanelSourceText.Contains('DT770-Oratory1990.json')) {
+    throw 'v0.39 still hard-codes DT770 as startup preset.'
+}
+Write-Host 'UNIVERSAL_STARTUP_DT770_HARDCODE_ABSENT=PASS' -ForegroundColor Green
+
+if (-not $proxySourceText.Contains('InlineEQ-Neutral.json') -or
+    -not $proxySourceText.Contains('InlineEqPresetPersistence::loadCurrentPreset') -or
+    -not $controlPanelSourceText.Contains('InlineEqPresetPersistence::saveCurrentPreset') -or
+    -not $presetPersistenceText.Contains('CurrentPreset.json')) {
+    throw 'v0.39 neutral fallback/current-preset persistence source contract is incomplete.'
+}
+Write-Host 'UNIVERSAL_NEUTRAL_FALLBACK=PASS' -ForegroundColor Green
+Write-Host 'UNIVERSAL_COMMITTED_PRESET_PERSISTENCE=PASS' -ForegroundColor Green
+
+if (-not $proxySourceText.Contains('bank.filterCount') -or
+    -not $proxySourceText.Contains('prepared.filterCount') -or
+    -not $proxySourceText.Contains('filterCount)') -or
+    $proxySourceText.Contains('supports exactly 10 filters')) {
+    throw 'v0.39 active filter-count realtime contract is incomplete.'
+}
+Write-Host 'UNIVERSAL_FILTER_STATE_SIGNATURE=PASS' -ForegroundColor Green
+
+if (-not $previewControlText.Contains('kVersion = 2u') -or
+    -not $previewControlText.Contains('kMaxFilterCount') -or
+    -not $previewControlText.Contains('InlineEQPreviewControl_v2')) {
+    throw 'v0.39 preview v2 source contract is incomplete.'
+}
+Write-Host 'UNIVERSAL_PREVIEW_PROTOCOL_V2=PASS' -ForegroundColor Green
 
 $headroomHeader = Join-Path $PSScriptRoot 'src\HeadroomAnalysis.h'
 $headroomHeaderText = Get-Content -LiteralPath $headroomHeader -Raw
@@ -570,19 +621,19 @@ if (-not $headroomHeaderText.Contains('SteadyStateDigitalMagnitudeResponse') -or
     -not $headroomHeaderText.Contains('kProvidesIntersamplePeakGuarantee = false') -or
     -not $headroomHeaderText.Contains('kRecommendedSafetyMarginDb = 0.3') -or
     -not $headroomHeaderText.Contains('kRecommendedPreampStepDb = 0.1')) {
-    throw 'v0.38 headroom claim scope source contract is incomplete.'
+    throw 'v0.39 headroom claim scope source contract is incomplete.'
 }
 Write-Host 'HEADROOM_CLAIM_SOURCE_CONTRACT=PASS' -ForegroundColor Green
 
 if (-not $controlPanelSourceText.Contains('Modeled DSP headroom:') -or
     $controlPanelSourceText.Contains('   Headroom: ')) {
-    throw 'v0.38 user-visible headroom wording does not match the modeled-DSP claim.'
+    throw 'v0.39 user-visible headroom wording does not match the modeled-DSP claim.'
 }
 Write-Host 'HEADROOM_CLAIM_UI_LABEL=PASS' -ForegroundColor Green
 Write-Host 'HEADROOM_CLAIM_CONTRACT=PASS' -ForegroundColor Green
 
-if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV038')) {
-    throw 'v0.38 distinct DLL module identity gate failed.'
+if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV039')) {
+    throw 'v0.39 distinct DLL module identity gate failed.'
 }
 
 Write-Host ''
@@ -607,5 +658,5 @@ Write-Host 'CANONICAL_ASIO_IDENTITY_BUILD=PASS'
 
 Write-Host ''
 Write-Host 'Build succeeded.' -ForegroundColor Green
-Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$buildIdentity,$preset,$livePreset | Format-List FullName,Length,LastWriteTime
-Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$buildIdentity,$preset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
+Get-Item $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$buildIdentity,$preset,$neutralPreset,$livePreset | Format-List FullName,Length,LastWriteTime
+Get-FileHash $dll,$control,$probe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$previewControlProbe,$previewStatus,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$buildIdentity,$preset,$neutralPreset,$livePreset -Algorithm SHA256 | Format-Table -AutoSize
