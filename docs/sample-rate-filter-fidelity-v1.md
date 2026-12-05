@@ -1,6 +1,6 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **backend-driven rate/buffer accepted; v0.37 explicit filter-fidelity successor staged**
+Status: **v0.37 deterministic build PASS; controlled Yamaha live-equivalence gate pending**
 
 Date: 2026-12-05
 
@@ -200,8 +200,17 @@ SUCCESSOR_DISTINCT_DLL_NAME=PASS
 
 All inherited v0.36 deterministic gates remain required.
 
-v0.37 self-registration is disabled. The exact DLL bytes/SHA256 must be
-captured after the owner build before any live substitution is authored.
+v0.37 self-registration remains disabled. The successful owner build is pinned:
+
+~~~text
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+~~~
+
+Controlled substitution/validation tooling pins accepted v0.36 as rollback and
+requires prepared runtime `filterMode=EQUALIZER_APO_RBJ_Q`.
 
 ## Universal-ASIO scope boundary
 
