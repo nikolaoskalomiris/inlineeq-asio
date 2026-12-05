@@ -12397,3 +12397,18 @@ has a matching prepared-bank log entry, and has zero callback deadline misses.
 v0.35 full `InlineEqControlPanel.exe` and run the bounded inherited controls
 regression (EQ bypass, Listen preview/restore, Apply, Hardware Panel) before
 testing any new sample rate or buffer size.
+
+### v0.35 inherited EQ OFF/ON regression passed
+
+At the live v0.35 96 kHz / 64-sample baseline, owner exercised the full
+`InlineEqControlPanel.exe` hard-bypass control:
+
+```text
+EQ OFF -> ON = PASS
+```
+
+Audio remained clean and the EQ effect toggled/restored as expected.
+
+**Current single frontier:** run the inherited Listen preview/restore regression
+in the same active 96/64 stream, using the full v0.35 control panel and one
+bounded temporary edit. Do not Apply during the preview test.
