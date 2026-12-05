@@ -109,7 +109,7 @@ function Assert-NeutralPreset {
         throw 'Neutral startup preset semantics do not match the accepted v0.39 fallback contract.'
     }
 
-    'RELEASE_NEUTRAL_PRESET_SEMANTICS=PASS'
+    'RELEASE_STAGE_NEUTRAL_PRESET_SEMANTICS=PASS'
 }
 
 function Assert-SourcePreset {
