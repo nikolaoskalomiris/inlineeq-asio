@@ -76,7 +76,6 @@ overwrite the accepted v0.39 output path.
 - `docs/evidence/` - reproducible measurements and binary hashes.
 - `packaging/nsis/` - reviewed NSIS installer source; generated `packaging/stage/` and `packaging/out/` trees are local-only.
 - `tools/Bootstrap-Nsis.ps1` - pinned repo-local NSIS 3.13 bootstrap; downloaded toolchain bytes live under ignored `.tools/`.
-- `tools/Bootstrap-Nsis.ps1` - pinned repo-local NSIS 3.13 bootstrap; downloaded toolchain bytes live under ignored `.tools/`.
 - `third_party/README.md` - external dependency policy.
 
 ## Production direction
