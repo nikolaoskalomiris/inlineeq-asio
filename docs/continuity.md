@@ -15095,7 +15095,11 @@ a Windows build/source gate under `tools/`. Its transaction layer:
 - reuses `Audit-InlineEqRegistration.ps1` for canonical and absent postflight
   truth.
 
-**Current single frontier:** owner PowerShell 5.1 parser/source gate and exact
-NSIS 3.13 build of the source candidate with the final Publisher string. Paste
-the full build transcript and setup EXE byte count/SHA256 before running the
+**Current single frontier:** pull the latest installer branch, rerun the owner
+PowerShell 5.1 parser/source gate after the repo-local NSIS bootstrap addition,
+then build with the default pinned NSIS 3.13 toolchain and the final Publisher
+string. The default build path downloads the official NSIS 3.13 portable ZIP,
+verifies the pinned archive SHA256, and caches it only under ignored `.tools/`;
+no machine-wide NSIS installation is required. Paste the complete bootstrap /
+source/build transcript plus setup EXE byte count/SHA256 before running the
 installer acceptance matrix. Do not rebuild accepted v0.39.
