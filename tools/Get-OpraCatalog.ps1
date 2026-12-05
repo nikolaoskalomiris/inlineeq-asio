@@ -5,7 +5,7 @@ param(
     [string]$Query = '',
     [string]$Id = '',
     [string]$DatabasePath = (Join-Path $env:LOCALAPPDATA 'InlineEQ\Catalog\OPRA\database_v1.jsonl'),
-    [string]$DatabaseUri = 'https://opra.roonlabs.net/database_v1.jsonl',
+    [string]$DatabaseUri = 'https://raw.githubusercontent.com/opra-project/OPRA/main/dist/database_v1.jsonl',
     [string]$OutputPath = ''
 )
 
