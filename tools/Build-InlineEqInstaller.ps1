@@ -102,7 +102,7 @@ if ($LASTEXITCODE -ne 0 -or -not ($releaseStageToolBlob -match '^[0-9a-fA-F]{40}
 
 if (-not [string]::Equals(
         $releaseStageToolBlob,
-        'a880112aad5eed246af1c870ea6e175162c21992',
+        '0451ea880e5c30c39529b00089a4d8c49b99dba5',
         [System.StringComparison]::OrdinalIgnoreCase))
 {
     throw 'Release staging tool tracked source no longer matches the reviewed v1.0.0 staging implementation.'
@@ -247,7 +247,7 @@ function Assert-StagedBinaryVersion {
         throw "Staged v1.0.0 binary has inconsistent Windows version metadata: $RelativePath"
     }
 
-    "PHASE4_V100_BINARY_VERSION=$RelativePath:file=$($info.FileVersion):product=$($info.ProductVersion)"
+    ("PHASE4_V100_BINARY_VERSION={0}:file={1}:product={2}" -f $RelativePath, $info.FileVersion, $info.ProductVersion)
 }
 
 $manifestPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)

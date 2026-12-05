@@ -231,7 +231,7 @@ foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView
 }
 
 $requiredBuild = @(
-    'a880112aad5eed246af1c870ea6e175162c21992',
+    '0451ea880e5c30c39529b00089a4d8c49b99dba5',
     'HEAD:tools/Stage-InlineEqRelease.ps1',
     'PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=',
     'PHASE4_RELEASE_STAGE_TOOL_IDENTITY_MODE=TRACKED_GIT_BLOB_PLUS_CLEAN_TREE',

@@ -124,7 +124,7 @@ function Assert-ReleaseBinaryVersion {
         throw "$Label does not carry Windows file/product version 1.0.0.0: $Path"
     }
 
-    "RELEASE_STAGE_BINARY_VERSION=$Label:file=$($info.FileVersion):product=$($info.ProductVersion)"
+    ("RELEASE_STAGE_BINARY_VERSION={0}:file={1}:product={2}" -f $Label, $info.FileVersion, $info.ProductVersion)
 }
 
 function Assert-NeutralPreset {
