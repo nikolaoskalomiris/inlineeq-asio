@@ -18,7 +18,7 @@ $streamIndex = 0
 foreach ($line in Get-Content -LiteralPath $LogPath) {
     if ($line -match 'EQ prepared preset=.* sampleRate=(\d+) bufferSize=(\d+) .*generation=(\d+)') {
         $streamIndex++
-        $current = [ordered]@{
+        $current = [pscustomobject][ordered]@{
             Index = $streamIndex
             SampleRate = [int]$matches[1]
             BufferSize = [int]$matches[2]
@@ -39,7 +39,7 @@ foreach ($line in Get-Content -LiteralPath $LogPath) {
             StopRc = $null
             DisposeRc = $null
         }
-        $streams += [pscustomobject]$current
+        $streams += $current
         continue
     }
 
