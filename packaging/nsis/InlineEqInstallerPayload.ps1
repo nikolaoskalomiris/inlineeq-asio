@@ -170,6 +170,31 @@ function Assert-InstalledOwnershipLayout {
         }
     }
 
+    $allowedDirectories = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($relative in $allowed)
+    {
+        $parent = Split-Path -Parent $relative
+        while (-not [string]::IsNullOrWhiteSpace($parent))
+        {
+            [void]$allowedDirectories.Add($parent.TrimEnd('\'))
+            $next = Split-Path -Parent $parent
+            if ($next -eq $parent)
+            {
+                break
+            }
+            $parent = $next
+        }
+    }
+
+    foreach ($directory in @(Get-ChildItem -LiteralPath $rootFull -Recurse -Directory -Force))
+    {
+        $relativeDirectory = $directory.FullName.Substring($rootFull.Length).TrimStart('\')
+        if (-not $allowedDirectories.Contains($relativeDirectory))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Installed release contains an unexpected non-owned directory: $relativeDirectory"
+        }
+    }
+
     Write-InstallerLog 'INSTALLED_OWNERSHIP_LAYOUT=PASS'
 }
 
@@ -211,18 +236,39 @@ function Write-InstalledPayloadDriftEvidence {
     }
     else
     {
+        $expectedHash = ''
+        [Int64]$expectedBytes = 0
+        $lm = Open-LocalMachineBase -View ([Microsoft.Win32.RegistryView]::Registry64)
         try
         {
-            Assert-InstalledUninstallerIdentity -Root $Root
+            $key = $lm.OpenSubKey($uninstallKeyPath, $false)
+            if ($null -ne $key)
+            {
+                try
+                {
+                    $expectedHash = [string]$key.GetValue('InlineEqUninstallerSha256', '')
+                    $expectedBytes = [Int64]$key.GetValue('InlineEqUninstallerBytes', 0)
+                }
+                finally
+                {
+                    $key.Dispose()
+                }
+            }
         }
-        catch
+        finally
+        {
+            $lm.Dispose()
+        }
+
+        $uninstallerFile = Get-Item -LiteralPath $uninstallerPath
+        $uninstallerHash = (Get-FileHash -LiteralPath $uninstallerPath -Algorithm SHA256).Hash
+        if ([string]::IsNullOrWhiteSpace($expectedHash) -or
+            $expectedBytes -le 0 -or
+            $uninstallerFile.Length -ne $expectedBytes -or
+            -not [string]::Equals($uninstallerHash, $expectedHash, [System.StringComparison]::OrdinalIgnoreCase))
         {
             ++$driftCount
-            Write-InstallerLog ('INSTALLED_PAYLOAD_DRIFT kind=uninstaller-identity detail=' + $_.Exception.Message)
-            # Drift is repairable when setup is being run explicitly. Restore the
-            # generic transaction failure code after the identity helper's
-            # fail-closed diagnostic changed it.
-            $script:ExitCode = 1
+            Write-InstallerLog ("INSTALLED_PAYLOAD_DRIFT kind=uninstaller-identity bytes={0} sha256={1}" -f $uninstallerFile.Length, $uninstallerHash)
         }
     }
 
