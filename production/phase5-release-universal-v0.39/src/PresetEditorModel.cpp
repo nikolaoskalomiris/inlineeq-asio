@@ -356,6 +356,94 @@ bool Model::updateSelectedFilter(
     return true;
 }
 
+bool Model::addFilter(
+    std::string& error)
+{
+    if (!loaded_)
+    {
+        error = "no preset is loaded";
+        return false;
+    }
+
+    if (working_.filters.size() >=
+        InlineEqFilterCapacity::kMaxFilterCount)
+    {
+        error = "preset has reached the InlineEQ filter capacity";
+        return false;
+    }
+
+    auto candidate = working_;
+
+    InlineEqPreset::FilterDefinition filter;
+    filter.type =
+        InlineEqPreset::FilterType::Peaking;
+    filter.frequencyHz = 1000.0;
+    filter.gainDb = 0.0;
+    filter.q = 1.0;
+
+    candidate.filters.push_back(
+        filter);
+
+    if (!InlineEqPreset::validatePresetDefinition(
+            candidate,
+            error))
+    {
+        return false;
+    }
+
+    working_ =
+        std::move(candidate);
+    selectedFilter_ =
+        working_.filters.size() - 1u;
+    refreshDirtyState();
+    error.clear();
+    return true;
+}
+
+bool Model::removeSelectedFilter(
+    std::string& error)
+{
+    if (!loaded_ ||
+        selectedFilter_ >=
+            working_.filters.size())
+    {
+        error = "no filter is selected";
+        return false;
+    }
+
+    auto candidate = working_;
+
+    candidate.filters.erase(
+        candidate.filters.begin() +
+        static_cast<std::ptrdiff_t>(
+            selectedFilter_));
+
+    if (!InlineEqPreset::validatePresetDefinition(
+            candidate,
+            error))
+    {
+        return false;
+    }
+
+    working_ =
+        std::move(candidate);
+
+    if (working_.filters.empty())
+    {
+        selectedFilter_ = 0;
+    }
+    else if (selectedFilter_ >=
+             working_.filters.size())
+    {
+        selectedFilter_ =
+            working_.filters.size() - 1u;
+    }
+
+    refreshDirtyState();
+    error.clear();
+    return true;
+}
+
 bool Model::setPreampDb(
     double preampDb,
     std::string& error)
