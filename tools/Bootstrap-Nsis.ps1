@@ -15,7 +15,7 @@ if ($env:OS -ne 'Windows_NT')
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $nsisVersion = '3.13'
 $archiveName = 'nsis-3.13.zip'
-$archiveUrl = 'https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download'
+$archiveUrl = 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip'
 $archiveSha256 = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
 
 if ([string]::IsNullOrWhiteSpace($CacheRoot))
@@ -42,6 +42,36 @@ function Test-ExactNsisVersion {
     }
 
     return ($versionText -match '^(?i:v?3\.13)$')
+}
+
+function Assert-ZipSignature {
+    param([Parameter(Mandatory=$true)][string]$Path)
+
+    $file = Get-Item -LiteralPath $Path
+    if ($file.Length -lt 4)
+    {
+        throw "NSIS download is too small to be a ZIP archive: $($file.Length) bytes."
+    }
+
+    $signature = New-Object byte[] 4
+    $stream = [System.IO.File]::OpenRead($file.FullName)
+    try
+    {
+        $read = $stream.Read($signature, 0, 4)
+    }
+    finally
+    {
+        $stream.Dispose()
+    }
+
+    if ($read -ne 4 -or
+        $signature[0] -ne 0x50 -or
+        $signature[1] -ne 0x4B -or
+        $signature[2] -ne 0x03 -or
+        $signature[3] -ne 0x04)
+    {
+        throw 'NSIS download is not a ZIP payload. Refusing SourceForge landing/redirect HTML or other unexpected content.'
+    }
 }
 
 function Write-BootstrapResult {
@@ -105,7 +135,13 @@ try
         throw 'NSIS download completed without producing the expected archive.'
     }
 
+    $downloadFile = Get-Item -LiteralPath $archivePath
+    "NSIS_BOOTSTRAP_DOWNLOAD_BYTES=$($downloadFile.Length)"
+    Assert-ZipSignature -Path $archivePath
+    'NSIS_BOOTSTRAP_ZIP_SIGNATURE=PASS'
+
     $downloadHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+    "NSIS_BOOTSTRAP_ARCHIVE_SHA256=$downloadHash"
     if (-not [string]::Equals(
             $downloadHash,
             $archiveSha256,
