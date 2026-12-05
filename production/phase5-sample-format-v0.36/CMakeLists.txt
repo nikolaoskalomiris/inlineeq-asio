@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase5SampleRate VERSION 0.35.0 LANGUAGES CXX)
+project(InlineEqAsioPhase5SampleFormat VERSION 0.36.0 LANGUAGES CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
@@ -48,6 +48,19 @@ if (MSVC)
     target_compile_options(InlineEqControlServices PRIVATE /W4 /permissive- /EHsc)
 endif()
 target_link_libraries(InlineEqControlServices PUBLIC ole32 advapi32)
+
+add_library(InlineEqSampleFormat STATIC
+    src/SampleFormatAdapter.cpp
+    src/SampleFormatAdapter.h
+)
+target_include_directories(InlineEqSampleFormat PUBLIC
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqSampleFormat PUBLIC cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqSampleFormat PRIVATE /W4 /permissive- /EHsc)
+endif()
 
 add_library(InlineEqBackendInstanceGuard STATIC
     src/BackendInstanceGuard.cpp
@@ -235,13 +248,14 @@ endif()
 
 target_link_libraries(InlineEqAsioProxy PRIVATE
     InlineEqControlServices
+    InlineEqSampleFormat
     InlineEqBackendInstanceGuard
     ole32
     advapi32
     user32
 )
 
-set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV035")
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV036")
 
 add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -300,6 +314,20 @@ target_compile_definitions(InlineEqEqApoProbe PRIVATE
 )
 if (MSVC)
     target_compile_options(InlineEqEqApoProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqSampleFormatProbe
+    src/InlineEqSampleFormatProbe.cpp
+)
+target_link_libraries(InlineEqSampleFormatProbe PRIVATE InlineEqSampleFormat)
+target_include_directories(InlineEqSampleFormatProbe PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqSampleFormatProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqSampleFormatProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 
