@@ -1764,9 +1764,13 @@ classified the real backed-up manual registration correctly, migrated it to the
 Program Files release, preserved the exact Yamaha/Oratory user state and left
 the original development DLL untouched.
 
-**Active gate:** final bounded ownership fail-closed matrix: unexpected
-non-owned Program Files content, unexpected Registry32 InlineEQ state and an
-incoherent/unknown canonical ownership case. Each must return exit 40 without
-mutating accepted files, registration or user state, and each synthetic state
-must be restored cleanly. After that, review the complete release matrix and
-merge to `main`.
+The final bounded ownership fail-closed matrix is now accepted. Unexpected
+Program Files content, Registry32 InlineEQ state and a Registry64 CLSID path
+outside installer ownership all returned exit 40 without adopting or deleting
+unknown state, and the canonical baseline was restored after each test with zero
+residue.
+
+**Active gate:** final consistency review of the lifecycle contract, evidence
+chain and exact accepted setup/source identity. If no release-critical gap
+remains, accept Phase 4, merge PR #1 into `main`, verify the merged default
+branch, and delete the temporary release branch.
