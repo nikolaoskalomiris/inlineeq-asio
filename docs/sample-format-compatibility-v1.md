@@ -111,9 +111,12 @@ IEEE-754 bit patterns are converted explicitly according to ASIO byte order.
 Finite floating-point values are not clipped merely because they exceed
 `+/-1.0`; float ASIO paths may carry finite over-range values.
 
-NaN and positive/negative infinity are sanitized to `0.0` before entering
-the DSP domain, and non-finite DSP output is encoded as `0.0`. This prevents
-one non-finite sample from contaminating persistent IIR history.
+NaN and positive/negative infinity from the ASIO source are sanitized to
+`0.0` before entering the DSP domain. A non-finite value presented to the
+format encoder is written as `0.0`. This prevents a non-finite source sample
+from entering persistent IIR history; it does not claim automatic recovery
+from a separate arithmetic overflow that occurs after filter state has already
+been updated.
 
 ## DSD policy
 
