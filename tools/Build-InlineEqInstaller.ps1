@@ -175,6 +175,35 @@ $expectedPinned = @{
     'THIRD_PARTY_NOTICES.txt' = @([Int64]2196, '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A')
 }
 
+# Repo-authored release text is content-pinned to the exact tracked source while
+# permitting the only two checkout representations we accept: LF and CRLF.
+# The stage manifest still pins the exact bytes/hash actually embedded.
+$acceptedTextLineEndingAlternates = @{
+    'LICENSE.txt' = @([Int64]35825, 'BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB')
+    'THIRD_PARTY_NOTICES.txt' = @([Int64]2258, '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11')
+}
+
+$textSourceGitBlobs = @{
+    'LICENSE.txt' = @('LICENSE', '53d1f3d01864c35841739c55aeba9700657627b7')
+    'THIRD_PARTY_NOTICES.txt' = @('THIRD_PARTY_NOTICES.txt', '95b2db32f970902ffc90d744989c1c6af9268c2a')
+}
+
+foreach ($relative in $textSourceGitBlobs.Keys)
+{
+    $sourceIdentity = $textSourceGitBlobs[$relative]
+    $trackedBlob = (& git -C $repoRoot rev-parse ('HEAD:' + [string]$sourceIdentity[0]) 2>&1 | Out-String).Trim()
+    if ($LASTEXITCODE -ne 0 -or
+        -not [string]::Equals(
+            $trackedBlob,
+            [string]$sourceIdentity[1],
+            [System.StringComparison]::OrdinalIgnoreCase))
+    {
+        throw "Tracked release text source identity changed: $relative"
+    }
+}
+
+'PHASE4_RELEASE_TEXT_GIT_BLOBS=PASS'
+
 $manifestFiles = @($manifest.files)
 if ($manifestFiles.Count -ne $expectedPinned.Count)
 {
@@ -213,8 +242,24 @@ foreach ($entry in $manifestFiles)
     }
 
     $expected = $expectedPinned[$relative]
-    if ($file.Length -ne [Int64]$expected[0] -or
-        -not [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
+    $matchesAcceptedIdentity = (
+        $file.Length -eq [Int64]$expected[0] -and
+        [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
+
+    if (-not $matchesAcceptedIdentity -and $acceptedTextLineEndingAlternates.ContainsKey($relative))
+    {
+        $alternate = $acceptedTextLineEndingAlternates[$relative]
+        $matchesAcceptedIdentity = (
+            $file.Length -eq [Int64]$alternate[0] -and
+            [string]::Equals($hash, [string]$alternate[1], [System.StringComparison]::OrdinalIgnoreCase))
+
+        if ($matchesAcceptedIdentity)
+        {
+            "PHASE4_TEXT_LINE_ENDING_VARIANT=$relative:CRLF"
+        }
+    }
+
+    if (-not $matchesAcceptedIdentity)
     {
         throw "Staged file does not match accepted v0.39 identity: $relative"
     }
