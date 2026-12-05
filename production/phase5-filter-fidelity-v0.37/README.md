@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.37 filter-fidelity successor
 
-Status: **owner clean rebuild PASS; controlled Yamaha live-equivalence gate pending**
+Status: **accepted canonical development runtime**
 
 v0.37 is forked from the accepted canonical v0.36 PCM runtime. It exists in a
 distinct tree, build directory and DLL identity so the registered v0.36
@@ -221,14 +221,29 @@ Controlled live tooling:
 ../../tools/Validate-InlineEqV037Shutdown.ps1
 ~~~
 
-## Acceptance boundary
+## Acceptance result
 
-A clean v0.37 build proves that the coefficient refactor preserves the pinned
-compatibility vectors and that the cramping audit is deterministic.
+The Yamaha inherited-equivalence gate passed at 96 kHz / 64 samples with:
 
-It does not by itself prove realtime equivalence. After the build is pinned,
-the first live gate remains Yamaha 96 kHz / 64 samples / sample type 18 with
-the same zero-deadline-miss/control/shutdown requirements used for v0.36.
+~~~text
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+callbackCount=70268
+maxCallbackUs=318.6
+maxLoadPct=47.79
+deadlineMisses=0
+postStopCallbackCount=198201
+stop rc=0
+disposeBuffers rc=0
+bridgeFaultCode/count=0
+~~~
 
-No de-cramped runtime mode and no schema/UI mode selector are part of this
-bounded step.
+Owner control-panel/EQ interaction was reported good.
+
+v0.37 is now the canonical development runtime. Normal startup/reboot leaves
+it registered. v0.36 is the immediate rollback/recovery target. Do not rebuild
+this registered v0.37 output tree for subsequent source development; fork a
+distinct successor instead.
+
+No de-cramped runtime mode exists in v0.37. `EQUALIZER_APO_RBJ_Q` remains
+the explicit compatibility behavior.
