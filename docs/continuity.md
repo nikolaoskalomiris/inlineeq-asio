@@ -15163,9 +15163,56 @@ Evidence:
 `docs/evidence/2026-12-05-phase4-pristine-clean-baseline.md` and
 `docs/evidence/2026-12-05-phase4-fresh-install.md`.
 
-**Current single frontier:** launch the installed control panel, select and
-apply only Yamaha Steinberg USB ASIO from the genuinely fresh user state, verify
-HKCU backend identity while CurrentPreset remains absent, then start Voicemeeter
-through the installed Program Files proxy. Require neutral startup, clean audio
-and the expected Yamaha runtime identity before applying/persisting any EQ
-preset. Do not rebuild accepted v0.39.
+### Phase 4 installed first-launch/runtime acceptance passed
+
+The installed Program Files proxy passed the pristine first-launch gate.
+
+Deterministic neutral startup:
+
+~~~text
+startup preset source=neutral
+backend=Yamaha Steinberg USB ASIO
+sampleRate=96000
+bufferSize=64
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+filters=0
+callbackCount=73347
+callbackMaximumUs=312.6
+callbackMaximumLoadPercent=46.89
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+V039_PREPARED_LOG_MATCH=PASS
+V039_STREAM_CONFIG=PASS
+CURRENT_PRESET_AFTER_STREAM=False
+~~~
+
+The owner then continued beyond the bounded validator and reported successful
+manual exercise of every sample rate exposed/tested in the Yamaha/InlineEQ path,
+several buffer changes, preset dropdown, Listen, Apply, editor dragging, bypass
+and Hardware Panel invocation from InlineEQ. Final reported state was
+96 kHz / 64 samples with the Oratory1990 JSON selected from the dropdown.
+
+This broad sweep is retained as owner-observed acceptance, not an invented
+per-rate telemetry matrix.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-installed-runtime-acceptance.md`.
+
+Repository/product follow-up designs are now separated from release-critical
+installer work:
+
+- `docs/repository-stabilization-v1.md`
+- `docs/voicemeeter-free-audio-path-v1.md`
+- `docs/preset-library-roadmap-v1.md`
+
+The public README is user-facing; agent/developer continuity is maintained in
+`AGENTS.md` and the docs above.
+
+**Current single frontier:** finish the installer lifecycle matrix on the exact
+accepted setup candidate without rebuilding v0.39. Next bounded cases are
+installed-release repair, active installed-release install/uninstall rejection,
+successful idle uninstall, absent audit, reinstall, user-state preservation,
+recognized-manual migration while idle, and deterministic rollback injection.
+Only after those close should PR #1 be merged into `main` and the temporary
+branch deleted.
