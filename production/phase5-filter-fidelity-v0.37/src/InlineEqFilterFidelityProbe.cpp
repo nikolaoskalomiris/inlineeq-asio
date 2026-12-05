@@ -17,7 +17,7 @@ struct CoefficientVector
     Coefficients expected{};
 };
 
-bool near(
+bool nearlyEqual(
     double actual,
     double expected,
     double tolerance = 1.0e-12)
@@ -34,11 +34,11 @@ bool sameCoefficients(
     const Coefficients& expected)
 {
     return
-        near(actual.b0, expected.b0) &&
-        near(actual.b1, expected.b1) &&
-        near(actual.b2, expected.b2) &&
-        near(actual.a1, expected.a1) &&
-        near(actual.a2, expected.a2);
+        nearlyEqual(actual.b0, expected.b0) &&
+        nearlyEqual(actual.b1, expected.b1) &&
+        nearlyEqual(actual.b2, expected.b2) &&
+        nearlyEqual(actual.a1, expected.a1) &&
+        nearlyEqual(actual.a2, expected.a2);
 }
 
 bool coefficientCompatibility()

@@ -13998,3 +13998,80 @@ registered. Clean-build v0.37 with the established pinned SDK:
 If and only if the complete build passes, record exact
 `InlineEqAsioProxyV037.dll` bytes/SHA256 before creating any live-substitution
 tool.
+
+
+### v0.37 first owner build failed only in fidelity-probe identifier; fix staged
+
+Owner pulled and built:
+
+```text
+HEAD=c4a262029cea6ea4777440750888a822ca08a29f
+```
+
+Early gates passed:
+
+```text
+POWERSHELL_SCRIPT_PARSER_GATE=PASS
+V037_BUILD_BACKEND_IDLE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+```
+
+CMake configured successfully with MSVC 19.44.35230.0 and Windows SDK
+10.0.26100.0.
+
+The v0.37 proxy target itself compiled and linked:
+
+```text
+InlineEqAsioProxy.vcxproj -> ...\Release\InlineEqAsioProxyV037.dll
+```
+
+but the overall build correctly failed with exit code 1 because the new
+fidelity probe did not compile.
+
+First errors:
+
+```text
+InlineEqFilterFidelityProbe.cpp(21,5): C2062 type 'double' unexpected
+InlineEqFilterFidelityProbe.cpp(24,1): C2143 missing ';' before '{'
+InlineEqFilterFidelityProbe.cpp(24,1): C2447 missing function header
+```
+
+Source root cause is deterministic:
+
+```text
+FilterDesign.h
+  -> PresetLoader.h
+     -> windows.h
+        -> minwindef.h: #define near
+```
+
+The probe helper was named `near`. The Windows compatibility macro erased the
+identifier before MSVC parsed the function declaration.
+
+Fix staged:
+
+```text
+bool near(...) -> bool nearlyEqual(...)
+near(...) calls -> nearlyEqual(...)
+```
+
+**Confirmed:** this patch changes the deterministic probe only. It does not
+change runtime filter design, callback processing, parameter-bank publication,
+sample-format transport, COM identity or registration state.
+
+**Confirmed:** the DLL produced during the failed build is a partial artifact,
+not a candidate. The complete deterministic build gate did not reach its PASS
+markers or final `Build succeeded.`.
+
+Accepted v0.36 remains canonical and must stay registered.
+
+**Current single frontier:** pull the corrected HEAD, close active ASIO hosts
+and rerun only:
+
+```powershell
+.\production\phase5-filter-fidelity-v0.37\build.ps1 `
+    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+```
+
+Do not switch registration. If the clean rebuild fully passes, then pin exact
+v0.37 DLL bytes/SHA256 and author the bounded live-substitution gate.

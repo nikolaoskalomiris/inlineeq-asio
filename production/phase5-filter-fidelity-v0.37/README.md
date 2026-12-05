@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.37 filter-fidelity successor
 
-Status: **build-only successor source; owner clean build pending**
+Status: **build-only successor source; first owner build exposed/fixed Windows `near` macro collision; clean rebuild pending**
 
 v0.37 is forked from the accepted canonical v0.36 PCM runtime. It exists in a
 distinct tree, build directory and DLL identity so the registered v0.36
@@ -162,6 +162,41 @@ currently registered canonical DLL. Future development after v0.37 acceptance
 must therefore fork another successor artifact.
 
 Self-registration and local register/unregister scripts remain fail-closed.
+
+## First owner build result
+
+Owner built source HEAD:
+
+~~~text
+c4a262029cea6ea4777440750888a822ca08a29f
+~~~
+
+Pre-build isolation gates passed:
+
+~~~text
+POWERSHELL_SCRIPT_PARSER_GATE=PASS
+V037_BUILD_BACKEND_IDLE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+~~~
+
+MSVC compiled and linked the v0.37 proxy itself, but the overall build failed
+because `InlineEqFilterFidelityProbe.cpp` used a helper named `near`.
+
+Windows `minwindef.h` defines the legacy pseudo-modifier macro:
+
+~~~text
+#define near
+~~~
+
+so the declaration `bool near(double actual, ...)` was preprocessed into
+invalid C++ and MSVC reported C2062/C2143/C2447 at the first parameter/body.
+
+The fix renames that probe-only helper to `nearlyEqual`. No runtime,
+coefficient, callback, registration, DSP or ABI logic changes.
+
+The linked DLL from the failed build is **not** a candidate and must not be
+pinned or substituted because the complete deterministic build gate did not
+finish.
 
 ## Owner build
 

@@ -213,3 +213,65 @@ headroom/response coefficient design through the named compatibility mode.
 for the complete v0.37 successor.
 
 No de-cramped runtime mode is implemented in this stage.
+
+
+## First owner MSVC build: probe identifier collision
+
+Owner built repository HEAD:
+
+~~~text
+c4a262029cea6ea4777440750888a822ca08a29f
+~~~
+
+The PowerShell parser, backend-idle and canonical-path-isolation gates passed
+before CMake/MSVC:
+
+~~~text
+POWERSHELL_SCRIPT_PARSER_GATE=PASS
+V037_BUILD_BACKEND_IDLE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+~~~
+
+The runtime proxy compiled and linked to
+`InlineEqAsioProxyV037.dll`, but the complete build failed before the
+deterministic fidelity probe could run.
+
+First compiler errors:
+
+~~~text
+InlineEqFilterFidelityProbe.cpp(21,5): error C2062: type 'double' unexpected
+InlineEqFilterFidelityProbe.cpp(24,1): error C2143: missing ';' before '{'
+InlineEqFilterFidelityProbe.cpp(24,1): error C2447: '{': missing function header
+~~~
+
+Root cause:
+
+~~~text
+FilterDesign.h -> PresetLoader.h -> windows.h -> minwindef.h
+#define near
+~~~
+
+The probe declared:
+
+~~~text
+bool near(double actual, double expected, ...)
+~~~
+
+After Windows preprocessing, the function identifier disappeared.
+
+**Confirmed:** this failure is probe-only source hygiene. The owner transcript
+shows the v0.37 proxy target itself linked, while CMake returned exit code 1
+because the required probe target failed.
+
+Fix:
+
+~~~text
+near(...) -> nearlyEqual(...)
+~~~
+
+No runtime/DSP/filter coefficient/callback/registration behavior changed.
+
+**Acceptance rule:** the DLL emitted by this failed build is discarded as a
+partial artifact. Do not record its hash as a candidate and do not substitute
+it live. A complete clean owner rebuild must pass every deterministic gate
+before v0.37 identity is pinned.
