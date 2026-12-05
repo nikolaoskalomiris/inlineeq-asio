@@ -1680,3 +1680,110 @@ See docs/v0.34-controlled-live-substitution.md.
 **Active gate:** Yamaha 96 kHz / 64 regression with v0.34, clean bridge fault
 summary, then mandatory rollback drill. Do not generalize rates/backends until
 this closes.
+
+## 2026-12-05 current authoritative Phase 4 frontier
+
+The accepted v0.39 release staging gate is closed on the owner Windows machine.
+The stage manifest SHA256 for the accepted owner run is
+`859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34`
+and all staged payload/source-preset gates passed. Because the manifest contains
+`generatedUtc`, that whole-manifest hash is evidence rather than a reproducible
+build prerequisite; the installer pins the accepted staging tool, all seven
+immutable staged files and release semantics independently.
+
+A first NSIS 3.13 installer source candidate has been implemented without
+changing the accepted realtime/DSP runtime. It includes immutable payload
+re-verification, direct 64-bit registration authoring, migration
+classification, active-runtime exclusion, same-volume rollback, HKCU
+preservation, uninstall identity pinning and canonical audit reuse.
+
+The first installer candidate has now built and passed active-runtime rejection
+on the owner Windows machine:
+
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+setup bytes 520389
+setup SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+post-test canonical registration audit PASS
+temporary transaction residue none
+~~~
+
+The pristine InlineEQ-only baseline and first silent fresh installation are now
+accepted. The install returned 0, all immutable installed bytes matched, the
+generated uninstaller matched its ARP identity, Registry64 was canonical,
+Registry32 empty, the shortcut/ARP state correct, user state remained pristine,
+seven valid third-party ASIO backends were detected, and no transaction residue
+remained.
+
+The installed Program Files runtime has now passed first-launch acceptance.
+
+Deterministic evidence closed neutral startup at Yamaha 96 kHz / 64 samples,
+sample type 18, zero filters, zero callback deadline misses and no persisted
+CurrentPreset before Apply. The owner then reported successful broad manual
+exercise across every exposed/tested sample rate, several buffer changes,
+Listen/Apply, editor dragging, bypass, dropdown preset loading and Hardware
+Panel invocation. Final state was 96 kHz / 64 samples with Oratory1990 selected.
+
+Future non-release work is now explicitly designed in:
+
+- `docs/repository-stabilization-v1.md` - one stable `main` branch and root
+  build entrypoint;
+- `docs/preset-library-roadmap-v1.md` - provenance-aware AutoEq/OPRA catalog
+  direction;
+- `docs/voicemeeter-free-audio-path-v1.md` - direct ASIO mode plus isolated
+  research toward an optional Windows system-audio host.
+
+The active installed-release install and uninstall rejection gates are now
+accepted. The install attempt returned 30; the real NSIS uninstall worker also
+returned 30 when invoked with `_?=<install root>`. Both preserved the exact
+Yamaha backend / durable Oratory user state, canonical registration, installed
+payload and zero transaction residue.
+
+Idle installed-release repair is now accepted. A deliberately corrupted owned
+notice file and deleted Start Menu shortcut were restored exactly; canonical
+registration remained correct and the Yamaha backend + durable Oratory preset
+fingerprint remained unchanged.
+
+Successful idle uninstall and reinstall are now accepted. Uninstall removed
+all installer-owned machine state and left both registry views absent while
+preserving the exact Yamaha backend + durable Oratory user fingerprint.
+Reinstalling the exact accepted setup restored canonical machine state and exact
+release identities without altering that user state.
+
+The deterministic install rollback matrix is now accepted at all three reviewed
+failure points: after payload move, after registry authoring and after shortcut
+creation. Every case restored exact files, ARP, shortcut, canonical registration
+and Yamaha/Oratory user state with zero transaction residue.
+
+Authentic recognized-manual v0.39 migration is now accepted. The installer
+classified the real backed-up manual registration correctly, migrated it to the
+Program Files release, preserved the exact Yamaha/Oratory user state and left
+the original development DLL untouched.
+
+The final bounded ownership fail-closed matrix is now accepted. Unexpected
+Program Files content, Registry32 InlineEQ state and a Registry64 CLSID path
+outside installer ownership all returned exit 40 without adopting or deleting
+unknown state, and the canonical baseline was restored after each test with zero
+residue.
+
+Running installer-owned executable exclusion and installed-manifest repair are
+now accepted. The control panel blocked replacement with exit 31; corrupt and
+missing manifests were repaired exactly with user state preserved.
+
+Successful uninstall with a missing manifest, controlled recognized-legacy
+Phase1 migration and synthetic downgrade rejection are now accepted. The
+v0.39-testable installer lifecycle is closed with exact user-state preservation,
+canonical registration audits and zero transaction residue.
+
+Two literal matrix rows are explicitly deferred: real upgrade success /
+cross-version rollback requires the first genuine successor release, and the
+no-third-party-ASIO warning path requires a clean environment/VM rather than
+altering vendor driver registrations.
+
+**Active gate:** complete the final source/evidence review, merge PR #1 into
+`main` if clean, verify the merged head, and delete the temporary installer
+acceptance branch.

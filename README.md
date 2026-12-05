@@ -1,113 +1,161 @@
 # InlineEQ ASIO
 
-InlineEQ ASIO is a Windows x64 user-mode ASIO proxy and low-latency output EQ project.
+InlineEQ ASIO is a low-latency parametric EQ layer for Windows ASIO audio.
 
-The project exists because the tested Voicemeeter Remote output-insert callback becomes unstable at a 96 kHz / 64-sample Yamaha ASIO block even with an almost empty pass-through callback, while a direct ASIO proxy between Voicemeeter Potato A1 and Yamaha Steinberg USB ASIO remains clean at the same 64-sample setting.
+It appears to an audio application as an ASIO driver, then opens the real ASIO
+driver selected in the InlineEQ control panel and processes the selected stereo
+output pair in the same callback path. The design intentionally avoids an
+extra audio FIFO, worker-audio transport thread, or deliberate block of added
+latency.
 
-The current proven prototype applies a DT770 headphone correction directly to Yamaha output channels 1/2 inside the existing ASIO callback, with no added FIFO, worker thread, or audio transport buffer.
+## What it is for
 
-## Proven prototype state
+InlineEQ ASIO is designed to be an almost-universal ASIO EQ proxy for Windows:
+it can sit in front of many installed x64 ASIO drivers without modifying those
+drivers.
 
-- Windows 11 x64.
-- Backend: Yamaha Steinberg USB ASIO / UR22mkII.
-- Sample rate: 96,000 Hz.
-- Yamaha mode: Low Latency.
-- ASIO block: 64 samples.
-- Yamaha-reported input/output latency at 64: 224 / 224 samples.
-- Voicemeeter Potato A1 -> InlineEQ proxy -> Yamaha: clean at 64 samples.
-- Fixed DT770 profile: audible and A/B verified through the v0.4 control utility.
-- No deliberate audio buffering is introduced by the proxy.
+Compatibility cannot be guaranteed for every vendor driver. The current
+release candidate has been validated most extensively with Yamaha Steinberg USB
+ASIO and a Yamaha UR22mkII, including 96 kHz / 64-sample operation.
 
-See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` before changing the realtime path.
+### Do I need Voicemeeter?
 
-## Current accepted production-development runtime
+Not always.
 
-The current accepted manually registered runtime is the v0.39
-release-universality runtime:
+- **ASIO-capable applications:** select **InlineEQ ASIO** directly. Voicemeeter
+  is not required.
+- **Normal Windows/browser audio:** applications such as Chrome do not output
+  through ASIO directly. The currently validated system-audio route uses
+  Voicemeeter Potato as the ASIO host:
+  `Windows apps -> Voicemeeter -> InlineEQ ASIO -> hardware ASIO driver`.
+
+A separate Voicemeeter-free system-audio path is being researched, but it is
+not part of the stable v0.39 runtime yet.
+
+## Current feature set
+
+- selectable installed ASIO backend;
+- selectable stereo output pair;
+- PK / LSC / HSC parametric filters;
+- preamp control;
+- 0 to 64 active EQ bands;
+- Equalizer APO-compatible RBJ/Q filter mode;
+- response plot and editable preset table;
+- Listen preview without committing changes;
+- Apply with durable startup persistence;
+- EQ bypass;
+- live hardware-driver control-panel access;
+- backend-driven sample-rate and buffer-size handling;
+- multiple PCM ASIO sample formats;
+- callback timing/deadline telemetry;
+- JSON preset format;
+- Equalizer APO text import/export;
+- neutral startup fallback when no user preset exists.
+
+## Installation
+
+The project currently ships as a public **unsigned** x64 installer.
+
+1. Install the ASIO driver for your audio interface.
+2. Install InlineEQ ASIO.
+3. Open **InlineEQ Control Panel**.
+4. Choose the real ASIO backend and click the backend **Apply** button.
+5. In your ASIO host, choose **InlineEQ ASIO** as the output driver.
+6. Load or edit an EQ preset.
+7. Use **Listen** to audition changes and **Apply** to commit them.
+
+If no backend has been configured yet, InlineEQ fails closed instead of silently
+choosing a driver.
+
+## Presets
+
+InlineEQ uses a portable JSON preset format. The repository currently includes:
+
+- `InlineEQ-Neutral.json`;
+- a validated DT770 / Oratory1990 example;
+- a source-faithful Oratory1990 transcription used for provenance checks;
+- the schema-v1 JSON definition.
+
+A larger preset library is planned. Any bundled or downloadable preset catalog
+must retain source attribution and compatible licensing.
+
+## Current release state
+
+The accepted runtime for this packaging cycle is v0.39.
+
+Validated runtime identity:
 
 ~~~text
-source build commit 87973f4b975cc03bb9bda67118e4128e04d6c94e
-production/phase5-release-universal-v0.39/build-release-universal-x64/Release/InlineEqAsioProxyV039.dll
+InlineEqAsioProxy.dll
 bytes 273920
 SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
 ~~~
 
-It is the canonical `InlineEQ ASIO` development runtime. v0.38 is the
-immediate rollback/recovery runtime.
-
-v0.39 removes the remaining DT770-specific startup and exact-ten-band
-assumptions while preserving the accepted ASIO transport and
-`EQUALIZER_APO_RBJ_Q` filter math:
-
-- fixed realtime capacity 64 with active filter count 0..64;
-- Preview protocol v2;
-- durable `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`;
-- neutral zero-band startup fallback;
-- Add Band / Remove Band editor controls;
-- source preset preamp kept separate from InlineEQ recommended preamp;
-- project-owned Windows icon/version resources.
-
-The bounded Yamaha Steinberg USB ASIO / UR22mkII acceptance regression passed at
-96 kHz / 64 samples / sample type 18. Neutral startup, one-band Preview,
-Listen restore, Apply, durable restart, EQ OFF/ON, Hardware Panel, branding,
-Modeled DSP headroom and two clean shutdowns all passed with zero callback
-deadline misses and zero callback-bridge faults.
-
-Canonical live evidence:
+Current installer candidate:
 
 ~~~text
-docs/evidence/2026-12-05-v039-live-acceptance.md
+InlineEQ-ASIO-Setup-0.39.0-x64.exe
+bytes 520389
+SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+signed NO
 ~~~
 
-The accepted v0.39 build also preserves the reviewed v0.38 implementation blobs
-for FilterDesign, HeadroomAnalysis, CallbackCompletionState,
-SampleFormatAdapter, RealtimeSampleRateGate, BufferSizePolicy and
-OutputPairRouting.
+The runtime and all v0.39-testable installer lifecycle paths have passed live
+acceptance. Real cross-version upgrade/rollback remains a successor-release
+gate, and the zero-third-party-ASIO warning path remains a clean-environment
+gate. The current candidate is ready for final source/evidence review and merge
+to `main`; it is not promoted as stable merely by documentation status.
 
-Future runtime changes must use a distinct successor artifact rather than
-overwrite the accepted v0.39 output path.
+## Building from source
 
-## Repository layout
+Current source builds require:
 
-- `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
-- `presets/` - portable preset examples/schema direction.
-- `docs/roadmap.md` - development order and acceptance gates.
-- `docs/continuity.md` - current state and closed work.
-- `docs/evidence/` - reproducible measurements and binary hashes.
-- `third_party/README.md` - external dependency policy.
+- Windows x64;
+- Windows PowerShell 5.1;
+- Visual Studio 2022 Build Tools with MSVC x64;
+- CMake;
+- the Steinberg ASIO SDK available locally.
 
-## Production direction
+The current production runtime build is under:
 
-The production implementation should become a generic ASIO inline-EQ layer with:
+~~~text
+production/phase5-release-universal-v0.39/
+~~~
 
-- selectable installed ASIO backend;
-- selectable output pair;
-- lock-free realtime-safe parameter-bank swapping;
-- PK / LSC / HSC filters and preamp;
-- automatic headroom calculation;
-- JSON presets plus Equalizer APO text import/export;
-- native Windows control panel with response plot;
-- callback timing/deadline telemetry;
-- installer/uninstaller with clean ASIO registration and rollback;
-- optional management of the Equalizer APO Voicemeeter startup client.
+The repository is being consolidated toward a root-level one-command build so a
+user will not need to understand the historical development tree. Until that
+consolidation is complete, the production build scripts remain the authoritative
+path.
 
-The official Yamaha driver remains an external dependency. Do not patch, redistribute, or derive from Yamaha proprietary binaries.
+The release installer itself uses a pinned repo-local NSIS 3.13 bootstrap and
+does not require a machine-wide NSIS installation.
 
-## Build prerequisites for the prototype
+## Repository policy
 
-- Visual Studio 2022 Build Tools, MSVC x64.
-- CMake.
-- Steinberg ASIO SDK headers available locally.
+`main` is the intended public/stable branch. Temporary development branches
+exist only while a bounded change is being validated. Users should not need to
+search for a special branch to obtain the stable source.
 
-Example:
-
-```powershell
-cd prototype\yamaha-a1-inlineeq-v0.4
-.\build.ps1 -AsioSdkDir "C:\path\to\ASIO-SDK"
-```
-
-The ASIO SDK is intentionally not committed here.
+Historical experiments and validation evidence remain in the repository so the
+low-latency realtime path can be reproduced without repeating failed designs.
 
 ## License
 
-Project-authored source in this repository is intended for distribution under GPL-3.0-or-later. Review `third_party/README.md` before adding third-party code or SDK files.
+Project-authored source is distributed under GPL-3.0-or-later.
+
+The Steinberg ASIO SDK is available under Steinberg's current licensing terms,
+including a GPLv3 open-source option. Yamaha/Steinberg hardware drivers remain
+external dependencies and are not redistributed by this project.
+
+See `third_party/README.md` for dependency and attribution policy.
+
+## Development documentation
+
+Implementation history, acceptance evidence and future engineering work are
+kept outside this user README:
+
+- `AGENTS.md`
+- `docs/roadmap.md`
+- `docs/continuity.md`
+- `docs/evidence/`

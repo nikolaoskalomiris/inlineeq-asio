@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **NSIS 3.13 selected; v0.39 runtime/preset payload accepted; installer implementation pending**
+Status: **NSIS 3.13 selected; accepted v0.39 setup built; major owner runtime/lifecycle acceptance passed; final narrow matrix rows under review**
 
 Date: 2026-12-05
 
@@ -30,6 +30,8 @@ standalone setup EXE
 per-machine installation
 RequestExecutionLevel admin
 SetRegView 64
+native AMD64/x64 OS gate
+WOW64-aware launch of 64-bit Windows PowerShell 5.1
 unsigned release allowed
 ~~~
 
@@ -57,6 +59,23 @@ InlineEQ-ASIO-Setup-<version>-x64.exe
 ~~~
 
 It is acceptable for the installer executable to be unsigned.
+
+### Repo-local NSIS toolchain bootstrap
+
+The canonical release build does not require a machine-wide NSIS installation
+and does not commit third-party NSIS binaries into Git. When no explicit
+`-MakeNsisPath` is supplied, the build invokes `tools/Bootstrap-Nsis.ps1`,
+which downloads the byte-identical NSIS 3.13 portable ZIP from Tauri's
+maintained GitHub binary mirror. That mirror identifies the original
+SourceForge archive; the release asset is pinned to 2,363,925 bytes and SHA256
+`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`.
+The verified archive is extracted into ignored repo-local
+`.tools/nsis/nsis-3.13/` storage.
+
+The bootstrap then verifies that `makensis.exe /VERSION` reports exactly 3.13.
+An explicit `-MakeNsisPath` remains a developer/offline override, but the
+reviewed release path is the pinned bootstrap so the compiler distribution is
+transitively identified by the reviewed archive hash.
 
 ## Reviewed runtime baseline
 
@@ -152,7 +171,7 @@ It must include at least:
 
 - public product version;
 - repository/source commit(s);
-- SHA256 and byte count of every installed executable/DLL/factory preset;
+- SHA256 and byte count of every immutable staged executable/DLL/factory preset;
 - accepted source proxy path/hash;
 - proxy CLSID;
 - canonical ASIO display name;
@@ -164,7 +183,38 @@ It must include at least:
 The installer build fails before setup creation when staged bytes differ from
 the reviewed manifest.
 
+For project-authored release text, Git may materialize LF or CRLF line endings
+without reporting a dirty working tree. Release v0.39 therefore accepts only
+the two precomputed exact byte identities corresponding to the same pinned Git
+text blobs:
+
+~~~text
+LICENSE
+Git blob 53d1f3d01864c35841739c55aeba9700657627b7
+LF    35150 bytes  E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052
+CRLF  35825 bytes  BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB
+
+THIRD_PARTY_NOTICES.txt
+Git blob 95b2db32f970902ffc90d744989c1c6af9268c2a
+LF     2196 bytes  51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A
+CRLF   2258 bytes  140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11
+~~~
+
+No other text normalization or arbitrary alternate hash is accepted. The
+release manifest still records the exact bytes/hash actually staged and
+embedded, and runtime payload verification enforces that exact manifest entry
+plus one of the reviewed LF/CRLF identities above.
+
 The manifest is also installed for post-install integrity verification.
+
+The NSIS-generated `uninstall.exe` is created only after the immutable stage
+has been embedded/extracted and therefore is not part of the pre-build manifest
+hash set. The installer records its generated SHA256 and byte count in
+installer-owned uninstall metadata. Same-version repair treats a missing or
+mismatched generated uninstaller as owned payload drift and replaces it from
+the new setup; uninstall itself verifies the generated-uninstaller identity
+before destructive removal. The setup EXE hash is published after the NSIS
+build.
 
 ## Machine-owned registry state
 
@@ -219,8 +269,14 @@ It records at least:
 - QuietUninstallString;
 - estimated size where practical.
 
-The final Publisher string remains to be selected before the first release
-candidate.
+The v0.39 release Publisher string is:
+
+~~~text
+InlineEQ Audio
+~~~
+
+This is a product/publisher brand string and does not claim an incorporated
+legal entity.
 
 ## User-owned state
 
@@ -378,6 +434,37 @@ Delete transaction backup/staging only after all postflight gates pass.
 
 No reboot is required for a normal successful transaction.
 
+### NSIS uninstaller process/exit-code semantics
+
+A normal NSIS uninstaller copies itself to a temporary directory, launches that
+temporary worker and lets the originally invoked installed uninstaller exit.
+Therefore the exit code observed by a caller waiting on
+`$INSTDIR\uninstall.exe /S` is the outer self-copy stub result, not necessarily
+the transaction worker's `SetErrorLevel`.
+
+For normal successful uninstall, retain standard NSIS self-copy behavior so the
+installed `uninstall.exe` can be removed.
+
+For a deterministic **active-uninstall rejection test only**, invoke:
+
+~~~text
+uninstall.exe /S _?=<install directory>
+~~~
+
+with `_?=` last. This disables the self-copy and lets the caller observe the
+worker's transaction exit code directly. Because the active-runtime guard must
+fail before uninstall mutation/self-deletion, this form is safe for the
+rejection test.
+
+Do not use the outer stub exit code alone as evidence that uninstall succeeded
+or failed. Pair it with the transaction log and postflight machine-state audit.
+
+NSIS cleanup must first move its current working directory outside
+`$StageDir` / `$TxnDir` before removing either tree. `SetOutPath` changes
+NSIS's current working directory, and Windows will not remove that current
+directory. Install/uninstall success and failure paths therefore escape to
+`$PROGRAMFILES64` before transaction-directory cleanup.
+
 ## Repair / reinstall
 
 Running the same reviewed installer may serve as repair.
@@ -463,7 +550,8 @@ deterministic restoration.
 
 ## Code signing / SmartScreen policy
 
-Release v1 may ship unsigned.
+Release v0.39 ships publicly unsigned until the owner explicitly changes
+that policy.
 
 Expected consequence:
 
@@ -521,7 +609,10 @@ Canonical source policy:
 
 ## Acceptance matrix
 
-First installer candidate must cover at least:
+First installer candidate must cover at least. As of 2026-12-05, the rows below
+are classified by evidence rather than treating future-version-only cases as if
+they could be proven by inventing a fake release:
+
 
 | Scenario | Required result |
 | --- | --- |
@@ -534,12 +625,12 @@ First installer candidate must cover at least:
 | Ambiguous/stale InlineEQ registration | fail closed with exact conflict report |
 | Active InlineEQ backend | install/upgrade/uninstall blocked |
 | Running installer-owned executable | replacement fails cleanly; no reboot defer |
-| Repair | owned files/registration restored; user state preserved |
+| Repair | owned files/registration restored even when the installed manifest is missing/corrupt; unknown paths fail closed; user state preserved |
 | Upgrade success | new release active; one canonical registration |
 | Injected upgrade failure | previous installed release restored |
 | Downgrade attempt | blocked |
 | Silent install \`/S\` | succeeds without backend selection |
-| Uninstall | owned files/registration removed; user state preserved |
+| Uninstall | fixed reviewed v0.39 owned files/registration removed even with installed-manifest drift; unknown paths preserved; user state preserved |
 | Registry audit | Registry64 exactly canonical; Registry32 empty |
 | Reinstall after uninstall | clean install with preserved HKCU config |
 
@@ -566,16 +657,127 @@ Post-install/repair/upgrade/uninstall should reuse or extend
 \`Audit-InlineEqRegistration.ps1\` rather than create a second registration
 truth model.
 
-## Remaining packaging gate
+## Current implementation/build gate
 
-Do not freeze final payload until:
+The pre-installer release prerequisites are closed for the accepted v0.39
+payload. On the owner Windows environment, release staging passed from repository
+HEAD `7b92cb602380ed23ddbbd3326e648546571d9001` with:
 
-1. the source-preset/preamp semantics in
-   \`docs/dt770-oratory-source-fidelity-v1.md\` are resolved;
-2. the de-cramped/Orfanidis evaluation is complete enough to decide whether it
-   belongs in release v1;
-3. final proxy/control-panel/backend-launcher identities are pinned;
-4. original app/control-panel/installer icon resources are accepted.
+~~~text
+RELEASE_STAGE_MANIFEST_SHA256=859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34
+RELEASE_STAGE_PAYLOAD_HASHES=PASS
+RELEASE_STAGE_SOURCE_PRESET=PASS
+RELEASE_STAGE=PASS
+~~~
 
-No additional broad UR22mkII qualification matrix is required unless a new
-runtime successor actually changes relevant ASIO/DSP behavior.
+That manifest SHA remains canonical evidence for the owner validation run, but
+it is not a reproducible build dependency because the manifest contains a
+`generatedUtc` field. Installer builds instead pin the accepted staging-tool tracked Git blob
+(`debb8cd262bee626c15f0c076dedb485eada0529`) plus a clean working tree,
+every immutable staged file (including license/notices), and the manifest's
+release/preset semantics. This avoids checkout-specific CRLF/LF byte identity
+while still failing on any tracked source change. A regenerated manifest may therefore
+have a different SHA without changing the accepted payload.
+
+The first installer source candidate is now implemented in:
+
+~~~text
+packaging/nsis/InlineEQ-ASIO.nsi
+packaging/nsis/InlineEqInstallerTransaction.ps1
+packaging/nsis/InlineEqInstaller*.ps1
+tools/Build-InlineEqInstaller.ps1
+tools/Test-InlineEqInstallerSource.ps1
+tools/Audit-InlineEqRegistration.ps1
+~~~
+
+The candidate preserves the accepted v0.39 runtime bytes. It implements
+same-volume process-unique stage/rollback, protected process-unique Program Files transaction-source staging,
+recognized-registration classification, direct Registry64 authoring,
+active-runtime exclusion, generated-uninstaller identity pinning, repairable
+owned-payload/registration drift, HKCU preservation checks, deterministic
+failure injection and reuse of the canonical registration audit.
+
+The owner-selected v0.39 Publisher value is `InlineEQ Audio`. It remains
+a required build argument so the release identity is explicit at build time
+rather than silently defaulted.
+
+The owner Windows/PowerShell 5.1 build and active-runtime rejection gates are
+now closed for the first installer candidate.
+
+Accepted candidate evidence:
+
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+InlineEQ-ASIO-Setup-0.39.0-x64.exe
+bytes 520389
+SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+temporary Program Files transaction residue = none
+~~~
+
+Canonical evidence:
+`docs/evidence/2026-12-05-phase4-installer-active-runtime-rejection.md`.
+
+For the first genuinely fresh-install gate, use
+`tools/Prepare-InlineEqInstallerCleanBaseline.ps1`. The helper is deliberately
+narrow: it only accepts the exact recognized manual v0.39 registration, refuses
+to run while the backend mutex is owned or the proxy is loaded, backs up the
+manual ASIO/COM state under ignored `.tools/installer-test-state/`, and then
+removes only InlineEQ-owned/manual registration. With `-PristineUserState`, it
+also backs up and temporarily removes `HKCU\Software\InlineEQ ASIO` and
+`%LOCALAPPDATA%\InlineEQ` for the first-install baseline. Yamaha/Steinberg
+and Voicemeeter state are outside its deletion surface.
+
+If post-clean validation fails after mutation begins, the helper restores the
+backed-up registry/user state before surfacing failure.
+
+The pristine clean-baseline and first silent fresh-install gates are now closed.
+
+Fresh-install evidence:
+
+~~~text
+FRESH_INSTALL_EXIT=0
+FRESH_INSTALL_IMMUTABLE_PAYLOAD_PASS=True
+Registry64 canonical registration PASS
+Registry32 empty PASS
+UNINSTALLER_BYTES_MATCH=True
+UNINSTALLER_SHA256_MATCH=True
+FRESH_INSTALL_ROOT_PRESENT=True
+FRESH_INSTALL_SHORTCUT_PRESENT=True
+POST_HKCU_INLINEEQ=False
+POST_LOCALAPPDATA_INLINEEQ=False
+THIRD_PARTY_ASIO_BACKEND_COUNT=7 CORRUPT_COUNT=0
+REGISTRATION_CLASSIFICATION=Clean
+CANONICAL_REGISTRATION_AUDIT=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Canonical evidence:
+`docs/evidence/2026-12-05-phase4-fresh-install.md`.
+
+The first-launch/runtime, active guards, repair, uninstall/reinstall,
+manual-canonical migration, rollback injection, ambiguity fail-closed,
+running-executable, missing/corrupt-manifest, recognized-legacy and synthetic
+downgrade-policy gates are now closed in `docs/evidence/`.
+
+The final owner-machine lifecycle sequence is recorded in
+`docs/evidence/2026-12-05-phase4-final-v039-lifecycle-rows.md`.
+
+Two acceptance-matrix rows remain explicitly deferred rather than failed:
+
+- **Upgrade success / cross-version rollback:** requires the first genuine
+  post-v0.39 release. A fabricated 0.40 payload would not validate a real
+  upgrade.
+- **No ASIO backend installed:** requires a clean environment/VM with zero
+  third-party ASIO registrations. Do not delete or rename vendor registrations
+  on the owner's machine to manufacture this condition.
+
+The v0.39-testable installer lifecycle is therefore closed. The next gate is a
+final source/evidence review followed by merge of PR #1 to `main` if that
+review remains clean.

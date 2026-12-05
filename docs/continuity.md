@@ -15046,3 +15046,323 @@ example preset. A fresh install must never depend on a pre-existing
 **Current single frontier:** validate the updated PowerShell release-staging
 tool on the owner Windows environment, then implement/build the NSIS 3.13
 installer from that staged payload. Do not rebuild accepted v0.39.
+
+### Phase 4 release staging passed; NSIS source candidate is current frontier
+
+Owner Windows validation closed the release-staging gate from repository HEAD
+`7b92cb602380ed23ddbbd3326e648546571d9001`.
+
+~~~text
+RELEASE_STAGE_MANIFEST_SHA256=859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34
+RELEASE_STAGE_ACCEPTED_PROXY_SHA256=123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
+RELEASE_STAGE_ACCEPTED_CONTROL_PANEL_SHA256=24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41
+RELEASE_STAGE_ACCEPTED_BACKEND_LAUNCHER_SHA256=E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6
+RELEASE_STAGE_PAYLOAD_HASHES=PASS
+RELEASE_STAGE_SOURCE_PRESET=PASS
+RELEASE_STAGE=PASS
+~~~
+
+The recorded manifest SHA is evidence for that specific staging run, not a
+future build prerequisite: `generatedUtc` intentionally changes on a rerun.
+The installer build gate now pins the accepted
+`Stage-InlineEqRelease.ps1` identity plus all seven immutable staged-file
+hashes and the manifest semantics, so an equivalent regenerated stage remains
+buildable without weakening payload identity.
+
+That closes the previous single frontier. The accepted v0.39 runtime is still
+immutable and was not rebuilt.
+
+The first NSIS 3.13 source candidate now exists under `packaging/nsis/` with
+a Windows build/source gate under `tools/`. Its transaction layer:
+
+- classifies Clean / recognized manual / recognized legacy / installed /
+  ambiguous registration across both registry views;
+- holds the current backend ownership mutex and also scans the registered proxy
+  module path for early legacy builds that predate that mutex;
+- verifies the staged manifest plus independently pinned accepted v0.39 payload
+  identities before machine mutation;
+- extracts each setup/uninstall attempt into process-unique Program Files
+  stage/transaction siblings, preventing concurrent pre-mutation extraction
+  from clobbering another setup attempt;
+- executes elevated transaction/audit scripts from that protected Program Files
+  sibling rather than a per-user temporary script path;
+- commits by same-volume directory rename, snapshots/restores installer-owned
+  registration, and exposes deterministic failure injection for rollback tests;
+- directly authors only canonical Registry64 ASIO/COM state;
+- preserves `HKCU\Software\InlineEQ ASIO` and verifies its fingerprint before
+  and after install/uninstall/rollback;
+- pins the generated NSIS uninstaller identity in ARP metadata;
+- reuses `Audit-InlineEqRegistration.ps1` for canonical and absent postflight
+  truth.
+
+### Phase 4 installer build and active-runtime rejection passed
+
+Owner Windows/PowerShell 5.1 validation produced the current setup candidate:
+
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+InlineEQ-ASIO-Setup-0.39.0-x64.exe
+bytes 520389
+SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+~~~
+
+The source/build pipeline passed, including the pinned repo-local NSIS bootstrap,
+payload/manifest verification, LF/CRLF release-text identity gate, and NSIS
+transaction cleanup working-directory gate.
+
+While the accepted manual v0.39 runtime was actively streaming, silent setup
+returned the dedicated active-backend code:
+
+~~~text
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+~~~
+
+Registration remained exactly on the manual v0.39 DLL, Registry32 remained
+empty, no ARP/install-root/shortcut state appeared, and after the CWD cleanup
+fix no `C:\Program Files\InlineEQ ASIO.__*` residue remained.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-installer-active-runtime-rejection.md`.
+
+A guarded test-prep helper now exists:
+`tools/Prepare-InlineEqInstallerCleanBaseline.ps1`. It accepts only the exact
+manual v0.39 state, requires the backend/proxy to be idle, backs state up under
+ignored `.tools/installer-test-state/`, and can optionally create a pristine
+user baseline with `-PristineUserState`. It does not touch Yamaha/Steinberg or
+Voicemeeter state and has rollback if post-clean validation fails.
+
+### Phase 4 pristine baseline and fresh install passed
+
+The guarded pristine-baseline helper passed with the accepted manual v0.39
+state backed up. Both registry views were then absent, user HKCU/LocalAppData
+state was temporarily removed and backed up, and the absent-registration audit
+passed.
+
+The exact accepted setup candidate then passed the first silent fresh install:
+
+~~~text
+FRESH_INSTALL_EXIT=0
+FRESH_INSTALL_IMMUTABLE_PAYLOAD_PASS=True
+Registry64 canonical / Registry32 empty
+generated uninstaller identity exact
+ARP Publisher InlineEQ Audio / version 0.39.0
+Start Menu shortcut present
+POST_HKCU_INLINEEQ=False
+POST_LOCALAPPDATA_INLINEEQ=False
+THIRD_PARTY_ASIO_BACKEND_COUNT=7 CORRUPT_COUNT=0
+REGISTRATION_CLASSIFICATION=Clean
+CANONICAL_REGISTRATION_AUDIT=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-pristine-clean-baseline.md` and
+`docs/evidence/2026-12-05-phase4-fresh-install.md`.
+
+### Phase 4 installed first-launch/runtime acceptance passed
+
+The installed Program Files proxy passed the pristine first-launch gate.
+
+Deterministic neutral startup:
+
+~~~text
+startup preset source=neutral
+backend=Yamaha Steinberg USB ASIO
+sampleRate=96000
+bufferSize=64
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+filters=0
+callbackCount=73347
+callbackMaximumUs=312.6
+callbackMaximumLoadPercent=46.89
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+V039_PREPARED_LOG_MATCH=PASS
+V039_STREAM_CONFIG=PASS
+CURRENT_PRESET_AFTER_STREAM=False
+~~~
+
+The owner then continued beyond the bounded validator and reported successful
+manual exercise of every sample rate exposed/tested in the Yamaha/InlineEQ path,
+several buffer changes, preset dropdown, Listen, Apply, editor dragging, bypass
+and Hardware Panel invocation from InlineEQ. Final reported state was
+96 kHz / 64 samples with the Oratory1990 JSON selected from the dropdown.
+
+This broad sweep is retained as owner-observed acceptance, not an invented
+per-rate telemetry matrix.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-installed-runtime-acceptance.md`.
+
+Repository/product follow-up designs are now separated from release-critical
+installer work:
+
+- `docs/repository-stabilization-v1.md`
+- `docs/voicemeeter-free-audio-path-v1.md`
+- `docs/preset-library-roadmap-v1.md`
+
+The public README is user-facing; agent/developer continuity is maintained in
+`AGENTS.md` and the docs above.
+
+### Phase 4 active installed-release guards passed
+
+With the installed proxy actively streaming and the persisted Yamaha/Oratory
+user state present, setup repair/install returned exit 30 and preserved the
+exact user-state fingerprint, registration and Program Files state.
+
+The normal NSIS uninstaller outer stub returned 0 because of standard NSIS
+self-copy semantics, while the actual transaction log recorded active-backend
+failure code 30. Repeating the rejection using
+`uninstall.exe /S _?=<install root>` exposed the real worker exit code:
+
+~~~text
+ACTIVE_UNINSTALL_WORKER_EXIT=30
+UNINSTALL_WORKER_REJECT_USER_STATE_UNCHANGED=True
+INSTALL_ROOT_STILL_PRESENT=True
+UNINSTALLER_STILL_PRESENT=True
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-active-installed-guards.md`.
+
+### Phase 4 idle repair passed
+
+With all ASIO hosts/control panels idle, the owner deliberately corrupted the
+installer-owned `THIRD_PARTY_NOTICES.txt` and removed the Start Menu shortcut.
+Silent repair returned 0, restored the exact 2258-byte notice identity, recreated
+the shortcut, preserved canonical Registry64 / empty Registry32 state, and
+preserved the exact Yamaha backend + durable Oratory CurrentPreset fingerprint.
+
+~~~text
+IDLE_REPAIR_EXIT=0
+REPAIR_USER_STATE_UNCHANGED=True
+REPAIRED_NOTICE_PASS=True
+REPAIRED_SHORTCUT_PRESENT=True
+INLINEEQ_REGISTRATION_AUDIT=PASS
+PHASE4_ROLLBACK_CLEANUP=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-idle-repair.md`.
+
+### Phase 4 successful uninstall/reinstall preservation passed
+
+Normal silent uninstall removed the owned Program Files tree, Start Menu
+shortcut, ARP entry and canonical registration while preserving the exact
+Yamaha backend + durable Oratory CurrentPreset fingerprint. The absent audit
+passed with both registry views clean and no transaction residue.
+
+Reinstalling the same accepted setup returned 0, preserved that same user state,
+restored the exact accepted proxy and release manifest identities, regenerated
+an uninstaller matching ARP metadata, recreated the shortcut and left zero
+transaction residue.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-uninstall-reinstall-preservation.md`.
+
+### Phase 4 deterministic install rollback matrix passed
+
+The developer-only transaction-helper failure injection was exercised without
+modifying or rebuilding the accepted public setup. All reviewed failure points
+returned the expected exit 62 and restored the exact prior state:
+
+~~~text
+AfterPayloadMove  PASS
+AfterRegistry     PASS
+AfterShortcut     PASS
+
+user state restored   True
+installed files       exact
+ARP state             exact
+shortcut semantics    exact
+registration audit    PASS
+transaction residue   0
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-install-rollback-matrix.md`.
+
+### Phase 4 authentic recognized-manual migration passed
+
+The original backed-up pre-installer v0.39 HKLM64 ASIO/COM registration was
+restored after a normal uninstall while the current Yamaha/Oratory user state
+was preserved. The accepted setup classified the state as
+`RecognizedManualCanonical`, migrated registration to the Program Files
+release, preserved the exact current user-state fingerprint, left the original
+development DLL byte-identical and present, and left zero transaction residue.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-recognized-manual-migration.md`.
+
+### Phase 4 ownership fail-closed matrix passed
+
+The accepted setup was tested against three synthetic ambiguity cases:
+
+- unexpected non-owned Program Files content;
+- unexpected InlineEQ registration in Registry32;
+- installed Registry64 CLSID redirected outside installer ownership.
+
+Each returned exit 40, preserved the synthetic ambiguous state rather than
+silently adopting/deleting it, preserved accepted files/ARP/shortcut/user state,
+and returned to canonical zero-residue state after the synthetic condition was
+removed.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-ownership-fail-closed-matrix.md`.
+
+### Phase 4 running-executable and installed-manifest repair gates passed
+
+The installed control panel running from Program Files blocked setup replacement
+with exit 31 and no mutation/residue. Deliberately corrupt and completely
+missing installed release manifests were both repaired from the staged accepted
+v0.39 ownership ledger while preserving exact files, ARP, shortcut,
+registration and Yamaha/Oratory user state.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-running-executable-and-manifest-repair.md`.
+
+### Phase 4 final feasible v0.39 lifecycle rows passed
+
+The remaining owner-machine lifecycle checks were completed against the exact
+accepted setup candidate without rebuilding the installer.
+
+Missing-manifest uninstall removed the installer-owned Program Files tree,
+canonical registration and transaction residue while preserving the exact user
+state. The transaction explicitly logged
+`UNINSTALL_OWNERSHIP_LEDGER=PINNED_V039`,
+`UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE`,
+`CANONICAL_REGISTRATION_AUDIT=PASS` and
+`PHASE4_UNINSTALL_TRANSACTION=PASS`.
+
+A controlled legacy-Phase1 registration topology was then created around the
+reviewed v0.39 proxy identity. Setup classified it as `RecognizedLegacy`,
+acquired the registered-proxy file guard, migrated to the canonical Program
+Files release, removed the legacy key, preserved the source DLL byte-identical,
+preserved user state and left zero transaction residue.
+
+Finally, a synthetic installed version 0.40.0 was expressed consistently in the
+release manifest and ARP metadata. Re-running the v0.39 setup returned exit 41
+before mutation with `Downgrade is blocked: installed=0.40.0 requested=0.39.0`.
+The synthetic metadata was then restored and exact files, ARP state, shortcut,
+user state and canonical registration all matched their pre-test fingerprints.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-final-v039-lifecycle-rows.md`.
+
+**Current single frontier:** perform the final source/evidence review and merge
+PR #1 into `main` if it remains clean, then verify the merged head and remove
+the temporary branch. True upgrade-success/cross-version rollback remains
+explicitly deferred to the first genuine post-v0.39 release. The
+zero-third-party-ASIO warning path remains deferred to a clean environment/VM;
+vendor registrations on the owner's machine must not be altered merely to
+manufacture that condition.
