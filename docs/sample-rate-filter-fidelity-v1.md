@@ -270,6 +270,10 @@ and Hardware Panel all behaved correctly during the same v0.37 live session.
 The exact D34D43... / 261120-byte artifact is therefore the accepted canonical
 development runtime, with v0.36 retained as immediate rollback/recovery.
 
-Phase 5 step 3 is closed. The separate v0.38 headroom-claim successor is now
-unblocked for its deterministic owner build, but remains unregistered until the
-complete build passes and its exact artifact identity is pinned.
+Phase 5 step 3 is closed. The separate v0.38 headroom-claim successor
+completed its deterministic owner build from source commit
+`a7dd14da8d53c428f0ed7011bafd83da5c59f4d5`. The pinned candidate is
+261120 bytes with SHA256
+`89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D`.
+It remains a controlled candidate until the bounded Yamaha 96/64 live regression
+passes.
