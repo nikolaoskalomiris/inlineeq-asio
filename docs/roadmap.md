@@ -234,7 +234,7 @@ SHA256 AFDEEBC41053F5F0DADB57F48C24D06FBC6B0EDAA6A1AF18A7BE06EE46B06118
 Clean audio, bypass, Listen preview/restore, live editor interaction, Apply,
 Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
-**Active bounded subtask:** diagnose the v0.35 publication/completion boundary. The instrumented diagnostic candidate is now built and pinned at 255488 bytes / SHA256 `AFDEEBC41053F5F0DADB57F48C24D06FBC6B0EDAA6A1AF18A7BE06EE46B06118`. Substitute this exact binary and compare one known FAIL stream (44.1 kHz / 32) against one known PASS stream (48 kHz / 32), then parse post-stop `callback publication telemetry` with `tools/Summarize-InlineEqV035PublicationTelemetry.ps1`. Do not resume broad rate/buffer qualification until that A/B identifies whether the DSP changes samples and which completion/outputReady path publishes them.
+**Active bounded subtask:** the first publication A/B is complete. At 44.1/32 the EQ commit ran but saw `sourceNonzeroBlocks=0` and produced `eqChangedBlocks=0`; at 48/32 the same dominant `bufferSwitchTimeInfo` / `directProcess=true` / in-callback `outputReady()` path saw nonzero source and changed samples. Second diagnostic source now counts backend-destination nonzero state before commit and selected-shadow nonzero state after host callback return, including the subset written after an ActiveCommitted frame. Roll back the currently pinned AFDEEBC4... diagnostic runtime, rebuild/pin the second diagnostic binary, then repeat only 44.1/32 versus 48/32. Do not resume broad qualification until this distinguishes late host shadow writes from backend-direct/pointer-handoff behavior.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
