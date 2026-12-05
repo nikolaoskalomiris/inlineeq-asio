@@ -14526,3 +14526,99 @@ markers, registration-disabled/distinct-DLL identity gates and final
 `Build succeeded.`. If and only if the complete build passes, record exact
 `InlineEqAsioProxyV038.dll` bytes/SHA256 before authoring any live-substitution
 tool.
+
+
+### v0.38 deterministic build passed; controlled Yamaha live gate active
+
+Owner pulled and verified repository HEAD:
+
+```text
+a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+```
+
+Before the build, accepted v0.37 remained canonical and registered:
+
+```text
+ACCEPTED_V037_BYTES=261120
+ACCEPTED_V037_SHA256=D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+INLINEEQ_V037_STATE=ACCEPTED_V037
+INLINEEQ_V037_SWITCH_STATUS=PASS
+```
+
+The v0.38 clean build passed:
+
+```text
+POWERSHELL_SCRIPT_PARSER_GATE=PASS
+V038_BUILD_BACKEND_IDLE=PASS
+V038_BUILD_CANONICAL_PATH_ISOLATION=PASS
+
+HEADROOM_CLAIM_SCOPE_STEADY_STATE_DIGITAL=PASS
+HEADROOM_CLAIM_NOT_TRUE_PEAK=PASS
+HEADROOM_CLAIM_NOT_INTERSAMPLE_PEAK=PASS
+HEADROOM_CLAIM_SAFETY_MARGIN_DB=0.300000
+HEADROOM_CLAIM_PREAMP_STEP_DB=0.100000
+HEADROOM_CLAIM_SOURCE_CONTRACT=PASS
+HEADROOM_CLAIM_UI_LABEL=PASS
+HEADROOM_CLAIM_CONTRACT=PASS
+
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+Build succeeded.
+```
+
+The DT770 reference remained:
+
+```text
+filterPeakDb=5.500000
+presetPreampDb=-5.800000
+modeledPeakDb=-0.300000
+modeledHeadroomDb=0.300000
+recommendedPreampDb=-5.800000
+recommendedHeadroomDb=0.300000
+HEADROOM_REFERENCE_MATCH=PASS
+```
+
+Pinned v0.38 candidate:
+
+```text
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+```
+
+Build warnings were limited to already-known classes (C4324, C4005, C4127,
+C4100, LNK4017 and LNK4104). No compile, link, deterministic-probe or isolation
+gate failed.
+
+Controlled live tooling was added after the runtime build:
+
+```text
+tools/Switch-InlineEqV038Candidate.ps1
+tools/Validate-InlineEqV038StreamConfig.ps1
+tools/Validate-InlineEqV038Shutdown.ps1
+```
+
+The tools are exact version/hash/path transformations of the previously
+validated candidate-scoped lifecycle patterns. They do not alter the pinned
+v0.38 DLL.
+
+Canonical controlled-live procedure:
+
+```text
+docs/v0.38-controlled-live-regression.md
+```
+
+**Current single frontier:** first run the parser-only preflight and v0.38
+`Status` action with all ASIO/backend-panel users closed. Require
+`INLINEEQ_V038_STATE=ACCEPTED_V037` and
+`INLINEEQ_V038_SWITCH_STATUS=PASS`. Only then perform the controlled Candidate
+substitution and the single Yamaha 96 kHz / 64-sample live regression.
+
+During the live gate require zero deadline misses, prepared
+`filterMode=EQUALIZER_APO_RBJ_Q`, visible `Modeled DSP headroom` wording,
+working EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel, clean audio,
+then clean stop/dispose and zero callback-bridge faults.
+
+Do not promote v0.38 until all of those observations pass.
