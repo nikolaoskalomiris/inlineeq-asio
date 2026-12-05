@@ -26,19 +26,21 @@ Current default branch:
 main
 ~~~
 
-Current temporary release/installer branch:
+Merged temporary release/installer branch still awaiting branch cleanup:
 
 ~~~text
 phase4-nsis-installer-v1
 ~~~
 
-Current open PR:
+Merged PR:
 
 ~~~text
-#1 Implement first Phase 4 NSIS installer candidate
+#1 Finalize Phase 4 NSIS installer and acceptance
+merge commit 03fb9bf85e680757da5f761cb391fe7e63008dcb
 ~~~
 
-The accepted v0.39 runtime is stable. The installer candidate has passed:
+The accepted v0.39 runtime and installer lifecycle are now on `main`. The
+installer candidate passed:
 
 - pinned source/build gates;
 - active-runtime install rejection;
@@ -52,14 +54,23 @@ The accepted v0.39 runtime is stable. The installer candidate has passed:
 - neutral startup at Yamaha 96 kHz / 64 samples;
 - live manual runtime exercise across the owner's tested sample-rate set and
   several buffer changes, Listen/Apply, editor dragging, bypass and Hardware
-  Panel invocation.
+  Panel invocation;
+- active installed-release install/uninstall rejection;
+- idle repair, uninstall/reinstall preservation and deterministic rollback;
+- recognized-manual and controlled recognized-legacy migration;
+- ownership ambiguity fail-closed cases;
+- running installer-owned executable rejection;
+- corrupt/missing installed-manifest repair and missing-manifest uninstall;
+- synthetic downgrade-policy rejection.
 
-Do not merge solely because the runtime is working. Installer lifecycle
-acceptance remains incomplete.
+Real cross-version upgrade/rollback is explicitly deferred to the first genuine
+successor release. The zero-third-party-ASIO warning path is deferred to a clean
+environment/VM.
 
-## Gates before merging to main
+## Pre-merge gates (complete)
 
-Close or explicitly disposition all release-critical lifecycle cases:
+The release-critical lifecycle cases below were closed or explicitly
+dispositioned before PR #1 merged:
 
 - installed-release repair;
 - install attempt while installed proxy is active;
@@ -82,14 +93,17 @@ Record evidence under `docs/evidence/`.
 
 ## Merge / cleanup sequence
 
-After the lifecycle matrix is accepted:
+Completed:
 
-1. update `docs/continuity.md` and `docs/roadmap.md` to state release
-   acceptance;
-2. update PR #1 to the final accepted evidence;
-3. merge PR #1 into `main`;
-4. verify `main` contains the exact accepted source/evidence;
-5. verify the GitHub default branch remains `main`;
+1. `docs/continuity.md` and `docs/roadmap.md` record release acceptance;
+2. PR #1 contains the final accepted evidence;
+3. PR #1 was merged into `main` with merge commit
+   `03fb9bf85e680757da5f761cb391fe7e63008dcb`;
+4. `main` was verified to contain the exact accepted source/evidence;
+5. the GitHub default branch remains `main`.
+
+Remaining cleanup:
+
 6. delete `phase4-nsis-installer-v1`;
 7. verify no other development branches remain;
 8. optionally tag the accepted release (for example `v0.39.0`) after the
