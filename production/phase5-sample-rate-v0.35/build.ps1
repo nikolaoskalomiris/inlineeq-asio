@@ -391,6 +391,14 @@ if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange')
 }
 Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
+if (-not $proxySourceText.Contains('callback publication telemetry') -or
+    -not $proxySourceText.Contains('callbackEqChangedBlocks_') -or
+    -not $proxySourceText.Contains('callbackReturnCommitNow_') -or
+    -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_')) {
+    throw 'v0.35 callback publication diagnostic source gate failed.'
+}
+Write-Host 'CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS' -ForegroundColor Green
+
 if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
     throw 'v0.35 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
 }
