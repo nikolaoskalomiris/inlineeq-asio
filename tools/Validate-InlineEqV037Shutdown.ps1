@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-format-v0.37\build-sample-format-x64\Release\InlineEqAsioProxyV037.dll'),
+    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
 
     [string]$ExpectedSha256 = 'D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE',
 
