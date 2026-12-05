@@ -1,12 +1,12 @@
 # InlineEQ ASIO v0.36 PCM sample-format successor
 
-Status: **owner clean build PASS; controlled Yamaha live regression pending**
+Status: **accepted canonical development runtime**
 
 v0.36 is forked from the accepted canonical v0.35 backend-driven runtime. It
 exists in a distinct tree and produces a distinct DLL so the registered v0.35
 artifact is never rebuilt or overwritten in place.
 
-Accepted canonical runtime, unchanged:
+Immediate rollback/recovery runtime:
 
 ~~~text
 source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
@@ -15,14 +15,14 @@ bytes 255488
 SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
 ~~~
 
-Pinned owner-built v0.36 candidate:
+Accepted canonical v0.36 runtime:
 
 ~~~text
 source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
 production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
 bytes 261120
 SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
-registration disabled except controlled InprocServer32 substitution
+canonical InprocServer32 target; self-registration exports remain disabled
 ~~~
 
 ## Scope
@@ -173,7 +173,36 @@ scripts remain fail-closed.
 
 The successful owner build identity above is pinned by `../../tools/Switch-InlineEqV036Candidate.ps1`. The matching runtime validator is `../../tools/Validate-InlineEqV036StreamConfig.ps1`.
 
-## Acceptance boundary
+## Acceptance result
+
+The Yamaha inherited regression passed at 96 kHz / 64 samples with
+`sampleType=18`, zero deadline misses, clean audible/control behavior and
+clean stop/dispose with zero callback-bridge faults.
+
+Observed timing:
+
+~~~text
+active callbackCount=41672
+maxCallbackUs=484.7
+maxLoadPct=72.71
+deadlineUs=666.667
+deadlineMisses=0
+postStopCallbackCount=181011
+postStopDeadlineMisses=0
+~~~
+
+The 72.71% maximum observed load is higher than v0.35's 50.28% baseline and is
+retained as a performance observation. It did not cause deadline misses in the
+accepted run.
+
+Normal use leaves v0.36 registered. No Candidate action is required on startup
+or reboot. v0.35 remains the immediate rollback/recovery runtime.
+
+Hardware evidence for non-Int32LSB PCM representations is still absent. The
+offline adapter tests establish conversion correctness, not universal
+real-driver compatibility.
+
+
 
 A clean v0.36 build plus deterministic adapter tests proves the conversion
 contract, but not hardware compatibility with every ASIO backend.

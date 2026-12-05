@@ -13753,3 +13753,95 @@ nonzero callbacks and zero deadline misses. Then close the stream and run the
 v0.36 shutdown validator; require clean stop/dispose and zero callback-bridge
 faults. Do not promote canonically and do not test another backend/sample
 representation before this gate closes.
+
+
+### v0.36 canonical promotion complete; Phase 5 filter-fidelity step active
+
+The pinned v0.36 artifact completed its inherited Yamaha live regression and is
+now the accepted canonical development runtime:
+
+```text
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+Substitution evidence:
+
+```text
+V036_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V036_CANDIDATE_SUBSTITUTION=PASS
+```
+
+96-kHz / 64-sample Yamaha runtime evidence:
+
+```text
+sampleType=18
+callbackCount=41672
+callbackMaximumUs=484.7
+callbackMaximumLoadPercent=72.71
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+V036_PREPARED_LOG_MATCH=PASS
+V036_STREAM_CONFIG=PASS
+```
+
+Owner observation: control-panel/EQ behavior was good.
+
+Post-stop evidence:
+
+```text
+callbackCount=181011
+maxLoadPct=72.71
+deadlineMisses=0
+stop rc=0
+stop bridgeFaultCode=0
+stop bridgeFaultCount=0
+disposeBuffers rc=0
+dispose bridgeFaultCode=0
+dispose bridgeFaultCount=0
+V036_CLEAN_STOP_DISPOSE=PASS
+V036_LIVE_REGRESSION_SHUTDOWN=PASS
+```
+
+**Confirmed:** no callback deadline miss occurred across the accepted v0.36
+Yamaha run, and shutdown was clean with zero callback-bridge faults.
+
+**Confirmed timing observation:** the maximum callback load in this run was
+72.71%, versus 50.28% in the accepted v0.35 96/64 baseline.
+
+**Strongly supported:** v0.36 has less observed peak timing headroom in this
+comparison, but the available telemetry is a maximum rather than a distribution
+and therefore does not isolate persistent adapter overhead from scheduler
+jitter.
+
+**Unknown:** the exact persistent CPU-cost delta between accepted v0.35 and
+v0.36 under identical scheduler conditions.
+
+Do not relax the zero-deadline-miss acceptance rule. If later runs show misses
+or materially worsening margin, optimize the realtime path before packaging.
+
+Lifecycle state:
+
+- normal startup/reboot leaves v0.36 registered;
+- no Candidate action is required for ordinary use;
+- v0.35 is the immediate rollback/recovery runtime;
+- `tools/Switch-InlineEqV036Candidate.ps1` is retained for status, rollback
+  and restoration; its `Candidate` action is only a compatibility alias for
+  `Restore`.
+
+Sample-format evidence boundary:
+
+- all eighteen implemented ASIO 2.3 PCM representations passed deterministic
+  descriptor/byte-layout/round-trip tests;
+- Yamaha live evidence currently covers sample type 18
+  (`ASIOSTInt32LSB`) only;
+- DSD remains explicitly unsupported/fail-closed;
+- mixed-format selected stereo pairs remain fail-closed.
+
+**Current single frontier:** Phase 5 step 3. Formalize the existing
+Equalizer-APO-compatible RBJ/BLT behavior as an explicit compatibility mode,
+audit high-frequency/Nyquist cramping, and add deterministic evidence. Any
+de-cramped design must be a distinct mode and must not silently alter imported
+Equalizer APO preset semantics.

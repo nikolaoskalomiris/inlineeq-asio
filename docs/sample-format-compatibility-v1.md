@@ -1,6 +1,6 @@
 # ASIO sample-format compatibility contract v1
 
-Status: **v0.36 owner clean build PASS; controlled Yamaha live regression pending**
+Status: **accepted; v0.36 is the canonical development runtime**
 
 Date: 2026-12-05
 
@@ -234,23 +234,41 @@ successful owner-build identity is now pinned by
 `InprocServer32` during the controlled live gate and restores accepted v0.35
 on rollback.
 
-## Live acceptance sequence
+## Live acceptance result
 
-The owner clean build has passed and its identity is pinned.
+The pinned v0.36 artifact completed the Yamaha inherited regression at
+96 kHz / 64 samples:
 
-1. with all ASIO users closed, run v0.36 switch `Status` and require accepted
-   v0.35;
-2. substitute the pinned v0.36 candidate once;
-3. first run Yamaha 96 kHz / 64 samples;
-4. require RuntimeStatus `sampleType=18`, clean playback, audible EQ,
-   EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel, and zero deadline
-   misses;
-5. require clean stop/dispose and zero callback-bridge faults;
-6. only then test a backend that exposes a different PCM sample type.
+~~~text
+sampleType=18
+callbackCount=41672
+maxCallbackUs=484.7
+maxLoadPct=72.71
+deadlineUs=666.667
+deadlineMisses=0
+prepared log match=PASS
+stream config=PASS
+~~~
 
-The Yamaha gate is a regression test of the generalized Int32LSB adapter path;
-it is not evidence that the other seventeen PCM representations work on real
-hardware.
+Owner interaction with EQ/bypass/Listen/Apply/Hardware Panel was reported good.
+
+After normal shutdown:
+
+~~~text
+postStopCallbackCount=181011
+postStopMaxLoadPct=72.71
+postStopDeadlineMisses=0
+stop rc=0
+stop bridgeFaultCode=0
+stop bridgeFaultCount=0
+disposeBuffers rc=0
+dispose bridgeFaultCode=0
+dispose bridgeFaultCount=0
+clean stop/dispose=PASS
+live regression shutdown=PASS
+~~~
+
+This closes the v0.36 canonical-promotion gate for Yamaha sample type 18.
 
 ## Evidence boundary
 
@@ -260,11 +278,15 @@ deterministic byte-vector tests for all eighteen ASIO 2.3 PCM enum entries.
 **Confirmed owner build:** MSVC x64 compilation against the pinned local SDK
 passed, including all deterministic sample-format probes and inherited gates.
 
-**Unknown until Yamaha live substitution:** whether v0.36 preserves the
-accepted 96-kHz/64-sample realtime margin and audible behavior.
+**Confirmed Yamaha live substitution:** v0.36 preserved clean audible behavior
+at 96 kHz / 64 samples with sample type 18, zero deadline misses and clean
+shutdown. Its observed maximum callback load was 72.71%, higher than the v0.35
+50.28% baseline, so peak timing headroom is reduced in this observed run.
 
 **Unknown until another backend is tested:** real-driver behavior for any
 non-Int32LSB PCM representation.
 
-Do not state universal ASIO-device compatibility before those backend-specific
-live gates exist.
+Do not state universal ASIO-device compatibility before backend-specific live
+gates exist for additional PCM representations. v0.36 is accepted as the
+canonical Yamaha-backed development runtime, not as proof that every ASIO
+driver implements every supported PCM representation correctly.

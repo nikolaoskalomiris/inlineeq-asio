@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-format-v0.36\build-sample-format-x64\Release\InlineEqAsioProxyV036.dll'),
+    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-format-v0.36\build-sample-format-x64\Release\InlineEqAsioProxyV036.dll'),
 
     [string]$ExpectedSha256 = 'C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0',
 
@@ -15,23 +15,23 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $auditScript = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
 
-if (-not (Test-Path -LiteralPath $CandidateDll -PathType Leaf)) {
-    throw "Pinned v0.36 DLL is missing: $CandidateDll"
+if (-not (Test-Path -LiteralPath $AcceptedDll -PathType Leaf)) {
+    throw "Accepted v0.36 DLL is missing: $AcceptedDll"
 }
 
-$file = Get-Item -LiteralPath $CandidateDll
+$file = Get-Item -LiteralPath $AcceptedDll
 $fullPath = [System.IO.Path]::GetFullPath($file.FullName)
 $sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash
 
 if ($file.Length -ne $ExpectedBytes) {
-    throw "Pinned v0.36 byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
+    throw "Accepted v0.36 byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
 }
 
 if (-not [string]::Equals(
         $sha256,
         $ExpectedSha256,
         [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Pinned v0.36 SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
+    throw "Accepted v0.36 SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
 }
 
 if (-not (Test-Path -LiteralPath $auditScript -PathType Leaf)) {
@@ -139,9 +139,9 @@ $deadlineMissClassification =
         'OBSERVED_NONBLOCKING'
     }
 
-"V036_CANDIDATE_DLL=$fullPath"
-"V036_CANDIDATE_BYTES=$($file.Length)"
-"V036_CANDIDATE_SHA256=$sha256"
+"V036_ACCEPTED_DLL=$fullPath"
+"V036_ACCEPTED_BYTES=$($file.Length)"
+"V036_ACCEPTED_SHA256=$sha256"
 "V036_POST_STOP_CALLBACK_COUNT=$callbackCount"
 "V036_POST_STOP_MAXIMUM_LOAD_PERCENT=$maximumLoadPercent"
 "V036_POST_STOP_DEADLINE_MISSES=$deadlineMisses"
