@@ -12520,3 +12520,65 @@ capture RuntimeStatus and the tail of
 `%TEMP%\InlineEQ_ASIO_Phase5_v0_35.log` around the rate transition. Do not
 continue the sweep or patch runtime behavior until that lifecycle evidence is
 reviewed.
+
+### v0.35 44.1 kHz transition lifecycle clarified: fresh bank prepared, buffer became 32
+
+Owner captured live RuntimeStatus and the transition log without changing the
+44.1-kHz state.
+
+RuntimeStatus:
+
+```text
+streamActive=1
+sampleRate=44100.000000
+bufferSize=32
+inputLatency=115
+outputLatency=114
+outputChannels=0,1
+outputEntries=2,3
+sampleType=18
+activeGeneration=1
+activeSourceFnv1a64=7A3D83EE12CE8281
+activePreampDb=-5.800000
+requestedEnabled=1
+appliedEnabled=1
+callbackCount=241020
+callbackAverageUs=51.378
+callbackMaximumUs=248.200
+callbackDeadlineUs=725.624
+callbackMaximumLoadPercent=34.21
+callbackDeadlineMisses=0
+callbackBankSwitches=0
+callbackBypassTransitions=0
+callbackBypassedBlocks=0
+callbackStateResets=0
+```
+
+Transition log proves a full lifecycle:
+
+```text
+96k/64: stop rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+96k/64: disposeBuffers rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+createBuffers ... bufferSize=32
+EQ prepared ... sampleRate=44100 bufferSize=32 ... generation=1 ...
+live preset + preview control ready sampleRate=44100.000000 ...
+createBuffers shadowBridge=1 -> rc=0 latencyRc=0 inLatency=115 outLatency=114
+start rc=0 bridgeFaultCode=0 bridgeFaultCount=0
+```
+
+**Confirmed:** the original hypothesis that the host failed to recreate buffers
+is false. The host/backend completed stop/dispose/create/start, v0.35 built and
+published a fresh 44.1-kHz coefficient bank, and the stream is active with zero
+deadline misses.
+
+**Confirmed:** the recreated 44.1-kHz stream is 32 frames, not the 64 frames
+assumed by the Stage-1 sweep. 32 is outside the declared 13-size product target
+set.
+
+**Unknown:** whether the owner's audible loss of EQ is caused by the unexpected
+32-frame mode or by a separate 44.1-kHz runtime problem.
+
+**Current single frontier:** isolate rate from buffer size by keeping 44.1 kHz
+and explicitly selecting a 64-sample Yamaha mode if available. After stream
+recreation, require RuntimeStatus=44100/64 and test audible EQ OFF/ON. Do not
+continue the broader rate sweep until this A/B isolation is resolved.
