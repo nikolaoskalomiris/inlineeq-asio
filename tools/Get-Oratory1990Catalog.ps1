@@ -157,7 +157,7 @@ function Get-DownloadUri {
             return "$SourceUrl&dl=1"
         }
 
-        return "$SourceUrl?dl=1"
+        return "${SourceUrl}?dl=1"
     }
 
     return $SourceUrl
