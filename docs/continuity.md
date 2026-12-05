@@ -14985,15 +14985,16 @@ Contract:
 docs/v0.39-release-universality-v1.md
 ~~~
 
-**Current single frontier:** integrate original InlineEQ
-application/control-panel/installer icon resources and release-facing Windows
-version information into the isolated v0.39 successor before its first owner
-build. This prevents accepting a panel binary hash and immediately invalidating
-it with an icon-only rebuild.
+**Current single frontier:** provide the original reviewed
+`resources\InlineEQ.ico` artwork. The v0.39 resource wiring is complete:
+the control-panel EXE embeds icon/version metadata, the Win32 window class loads
+the project icon, and both CMake and build.ps1 fail closed when the ICO is
+missing. Canonical branding contract:
+`docs/branding-resources-v1.md`.
 
-After branding resources are committed, owner clean-build v0.39 with all ASIO
-users closed and accepted v0.38 left registered. Do not register v0.39 until
-the complete transcript and exact artifact identities are reviewed.
+After the icon is committed, owner clean-build v0.39 with all ASIO users closed
+and accepted v0.38 left registered. Do not register v0.39 until the complete
+transcript and exact artifact identities are reviewed.
 
 If the build passes, one bounded UR22mkII 96 kHz / 64-sample regression is
 required because startup/filter-count semantics changed. No broad
