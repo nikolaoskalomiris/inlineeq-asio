@@ -1680,3 +1680,28 @@ See docs/v0.34-controlled-live-substitution.md.
 **Active gate:** Yamaha 96 kHz / 64 regression with v0.34, clean bridge fault
 summary, then mandatory rollback drill. Do not generalize rates/backends until
 this closes.
+
+## 2026-12-05 current authoritative Phase 4 frontier
+
+The accepted v0.39 release staging gate is closed on the owner Windows machine.
+The stage manifest SHA256 is
+`859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34`
+and all staged payload/source-preset gates passed.
+
+A first NSIS 3.13 installer source candidate has been implemented without
+changing the accepted realtime/DSP runtime. It includes immutable payload
+re-verification, direct 64-bit registration authoring, migration
+classification, active-runtime exclusion, same-volume rollback, HKCU
+preservation, uninstall identity pinning and canonical audit reuse.
+
+**Active gate:** owner Windows PowerShell 5.1 source/parser validation followed
+by an exact NSIS 3.13 build via:
+
+~~~powershell
+.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
+~~~
+
+Do not execute the generated setup until its build transcript, byte count and
+SHA256 are reviewed. After that review, run the installer acceptance matrix in
+`docs/installer-lifecycle-v1.md`, including injected rollback and uninstall /
+reinstall cases.
