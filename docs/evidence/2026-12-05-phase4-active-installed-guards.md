@@ -1,7 +1,7 @@
 # Phase 4 active installed-release guards
 
 Date: 2026-12-05
-Status: active install PASS; active uninstall state guard PASS, worker exit proof pending
+Status: PASS
 
 ## Persisted user-state baseline
 
@@ -60,7 +60,28 @@ semantics: the originally launched installed uninstaller is a stub which starts
 a temporary worker, and the worker's `SetErrorLevel` is not propagated to that
 outer process.
 
-Remaining proof for this gate: inspect
-`%TEMP%\InlineEQ-ASIO-Installer-Uninstall.log`, then repeat the active
-rejection with `/S _?=<install root>` so the actual worker exit code is directly
-observable. Expected transaction worker exit is 30.
+Worker log evidence:
+
+~~~text
+FAIL code=30 message=InlineEQ backend is active. Close ASIO hosts and the hardware panel before continuing.
+FINAL_FAILURE=InlineEQ backend is active. Close ASIO hosts and the hardware panel before continuing.
+~~~
+
+Deterministic worker invocation:
+
+~~~text
+uninstall.exe /S _?=C:\Program Files\InlineEQ ASIO
+ACTIVE_UNINSTALL_WORKER_EXIT=30
+UNINSTALL_WORKER_REJECT_USER_STATE_UNCHANGED=True
+INSTALL_ROOT_STILL_PRESENT=True
+UNINSTALLER_STILL_PRESENT=True
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+transaction residue none
+~~~
+
+Decision: **PASS**.
+
+Both active installed-release guards are now closed. The next lifecycle gate is
+idle repair with deliberate installer-owned drift and exact user-state
+preservation.
