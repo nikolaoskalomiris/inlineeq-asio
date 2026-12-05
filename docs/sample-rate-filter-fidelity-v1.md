@@ -1,6 +1,6 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **v0.37 deterministic build PASS; controlled Yamaha live-equivalence gate pending**
+Status: **v0.37 accepted canonical runtime; Phase 5 headroom-claim precision active**
 
 Date: 2026-12-05
 
@@ -172,6 +172,24 @@ The runtime applies preset preamp before the biquad cascade.
 peaks/interactions and gives a digital sample-headroom recommendation.
 
 **Not claimed:** this is not reconstructed intersample/true-peak protection.
+
+
+Accepted v0.37 live equivalence:
+
+~~~text
+96 kHz / 64 samples
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+maxLoadPct=47.79
+deadlineMisses=0
+postStopCallbackCount=198201
+stop/dispose rc=0
+bridgeFaultCount=0
+~~~
+
+The headroom terms in this contract are explicitly **modeled steady-state
+digital sample headroom** terms. They must not be presented as a true-peak,
+intersample-peak or DAC-output guarantee.
 
 ## v0.37 build gate
 
