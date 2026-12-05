@@ -12923,3 +12923,72 @@ shadowPostActiveCommitNonzeroBlocks
 
 Do not resume broad rate/buffer qualification until this distinguishes a late
 host shadow write from backend-direct/pointer-handoff behavior.
+
+### v0.35 second shadow-order A/B: no late shadow write at 44.1 kHz
+
+Owner substituted the pinned second diagnostic candidate:
+
+```text
+bytes 256000
+SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
+```
+
+Registration Status and Candidate substitution both passed with canonical
+metadata preserved and only 64-bit `InprocServer32` changed.
+
+New A/B telemetry:
+
+```text
+44100 / 32:
+  eqProcessedBlocks=108142
+  eqChangedBlocks=0
+  sourceNonzeroBlocks=0
+  timeInfoCalls=108969
+  directProcessTrue=108969
+  returnAlreadyCommitted=108969
+  outputReadyActiveCommit=108969
+  backendPreCommitNonzeroBlocks=0
+  shadowPostCallbackNonzeroBlocks=0
+  shadowPostActiveCommitNonzeroBlocks=0
+
+48000 / 32:
+  eqProcessedBlocks=41691
+  eqChangedBlocks=35632
+  sourceNonzeroBlocks=35072
+  timeInfoCalls=42831
+  directProcessTrue=42831
+  returnAlreadyCommitted=42816
+  outputReadyActiveCommit=42816
+  backendPreCommitNonzeroBlocks=0
+  shadowPostCallbackNonzeroBlocks=36212
+  shadowPostActiveCommitNonzeroBlocks=36212
+```
+
+**Confirmed:** the 44.1-kHz host does not write the selected proxy shadow half
+before `outputReady()`, nor does it write that selected shadow half later before
+the forwarded callback returns. The late-shadow-write hypothesis is therefore
+rejected.
+
+**Confirmed:** the selected Yamaha destination is also zero at the moment the
+proxy commits at 44.1 kHz.
+
+**Confirmed source comparison:** accepted v0.33 exposes Yamaha backend buffer
+pointers directly to the host and processes those buffers after host callback
+return. v0.35 instead exposes proxy-owned shadow buffers for the selected pair.
+The shadow bridge is therefore the principal architectural difference now
+correlated with the failed-rate behavior.
+
+**Unknown / evidence contradiction:** owner still hears clean program audio at
+44.1 kHz even though the selected InlineEQ shadow and selected Yamaha destination
+observed by the proxy contain no program samples. Before another binary rebuild,
+the physical monitoring route must be isolated to prove whether the audible
+signal actually depends on A1/InlineEQ or is arriving through another concurrent
+output path.
+
+**Current single frontier:** with the current 9068E8... candidate, perform one
+44.1/32 route-isolation check with no other hardware/output route able to reach
+the same monitors/headphones. If removing A1/InlineEQ from the test signal stops
+audio, the contradiction is real and the next diagnostic must instrument
+buffer-index/pointer mapping. If audio remains, the audible 44.1-kHz signal is
+outside the selected InlineEQ A1 path and the rate-EQ symptom must be reclassified
+before further proxy changes.
