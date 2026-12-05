@@ -36,6 +36,9 @@ foreach ($line in Get-Content -LiteralPath $LogPath) {
             OutputReadyActiveCommit = $null
             OutputReadyDeferredCommit = $null
             OutputReadyForwardDirect = $null
+            BackendPreCommitNonzeroBlocks = $null
+            ShadowPostCallbackNonzeroBlocks = $null
+            ShadowPostActiveCommitNonzeroBlocks = $null
         }
         $streams += $current
         continue
@@ -45,7 +48,7 @@ foreach ($line in Get-Content -LiteralPath $LogPath) {
         continue
     }
 
-    if ($line -match 'callback publication telemetry eqProcessedBlocks=(\d+) eqChangedBlocks=(\d+) sourceNonzeroBlocks=(\d+) bufferSwitchCalls=(\d+) timeInfoCalls=(\d+) directProcessTrue=(\d+) directProcessFalse=(\d+) returnCommitNow=(\d+) returnDeferred=(\d+) returnAlreadyCommitted=(\d+) outputReadyActiveCommit=(\d+) outputReadyDeferredCommit=(\d+) outputReadyForwardDirect=(\d+)') {
+    if ($line -match 'callback publication telemetry eqProcessedBlocks=(\d+) eqChangedBlocks=(\d+) sourceNonzeroBlocks=(\d+) bufferSwitchCalls=(\d+) timeInfoCalls=(\d+) directProcessTrue=(\d+) directProcessFalse=(\d+) returnCommitNow=(\d+) returnDeferred=(\d+) returnAlreadyCommitted=(\d+) outputReadyActiveCommit=(\d+) outputReadyDeferredCommit=(\d+) outputReadyForwardDirect=(\d+)(?: backendPreCommitNonzeroBlocks=(\d+) shadowPostCallbackNonzeroBlocks=(\d+) shadowPostActiveCommitNonzeroBlocks=(\d+))?') {
         $current.EqProcessedBlocks = [UInt64]$matches[1]
         $current.EqChangedBlocks = [UInt64]$matches[2]
         $current.SourceNonzeroBlocks = [UInt64]$matches[3]
@@ -59,6 +62,12 @@ foreach ($line in Get-Content -LiteralPath $LogPath) {
         $current.OutputReadyActiveCommit = [UInt64]$matches[11]
         $current.OutputReadyDeferredCommit = [UInt64]$matches[12]
         $current.OutputReadyForwardDirect = [UInt64]$matches[13]
+
+        if ($matches.Count -ge 17 -and $matches[14] -ne '') {
+            $current.BackendPreCommitNonzeroBlocks = [UInt64]$matches[14]
+            $current.ShadowPostCallbackNonzeroBlocks = [UInt64]$matches[15]
+            $current.ShadowPostActiveCommitNonzeroBlocks = [UInt64]$matches[16]
+        }
     }
 }
 
@@ -87,6 +96,9 @@ foreach ($stream in $diagnosticStreams) {
     "V035_PUBLICATION_OUTPUT_READY_ACTIVE_COMMIT=$($stream.OutputReadyActiveCommit)"
     "V035_PUBLICATION_OUTPUT_READY_DEFERRED_COMMIT=$($stream.OutputReadyDeferredCommit)"
     "V035_PUBLICATION_OUTPUT_READY_FORWARD_DIRECT=$($stream.OutputReadyForwardDirect)"
+    "V035_PUBLICATION_BACKEND_PRECOMMIT_NONZERO_BLOCKS=$($stream.BackendPreCommitNonzeroBlocks)"
+    "V035_PUBLICATION_SHADOW_POST_CALLBACK_NONZERO_BLOCKS=$($stream.ShadowPostCallbackNonzeroBlocks)"
+    "V035_PUBLICATION_SHADOW_POST_ACTIVE_COMMIT_NONZERO_BLOCKS=$($stream.ShadowPostActiveCommitNonzeroBlocks)"
 
     if ($stream.SourceNonzeroBlocks -gt 0 -and
         $stream.EqChangedBlocks -gt 0) {
