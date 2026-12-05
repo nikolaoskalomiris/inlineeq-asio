@@ -3146,7 +3146,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
 {
     eqReady_ = false;
     callbackTelemetryReady_ = false;
-    sampleRateGate_.clear();
+    sampleRateGate_.resetForStream();
     outputEntryL_ = -1;
     outputEntryR_ = -1;
     eqBufferSize_ = 0;
