@@ -569,6 +569,9 @@ if (-not $proxySourceText.Contains('InlineEqFilterDesign::design') -or
 }
 Write-Host 'FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS' -ForegroundColor Green
 
+$controlPanelSource = Join-Path $PSScriptRoot 'src\InlineEqControlPanel.cpp'
+$controlPanelSourceText = Get-Content -LiteralPath $controlPanelSource -Raw
+
 $filterCapacityHeader = Join-Path $PSScriptRoot 'src\FilterCapacity.h'
 $filterCapacityText = Get-Content -LiteralPath $filterCapacityHeader -Raw
 $previewControlHeader = Join-Path $PSScriptRoot 'src\PreviewControl.h'
