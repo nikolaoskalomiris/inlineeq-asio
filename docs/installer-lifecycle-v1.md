@@ -60,6 +60,21 @@ InlineEQ-ASIO-Setup-<version>-x64.exe
 
 It is acceptable for the installer executable to be unsigned.
 
+### Repo-local NSIS toolchain bootstrap
+
+The canonical release build does not require a machine-wide NSIS installation
+and does not commit third-party NSIS binaries into Git. When no explicit
+`-MakeNsisPath` is supplied, the build invokes `tools/Bootstrap-Nsis.ps1`,
+which downloads the official NSIS 3.13 portable ZIP from the NSIS SourceForge
+project, verifies archive SHA256
+`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`,
+and extracts it into ignored repo-local `.tools/nsis/nsis-3.13/` storage.
+
+The bootstrap then verifies that `makensis.exe /VERSION` reports exactly 3.13.
+An explicit `-MakeNsisPath` remains a developer/offline override, but the
+reviewed release path is the pinned bootstrap so the compiler distribution is
+transitively identified by the reviewed archive hash.
+
 ## Reviewed runtime baseline
 
 Current accepted development runtime:
@@ -619,11 +634,16 @@ The Publisher value remains an owner release-identity choice and is therefore a
 required build argument rather than an invented default.
 
 **Current single gate:** on the owner Windows/PowerShell 5.1 environment, pull
-the installer source, install/use exactly NSIS 3.13, then run:
+the installer source, rerun `tools/Test-InlineEqInstallerSource.ps1`, then use
+the default pinned NSIS bootstrap path by running:
 
 ~~~powershell
 .\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
 ~~~
+
+No separate NSIS installation is required for this default path. The first
+build downloads and verifies NSIS 3.13 into ignored repo-local `.tools/`;
+subsequent builds reuse that verified cache.
 
 Review the complete parser/source/build transcript plus the emitted setup
 SHA256 before executing the setup EXE. The acceptance matrix above remains the
