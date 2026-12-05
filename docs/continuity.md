@@ -15233,10 +15233,32 @@ transaction residue none
 Evidence:
 `docs/evidence/2026-12-05-phase4-active-installed-guards.md`.
 
-**Current single frontier:** with all ASIO hosts/control panels closed, perform
-an idle repair test against deliberate installer-owned drift while preserving
-the exact Yamaha backend configuration and durable Oratory CurrentPreset.
-After repair closes, continue to successful uninstall/absence audit/reinstall,
-normal user-state preservation, recognized-manual migration while idle, and
-deterministic rollback injection. Only then merge PR #1 into `main` and delete
-the temporary branch.
+### Phase 4 idle repair passed
+
+With all ASIO hosts/control panels idle, the owner deliberately corrupted the
+installer-owned `THIRD_PARTY_NOTICES.txt` and removed the Start Menu shortcut.
+Silent repair returned 0, restored the exact 2258-byte notice identity, recreated
+the shortcut, preserved canonical Registry64 / empty Registry32 state, and
+preserved the exact Yamaha backend + durable Oratory CurrentPreset fingerprint.
+
+~~~text
+IDLE_REPAIR_EXIT=0
+REPAIR_USER_STATE_UNCHANGED=True
+REPAIRED_NOTICE_PASS=True
+REPAIRED_SHORTCUT_PRESENT=True
+INLINEEQ_REGISTRATION_AUDIT=PASS
+PHASE4_ROLLBACK_CLEANUP=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-idle-repair.md`.
+
+**Current single frontier:** while the system remains idle, perform a normal
+successful silent uninstall. Require installer-owned machine state/files/
+shortcut to disappear while the exact Yamaha backend + durable Oratory user
+state remains unchanged. Run the absent-registration audit, then reinstall the
+same accepted setup and verify the preserved user state remains exact. After
+that continue to recognized-manual migration and deterministic rollback
+injection. Only then merge PR #1 into `main` and delete the temporary branch.
