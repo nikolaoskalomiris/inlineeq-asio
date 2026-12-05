@@ -12412,3 +12412,29 @@ Audio remained clean and the EQ effect toggled/restored as expected.
 **Current single frontier:** run the inherited Listen preview/restore regression
 in the same active 96/64 stream, using the full v0.35 control panel and one
 bounded temporary edit. Do not Apply during the preview test.
+
+### v0.35 inherited Listen/editor regression passed at 96 kHz / 64 samples
+
+With the v0.35 candidate live at the inherited reference stream, owner confirmed:
+
+```text
+Listen ON preview with temporary preamp edit = PASS
+Listen OFF restored committed runtime state = PASS
+Audio remained clean = PASS
+Reset restored staged model = PASS
+Dragging while Listen active = PASS
+Hard bypass = PASS
+Update controls = PASS
+Numeric field normalization = PASS
+```
+
+This confirms that the inherited preview/restore and editor interaction paths
+remain operational under the multi-rate v0.35 candidate at 96 kHz / 64 samples.
+
+**Current single frontier:** explicitly close the remaining inherited control
+checks at the same reference stream:
+1. Apply a bounded valid staged change and confirm the committed runtime changes
+   cleanly.
+2. Open/close Hardware Panel through InlineEQ and confirm the Yamaha panel opens
+   without competing-backend ownership or audio corruption.
+Do not change sample rate or buffer size until those two checks pass.
