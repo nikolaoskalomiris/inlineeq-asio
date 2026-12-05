@@ -50,5 +50,11 @@ release build uses `tools/Bootstrap-Nsis.ps1` to download the official NSIS
 repo-local `.tools/` storage. This preserves provenance without making a
 machine-wide NSIS installation a prerequisite.
 
+Do not commit the NSIS binary distribution into this repository. The canonical
+release build uses `tools/Bootstrap-Nsis.ps1` to download the official NSIS
+3.13 portable ZIP, verify its pinned SHA256, and extract it into ignored
+repo-local `.tools/` storage. This preserves provenance without making a
+machine-wide NSIS installation a prerequisite.
+
 Canonical lifecycle design:
 `docs/installer-lifecycle-v1.md`.
