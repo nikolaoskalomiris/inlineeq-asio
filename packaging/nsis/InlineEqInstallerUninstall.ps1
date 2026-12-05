@@ -21,12 +21,12 @@ function Invoke-UninstallTransaction {
     Assert-RegisteredProxyModuleNotLoaded -DllPath $classification.State64.InprocServer32
     Assert-InstallerExecutablesClosed -Root $installRoot
 
-    $manifest = Read-ReleaseManifest -Root $installRoot
-    $installedVersion = [string]$manifest.productVersion
-    Assert-ManifestContract -Manifest $manifest -ExpectedVersion $installedVersion
-    # The exact validated manifest is the uninstall ownership ledger. Corrupt
-    # or missing owned payload files do not prevent uninstall; unknown files are
-    # never moved/deleted by this transaction.
+    $installedVersion = Get-InstalledVersion -Root $installRoot
+    # v1 is pinned to one reviewed v0.39 payload set. Use that fixed ledger for
+    # destructive ownership decisions so a missing/corrupt installed manifest
+    # cannot prevent uninstall. Unknown paths are never moved or deleted.
+    Write-InstallerLog ('UNINSTALL_PRODUCT_VERSION=' + $installedVersion)
+    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=PINNED_V039'
     Assert-InstalledUninstallerIdentity -Root $installRoot
 
     $tombstone = $installRoot + '.__uninstall'
@@ -50,17 +50,23 @@ function Invoke-UninstallTransaction {
         # hash in manifest.files. Move it explicitly so successful uninstall
         # leaves only the generated uninstaller for NSIS to delete afterward.
         $manifestSource = Join-Path $installRoot 'InlineEqReleaseManifest.json'
-        $manifestDestination = Join-Path $tombstone 'InlineEqReleaseManifest.json'
-        Move-Item -LiteralPath $manifestSource -Destination $manifestDestination -ErrorAction Stop
-        $moved.Add([pscustomobject]@{
-            Source = $manifestSource
-            Destination = $manifestDestination
-        })
-        Write-InstallerLog 'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS'
-
-        foreach ($entry in @($manifest.files))
+        if (Test-Path -LiteralPath $manifestSource -PathType Leaf)
         {
-            $relative = ([string]$entry.path).Replace('/', '\')
+            $manifestDestination = Join-Path $tombstone 'InlineEqReleaseManifest.json'
+            Move-Item -LiteralPath $manifestSource -Destination $manifestDestination -ErrorAction Stop
+            $moved.Add([pscustomobject]@{
+                Source = $manifestSource
+                Destination = $manifestDestination
+            })
+            Write-InstallerLog 'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS'
+        }
+        else
+        {
+            Write-InstallerLog 'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE'
+        }
+
+        foreach ($relative in @($expectedPinnedPayload.Keys))
+        {
             $source = Resolve-ContainedPath -Root $installRoot -RelativePath $relative
             if (-not (Test-Path -LiteralPath $source -PathType Leaf))
             {
