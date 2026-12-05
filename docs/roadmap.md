@@ -277,7 +277,7 @@ Normal use now leaves v0.35 registered. No Candidate switch is required on start
 
 The v0.36 build contains a deterministic `InlineEqSampleFormatProbe` with compile-time enum assertions against the owner's pinned local SDK plus byte-vector, round-trip, saturation/range, DSD-rejection and non-finite sanitization tests. The proxy source gate rejects reintroduction of the old Int32LSB-only transport assumptions. Registration/unregistration remains disabled.
 
-**Active bounded subtask:** owner clean-build v0.36 with the established pinned ASIO SDK. Do not roll back, unregister or switch the accepted v0.35 runtime before this build: v0.36 uses a distinct tree, build directory and DLL identity. Require all inherited v0.35 gates plus `SAMPLE_FORMAT_PCM_ADAPTERS=PASS`, `SAMPLE_FORMAT_ADAPTER_TESTS=PASS`, and `SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS`. If the build passes, capture the exact v0.36 DLL byte count/SHA256 before authoring any live substitution.
+**Active bounded subtask:** owner clean-build v0.36 with the established pinned ASIO SDK. Do not roll back, unregister or switch the accepted v0.35 runtime before this build: v0.36 uses a distinct tree, build directory and DLL identity. Require all inherited v0.35 gates plus `SAMPLE_FORMAT_PCM_ADAPTERS=PASS`, `SAMPLE_FORMAT_ADAPTER_TESTS=PASS`, `SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS`, and `SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS`. If the build passes, capture the exact v0.36 DLL byte count/SHA256 before authoring any live substitution.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
