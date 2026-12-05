@@ -25,6 +25,7 @@
 #include "RuntimeStatusMath.h"
 #include "BackendSelection.h"
 #include "PresetLoader.h"
+#include "PresetPersistence.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1007,16 +1008,53 @@ ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)
     presetLoaded_ = false;
 
     std::string presetError;
-    if (!InlineEqPreset::loadPresetNextToModule(
-            g_module, L"presets\\DT770-Oratory1990.json",
-            preset_, presetError))
+    std::wstring currentPresetPath;
+
+    const auto currentPresetResult =
+        InlineEqPresetPersistence::loadCurrentPreset(
+            preset_,
+            currentPresetPath,
+            presetError);
+
+    if (currentPresetResult ==
+        InlineEqPresetPersistence::LoadResult::Loaded)
     {
-        setError(presetError.c_str());
-        appendLog("preset load failed error=%s", presetError.c_str());
-        return ASIOFalse;
+        presetLoaded_ = true;
+        appendLog(
+            "startup preset source=current path=%ls",
+            currentPresetPath.c_str());
+    }
+    else
+    {
+        if (currentPresetResult ==
+            InlineEqPresetPersistence::LoadResult::Invalid)
+        {
+            appendLog(
+                "current preset invalid path=%ls error=%s fallback=neutral",
+                currentPresetPath.c_str(),
+                presetError.c_str());
+        }
+
+        presetError.clear();
+
+        if (!InlineEqPreset::loadPresetNextToModule(
+                g_module,
+                L"presets\\InlineEQ-Neutral.json",
+                preset_,
+                presetError))
+        {
+            setError(presetError.c_str());
+            appendLog(
+                "neutral preset load failed error=%s",
+                presetError.c_str());
+            return ASIOFalse;
+        }
+
+        presetLoaded_ = true;
+        appendLog(
+            "startup preset source=neutral");
     }
 
-    presetLoaded_ = true;
     appendLog(
         "preset loaded schema=%d name=%s preampDb=%.6f filters=%zu "
         "sourceFnv1a64=%016llX path=%ls",
@@ -1327,7 +1365,8 @@ double YamahaA1InlineEQProxy::processBiquad(
 }
 
 std::uint64_t YamahaA1InlineEQProxy::computeFilterStateSignature(
-    const std::array<BiquadCoefficients, kEqBandCount>& coefficients)
+    const std::array<BiquadCoefficients, kMaxEqBandCount>& coefficients,
+    std::size_t filterCount)
 {
     constexpr std::uint64_t kOffset = 14695981039346656037ull;
     constexpr std::uint64_t kPrime = 1099511628211ull;
@@ -1350,8 +1389,18 @@ std::uint64_t YamahaA1InlineEQProxy::computeFilterStateSignature(
         }
     };
 
-    for (const BiquadCoefficients& c : coefficients)
+    hash ^=
+        static_cast<std::uint64_t>(
+            filterCount);
+    hash *= kPrime;
+
+    for (std::size_t index = 0;
+         index < filterCount;
+         ++index)
     {
+        const BiquadCoefficients& c =
+            coefficients[index];
+
         mixDouble(c.b0);
         mixDouble(c.b1);
         mixDouble(c.b2);
@@ -1409,7 +1458,8 @@ std::uint64_t YamahaA1InlineEQProxy::computePreviewSignature(
     mixDouble(payload.preampDb);
 
     for (std::size_t index = 0;
-         index < InlineEqPreviewControl::kFilterCount;
+         index < static_cast<std::size_t>(
+             payload.filterCount);
          ++index)
     {
         const auto& filter =
@@ -2269,12 +2319,13 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
         }
     }
 
-    if (payload.filterCount !=
-        static_cast<LONG>(
-            InlineEqPreviewControl::kFilterCount))
+    if (payload.filterCount < 0 ||
+        static_cast<std::size_t>(
+            payload.filterCount) >
+            InlineEqPreviewControl::kMaxFilterCount)
     {
         responseMessage =
-            L"Preview filter count is unsupported";
+            L"Preview filter count exceeds runtime capacity";
         return false;
     }
 
@@ -2313,10 +2364,12 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
 
     candidate.filters.clear();
     candidate.filters.reserve(
-        InlineEqPreviewControl::kFilterCount);
+        static_cast<std::size_t>(
+            payload.filterCount));
 
     for (std::size_t index = 0;
-         index < InlineEqPreviewControl::kFilterCount;
+         index < static_cast<std::size_t>(
+             payload.filterCount);
          ++index)
     {
         InlineEqPreset::FilterDefinition filter;
@@ -2361,7 +2414,7 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
             candidate,
             livePresetSampleRate_,
             livePresetChannels_,
-            kEqBandCount,
+            kMaxEqBandCount,
             error))
     {
         responseMessage =
@@ -2385,6 +2438,8 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
     // separate semantic signature and never overloads the file-byte identity.
     prepared.sourceFnv1a64 =
         committedParameterBank_.sourceFnv1a64;
+    prepared.filterCount =
+        candidate.filters.size();
 
     for (std::size_t band = 0;
          band < candidate.filters.size();
@@ -2407,7 +2462,8 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
 
     prepared.filterStateSignature =
         computeFilterStateSignature(
-            prepared.coefficients);
+            prepared.coefficients,
+            prepared.filterCount);
 
     // Continuous Listen automation preserves IIR history. Apply and restore
     // retain the established one-time block-boundary reset policy.
@@ -2517,7 +2573,7 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
             candidate,
             livePresetSampleRate_,
             livePresetChannels_,
-            kEqBandCount,
+            kMaxEqBandCount,
             error))
     {
         responseMessage =
@@ -2552,6 +2608,8 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
         std::pow(10.0, candidate.preampDb / 20.0);
     prepared.sourceFnv1a64 =
         candidate.sourceFnv1a64;
+    prepared.filterCount =
+        candidate.filters.size();
     prepared.resetStateOnGenerationChange =
         true;
 
@@ -2574,7 +2632,9 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
     }
 
     prepared.filterStateSignature =
-        computeFilterStateSignature(prepared.coefficients);
+        computeFilterStateSignature(
+            prepared.coefficients,
+            prepared.filterCount);
 
     unsigned publishedBankIndex = 0;
     if (!publishPreparedParameterBank(
@@ -3179,12 +3239,12 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         return false;
     }
 
-    if (preset_.filters.size() != kEqBandCount)
+    if (preset_.filters.size() > kMaxEqBandCount)
     {
-        setError("InlineEQ current runtime supports exactly 10 filters");
+        setError("InlineEQ preset exceeds the runtime filter capacity");
         appendLog(
-            "EQ runtime gate rejected filterCount=%zu expected=%zu",
-            preset_.filters.size(), kEqBandCount);
+            "EQ runtime gate rejected filterCount=%zu maximum=%zu",
+            preset_.filters.size(), kMaxEqBandCount);
         return false;
     }
 
@@ -3829,7 +3889,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             bank.preampLinear;
 
         for (std::size_t bandIndex = 0;
-             bandIndex < kEqBandCount;
+             bandIndex < bank.filterCount;
              ++bandIndex)
         {
             processedLeft =
