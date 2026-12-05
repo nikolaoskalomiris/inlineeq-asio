@@ -12701,3 +12701,56 @@ Parser:
 candidate to accepted v0.33, rebuild the instrumented v0.35 source, capture the
 new DLL SHA256/size, pin that diagnostic binary in the controlled substitution
 tool, then compare one failed rate against one known-good rate.
+
+### v0.35 publication-diagnostic rebuild passed and new candidate pinned
+
+Owner first performed the mandatory controlled rollback from the prior v0.35
+candidate to accepted v0.33. Both pre/post registration audits passed and only
+the canonical 64-bit `InprocServer32` value changed.
+
+Instrumented source was then built from:
+
+```text
+git HEAD ad4ef74f4556d642639ed73dd01522299d6dd611
+```
+
+Build gates included:
+
+```text
+MULTIRATE_HEADROOM_TESTS=PASS
+CALLBACK_COMPLETION_STATE_TESTS=PASS
+SAMPLE_RATE_TARGET_POLICY=PASS
+SAMPLE_RATE_REALTIME_GATE=PASS
+SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
+SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS
+SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
+CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+Build succeeded.
+```
+
+New diagnostic candidate identity:
+
+```text
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 AFDEEBC41053F5F0DADB57F48C24D06FBC6B0EDAA6A1AF18A7BE06EE46B06118
+```
+
+The controlled switch tool now pins this exact diagnostic identity.
+
+**Current single frontier:** substitute the newly pinned diagnostic candidate,
+then compare only:
+- 44.1 kHz / 32 samples (known audible-EQ FAIL);
+- 48 kHz / 32 samples (known audible-EQ PASS).
+
+For each stream, preserve continuous program audio and verify the expected
+audible EQ result. After the stream is stopped/recreated, parse the new
+post-stop `callback publication telemetry` with
+`tools/Summarize-InlineEqV035PublicationTelemetry.ps1`.
+
+Do not resume the six-rate sweep or buffer qualification until the A/B
+publication telemetry identifies where processed samples cease to reach the
+audible hardware path.
