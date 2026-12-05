@@ -40,3 +40,7 @@ ASIO_SDK*/
 *.suo
 .DS_Store
 Thumbs.db
+
+# Packaging outputs
+packaging/stage/
+packaging/out/
