@@ -38,11 +38,14 @@ only as rollback/recovery evidence. Future runtime development must use a
 distinct successor artifact rather than overwrite the registered canonical DLL
 in place.
 
-The current unregistered successor is
+The current unregistered/live-test successor is
 `production/phase5-sample-format-v0.36/`. It generalizes the selected output
 transport across the ASIO 2.3 PCM sample representations while keeping DSD
-explicitly fail-closed. v0.36 builds to a distinct `InlineEqAsioProxyV036.dll`
-and does not replace the accepted v0.35 artifact during its build/test gate.
+explicitly fail-closed. Its owner clean build passed from source commit
+`1885abfac136df09403f18881a45b7fb5d0fb05b`; the pinned
+`InlineEqAsioProxyV036.dll` is 261120 bytes with SHA256
+`C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0`.
+Accepted v0.35 remains canonical until the bounded Yamaha live regression passes.
 
 ## Repository layout
 
