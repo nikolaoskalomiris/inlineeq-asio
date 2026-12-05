@@ -2,7 +2,7 @@
 
 Date: 2026-12-05
 
-Status: **owner clean build PASS; controlled Yamaha live-equivalence gate pending**
+Status: **accepted canonical runtime; automated and manual Yamaha acceptance PASS**
 
 ## Source/build identity
 
@@ -214,33 +214,32 @@ Phase 5 step 3 is closed. The next ordered item is precise clipping/headroom
 claim definition.
 
 
-## Acceptance correction: manual control result not yet recorded
+## Manual-control acceptance closure
 
-The automated live-equivalence and shutdown data above remain valid.
-
-However, the owner transcript contains only the command used to launch
-`InlineEqControlPanel.exe`; it does not explicitly state that the required
-manual behaviors passed.
-
-The following remain **Unknown** until owner confirmation:
+The earlier correction above was appropriate while the owner observation was
+missing. The owner has now explicitly confirmed that the already-recorded v0.37
+live session passed all four required inherited behaviors:
 
 ~~~text
-EQ OFF/ON
-Listen preview/restore
-Apply
-Hardware Panel
+EQ OFF/ON: PASS
+Listen preview/restore: PASS
+Apply: PASS
+Hardware Panel: PASS
 ~~~
 
-Accordingly, any earlier wording in this evidence file that called v0.37
-canonical/promotion-complete is superseded by this correction.
+No rebuild or repeat timing sweep was required because this confirmation applies
+to the same exact D34D43... / 261120-byte v0.37 artifact and live session whose
+automated runtime/lifecycle evidence is recorded above.
 
 Current state:
 
 ~~~text
-registered runtime: v0.37 controlled candidate
-accepted canonical/rollback reference: v0.36
+registered runtime: v0.37 accepted canonical
+rollback/recovery runtime: v0.36
 automated runtime/lifecycle gate: PASS
-manual control-behavior gate: PENDING
+manual control-behavior gate: PASS
+Phase 5 step 3: CLOSED
 ~~~
 
-No rebuild or repeat timing sweep is required for this gap.
+The next ordered item is Phase 5 step 4, the isolated v0.38 headroom-claim
+successor.
