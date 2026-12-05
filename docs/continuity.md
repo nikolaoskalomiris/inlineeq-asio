@@ -15095,11 +15095,46 @@ a Windows build/source gate under `tools/`. Its transaction layer:
 - reuses `Audit-InlineEqRegistration.ps1` for canonical and absent postflight
   truth.
 
-**Current single frontier:** pull the latest installer branch, rerun the owner
-PowerShell 5.1 parser/source gate after the repo-local NSIS bootstrap addition,
-then build with the default pinned NSIS 3.13 toolchain and the final Publisher
-string. The default build path downloads the official NSIS 3.13 portable ZIP,
-verifies the pinned archive SHA256, and caches it only under ignored `.tools/`;
-no machine-wide NSIS installation is required. Paste the complete bootstrap /
-source/build transcript plus setup EXE byte count/SHA256 before running the
-installer acceptance matrix. Do not rebuild accepted v0.39.
+### Phase 4 installer build and active-runtime rejection passed
+
+Owner Windows/PowerShell 5.1 validation produced the current setup candidate:
+
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+InlineEQ-ASIO-Setup-0.39.0-x64.exe
+bytes 520389
+SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+~~~
+
+The source/build pipeline passed, including the pinned repo-local NSIS bootstrap,
+payload/manifest verification, LF/CRLF release-text identity gate, and NSIS
+transaction cleanup working-directory gate.
+
+While the accepted manual v0.39 runtime was actively streaming, silent setup
+returned the dedicated active-backend code:
+
+~~~text
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+~~~
+
+Registration remained exactly on the manual v0.39 DLL, Registry32 remained
+empty, no ARP/install-root/shortcut state appeared, and after the CWD cleanup
+fix no `C:\Program Files\InlineEQ ASIO.__*` residue remained.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-installer-active-runtime-rejection.md`.
+
+A guarded test-prep helper now exists:
+`tools/Prepare-InlineEqInstallerCleanBaseline.ps1`. It accepts only the exact
+manual v0.39 state, requires the backend/proxy to be idle, backs state up under
+ignored `.tools/installer-test-state/`, and can optionally create a pristine
+user baseline with `-PristineUserState`. It does not touch Yamaha/Steinberg or
+Voicemeeter state and has rollback if post-clean validation fails.
+
+**Current single frontier:** close Voicemeeter/ASIO hosts and hardware panels,
+run the helper with `-PristineUserState`, require absent-registration audit
+PASS, then execute the first fresh-install acceptance of the exact setup
+candidate above. Do not rebuild accepted v0.39.
