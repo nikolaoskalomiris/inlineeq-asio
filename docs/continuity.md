@@ -15074,7 +15074,10 @@ a Windows build/source gate under `tools/`. Its transaction layer:
   module path for early legacy builds that predate that mutex;
 - verifies the staged manifest plus independently pinned accepted v0.39 payload
   identities before machine mutation;
-- executes elevated transaction/audit scripts from a protected Program Files
+- extracts each setup/uninstall attempt into process-unique Program Files
+  stage/transaction siblings, preventing concurrent pre-mutation extraction
+  from clobbering another setup attempt;
+- executes elevated transaction/audit scripts from that protected Program Files
   sibling rather than a per-user temporary script path;
 - commits by same-volume directory rename, snapshots/restores installer-owned
   registration, and exposes deterministic failure injection for rollback tests;
