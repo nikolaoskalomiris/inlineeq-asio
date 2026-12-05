@@ -404,10 +404,10 @@ RequestResult submitPreview(
     if (preset.channels[0] < 0 ||
         preset.channels[1] < 0 ||
         preset.channels[0] == preset.channels[1] ||
-        preset.filters.size() != kFilterCount)
+        preset.filters.size() > kMaxFilterCount)
     {
         state.error =
-            L"Preview preset is incompatible with the fixed v0.33 payload.";
+            L"Preview preset exceeds the v2 filter capacity.";
         return RequestResult::InvalidPreset;
     }
 
