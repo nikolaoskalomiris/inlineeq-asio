@@ -1,6 +1,6 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **v0.37 accepted canonical runtime; Phase 5 headroom-claim precision active**
+Status: **v0.38 accepted canonical runtime; UR22mkII release hardening active**
 
 Date: 2026-12-05
 
@@ -9,15 +9,20 @@ Date: 2026-12-05
 The accepted canonical runtime is:
 
 ~~~text
-source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
-production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
 bytes 261120
-SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
 ~~~
 
-v0.36 has accepted Yamaha live evidence for backend-driven rate/buffer
-handling and sample type 18. Sample-format adapters for the other implemented
-PCM representations have deterministic coverage but not real-driver coverage.
+v0.38 has accepted Yamaha Steinberg USB ASIO / UR22mkII live evidence at
+96 kHz / 64 samples with sample type 18, explicit
+`EQUALIZER_APO_RBJ_Q`, zero deadline misses, clean controls and clean
+stop/dispose. v0.37 is immediate rollback/recovery.
+
+The deterministic sample-format adapters remain broader than the available
+real-driver evidence: all implemented PCM representations are covered by
+probes, while real hardware evidence currently remains Yamaha type 18.
 
 ## Backend-driven stream configuration
 
