@@ -12488,3 +12488,35 @@ The underlying one-shot
 **Current single frontier:** pull the post-build tooling/docs commits and run
 the complete guided six-rate sweep while the v0.35 candidate remains canonical
 and the Yamaha buffer remains 64 samples.
+
+### v0.35 first live rate transition exposed stale-bank lifecycle gap
+
+During Stage 1, owner changed the active Yamaha/host stream from the accepted
+96 kHz / 64-sample baseline to 44.1 kHz / 64 samples.
+
+Observed behavior:
+
+```text
+audio through InlineEQ ASIO proxy = present
+audible EQ effect = absent
+owner stopped the sweep immediately
+```
+
+**Confirmed:** this is a live-gate failure; 44.1 kHz is not accepted yet.
+
+**Strongly supported source explanation:** v0.35 atomically invalidates the
+prepared sample-rate gate on a changed-rate `setSampleRate()` result or backend
+`sampleRateDidChange()` notification. While invalid, the callback copies dry
+audio. Re-preparation currently occurs only inside `createBuffers()`.
+
+**Unknown:** whether the Potato/Yamaha transition performed a full
+`disposeBuffers()/createBuffers()` cycle. Current evidence must distinguish:
+1. no buffer recreation occurred, leaving the intended stale-rate dry bypass
+   permanently active; or
+2. recreation occurred but 44.1-kHz preparation/publication failed.
+
+**Current single frontier:** without changing the current 44.1-kHz state,
+capture RuntimeStatus and the tail of
+`%TEMP%\InlineEQ_ASIO_Phase5_v0_35.log` around the rate transition. Do not
+continue the sweep or patch runtime behavior until that lifecycle evidence is
+reviewed.
