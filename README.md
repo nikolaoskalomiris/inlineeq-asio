@@ -50,12 +50,14 @@ Nyquist cramping remains part of that compatibility mode.
 Future accepted-runtime development must use a distinct successor artifact
 rather than overwrite the registered canonical DLL in place.
 
-The active build-only successor is
-`production/phase5-headroom-claim-v0.38/`. It changes claim semantics and
-user-visible wording only: the current analysis is explicitly modeled
-steady-state digital magnitude-response headroom and is not a true-peak or
-intersample-peak guarantee. Accepted v0.37 remains registered while v0.38 is
-built and validated.
+The active controlled successor is
+`production/phase5-headroom-claim-v0.38/`. Its deterministic build passed and
+the pinned candidate is `InlineEqAsioProxyV038.dll`, 261120 bytes, SHA256
+`89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D`.
+It changes claim semantics and user-visible wording only: the current analysis
+is explicitly modeled steady-state digital magnitude-response headroom and is
+not a true-peak or intersample-peak guarantee. Accepted v0.37 remains canonical
+until the bounded Yamaha 96/64 live regression passes.
 
 ## Repository layout
 
