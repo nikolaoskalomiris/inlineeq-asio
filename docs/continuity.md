@@ -14999,3 +14999,50 @@ transcript and exact artifact identities are reviewed.
 If the build passes, one bounded UR22mkII 96 kHz / 64-sample regression is
 required because startup/filter-count semantics changed. No broad
 rate/buffer qualification matrix is repeated.
+
+
+
+### v0.39 accepted canonical; release staging is current frontier
+
+The v0.39 release-universality successor completed its bounded Yamaha
+96 kHz / 64-sample live regression and is now the canonical accepted runtime.
+
+~~~text
+source build commit 87973f4b975cc03bb9bda67118e4128e04d6c94e
+production/phase5-release-universal-v0.39/build-release-universal-x64/Release/InlineEqAsioProxyV039.dll
+bytes 273920
+SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
+~~~
+
+Immediate rollback:
+
+~~~text
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+~~~
+
+Acceptance evidence includes neutral zero-band startup, Preview protocol v2,
+one-band variable-count Apply, durable CurrentPreset restart, correct branding,
+clean audio, EQ OFF/ON, Hardware Panel, Modeled DSP headroom, zero deadline
+misses and zero callback-bridge faults across both normal shutdowns.
+
+Canonical evidence:
+
+~~~text
+docs/evidence/2026-12-05-v039-live-acceptance.md
+~~~
+
+`tools/Switch-InlineEqV039Candidate.ps1` retains its historical candidate
+filename but now treats v0.39 as accepted and v0.38 as rollback. `Candidate`
+is retained only as a compatibility alias for `Restore`.
+
+The release staging tool is updated to pin the accepted v0.39 proxy/control
+panel/backend-panel launcher and to include both the mandatory
+`presets\InlineEQ-Neutral.json` startup fallback and the source-faithful DT770
+example preset. A fresh install must never depend on a pre-existing
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`.
+
+**Current single frontier:** validate the updated PowerShell release-staging
+tool on the owner Windows environment, then implement/build the NSIS 3.13
+installer from that staged payload. Do not rebuild accepted v0.39.
