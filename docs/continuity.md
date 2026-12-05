@@ -14404,3 +14404,64 @@ registered. Clean-build v0.38:
 If and only if the complete build passes, record exact
 `InlineEqAsioProxyV038.dll` bytes/SHA256 before authoring live-substitution
 tooling.
+
+
+### Correction: v0.37 automated gate passed; manual control acceptance remains open
+
+The automated v0.37 live-equivalence evidence is valid:
+
+```text
+sampleRate=96000
+bufferSize=64
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+callbackCount=70268
+callbackMaximumUs=318.6
+callbackMaximumLoadPercent=47.79
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+postStopCallbackCount=198201
+postStopDeadlineMisses=0
+stop rc=0
+disposeBuffers rc=0
+bridgeFaultCode/count=0
+V037_STREAM_CONFIG=PASS
+V037_LIVE_REGRESSION_SHUTDOWN=PASS
+```
+
+The owner transcript also shows:
+
+```powershell
+.\production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqControlPanel.exe
+```
+
+but no explicit statement records the outcome of the required inherited manual
+control checks.
+
+**Unknown / owner confirmation required:**
+
+- EQ OFF/ON behavior;
+- Listen preview/restore;
+- Apply;
+- Hardware Panel.
+
+A process launch is not evidence that these behaviors were exercised or passed.
+
+Therefore the earlier canonical-promotion wording was premature and is
+superseded by this correction.
+
+Current lifecycle state:
+
+- v0.37 D34D43... is currently registered as the controlled candidate;
+- v0.36 C3A948... remains the accepted canonical/rollback reference;
+- no new runtime sweep or rebuild is required;
+- only the bounded manual-control confirmation remains.
+
+A v0.38 headroom-claim tree and documentation were pre-staged while reconciling
+the next roadmap item. They are **blocked** until the v0.37 manual gate closes.
+Do not build, pin, register or advance v0.38 before that confirmation.
+
+**Current single frontier:** owner confirms whether all four v0.37 manual
+behaviors passed. If yes, promote the currently registered exact D34D43...
+artifact. If any failed, close ASIO users and rollback to accepted v0.36 before
+debugging.
