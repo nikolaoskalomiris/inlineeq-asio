@@ -163,8 +163,7 @@ build-sample-format-x64
 InlineEqAsioProxyV036.dll
 ~~~
 
-**Do not roll back, unregister, or switch the accepted v0.35 runtime before this
-build.** v0.36 is unregistered and isolated by path/name. Its
+Close Potato/DAW/other ASIO hosts before the build so inherited named-object probes run in isolation. **Do not roll back, unregister, or switch the accepted v0.35 runtime before this build.** v0.36 is unregistered and isolated by path/name. The build emits `V036_BUILD_BACKEND_IDLE=PASS` before CMake. Its
 `DllRegisterServer` / `DllUnregisterServer` exports and local registration
 scripts remain fail-closed.
 
