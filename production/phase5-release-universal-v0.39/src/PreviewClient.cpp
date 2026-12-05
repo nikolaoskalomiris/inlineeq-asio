@@ -166,7 +166,7 @@ InlineEqPreviewClient::RequestResult openControl(
     if (!mapping.get())
     {
         state.error =
-            L"Preview control mapping is unavailable. Is the v0.33 proxy stream active?";
+            L"Preview control mapping is unavailable. Is the compatible InlineEQ proxy stream active?";
         return RequestResult::Unavailable;
     }
 
