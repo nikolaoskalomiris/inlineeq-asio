@@ -3,7 +3,7 @@ param(
     [ValidateSet('Status','Candidate','Rollback')]
     [string]$Action = 'Status',
 
-    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV038.dll'),
+    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
 
     [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release\InlineEqAsioProxyV038.dll')
 )
