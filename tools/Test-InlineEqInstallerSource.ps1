@@ -210,7 +210,10 @@ foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView
 }
 
 $requiredBuild = @(
-    '977B4268BFE8446405C96238EC3C12ECC80F3BD6B091D7556C41EA7D81B268D6',
+    'debb8cd262bee626c15f0c076dedb485eada0529',
+    'HEAD:tools/Stage-InlineEqRelease.ps1',
+    'PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=',
+    'PHASE4_RELEASE_STAGE_TOOL_IDENTITY_MODE=TRACKED_GIT_BLOB_PLUS_CLEAN_TREE',
     'PHASE4_RELEASE_STAGE_TOOL_IDENTITY=PASS',
     'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052',
     '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A',
@@ -262,6 +265,12 @@ if ($build.Contains("throw 'Release stage manifest does not match the owner-vali
     $helper.Contains("throw 'Release manifest does not match the owner-validated 0.39.0 staging identity.'"))
 {
     throw 'Installer must not require a non-reproducible whole-manifest SHA; immutable files and semantics are pinned independently.'
+}
+
+if ($build.Contains('977B4268BFE8446405C96238EC3C12ECC80F3BD6B091D7556C41EA7D81B268D6') -or
+    $build.Contains('releaseStageToolFile.Length -ne 11139'))
+{
+    throw 'Installer build must not pin checkout-sensitive staging-tool bytes; pin the tracked Git blob plus a clean working tree.'
 }
 
 if ($combined -match '(?i)regsvr32|DllRegisterServer|DllUnregisterServer')
