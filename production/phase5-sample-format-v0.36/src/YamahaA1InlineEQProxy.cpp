@@ -13,7 +13,7 @@
 // This v0.3 build keeps the same zero-FIFO ASIO shim, then applies the exact
 // DT770 L/R correction in-place after Potato fills the Yamaha output buffer and
 // before the backend callback returns. Coefficients and state are double
-// precision; the Yamaha ASIO boundary remains signed Int32LSB. Phase 2 v0.9
+// precision; v0.36 adapts the selected ASIO PCM boundary explicitly. Phase 2 v0.9
 // adds a non-realtime control worker for preset preparation/publication; no
 // audio FIFO or realtime logging is introduced.
 
@@ -1386,27 +1386,6 @@ double YamahaA1InlineEQProxy::processBiquad(
     s.y2 = s.y1;
     s.y1 = result;
     return result;
-}
-
-std::int32_t YamahaA1InlineEQProxy::doubleToInt32(double sample)
-{
-    // Full-scale signed Int32 normalization. Saturate explicitly at the final
-    // hardware boundary. The -5.8 dB profile preamp supplies the intended EQ
-    // headroom; saturation is only a final safety guard.
-    if (sample >= 1.0)
-        return INT32_MAX;
-    if (sample <= -1.0)
-        return INT32_MIN;
-
-    const double scaled = sample * 2147483648.0;
-    const double rounded = scaled >= 0.0 ? scaled + 0.5 : scaled - 0.5;
-    const long long value = static_cast<long long>(rounded);
-
-    if (value > INT32_MAX)
-        return INT32_MAX;
-    if (value < INT32_MIN)
-        return INT32_MIN;
-    return static_cast<std::int32_t>(value);
 }
 
 std::uint64_t YamahaA1InlineEQProxy::computeFilterStateSignature(
@@ -3217,6 +3196,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     sampleRateGate_.resetForStream();
     outputEntryL_ = -1;
     outputEntryR_ = -1;
+    outputSampleFormat_ = InlineEqSampleFormat::Format{};
     eqBufferSize_ = 0;
     resetEqState();
 
@@ -3295,17 +3275,47 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
 
     const ASIOError leftRc = backend_->getChannelInfo(&left);
     const ASIOError rightRc = backend_->getChannelInfo(&right);
+
     if ((leftRc != ASE_OK && leftRc != ASE_SUCCESS) ||
-        (rightRc != ASE_OK && rightRc != ASE_SUCCESS) ||
-        left.type != ASIOSTInt32LSB || right.type != ASIOSTInt32LSB)
+        (rightRc != ASE_OK && rightRc != ASE_SUCCESS))
     {
-        setError("InlineEQ preset requires ASIOSTInt32LSB stereo output");
+        setError("InlineEQ could not query selected output sample format");
         appendLog(
             "EQ gate rejected channelInfo leftRc=%ld leftType=%ld rightRc=%ld rightType=%ld",
             static_cast<long>(leftRc), static_cast<long>(left.type),
             static_cast<long>(rightRc), static_cast<long>(right.type));
         return false;
     }
+
+    InlineEqSampleFormat::Format leftFormat{};
+    InlineEqSampleFormat::Format rightFormat{};
+
+    if (!InlineEqSampleFormat::describe(left.type, leftFormat) ||
+        !InlineEqSampleFormat::describe(right.type, rightFormat))
+    {
+        setError("InlineEQ selected output uses an unsupported non-PCM ASIO sample format");
+        appendLog(
+            "EQ gate rejected unsupported sample format leftType=%ld leftName=%s rightType=%ld rightName=%s",
+            static_cast<long>(left.type),
+            InlineEqSampleFormat::name(left.type),
+            static_cast<long>(right.type),
+            InlineEqSampleFormat::name(right.type));
+        return false;
+    }
+
+    if (left.type != right.type)
+    {
+        setError("InlineEQ selected stereo output requires matching ASIO PCM sample types");
+        appendLog(
+            "EQ gate rejected mixed stereo sample formats leftType=%ld leftName=%s rightType=%ld rightName=%s",
+            static_cast<long>(left.type),
+            InlineEqSampleFormat::name(left.type),
+            static_cast<long>(right.type),
+            InlineEqSampleFormat::name(right.type));
+        return false;
+    }
+
+    outputSampleFormat_ = leftFormat;
 
     for (std::size_t band = 0; band < preset_.filters.size(); ++band)
     {
@@ -3408,7 +3418,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     appendLog(
         "EQ prepared preset=%s sampleRate=%.6f bufferSize=%ld "
         "preampDb=%.6f filters=%zu outputChannels=%ld,%ld "
-        "outputEntries=%ld,%ld sampleType=%ld "
+        "outputEntries=%ld,%ld sampleType=%ld sampleTypeName=%s sampleBytes=%u "
         "sourceFnv1a64=%016llX bank=%u generation=%llu "
         "filterStateSignature=%016llX",
         preset_.name.c_str(),
@@ -3421,6 +3431,8 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         outputEntryL_,
         outputEntryR_,
         static_cast<long>(left.type),
+        InlineEqSampleFormat::name(left.type),
+        static_cast<unsigned>(outputSampleFormat_.bytesPerSample),
         static_cast<unsigned long long>(preset_.sourceFnv1a64),
         publishedBankIndex,
         static_cast<unsigned long long>(publishedGeneration),
@@ -3432,15 +3444,21 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
 bool YamahaA1InlineEQProxy::initializeShadowOutputBuffers(
     long bufferSize)
 {
-    if (bufferSize <= 0)
+    if (bufferSize <= 0 ||
+        !outputSampleFormat_.supported)
+    {
         return false;
+    }
 
     clearShadowOutputBuffers();
 
     const std::size_t bytes =
-        static_cast<std::size_t>(
-            bufferSize) *
-        sizeof(std::int32_t);
+        InlineEqSampleFormat::bufferBytes(
+            outputSampleFormat_,
+            bufferSize);
+
+    if (bytes == 0u)
+        return false;
 
     constexpr std::size_t kShadowAlignment =
         64;
@@ -3450,13 +3468,13 @@ bool YamahaA1InlineEQProxy::initializeShadowOutputBuffers(
          ++half)
     {
         shadowOutputLeft_[half] =
-            static_cast<std::int32_t*>(
+            static_cast<std::uint8_t*>(
                 _aligned_malloc(
                     bytes,
                     kShadowAlignment));
 
         shadowOutputRight_[half] =
-            static_cast<std::int32_t*>(
+            static_cast<std::uint8_t*>(
                 _aligned_malloc(
                     bytes,
                     kShadowAlignment));
@@ -3480,9 +3498,10 @@ bool YamahaA1InlineEQProxy::initializeShadowOutputBuffers(
 
     shadowBufferFrames_ =
         bufferSize;
+    shadowBufferBytes_ =
+        bytes;
     return true;
 }
-
 void YamahaA1InlineEQProxy::clearShadowOutputBuffers()
 {
     for (auto& half :
@@ -3511,6 +3530,8 @@ void YamahaA1InlineEQProxy::clearShadowOutputBuffers()
 
     shadowBufferFrames_ =
         0;
+    shadowBufferBytes_ =
+        0;
 }
 
 void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
@@ -3520,6 +3541,7 @@ void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
         doubleBufferIndex < 0 ||
         doubleBufferIndex > 1 ||
         eqBufferSize_ <= 0 ||
+        shadowBufferBytes_ == 0u ||
         outputEntryL_ < 0 ||
         outputEntryR_ < 0)
     {
@@ -3527,7 +3549,7 @@ void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
     }
 
     auto* left =
-        static_cast<std::int32_t*>(
+        static_cast<std::uint8_t*>(
             backendBufferInfos_[
                 static_cast<std::size_t>(
                     outputEntryL_)]
@@ -3535,7 +3557,7 @@ void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
                     doubleBufferIndex]);
 
     auto* right =
-        static_cast<std::int32_t*>(
+        static_cast<std::uint8_t*>(
             backendBufferInfos_[
                 static_cast<std::size_t>(
                     outputEntryR_)]
@@ -3550,28 +3572,23 @@ void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
         return;
     }
 
-    const std::size_t bytes =
-        static_cast<std::size_t>(
-            eqBufferSize_) *
-        sizeof(std::int32_t);
-
     std::memset(
         left,
         0,
-        bytes);
+        shadowBufferBytes_);
     std::memset(
         right,
         0,
-        bytes);
+        shadowBufferBytes_);
 }
-
 bool YamahaA1InlineEQProxy::selectedShadowBufferHasNonzero(
     long doubleBufferIndex) const
 {
     if (doubleBufferIndex < 0 ||
         doubleBufferIndex > 1 ||
         eqBufferSize_ <= 0 ||
-        shadowBufferFrames_ != eqBufferSize_)
+        shadowBufferFrames_ != eqBufferSize_ ||
+        shadowBufferBytes_ == 0u)
     {
         return false;
     }
@@ -3585,23 +3602,14 @@ bool YamahaA1InlineEQProxy::selectedShadowBufferHasNonzero(
     const auto* right =
         shadowOutputRight_[half];
 
-    if (!left || !right)
-        return false;
-
-    for (long frame = 0;
-         frame < eqBufferSize_;
-         ++frame)
-    {
-        if (left[frame] != 0 ||
-            right[frame] != 0)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return
+        InlineEqSampleFormat::bufferHasNonzeroBytes(
+            left,
+            shadowBufferBytes_) ||
+        InlineEqSampleFormat::bufferHasNonzeroBytes(
+            right,
+            shadowBufferBytes_);
 }
-
 bool YamahaA1InlineEQProxy::commitOutputBuffer(
     long doubleBufferIndex,
     bool recordCallbackCounters)
@@ -3610,6 +3618,8 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         doubleBufferIndex < 0 ||
         doubleBufferIndex > 1 ||
         eqBufferSize_ <= 0 ||
+        !outputSampleFormat_.supported ||
+        shadowBufferBytes_ == 0u ||
         outputEntryL_ < 0 ||
         outputEntryR_ < 0)
     {
@@ -3634,7 +3644,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         shadowOutputRight_[half];
 
     auto* destinationLeft =
-        static_cast<std::int32_t*>(
+        static_cast<std::uint8_t*>(
             backendBufferInfos_[
                 static_cast<std::size_t>(
                     outputEntryL_)]
@@ -3642,7 +3652,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                     doubleBufferIndex]);
 
     auto* destinationRight =
-        static_cast<std::int32_t*>(
+        static_cast<std::uint8_t*>(
             backendBufferInfos_[
                 static_cast<std::size_t>(
                     outputEntryR_)]
@@ -3659,19 +3669,13 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
 
     if (recordCallbackCounters)
     {
-        bool backendPreCommitNonzero = false;
-
-        for (long frame = 0;
-             frame < eqBufferSize_;
-             ++frame)
-        {
-            if (destinationLeft[frame] != 0 ||
-                destinationRight[frame] != 0)
-            {
-                backendPreCommitNonzero = true;
-                break;
-            }
-        }
+        const bool backendPreCommitNonzero =
+            InlineEqSampleFormat::bufferHasNonzeroBytes(
+                destinationLeft,
+                shadowBufferBytes_) ||
+            InlineEqSampleFormat::bufferHasNonzeroBytes(
+                destinationRight,
+                shadowBufferBytes_);
 
         if (backendPreCommitNonzero)
         {
@@ -3711,9 +3715,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
     if (!bypass.processEq)
     {
         const std::size_t bytes =
-            static_cast<std::size_t>(
-                eqBufferSize_) *
-            sizeof(std::int32_t);
+            shadowBufferBytes_;
 
         std::memcpy(
             destinationLeft,
@@ -3739,9 +3741,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             sampleRateToken))
     {
         const std::size_t bytes =
-            static_cast<std::size_t>(
-                eqBufferSize_) *
-            sizeof(std::int32_t);
+            shadowBufferBytes_;
 
         std::memcpy(
             destinationLeft,
@@ -3844,9 +3844,9 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         0x8040u);
 #endif
 
-    constexpr double kInt32ToDouble =
-        1.0 /
-        2147483648.0;
+    const std::size_t sampleBytes =
+        static_cast<std::size_t>(
+            outputSampleFormat_.bytesPerSample);
 
     bool sourceNonzero = false;
     bool outputDiffers = false;
@@ -3855,26 +3855,41 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
          frame < eqBufferSize_;
          ++frame)
     {
-        const std::int32_t dryLeft =
-            sourceLeft[frame];
-        const std::int32_t dryRight =
-            sourceRight[frame];
+        const std::size_t offset =
+            static_cast<std::size_t>(
+                frame) *
+            sampleBytes;
+
+        const auto* dryLeftBytes =
+            sourceLeft + offset;
+        const auto* dryRightBytes =
+            sourceRight + offset;
+
+        auto* processedLeftBytes =
+            destinationLeft + offset;
+        auto* processedRightBytes =
+            destinationRight + offset;
+
+        const double dryLeft =
+            InlineEqSampleFormat::decode(
+                outputSampleFormat_,
+                dryLeftBytes);
+        const double dryRight =
+            InlineEqSampleFormat::decode(
+                outputSampleFormat_,
+                dryRightBytes);
 
         sourceNonzero =
             sourceNonzero ||
-            dryLeft != 0 ||
-            dryRight != 0;
+            dryLeft != 0.0 ||
+            dryRight != 0.0;
 
         double left =
-            static_cast<double>(
-                dryLeft) *
-            kInt32ToDouble *
+            dryLeft *
             bank.preampLinear;
 
         double right =
-            static_cast<double>(
-                dryRight) *
-            kInt32ToDouble *
+            dryRight *
             bank.preampLinear;
 
         for (std::size_t bandIndex = 0;
@@ -3898,22 +3913,25 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                         bandIndex]);
         }
 
-        const std::int32_t processedLeft =
-            doubleToInt32(
-                left);
-        const std::int32_t processedRight =
-            doubleToInt32(
-                right);
-
-        destinationLeft[frame] =
-            processedLeft;
-        destinationRight[frame] =
-            processedRight;
+        InlineEqSampleFormat::encode(
+            outputSampleFormat_,
+            left,
+            processedLeftBytes);
+        InlineEqSampleFormat::encode(
+            outputSampleFormat_,
+            right,
+            processedRightBytes);
 
         outputDiffers =
             outputDiffers ||
-            processedLeft != dryLeft ||
-            processedRight != dryRight;
+            std::memcmp(
+                processedLeftBytes,
+                dryLeftBytes,
+                sampleBytes) != 0 ||
+            std::memcmp(
+                processedRightBytes,
+                dryRightBytes,
+                sampleBytes) != 0;
     }
 
 #if !defined(_M_ARM64)
@@ -3925,9 +3943,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             sampleRateToken))
     {
         const std::size_t bytes =
-            static_cast<std::size_t>(
-                eqBufferSize_) *
-            sizeof(std::int32_t);
+            shadowBufferBytes_;
 
         std::memcpy(
             destinationLeft,
@@ -4327,7 +4343,7 @@ ASIOError YamahaA1InlineEQProxy::createBuffers(
             outputEntryR_;
         runtimeStatusMetadata_.sampleType =
             static_cast<long>(
-                ASIOSTInt32LSB);
+                outputSampleFormat_.asioType);
     }
 
     if (!startLivePresetControl(
@@ -4424,6 +4440,8 @@ ASIOError YamahaA1InlineEQProxy::disposeBuffers()
         -1;
     outputEntryR_ =
         -1;
+    outputSampleFormat_ =
+        InlineEqSampleFormat::Format{};
     eqBufferSize_ =
         0;
 
