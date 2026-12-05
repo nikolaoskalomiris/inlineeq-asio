@@ -324,6 +324,22 @@ private:
     std::atomic<std::uint64_t> callbackStateResets_{0};
     std::atomic<std::uint64_t> callbackStaleRateBypassedBlocks_{0};
 
+    // Diagnostic-only publication counters. All callback/outputReady updates
+    // are relaxed lock-free atomics; formatting remains post-stop only.
+    std::atomic<std::uint64_t> callbackEqProcessedBlocks_{0};
+    std::atomic<std::uint64_t> callbackEqChangedBlocks_{0};
+    std::atomic<std::uint64_t> callbackSourceNonzeroBlocks_{0};
+    std::atomic<std::uint64_t> callbackBufferSwitchCalls_{0};
+    std::atomic<std::uint64_t> callbackTimeInfoCalls_{0};
+    std::atomic<std::uint64_t> callbackDirectProcessTrue_{0};
+    std::atomic<std::uint64_t> callbackDirectProcessFalse_{0};
+    std::atomic<std::uint64_t> callbackReturnCommitNow_{0};
+    std::atomic<std::uint64_t> callbackReturnDeferred_{0};
+    std::atomic<std::uint64_t> callbackReturnAlreadyCommitted_{0};
+    std::atomic<std::uint64_t> callbackOutputReadyActiveCommit_{0};
+    std::atomic<std::uint64_t> callbackOutputReadyDeferredCommit_{0};
+    std::atomic<std::uint64_t> callbackOutputReadyForwardDirect_{0};
+
     std::array<std::array<BiquadState, kEqBandCount>, 2> eqState_{};
     std::uint64_t lastAppliedParameterGeneration_ = 0;
     std::uint64_t lastAppliedFilterStateSignature_ = 0;
