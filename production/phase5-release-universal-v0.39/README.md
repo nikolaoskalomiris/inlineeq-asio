@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.39 release-universality successor
 
-Status: **runtime source ready; branding/icon resource integration pending before owner build; v0.38 remains canonical**
+Status: **runtime/resource wiring ready; original InlineEQ.ico artwork pending before owner build; v0.38 remains canonical**
 
 v0.39 is a distinct, unregistered successor of the accepted v0.38 runtime.
 It removes the remaining DT770/ten-band product assumptions without changing
