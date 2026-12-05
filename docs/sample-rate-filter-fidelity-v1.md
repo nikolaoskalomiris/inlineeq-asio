@@ -1,55 +1,163 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **multi-rate Yamaha runtime validated; backend-driven successor source staged**
+Status: **backend-driven rate/buffer accepted; v0.37 explicit filter-fidelity successor staged**
 
 Date: 2026-12-05
 
-## Current artifact boundary
+## Current accepted runtime
 
-The currently registered v0.35 diagnostic DLL is:
+The accepted canonical runtime is:
 
-```text
-bytes 256000
-SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
-```
+~~~text
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+~~~
 
-With Windows endpoint routing corrected, owner listening confirms InlineEQ EQ
-operation at all six Yamaha rates: 44.1/48/88.2/96/176.4/192 kHz.
+v0.36 has accepted Yamaha live evidence for backend-driven rate/buffer
+handling and sample type 18. Sample-format adapters for the other implemented
+PCM representations have deterministic coverage but not real-driver coverage.
 
-Commit `3f6cd12df8a1a9b8a94df6956cfd1fc335e14d5f` stages the next source
-contract: valid positive sample rates are delegated to backend
-`canSampleRate()` / `setSampleRate()` rather than rejected by an InlineEQ
-whitelist. That source is not yet a built/registered artifact.
+## Backend-driven stream configuration
 
-## Filter preparation at arbitrary backend rate
+InlineEQ product capability is not defined by a fixed sample-rate or buffer-size
+whitelist.
 
-Coefficient design, headroom analysis, callback deadline telemetry and preset
-validation are parameterized by the actual backend sample rate.
+For every stream:
+
+- any finite positive sample rate is delegated to the selected backend;
+- any positive buffer length accepted by backend buffer creation may be
+  processed;
+- the established six Yamaha rates and historical buffer sizes remain
+  qualification references, not product capability limits;
+- callback deadline telemetry is calculated from the actual
+  `bufferSize/sampleRate`;
+- stream recreation prepares new shadow storage and telemetry outside realtime.
+
+## Sample-rate reconfiguration
+
+Coefficient design, headroom analysis and stale-bank protection use the actual
+backend rate.
 
 For every prepared stream:
 
 - Nyquist is `sampleRate / 2`;
-- each filter center must be strictly below Nyquist;
-- coefficients are designed at the actual stream rate;
+- every filter center must be strictly below Nyquist;
+- coefficients are prepared at the actual stream rate;
 - the immutable parameter bank is published outside realtime;
-- changed-rate notification invalidates the stale bank until recreation.
+- changed-rate notification invalidates the stale bank until recreation;
+- stale-rate callback blocks fail dry rather than run mismatched coefficients.
 
-This makes backend-driven rates safe without claiming that every preset is
-valid at every rate.
+## Explicit Equalizer APO compatibility mode
 
-## Buffer-size independence
+Phase 5 step 3 preserves the existing filter semantics rather than silently
+changing them.
 
-The DSP path has no exact-64-frame gate. The host-provided `bufferSize` drives
-selected-pair shadow allocation, processing length, runtime-status block size
-and callback deadline.
+Pinned compatibility reference:
 
-Backend support is authoritative. InlineEQ does not promise that a backend will
-accept every numeric block length; it promises not to reject a positive block
-length merely because it was absent from an InlineEQ list.
+~~~text
+repository: PureLin/EqualizerAPO
+commit: d8acbd795cc7792161653c4be437439c9a6c7562
+path: filters/BiQuad.cpp
+project-pinned blob: 733a718d142f828fa1a37ba385632e8de1758aa1
+~~~
+
+For InlineEQ schema PK/LSC/HSC filters, the accepted parameterization is
+Q-based:
+
+~~~text
+A = 10^(gainDb / 40)
+omega = 2*pi*frequency/sampleRate
+alpha = sin(omega)/(2*Q)
+beta = 2*sqrt(A)*alpha
+~~~
+
+The normalized peaking, low-shelf and high-shelf coefficient equations match
+the pinned Equalizer APO source.
+
+v0.37 names this behavior:
+
+~~~text
+InlineEqFilterDesign::Mode::EqualizerApoRbjQ
+InlineEqFilterDesign::kCompatibilityMode
+~~~
+
+Existing presets/imports continue to mean this compatibility mode.
+
+## Single-source coefficient design
+
+Before v0.37, runtime preparation and HeadroomAnalysis had separate copies of
+the same coefficient formulas.
+
+v0.37 centralizes them in:
+
+~~~text
+production/phase5-filter-fidelity-v0.37/src/FilterDesign.h
+production/phase5-filter-fidelity-v0.37/src/FilterDesign.cpp
+~~~
+
+The shared designer is consumed by:
+
+- initial runtime preparation;
+- live Apply;
+- Listen preview;
+- headroom analysis;
+- response-curve calculation.
+
+This keeps the UI/headroom model and realtime prepared coefficients on the same
+mode/equations.
+
+No coefficient calculation occurs in the audio callback.
+
+## Nyquist cramping
+
+The Equalizer-APO-compatible Q/RBJ/BLT mode exhibits high-frequency cramping.
+
+For the Q alpha term:
+
+~~~text
+alpha = sin(omega0)/(2Q)
+~~~
+
+the ratio relative to its low-frequency small-angle approximation is:
+
+~~~text
+sin(omega0)/omega0
+~~~
+
+Representative deterministic values:
+
+~~~text
+1 kHz / 48 kHz      ~0.997146657
+10 kHz / 44.1 kHz   ~0.694402156
+20 kHz / 44.1 kHz   ~0.101048857
+20 kHz / 192 kHz    ~0.930118950
+~~~
+
+For a +6 dB / Q=1 peaking filter centered at 20 kHz, the +3 dB crossing
+bandwidth is approximately:
+
+~~~text
+44.1 kHz sample rate: ~2007.185 Hz
+192 kHz sample rate: ~18057.854 Hz
+~~~
+
+**Confirmed:** cramping is an observable property of the compatibility mode.
+
+**Policy:** preserve it for Equalizer APO compatibility. A future
+de-cramped/Orfanidis-style design must be exposed as a distinct mode and must
+not silently change imported preset semantics.
+
+Detailed source/evidence record:
+
+~~~text
+docs/evidence/2026-12-05-equalizer-apo-filter-fidelity-audit.md
+~~~
 
 ## Steady-state EQ peak / headroom analysis
 
-`HeadroomAnalysis` evaluates the implemented digital cascade, including:
+HeadroomAnalysis evaluates the implemented digital cascade, including:
 
 - DC and exact-Nyquist endpoints;
 - a 32768-interval global logarithmic response scan;
@@ -58,47 +166,57 @@ length merely because it was absent from an InlineEQ list.
 - recommended preamp rounded in 0.1-dB steps;
 - a 0.3-dB recommendation safety margin.
 
-The runtime applies preset preamp before the biquad cascade and saturates final
-floating-point output when converting to signed Int32.
+The runtime applies preset preamp before the biquad cascade.
 
 **Confirmed claim:** this models steady-state digital magnitude-response
 peaks/interactions and gives a digital sample-headroom recommendation.
 
 **Not claimed:** this is not reconstructed intersample/true-peak protection.
 
-## Equalizer APO compatibility and Nyquist cramping
+## v0.37 build gate
 
-InlineEQ intentionally retains the Equalizer-APO-compatible RBJ/BLT Q-based
-peaking and shelf equations. This preserves imported preset semantics across
-sample rates.
+v0.37 is a distinct build-only successor:
 
-Pinned inspected Equalizer APO mirror:
+~~~text
+production/phase5-filter-fidelity-v0.37/
+build-filter-fidelity-x64/
+InlineEqAsioProxyV037.dll
+~~~
 
-```text
-repository: PureLin/EqualizerAPO
-commit: d8acbd795cc7792161653c4be437439c9a6c7562
-filters/BiQuad.cpp blob: 733a718d142f828fa1a37ba385632e8de1758aa1
-```
+It must emit:
 
-A future de-cramped/Orfanidis-style design would change filter semantics and
-must therefore be exposed as a distinct mode rather than silently changing
-Equalizer APO imports.
+~~~text
+FILTER_MODE_EQUALIZER_APO_RBJ_Q=PASS
+FILTER_EQUALIZER_APO_COEFFICIENT_VECTORS=PASS
+FILTER_DESIGN_FAIL_CLOSED=PASS
+FILTER_RBJ_NYQUIST_CRAMPING_AUDIT=PASS
+FILTER_FIDELITY_COMPATIBILITY_CONTRACT=PASS
+FILTER_FIDELITY_PROBE_TESTS=PASS
+FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+~~~
+
+All inherited v0.36 deterministic gates remain required.
+
+v0.37 self-registration is disabled. The exact DLL bytes/SHA256 must be
+captured after the owner build before any live substitution is authored.
 
 ## Universal-ASIO scope boundary
 
-Backend-driven rate and block length are necessary but not sufficient for a
-future universal-ASIO claim.
+Backend-driven rate/block handling and deterministic PCM format adapters are
+necessary but not sufficient for a universal-ASIO claim.
 
-The current selected-output DSP path is still validated for
-`ASIOSTInt32LSB`. Additional ASIO sample representations require explicit
-conversion/processing adapters and their own deterministic/live validation.
+Current real-driver evidence:
 
-Therefore the current progression is:
+~~~text
+Yamaha Steinberg USB ASIO
+sample type 18 / ASIOSTInt32LSB
+~~~
 
-1. finish backend-driven rate/block successor build and Yamaha regression;
-2. generalize sample-format handling;
-3. validate additional ASIO backends one at a time;
-4. add device-specific exceptions only when evidence requires them.
+Additional devices/sample representations must be validated one backend at a
+time.
 
-No device-specific workaround should replace a generic ASIO behavior unless a
-backend demonstrates a concrete incompatibility.
+Do not add device-specific workarounds without concrete evidence of a backend
+incompatibility.
