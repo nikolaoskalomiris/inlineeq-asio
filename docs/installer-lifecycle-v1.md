@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **NSIS 3.13 selected; v0.39 release stage owner-validated; first installer source candidate implemented; owner build/runtime acceptance pending**
+Status: **NSIS 3.13 selected; accepted v0.39 setup built; major owner runtime/lifecycle acceptance passed; final narrow matrix rows under review**
 
 Date: 2026-12-05
 
@@ -609,7 +609,10 @@ Canonical source policy:
 
 ## Acceptance matrix
 
-First installer candidate must cover at least:
+First installer candidate must cover at least. As of 2026-12-05, the rows below
+are classified by evidence rather than treating future-version-only cases as if
+they could be proven by inventing a fake release:
+
 
 | Scenario | Required result |
 | --- | --- |
@@ -758,12 +761,16 @@ transaction residue none
 Canonical evidence:
 `docs/evidence/2026-12-05-phase4-fresh-install.md`.
 
-**Current single gate:** first launch from the installed Program Files control
-panel. From absent HKCU state, select Yamaha Steinberg USB ASIO and apply only
-the backend selection. Do not apply a preset yet. Verify the backend values are
-written under `HKCU\Software\InlineEQ ASIO` while
-`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` remains absent. Then start
-Voicemeeter through canonical `InlineEQ ASIO`, require runtime log
-`startup preset source=neutral`, confirm the installed proxy opens Yamaha,
-and validate clean playback/runtime status before any preset persistence.
-Do not rebuild accepted v0.39.
+The first-launch/runtime, active guards, repair, uninstall/reinstall,
+manual-canonical migration, rollback injection and ambiguity fail-closed gates
+are now closed in `docs/evidence/`.
+
+**Current single gate:** close the remaining literal first-release matrix rows
+that are feasible on the owner machine without fabricating a successor release:
+running installer-owned executable exclusion; repair/uninstall with missing or
+corrupt installed manifest; recognized legacy Phase1 migration; and synthetic
+downgrade-policy control flow. A true upgrade-success / cross-version rollback
+test is deferred to the first real post-v0.39 release. The no-ASIO-backend
+warning path requires an environment with no third-party ASIO registrations and
+must not be simulated by deleting/renaming the owner's Yamaha/other driver
+registrations.
