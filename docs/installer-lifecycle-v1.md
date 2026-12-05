@@ -434,6 +434,12 @@ Delete transaction backup/staging only after all postflight gates pass.
 
 No reboot is required for a normal successful transaction.
 
+NSIS cleanup must first move its current working directory outside
+`$StageDir` / `$TxnDir` before removing either tree. `SetOutPath` changes
+NSIS's current working directory, and Windows will not remove that current
+directory. Install/uninstall success and failure paths therefore escape to
+`$PROGRAMFILES64` before transaction-directory cleanup.
+
 ## Repair / reinstall
 
 Running the same reviewed installer may serve as repair.
@@ -519,7 +525,8 @@ deterministic restoration.
 
 ## Code signing / SmartScreen policy
 
-Release v1 may ship unsigned.
+Release v0.39 ships publicly unsigned until the owner explicitly changes
+that policy.
 
 Expected consequence:
 
