@@ -186,12 +186,12 @@ Required sequence:
    completion-safe/fail-closed design in
    `docs/callback-completion-bridge-v1.md`. First pass is deterministic
    model-only and must not build/register a proxy.
-1. **Active:** Generalize the realtime runtime beyond the currently validated
-   exact 96 kHz gate through an explicit non-realtime reconfiguration path, and
-   validate block-length independence across the required buffer-size set
-   `4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64`.
-   Enumerate/test backend-supported rates and backend buffer constraints rather
-   than assuming arbitrary stream configurations.
+1. **Active:** Generalize the realtime runtime to backend-driven stream
+   configuration. InlineEQ must not whitelist sample rates or buffer lengths:
+   any finite positive sample rate accepted by the selected backend may be used,
+   and any positive buffer length successfully created by that backend may be
+   processed. The established six rates and thirteen buffer sizes remain
+   qualification/reference points, not product capability limits.
 2. On sample-rate change/reset, rebuild coefficients, headroom state and
    telemetry outside the audio callback, reset/reconcile IIR state, and never
    process a block with coefficients prepared for a stale sample rate. On
@@ -238,7 +238,11 @@ Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
 **Corrected-routing exploratory six-rate pass:** after reboot, the pinned v0.35 candidate remained registered and the owner exercised 44.1/48/88.2/96/176.4/192 kHz with the Yamaha Windows endpoint bypass removed. Live Listen/EQ changes were audibly effective at every rate. This strongly supports that the prior failed-rate matrix was entirely a routing false positive. Various buffer sizes also appeared operational, but exact runtime block-size/deadline evidence has not yet been captured.
 
-**Active bounded subtask:** formally qualify the buffer-size dimension with `Validate-InlineEqV035StreamConfig.ps1`, recording exact RuntimeStatus buffer size, callback deadline and zero deadline misses for each tested configuration. The validator recognizes the original 13 required product sizes plus Yamaha-observed 32 and 8192 sample backend modes; 32/8192 remain backend-observed extensions rather than silently expanding the product target. Keep Windows/Voicemeeter endpoint formats aligned with the Yamaha hardware rate before making no-resampling claims.
+**Backend-driven stream-configuration successor staged:** commit `3f6cd12df8a1a9b8a94df6956cfd1fc335e14d5f` removes the six-rate runtime whitelist and the fixed buffer-size validation whitelist from source policy. `canSampleRate()` / `setSampleRate()` now delegate every valid positive finite rate to the selected backend; `createBuffers()` remains runtime-variable and lets the backend accept/reject the requested positive block length. The realtime stale-rate gate preserves the backend's actual double-precision rate through lock-free 64-bit storage instead of normalizing to six integer values. This source is **not yet rebuilt or registered**; the currently registered 9068E8... candidate remains unchanged.
+
+**Random live buffer evidence on the registered 9068E8... candidate:** 96 kHz / 64, 96, 128, 192, 256; 44.1 kHz / 32, 64, 96; 88.2 kHz / 192; 176.4 kHz / 384; and 192 kHz / 384 all returned `V035_STREAM_CONFIG=PASS` with exact runtime block size/deadline, matching EQ preparation and zero deadline misses. The attempted 44.1 kHz / 48-sample check was blocked only by the old validator's `ValidateSet`, so it is not a runtime failure.
+
+**Active bounded subtask:** owner build the backend-driven successor through the normal rollback/build/pin/substitute process. Qualification no longer requires a Cartesian enumeration of every numeric rate/size pair. For each backend, test representative minimum/maximum/irregular low-latency modes plus regression reference points, while the generic source/tests prove that no InlineEQ rate or buffer whitelist remains.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 

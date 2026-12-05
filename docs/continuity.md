@@ -13077,3 +13077,71 @@ requirements.
 A separate environment observation remains: changing Yamaha hardware sample
 rate does not necessarily change every Windows/Voicemeeter-facing endpoint
 format. Align the relevant endpoint formats before making no-resampling claims.
+
+
+### v0.35 random stream-configuration evidence and backend-driven successor
+
+Owner supplied formal `Validate-InlineEqV035StreamConfig.ps1` results from the
+currently registered second diagnostic candidate:
+
+```text
+InlineEqAsioProxyV035.dll
+bytes 256000
+SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
+```
+
+All of the following returned `V035_PREPARED_LOG_MATCH=PASS`,
+`V035_STREAM_CONFIG=PASS`, exact runtime sample rate/block length, the
+expected callback deadline and `callbackDeadlineMisses=0`:
+
+```text
+96000 / 64    maxCallbackUs=388.3 maxLoadPct=58.25
+96000 / 96    maxCallbackUs=274.7 maxLoadPct=27.47
+96000 / 128   maxCallbackUs=264.9 maxLoadPct=19.87
+96000 / 192   maxCallbackUs=368.7 maxLoadPct=18.44
+96000 / 256   maxCallbackUs=444.5 maxLoadPct=16.67
+44100 / 32    maxCallbackUs=217.2 maxLoadPct=29.93
+44100 / 64    maxCallbackUs=222.3 maxLoadPct=15.32
+44100 / 96    maxCallbackUs=220.2 maxLoadPct=10.12
+88200 / 192   maxCallbackUs=362.0 maxLoadPct=16.63
+176400 / 384  maxCallbackUs=730.4 maxLoadPct=33.55
+192000 / 384  maxCallbackUs=892.5 maxLoadPct=44.62
+```
+
+**Confirmed:** 32 samples works in the existing runtime even though it was
+outside the former 13-size policy list. The old list therefore did not gate the
+audio engine.
+
+The attempted `44100 / 48` validation did not reach RuntimeStatus validation:
+PowerShell parameter binding rejected 48 because the old validator used a fixed
+`ValidateSet`. This is a test-harness limitation, not evidence that the proxy
+or Yamaha backend rejects 48 samples.
+
+Owner's exploratory listening also confirms audible live EQ operation across
+all six Yamaha rates after correcting the Windows endpoint bypass.
+
+#### Backend-driven successor source
+
+Commit `3f6cd12df8a1a9b8a94df6956cfd1fc335e14d5f` changes the v0.35 source
+contract from enumerated stream configuration to backend-driven capability:
+
+- any finite positive sample rate is eligible for delegation to backend
+  `canSampleRate()` / `setSampleRate()`;
+- the actual prepared rate is retained by the realtime validity gate as the
+  exact double value in lock-free 64-bit storage, with the established 0.01-Hz
+  same-rate tolerance;
+- `createBuffers()` continues to process any positive runtime block length and
+  the backend remains authoritative for whether that block length is accepted;
+- the six sample rates and thirteen historic sizes remain qualification
+  references only;
+- the stream validator accepts any positive rate/size and labels values as
+  `QUALIFICATION_REFERENCE` or `BACKEND_SUPPORTED_EXTENSION`;
+- preset Nyquist validation remains fail-closed at the actual backend rate.
+
+**Important artifact boundary:** this source commit has not yet been built or
+registered. The installed 9068E8... DLL is still the currently running
+candidate. Do not overwrite its build path while it is registered.
+
+**Current single frontier:** use controlled rollback to v0.33 before rebuilding
+the successor, run the full build gate, capture the new DLL size/SHA256, pin
+that identity in the switch tool, then substitute it for live regression.

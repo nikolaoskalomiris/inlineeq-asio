@@ -1,182 +1,104 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **future production capability contract; current runtime remains
-validated only at 96 kHz**
+Status: **multi-rate Yamaha runtime validated; backend-driven successor source staged**
 
-This document records the current supported boundary and the requirements for
-future sample-rate generalization. It does not authorize changing the validated
-Phase 3 realtime runtime while the native control-panel step is active.
+Date: 2026-12-05
 
-## Current runtime sample-rate boundary
+## Current artifact boundary
 
-**Confirmed:** the current production proxy delegates ASIO
-`canSampleRate()`, `getSampleRate()` and `setSampleRate()` to the selected
-backend, but EQ processing itself remains explicitly gated to exactly 96 kHz.
-
-At `createBuffers()`, the proxy reads the backend's current sample rate and
-passes it to `preparePresetEq()`. That function rejects any rate differing
-from 96000 Hz by more than 0.01 Hz with:
+The currently registered v0.35 diagnostic DLL is:
 
 ```text
-InlineEQ validated runtime requires exactly 96 kHz
+bytes 256000
+SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
 ```
 
-Filter centers are also required to be strictly below the runtime Nyquist
-frequency.
+With Windows endpoint routing corrected, owner listening confirms InlineEQ EQ
+operation at all six Yamaha rates: 44.1/48/88.2/96/176.4/192 kHz.
 
-**Confirmed:** the backend `sampleRateDidChange` callback is currently
-forwarded to the ASIO host. InlineEQ does not rebuild or publish a new
-coefficient bank inside that callback.
+Commit `3f6cd12df8a1a9b8a94df6956cfd1fc335e14d5f` stages the next source
+contract: valid positive sample rates are delegated to backend
+`canSampleRate()` / `setSampleRate()` rather than rejected by an InlineEQ
+whitelist. That source is not yet a built/registered artifact.
 
-Therefore:
+## Filter preparation at arbitrary backend rate
 
-- 96 kHz is the only currently supported/validated EQ runtime rate;
-- changing the Yamaha rate to a different value must not be described as
-  dynamically supported today;
-- the current implementation fails closed when buffers are recreated at a
-  non-96-kHz rate rather than silently processing with knowingly unsupported
-  coefficients.
+Coefficient design, headroom analysis, callback deadline telemetry and preset
+validation are parameterized by the actual backend sample rate.
 
-The ASIO 2.1 callback contract describes `sampleRateDidChange` as notification
-of a detected rate change and `kAsioResetRequest` as the normal mechanism for
-driver reconfiguration such as sample-rate changes. Future InlineEQ support
-must follow a non-realtime reset/recreate/reprepare path rather than perform
-coefficient work in the audio callback.
+For every prepared stream:
 
-Reference:
-https://github.com/kxproject/kx-audio-driver/blob/master/asio_sdk/asio.h
+- Nyquist is `sampleRate / 2`;
+- each filter center must be strictly below Nyquist;
+- coefficients are designed at the actual stream rate;
+- the immutable parameter bank is published outside realtime;
+- changed-rate notification invalidates the stale bank until recreation.
 
-## Sample-rate-aware services already present
+This makes backend-driven rates safe without claiming that every preset is
+valid at every rate.
 
-**Confirmed:** the reusable response/headroom service is parameterized by
-sample rate rather than hard-coded to 96 kHz.
+## Buffer-size independence
 
-For a requested rate it:
+The DSP path has no exact-64-frame gate. The host-provided `bufferSize` drives
+selected-pair shadow allocation, processing length, runtime-status block size
+and callback deadline.
 
-- computes Nyquist as `sampleRate / 2`;
-- rejects any filter center at or above Nyquist;
-- designs coefficients at that sample rate;
-- evaluates the response through exact Nyquist.
-
-This is useful groundwork but does not itself make the realtime proxy
-multi-rate.
-
-## Required buffer-size target
-
-InlineEQ must validate the following block sizes in addition to its sample-rate
-work:
-
-~~~text
-4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64
-~~~
-
-**Confirmed:** the current callback/DSP implementation is already parameterized
-by the `bufferSize` passed to `createBuffers()`: selected-pair shadow
-allocation, processing length, runtime-status buffer size and callback deadline
-all derive from that runtime value. There is no exact-64-frame DSP gate.
-
-This does not prove that every backend exposes every target size. ASIO
-`getBufferSize()` constraints and controlled buffer recreation must be
-validated per backend/mode. Buffer-size changes must use a non-realtime
-dispose/recreate boundary; no audio callback may allocate or resize storage.
+Backend support is authoritative. InlineEQ does not promise that a backend will
+accept every numeric block length; it promises not to reject a positive block
+length merely because it was absent from an InlineEQ list.
 
 ## Steady-state EQ peak / headroom analysis
 
-**Confirmed:** `HeadroomAnalysis` evaluates the implemented digital cascade,
-not merely the sum of user-entered positive gains.
+`HeadroomAnalysis` evaluates the implemented digital cascade, including:
 
-The current algorithm includes:
-
-- DC and exact-Nyquist endpoint evaluation;
+- DC and exact-Nyquist endpoints;
 - a 32768-interval global logarithmic response scan;
-- direct evaluation at every filter center;
-- 128-interval local log scans around every filter;
-- iterative local peak refinement;
-- recommended preamp rounded in 0.1 dB steps;
-- a 0.3 dB recommendation safety margin.
+- direct evaluation at filter centers;
+- local log scans and iterative peak refinement;
+- recommended preamp rounded in 0.1-dB steps;
+- a 0.3-dB recommendation safety margin.
 
-The runtime then uses the preset preamp before the biquad cascade. Final
-floating-point output is explicitly saturated when converted back to signed
-Int32.
+The runtime applies preset preamp before the biquad cascade and saturates final
+floating-point output when converting to signed Int32.
 
-**Confirmed claim:** this accounts for steady-state digital magnitude-response
-peaks/interaction ("EQ overshoot" in the frequency-response sense) and provides
-a modeled digital sample headroom recommendation.
+**Confirmed claim:** this models steady-state digital magnitude-response
+peaks/interactions and gives a digital sample-headroom recommendation.
 
-**Not claimed:** this is not a time-domain transient-peak or reconstructed
-intersample/true-peak guarantee. The 0.3 dB safety margin must not be described
-as true-peak protection without a separate measurement/model.
+**Not claimed:** this is not reconstructed intersample/true-peak protection.
 
 ## Equalizer APO compatibility and Nyquist cramping
 
-**Strongly supported:** InlineEQ's Q-based PK/LSC/HSC coefficient equations are
-the same RBJ-style equations used by the inspected public Equalizer APO source
-mirror.
+InlineEQ intentionally retains the Equalizer-APO-compatible RBJ/BLT Q-based
+peaking and shelf equations. This preserves imported preset semantics across
+sample rates.
 
-Pinned inspected mirror:
+Pinned inspected Equalizer APO mirror:
 
 ```text
 repository: PureLin/EqualizerAPO
 commit: d8acbd795cc7792161653c4be437439c9a6c7562
-filters/BiQuad.cpp blob:
-733a718d142f828fa1a37ba385632e8de1758aa1
+filters/BiQuad.cpp blob: 733a718d142f828fa1a37ba385632e8de1758aa1
 ```
 
-InlineEQ and that source both use, for Q-based filters:
+A future de-cramped/Orfanidis-style design would change filter semantics and
+must therefore be exposed as a distinct mode rather than silently changing
+Equalizer APO imports.
 
-```text
-omega = 2*pi*Fc/Fs
-alpha = sin(omega)/(2*Q)
-```
+## Universal-ASIO scope boundary
 
-with the corresponding RBJ peaking and shelf coefficient equations.
+Backend-driven rate and block length are necessary but not sufficient for a
+future universal-ASIO claim.
 
-This compatibility is intentional: an imported Equalizer APO-style preset
-should not silently acquire a different transfer function.
+The current selected-output DSP path is still validated for
+`ASIOSTInt32LSB`. Additional ASIO sample representations require explicit
+conversion/processing adapters and their own deterministic/live validation.
 
-The W3C Audio EQ Cookbook documents these filters as bilinear-transform
-designs and discusses BLT frequency warping/bandwidth mapping:
-https://www.w3.org/TR/audio-eq-cookbook/
+Therefore the current progression is:
 
-Sophocles Orfanidis' AES work documents the remaining high-frequency limitation
-of conventional bilinear-transform parametric EQs: the response can fall off
-faster than the corresponding analog equalizer near Nyquist, especially for
-high center frequencies/widths, and proposes a prescribed-Nyquist-gain design
-to avoid that behavior:
-https://aes.org/publications/elibrary-page/?id=7418
+1. finish backend-driven rate/block successor build and Yamaha regression;
+2. generalize sample-format handling;
+3. validate additional ASIO backends one at a time;
+4. add device-specific exceptions only when evidence requires them.
 
-Therefore:
-
-- **Confirmed:** InlineEQ currently preserves the Equalizer-APO-compatible
-  RBJ/BLT digital response.
-- **Strongly supported:** it does not contain a separate Orfanidis-style
-  de-cramping stage/design.
-- **Important:** "de-cramping" is not a transparent bug fix for APO-imported
-  presets; it changes filter semantics. If added, it must be an explicit
-  alternate design mode with its own validation and UI/preset identity.
-
-## Future multi-rate acceptance
-
-Before InlineEQ may claim dynamic sample-rate support:
-
-1. enumerate and test only rates actually reported/accepted by the selected
-   ASIO backend;
-2. treat a rate change as a non-realtime engine reconfiguration event;
-3. stop/recreate or otherwise establish a proven safe buffer lifecycle before
-   new-rate processing;
-4. recompute the full immutable parameter bank at the new sample rate outside
-   the realtime callback;
-5. reset/reconcile biquad state when coefficient identity changes;
-6. update runtime-status sample rate, callback deadline and plot/headroom state;
-7. reject a preset if any filter center is at/above the new Nyquist;
-8. validate transfer functions and headroom independently at every supported
-   rate;
-9. verify no block is processed using a stale-rate coefficient bank;
-10. re-run deadline/no-click/no-pop acceptance at the relevant backend block
-    sizes;
-11. validate the required InlineEQ block-size target set
-    (4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64)
-    wherever the selected backend/mode advertises or accepts those sizes.
-
-The existing 96 kHz / 64-sample Yamaha path remains the runtime baseline until
-those gates are explicitly passed.
+No device-specific workaround should replace a generic ASIO behavior unless a
+backend demonstrates a concrete incompatibility.
