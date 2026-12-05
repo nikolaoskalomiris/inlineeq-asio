@@ -160,18 +160,15 @@ try
     New-Item -ItemType Directory -Path $extractRoot -Force | Out-Null
     Expand-Archive -LiteralPath $archivePath -DestinationPath $extractRoot -Force
 
-    $makeNsisMatches = @(Get-ChildItem -LiteralPath $extractRoot -Filter 'makensis.exe' -File -Recurse)
-    if ($makeNsisMatches.Count -ne 1)
+    $candidateRoot = Join-Path $extractRoot ('nsis-' + $nsisVersion)
+    $candidateMakeNsis = Join-Path $candidateRoot 'makensis.exe'
+    if (-not (Test-Path -LiteralPath $candidateMakeNsis -PathType Leaf))
     {
-        throw "Pinned NSIS archive layout is unexpected. makensis.exe count=$($makeNsisMatches.Count)."
+        throw "Pinned NSIS archive is missing the canonical top-level compiler: $candidateMakeNsis"
     }
 
-    $candidateMakeNsis = $makeNsisMatches[0].FullName
-    $candidateRoot = Split-Path -Parent $candidateMakeNsis
-    if ((Split-Path -Leaf $candidateRoot) -ne ('nsis-' + $nsisVersion))
-    {
-        throw "Pinned NSIS archive root is unexpected: $candidateRoot"
-    }
+    "NSIS_BOOTSTRAP_CANONICAL_COMPILER=$candidateMakeNsis"
+    'NSIS_BOOTSTRAP_ARCHIVE_LAYOUT=PASS'
 
     if (-not (Test-ExactNsisVersion -Path $candidateMakeNsis))
     {
