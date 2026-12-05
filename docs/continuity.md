@@ -14985,9 +14985,15 @@ Contract:
 docs/v0.39-release-universality-v1.md
 ~~~
 
-**Current single frontier:** owner clean-build the isolated v0.39 successor with
-all ASIO users closed and accepted v0.38 left registered. Do not register v0.39
-until the complete transcript and exact artifact identities are reviewed.
+**Current single frontier:** integrate original InlineEQ
+application/control-panel/installer icon resources and release-facing Windows
+version information into the isolated v0.39 successor before its first owner
+build. This prevents accepting a panel binary hash and immediately invalidating
+it with an icon-only rebuild.
+
+After branding resources are committed, owner clean-build v0.39 with all ASIO
+users closed and accepted v0.38 left registered. Do not register v0.39 until
+the complete transcript and exact artifact identities are reviewed.
 
 If the build passes, one bounded UR22mkII 96 kHz / 64-sample regression is
 required because startup/filter-count semantics changed. No broad
