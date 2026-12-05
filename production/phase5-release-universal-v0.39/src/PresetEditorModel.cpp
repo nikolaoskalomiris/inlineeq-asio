@@ -281,6 +281,13 @@ bool Model::load(
         return false;
     }
 
+    if (preset.filters.size() >
+        InlineEqFilterCapacity::kMaxFilterCount)
+    {
+        error = "preset exceeds the InlineEQ filter capacity";
+        return false;
+    }
+
     baseline_ = preset;
     working_ = preset;
     loaded_ = true;
