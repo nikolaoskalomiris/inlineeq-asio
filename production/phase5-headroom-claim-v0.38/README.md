@@ -1,9 +1,10 @@
 # InlineEQ ASIO v0.38 headroom-claim successor
 
-Status: **pre-staged source; BLOCKED until v0.37 manual control acceptance closes**
+Status: **build-only successor source; owner clean build pending**
 
-**Do not run this build yet.** The active roadmap gate remains the v0.37
-manual control confirmation. This tree is pre-staged future work only.
+Phase 5 step 3 is closed. This successor is now unblocked for the deterministic
+owner build described below. Accepted v0.37 must remain registered during the
+build.
 
 v0.38 is forked from accepted canonical v0.37. It changes claim semantics and
 user-visible wording only; it does not change EQ mathematics or callback
