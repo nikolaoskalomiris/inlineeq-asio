@@ -12065,3 +12065,49 @@ deterministic build and read-only capability gates pass.
 
 **Current single frontier:** owner must pull these post-clarification v0.35
 changes and clean-build before any hardware capability probe is run.
+
+### v0.35 owner MSVC stream-configuration build passed
+
+Owner clean-built repository head `6541a7d94009d9fcf49f93a37f8ca294d7325b0a`
+with MSVC 19.44.35230.0, Windows SDK 10.0.26100.0 and the pinned ASIO SDK
+subset after closing the active InlineEQ stream that had blocked the first
+bypass-client self-test attempt.
+
+All inherited deterministic gates passed, including callback-completion bridge
+model/state coverage, preview/commit/restore, bypass, backend-panel ownership,
+control services, Equalizer APO round-trip and headroom reference checks.
+
+New Phase 5 stream-configuration gates passed:
+
+```text
+SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_TARGETS=4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64
+BUFFER_SIZE_TARGET_POLICY=PASS
+BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
+STREAM_CONFIGURATION_TARGET_MATRIX=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
+SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS
+BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS
+SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+v0.35 candidate build identity:
+
+```text
+InlineEqAsioProxyV035.dll
+bytes 252416
+SHA256 96170DF0EC551072D2887642277C0BFDC581BE3288780FF64778391B1759CDA8
+```
+
+**Confirmed:** the v0.35 build stage is closed. No registration change occurred;
+the accepted v0.33 runtime remains canonical.
+
+**Current single frontier:** with all ASIO/InlineEQ users closed, run the manual
+read-only `InlineEqSampleRateCapabilityProbe.exe` once against the currently
+configured Yamaha backend. Capture raw `canSampleRate()` results plus
+`getBufferSize()` constraints and all 13 target-size classifications. Do not
+register v0.35 or change Yamaha settings for this discovery run.
