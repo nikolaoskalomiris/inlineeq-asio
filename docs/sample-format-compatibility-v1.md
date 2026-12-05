@@ -1,6 +1,6 @@
 # ASIO sample-format compatibility contract v1
 
-Status: **v0.36 source staged; owner clean build pending**
+Status: **v0.36 owner clean build PASS; controlled Yamaha live regression pending**
 
 Date: 2026-12-05
 
@@ -22,10 +22,13 @@ bytes 255488
 SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
 ~~~
 
-Successor implementation tree:
+Successor implementation tree and pinned owner-built artifact:
 
 ~~~text
-production/phase5-sample-format-v0.36/
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ~~~
 
 ## Source contract
@@ -225,23 +228,25 @@ InlineEqAsioProxyV036.dll
 
 The accepted v0.35 build path must remain untouched.
 
-v0.36 registration exports and local registration scripts remain disabled until
-a successful owner build provides an exact DLL byte count and SHA256 and a
-separate reviewed substitution procedure pins that identity.
+v0.36 registration exports and local registration scripts remain disabled. The
+successful owner-build identity is now pinned by
+`tools/Switch-InlineEqV036Candidate.ps1`, which changes only canonical x64
+`InprocServer32` during the controlled live gate and restores accepted v0.35
+on rollback.
 
 ## Live acceptance sequence
 
-After the owner clean build passes:
+The owner clean build has passed and its identity is pinned.
 
-1. capture exact `InlineEqAsioProxyV036.dll` bytes/SHA256;
-2. pin that identity in a new v0.36 controlled-substitution tool;
-3. with all ASIO users closed, substitute v0.36 from accepted v0.35;
-4. first run Yamaha 96 kHz / 64 samples;
-5. require RuntimeStatus `sampleType=18`, clean playback, audible EQ,
+1. with all ASIO users closed, run v0.36 switch `Status` and require accepted
+   v0.35;
+2. substitute the pinned v0.36 candidate once;
+3. first run Yamaha 96 kHz / 64 samples;
+4. require RuntimeStatus `sampleType=18`, clean playback, audible EQ,
    EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel, and zero deadline
    misses;
-6. require clean stop/dispose and zero callback-bridge faults;
-7. only then test a backend that exposes a different PCM sample type.
+5. require clean stop/dispose and zero callback-bridge faults;
+6. only then test a backend that exposes a different PCM sample type.
 
 The Yamaha gate is a regression test of the generalized Int32LSB adapter path;
 it is not evidence that the other seventeen PCM representations work on real
@@ -252,8 +257,8 @@ hardware.
 **Confirmed source design:** v0.36 has explicit conversion definitions and
 deterministic byte-vector tests for all eighteen ASIO 2.3 PCM enum entries.
 
-**Unknown until owner build:** MSVC compilation and deterministic-probe result
-against the pinned local SDK.
+**Confirmed owner build:** MSVC x64 compilation against the pinned local SDK
+passed, including all deterministic sample-format probes and inherited gates.
 
 **Unknown until Yamaha live substitution:** whether v0.36 preserves the
 accepted 96-kHz/64-sample realtime margin and audible behavior.
