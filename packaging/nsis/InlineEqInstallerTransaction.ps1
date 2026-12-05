@@ -71,6 +71,7 @@ if ([string]::IsNullOrWhiteSpace($LogPath))
 $script:ExitCode = 1
 $script:TransactionMutex = $null
 $script:TransactionMutexOwned = $false
+$script:RegisteredProxyFileGuard = $null
 $transactionSourceRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
 
 
@@ -121,6 +122,7 @@ catch
 }
 finally
 {
+    Release-RegisteredProxyFileGuard
     Release-BackendTransactionMutex
 }
 
