@@ -44,3 +44,6 @@ Thumbs.db
 # Packaging outputs
 packaging/stage/
 packaging/out/
+
+# Repo-local bootstrapped toolchains
+.tools/
