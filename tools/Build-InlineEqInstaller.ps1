@@ -255,7 +255,7 @@ foreach ($entry in $manifestFiles)
 
         if ($matchesAcceptedIdentity)
         {
-            "PHASE4_TEXT_LINE_ENDING_VARIANT=$relative:CRLF"
+            "PHASE4_TEXT_LINE_ENDING_VARIANT=${relative}:CRLF"
         }
     }
 
