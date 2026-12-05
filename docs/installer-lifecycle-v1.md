@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **NSIS 3.13 selected; implementation pending final runtime/preset decision**
+Status: **NSIS 3.13 selected; v0.39 runtime/preset payload accepted; installer implementation pending**
 
 Date: 2026-12-05
 
@@ -63,28 +63,41 @@ It is acceptable for the installer executable to be unsigned.
 Current accepted development runtime:
 
 ~~~text
-source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
-production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
-bytes 261120
-SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+source build commit 87973f4b975cc03bb9bda67118e4128e04d6c94e
+
+InlineEqAsioProxyV039.dll
+bytes 273920
+SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41
+
+InlineEqBackendPanelLauncher.exe
+bytes 28672
+SHA256 E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6
 ~~~
 
-v0.38 is canonical while the de-cramped-filter design decision remains open.
+v0.39 is canonical. v0.38 is the immediate rollback runtime.
 
-If a successor becomes canonical, the installer must pin that exact successor
-instead. Never rebuild a registered accepted output path merely for packaging.
-
-Historical accepted Phase 3 control panel:
+The release payload must also contain the exact accepted neutral fallback:
 
 ~~~text
-source commit ae9c5121a77ac5e2a38fb942ce9e3afe749a2417
-InlineEqControlPanel.exe
-bytes 349184
-SHA256 32FCDEE4666A63B9BBC1B61DEF1EDFBDAA1B83A4046290C2C56A2803FCFF2325
+presets\InlineEQ-Neutral.json
+bytes 197
+SHA256 779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653
 ~~~
 
-The final packaging gate must pin current proxy, control-panel and
-backend-panel-launcher identities from one reviewed release payload.
+and the source-faithful DT770 example preset:
+
+~~~text
+presets\DT770-Oratory1990.json
+source build artifact: DT770-Oratory1990-Source-2025-07-30.json
+bytes 1131
+SHA256 614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA
+~~~
+
+Never rebuild the accepted v0.39 output path merely for packaging.
 
 ## Installed file layout
 
@@ -108,7 +121,7 @@ presets\
 uninstall.exe
 ~~~
 
-Development version suffixes such as V038 are not part of the installed public
+Development version suffixes such as V039 are not part of the installed public
 filename. The release manifest retains the source artifact identity and hash.
 
 Do not install:
