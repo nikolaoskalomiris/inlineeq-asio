@@ -16,6 +16,25 @@ $datasetLicense = 'CC BY-SA 4.0'
 $opraRepository = 'https://github.com/opra-project/OPRA'
 $maxFilterCount = 64
 
+function Get-OptionalPropertyValue {
+    param(
+        [Parameter(Mandatory=$true)]$Object,
+        [Parameter(Mandatory=$true)][string]$Name,
+        $DefaultValue = $null
+    )
+
+    if ($null -eq $Object) {
+        return $DefaultValue
+    }
+
+    $property = $Object.PSObject.Properties[$Name]
+    if ($null -eq $property) {
+        return $DefaultValue
+    }
+
+    return $property.Value
+}
+
 function Get-OpraDatabase {
     param([Parameter(Mandatory=$true)][string]$Path)
 
@@ -82,12 +101,19 @@ function Get-OpraEqCompatibility {
         return [pscustomobject]@{ Supported = $false; Reason = "Unsupported EQ type: $([string]$EqData.type)" }
     }
 
-    $preamp = if ($null -eq $EqData.parameters.gain_db) { 0.0 } else { [double]$EqData.parameters.gain_db }
+    $parameters = Get-OptionalPropertyValue -Object $EqData -Name 'parameters'
+    if ($null -eq $parameters) {
+        return [pscustomobject]@{ Supported = $false; Reason = 'OPRA profile is missing parameters.' }
+    }
+
+    $preampValue = Get-OptionalPropertyValue -Object $parameters -Name 'gain_db' -DefaultValue 0.0
+    $preamp = [double]$preampValue
     if ($preamp -lt -120.0 -or $preamp -gt 24.0) {
         return [pscustomobject]@{ Supported = $false; Reason = "Preamp is outside InlineEQ schema-v1 range: $preamp dB" }
     }
 
-    $bands = @($EqData.parameters.bands)
+    $bandsValue = Get-OptionalPropertyValue -Object $parameters -Name 'bands' -DefaultValue @()
+    $bands = @($bandsValue)
     if ($bands.Count -gt $maxFilterCount) {
         return [pscustomobject]@{ Supported = $false; Reason = "Profile has $($bands.Count) bands; InlineEQ v0.39 capacity is $maxFilterCount." }
     }
@@ -98,9 +124,18 @@ function Get-OpraEqCompatibility {
             return [pscustomobject]@{ Supported = $false; Reason = "Unsupported OPRA band type: $type" }
         }
 
-        $frequency = [double]$band.frequency
-        $gain = if ($null -eq $band.gain_db) { 0.0 } else { [double]$band.gain_db }
-        $q = [double]$band.q
+        $frequencyValue = Get-OptionalPropertyValue -Object $band -Name 'frequency'
+        $qValue = Get-OptionalPropertyValue -Object $band -Name 'q'
+        if ($null -eq $frequencyValue) {
+            return [pscustomobject]@{ Supported = $false; Reason = 'OPRA band is missing frequency.' }
+        }
+        if ($null -eq $qValue) {
+            return [pscustomobject]@{ Supported = $false; Reason = "OPRA band '$type' is missing Q." }
+        }
+
+        $frequency = [double]$frequencyValue
+        $gain = [double](Get-OptionalPropertyValue -Object $band -Name 'gain_db' -DefaultValue 0.0)
+        $q = [double]$qValue
 
         if ($frequency -le 0.0 -or $frequency -gt 100000.0) {
             return [pscustomobject]@{ Supported = $false; Reason = "Band frequency is outside InlineEQ schema-v1 range: $frequency Hz" }
@@ -123,7 +158,7 @@ function Convert-ToCatalogItem {
     )
 
     $data = $Record.data
-    $productId = [string]$data.product_id
+    $productId = [string](Get-OptionalPropertyValue -Object $data -Name 'product_id' -DefaultValue '')
     $product = $null
     if ($Database.Products.ContainsKey($productId)) {
         $product = $Database.Products[$productId]
@@ -132,9 +167,10 @@ function Convert-ToCatalogItem {
     $vendorId = ''
     $productName = $productId
     if ($null -ne $product) {
-        $vendorId = [string]$product.vendor_id
-        if (-not [string]::IsNullOrWhiteSpace([string]$product.name)) {
-            $productName = [string]$product.name
+        $vendorId = [string](Get-OptionalPropertyValue -Object $product -Name 'vendor_id' -DefaultValue '')
+        $candidateProductName = [string](Get-OptionalPropertyValue -Object $product -Name 'name' -DefaultValue '')
+        if (-not [string]::IsNullOrWhiteSpace($candidateProductName)) {
+            $productName = $candidateProductName
         }
     }
 
@@ -145,16 +181,21 @@ function Convert-ToCatalogItem {
     }
 
     $compatibility = Get-OpraEqCompatibility -EqData $data
-    $bands = @($data.parameters.bands)
-    $preamp = if ($null -eq $data.parameters.gain_db) { 0.0 } else { [double]$data.parameters.gain_db }
+    $parameters = Get-OptionalPropertyValue -Object $data -Name 'parameters'
+    $bands = @()
+    $preamp = 0.0
+    if ($null -ne $parameters) {
+        $bands = @(Get-OptionalPropertyValue -Object $parameters -Name 'bands' -DefaultValue @())
+        $preamp = [double](Get-OptionalPropertyValue -Object $parameters -Name 'gain_db' -DefaultValue 0.0)
+    }
 
     return [pscustomobject]@{
         Id = [string]$Record.id
         Vendor = $vendorName
         Product = $productName
-        Author = [string]$data.author
-        Details = [string]$data.details
-        SourceLink = [string]$data.link
+        Author = [string](Get-OptionalPropertyValue -Object $data -Name 'author' -DefaultValue '')
+        Details = [string](Get-OptionalPropertyValue -Object $data -Name 'details' -DefaultValue '')
+        SourceLink = [string](Get-OptionalPropertyValue -Object $data -Name 'link' -DefaultValue '')
         PreampDb = $preamp
         BandCount = $bands.Count
         Supported = [bool]$compatibility.Supported
@@ -224,12 +265,13 @@ function Convert-OpraEqToInlineEqPreset {
     }
 
     $filters = @()
-    foreach ($band in @($Record.data.parameters.bands)) {
+    $parameters = Get-OptionalPropertyValue -Object $Record.data -Name 'parameters'
+    foreach ($band in @(Get-OptionalPropertyValue -Object $parameters -Name 'bands' -DefaultValue @())) {
         $filters += [ordered]@{
             type = [string]$typeMap[[string]$band.type]
-            frequencyHz = [double]$band.frequency
-            gainDb = if ($null -eq $band.gain_db) { 0.0 } else { [double]$band.gain_db }
-            q = [double]$band.q
+            frequencyHz = [double](Get-OptionalPropertyValue -Object $band -Name 'frequency')
+            gainDb = [double](Get-OptionalPropertyValue -Object $band -Name 'gain_db' -DefaultValue 0.0)
+            q = [double](Get-OptionalPropertyValue -Object $band -Name 'q')
         }
     }
 
