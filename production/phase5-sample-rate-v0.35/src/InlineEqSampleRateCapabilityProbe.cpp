@@ -1,6 +1,7 @@
 #include "BackendInstanceGuard.h"
 #include "BackendSelection.h"
 #include "BufferSizePolicy.h"
+#include "SampleRatePolicy.h"
 
 #include "asiosys.h"
 #include "asio.h"
@@ -112,20 +113,6 @@ std::string clsidText(
     return utf8(
         std::wstring(text));
 }
-
-struct CandidateRate
-{
-    long hz;
-};
-
-constexpr std::array<CandidateRate, 6> kCandidateRates = {{
-    {44100},
-    {48000},
-    {88200},
-    {96000},
-    {176400},
-    {192000}
-}};
 
 const char* supportText(
     InlineEqStreamConfig::ConstraintSupport support)
@@ -406,17 +393,17 @@ int wmain()
             << "\n";
     }
 
-    for (const auto& candidate :
-         kCandidateRates)
+    for (const long candidate :
+         InlineEqStreamConfig::kTargetSampleRatesHz)
     {
         const ASIOError rc =
             driver->canSampleRate(
                 static_cast<ASIOSampleRate>(
-                    candidate.hz));
+                    candidate));
 
         std::cout
             << "RATE_"
-            << candidate.hz
+            << candidate
             << "_RC="
             << static_cast<long>(
                    rc)
