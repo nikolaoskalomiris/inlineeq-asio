@@ -778,6 +778,10 @@ Two acceptance-matrix rows remain explicitly deferred rather than failed:
   third-party ASIO registrations. Do not delete or rename vendor registrations
   on the owner's machine to manufacture this condition.
 
-The v0.39-testable installer lifecycle is therefore closed. The next gate is a
-final source/evidence review followed by merge of PR #1 to `main` if that
-review remains clean.
+The v0.39-testable installer lifecycle is therefore closed. The final
+source/evidence review remained clean and PR #1 was merged into `main` at
+`03fb9bf85e680757da5f761cb391fe7e63008dcb`.
+
+Future lifecycle validation continues only where new evidence can exist: the
+first genuine successor release must close real upgrade/cross-version rollback,
+and a clean environment/VM must close the zero-third-party-ASIO warning row.

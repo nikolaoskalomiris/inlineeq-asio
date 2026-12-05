@@ -15359,10 +15359,27 @@ user state and canonical registration all matched their pre-test fingerprints.
 Evidence:
 `docs/evidence/2026-12-05-phase4-final-v039-lifecycle-rows.md`.
 
-**Current single frontier:** perform the final source/evidence review and merge
-PR #1 into `main` if it remains clean, then verify the merged head and remove
-the temporary branch. True upgrade-success/cross-version rollback remains
-explicitly deferred to the first genuine post-v0.39 release. The
-zero-third-party-ASIO warning path remains deferred to a clean environment/VM;
-vendor registrations on the owner's machine must not be altered merely to
-manufacture that condition.
+### Phase 4 installer branch merged to main
+
+The final source/evidence review remained clean. PR #1 was merged with a merge
+commit so the accepted installer-build commit remains in reachable `main`
+history.
+
+~~~text
+final acceptance evidence commit 3bc28d06ff7230897e5489c9706e8db5530e0161
+main merge commit               03fb9bf85e680757da5f761cb391fe7e63008dcb
+accepted installer build head  05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+~~~
+
+Post-merge verification confirmed the final lifecycle evidence file is present
+on `main`. The temporary `phase4-nsis-installer-v1` branch contains no unique
+accepted work beyond the merged history and is now branch-cleanup only.
+
+True upgrade-success/cross-version rollback remains explicitly deferred to the
+first genuine post-v0.39 release. The zero-third-party-ASIO warning path remains
+deferred to a clean environment/VM.
+
+**Current single frontier:** remove the merged temporary branch, then begin the
+repository-stabilization work in `docs/repository-stabilization-v1.md`: expose
+the accepted v0.39 source through a stable public layout and root build
+entrypoint without weakening existing deterministic validation gates.

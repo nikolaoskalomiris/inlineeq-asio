@@ -1784,6 +1784,12 @@ cross-version rollback requires the first genuine successor release, and the
 no-third-party-ASIO warning path requires a clean environment/VM rather than
 altering vendor driver registrations.
 
-**Active gate:** complete the final source/evidence review, merge PR #1 into
-`main` if clean, verify the merged head, and delete the temporary installer
-acceptance branch.
+The final source/evidence review remained clean and PR #1 was merged into
+`main` at `03fb9bf85e680757da5f761cb391fe7e63008dcb`. Post-merge
+verification confirmed the final lifecycle evidence on `main`.
+
+**Active gate:** delete the now-merged `phase4-nsis-installer-v1` branch, then
+start repository stabilization: consolidate the accepted v0.39 production
+source into the stable public layout and root build entrypoint described in
+`docs/repository-stabilization-v1.md` without bypassing existing validation
+gates.

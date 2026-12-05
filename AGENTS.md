@@ -219,15 +219,18 @@ Do not create a "one click" wrapper that bypasses the existing validation gates.
 
 Consult the end of `docs/continuity.md` and `docs/roadmap.md` every session.
 
+PR #1 was merged into `main` at
+`03fb9bf85e680757da5f761cb391fe7e63008dcb` after the final v0.39
+source/evidence review.
+
 The current high-level sequence is:
 
-1. perform the final source/evidence review for the accepted v0.39 installer;
-2. merge PR #1 into `main`, verify the merged head, and remove the temporary
-   `phase4-nsis-installer-v1` branch;
-3. consolidate the historical v0.39 production tree into a stable public source
+1. remove the temporary `phase4-nsis-installer-v1` branch after verifying no
+   unique work remains there;
+2. consolidate the historical v0.39 production tree into a stable public source
    layout plus root build entrypoint;
-4. expand the preset catalog with reviewed provenance;
-5. prototype/document an optional Voicemeeter-free path without removing the
+3. expand the preset catalog with reviewed provenance;
+4. prototype/document an optional Voicemeeter-free path without removing the
    existing Voicemeeter route.
 
 All first-release lifecycle rows that are meaningful on the current v0.39 owner

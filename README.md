@@ -102,10 +102,9 @@ signed NO
 ~~~
 
 The runtime and all v0.39-testable installer lifecycle paths have passed live
-acceptance. Real cross-version upgrade/rollback remains a successor-release
-gate, and the zero-third-party-ASIO warning path remains a clean-environment
-gate. The current candidate is ready for final source/evidence review and merge
-to `main`; it is not promoted as stable merely by documentation status.
+acceptance, and the accepted release state is now merged into `main`. Real
+cross-version upgrade/rollback remains a successor-release gate, and the
+zero-third-party-ASIO warning path remains a clean-environment gate.
 
 ## Building from source
 
