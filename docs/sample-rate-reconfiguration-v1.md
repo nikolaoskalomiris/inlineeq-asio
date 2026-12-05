@@ -1,6 +1,6 @@
 # Sample-rate / buffer-size reconfiguration contract v1
 
-Status: **backend-driven successor source staged; owner rebuild pending**
+Status: **backend-driven successor live gates passed; final stop/dispose promotion check pending**
 
 Date: 2026-12-05
 
@@ -208,3 +208,22 @@ After promotion, ordinary use must not require
 must occur in a new distinct successor artifact so an in-use canonical DLL is
 never rebuilt/overwritten in place. Phase 4 later formalizes this promotion,
 upgrade and rollback model in the installer.
+
+
+## Current promotion frontier
+
+The ACB44E... / 255488-byte backend-driven successor has now passed:
+
+- complete deterministic/build gates;
+- inherited 96-kHz/64-sample runtime baseline;
+- owner-confirmed panel/EQ regression;
+- representative 44.1-kHz/32-sample backend-extension validation;
+- representative 88.2-kHz/64-sample validation;
+- representative 192-kHz/128-sample high-rate/low-buffer validation;
+- zero callback deadline misses at every formal live point.
+
+The only remaining explicit item before canonical promotion is the current
+artifact's clean stop/dispose telemetry. Use
+`tools/Validate-InlineEqV035PromotionReady.ps1` after closing the active ASIO
+host/stream. Promotion requires zero callback deadline misses, `stop rc=0`,
+`disposeBuffers rc=0`, and zero callback-bridge faults.

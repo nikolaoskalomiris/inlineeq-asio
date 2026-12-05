@@ -265,7 +265,11 @@ The controlled switch tool now pins this exact identity.
 
 **Evidence boundary:** this log closes the new artifact's runtime/configuration baseline but does not explicitly record a fresh owner confirmation of EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel on the ACB44E... build. Do not silently inherit those behavioral checks from the older 9068E8... candidate.
 
-**Active bounded subtask:** while the ACB44E... candidate remains registered, perform one bounded inherited control regression at 96/64 (EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel), then validate three representative backend-driven Yamaha points: `44100/32`, `88200/64`, and `192000/128`. These cover all three observed Yamaha rate families at their lowest exposed sizes; 32 samples is a backend-supported extension outside the historical qualification list. Require audible EQ, clean transport, exact RuntimeStatus rate/size/deadline and zero deadline misses at each point. If all pass, the Phase 5 stream-configuration successor is eligible for canonical-promotion preparation.
+**Final representative live gate — PASS:** owner confirmed the ACB44E... control panel regression is good and formally validated all three representative Yamaha low-buffer points. `44100/32` passed as `BACKEND_SUPPORTED_EXTENSION` with maxLoadPct=18.92 and zero deadline misses; `88200/64` passed with maxLoadPct=24.57 and zero misses; `192000/128` passed with maxLoadPct=36.45 and zero misses. Every point had exact runtime rate/block size/deadline plus matching EQ-prepared log state and `V035_STREAM_CONFIG=PASS`.
+
+**Canonical-promotion preparation:** all stream-configuration, control-panel and live-EQ gates are closed. The only remaining explicit contract item is current-artifact clean stop/dispose telemetry. `tools/Validate-InlineEqV035PromotionReady.ps1` now verifies the exact ACB44E... / 255488-byte registered artifact, canonical registration audit, latest callback telemetry with zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, and zero callback-bridge faults.
+
+**Active bounded subtask:** close the active ASIO host/stream normally, then run `tools/Validate-InlineEqV035PromotionReady.ps1`. If it emits `V035_CLEAN_STOP_DISPOSE=PASS` and `V035_PROMOTION_READY_RUNTIME=PASS`, promote ACB44E... to the accepted canonical runtime. Do not switch back to v0.33 unless this final lifecycle gate fails.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 

@@ -13357,3 +13357,77 @@ sizes and includes 32 samples as a backend-supported extension outside the
 historic qualification list. Require clean transport, audible EQ, exact
 runtime rate/block/deadline and zero deadline misses. If all pass, proceed to
 canonical-promotion preparation instead of another exhaustive Cartesian sweep.
+
+
+### ACB44E final representative Yamaha gate passed; promotion-ready lifecycle check staged
+
+Owner explicitly confirmed the ACB44E... control panel regression is good.
+
+Representative backend-driven stream validation:
+
+```text
+44100 / 32
+  sample-rate classification: QUALIFICATION_REFERENCE
+  buffer classification: BACKEND_SUPPORTED_EXTENSION
+  callbackCount=13450
+  maxCallbackUs=137.3
+  maxLoadPct=18.92
+  deadlineUs=725.624
+  deadlineMisses=0
+  prepared log match=PASS
+  stream config=PASS
+
+88200 / 64
+  sample-rate classification: QUALIFICATION_REFERENCE
+  buffer classification: QUALIFICATION_REFERENCE
+  callbackCount=5868
+  maxCallbackUs=178.3
+  maxLoadPct=24.57
+  deadlineUs=725.624
+  deadlineMisses=0
+  prepared log match=PASS
+  stream config=PASS
+
+192000 / 128
+  sample-rate classification: QUALIFICATION_REFERENCE
+  buffer classification: QUALIFICATION_REFERENCE
+  callbackCount=5458
+  maxCallbackUs=243.0
+  maxLoadPct=36.45
+  deadlineUs=666.667
+  deadlineMisses=0
+  prepared log match=PASS
+  stream config=PASS
+```
+
+**Confirmed:** all three observed Yamaha rate families are now represented at
+their lowest exposed block size on the backend-driven ACB44E... artifact.
+44.1/32 additionally proves a backend-supported block size outside the historic
+13-size qualification list.
+
+**Confirmed owner observation:** EQ/control-panel behavior on the ACB44E...
+artifact is good, closing the bounded inherited panel regression.
+
+The remaining canonical-promotion contract item is exact post-stop lifecycle
+telemetry for this artifact. Added:
+
+```text
+tools/Validate-InlineEqV035PromotionReady.ps1
+```
+
+It verifies:
+
+- registered candidate bytes/SHA256 are exactly 255488 /
+  ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C;
+- canonical registration audit passes;
+- latest stopped stream processed callbacks;
+- latest stopped-stream deadline misses are zero;
+- latest `stop rc=0`;
+- latest `disposeBuffers rc=0`;
+- callback bridge fault code/count remain zero at stop and disposal.
+
+**Current single frontier:** close the active ASIO host/stream normally and run
+the promotion-ready validator. If
+`V035_CLEAN_STOP_DISPOSE=PASS` and
+`V035_PROMOTION_READY_RUNTIME=PASS`, ACB44E... is eligible for canonical
+promotion without another Candidate/Rollback cycle.
