@@ -43,8 +43,8 @@ const char* name(ASIOSampleType type) noexcept;
 std::size_t bufferBytes(const Format& format, long frames) noexcept;
 
 // Realtime-safe scalar conversion. No allocation, locks, I/O or global state.
-// Non-finite floating-point input is sanitized to digital silence so one bad
-// sample cannot poison the persistent IIR state.
+// Non-finite floating-point source samples decode to digital silence; non-finite
+// values presented to the encoder are written as silence.
 double decode(const Format& format, const void* sample) noexcept;
 void encode(const Format& format, double value, void* sample) noexcept;
 
