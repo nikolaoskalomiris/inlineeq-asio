@@ -83,14 +83,39 @@ function Write-BackendDetectionEvidence {
                             continue
                         }
 
-                        ++$backendCount
                         $guid = [Guid]::Empty
                         if ([string]::IsNullOrWhiteSpace($clsid) -or
                             -not [Guid]::TryParse($clsid, [ref]$guid))
                         {
                             ++$corruptCount
-                            Write-InstallerLog ("ASIO_BACKEND_REGISTRATION_WARNING key={0} description={1} clsid={2}" -f $name, $description, $clsid)
+                            Write-InstallerLog ("ASIO_BACKEND_REGISTRATION_WARNING key={0} description={1} clsid={2} reason=invalid-clsid" -f $name, $description, $clsid)
+                            continue
                         }
+
+                        $backendInproc = $lm.OpenSubKey(('SOFTWARE\Classes\CLSID\' + $clsid + '\InprocServer32'), $false)
+                        if ($null -eq $backendInproc)
+                        {
+                            ++$corruptCount
+                            Write-InstallerLog ("ASIO_BACKEND_REGISTRATION_WARNING key={0} description={1} clsid={2} reason=missing-inproc" -f $name, $description, $clsid)
+                            continue
+                        }
+
+                        try
+                        {
+                            $backendPath = [string]$backendInproc.GetValue('', '')
+                            if ([string]::IsNullOrWhiteSpace($backendPath))
+                            {
+                                ++$corruptCount
+                                Write-InstallerLog ("ASIO_BACKEND_REGISTRATION_WARNING key={0} description={1} clsid={2} reason=empty-inproc" -f $name, $description, $clsid)
+                                continue
+                            }
+                        }
+                        finally
+                        {
+                            $backendInproc.Dispose()
+                        }
+
+                        ++$backendCount
                     }
                     finally
                     {
