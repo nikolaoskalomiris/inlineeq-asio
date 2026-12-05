@@ -545,12 +545,12 @@ First installer candidate must cover at least:
 | Ambiguous/stale InlineEQ registration | fail closed with exact conflict report |
 | Active InlineEQ backend | install/upgrade/uninstall blocked |
 | Running installer-owned executable | replacement fails cleanly; no reboot defer |
-| Repair | owned files/registration restored; user state preserved |
+| Repair | owned files/registration restored even when the installed manifest is missing/corrupt; unknown paths fail closed; user state preserved |
 | Upgrade success | new release active; one canonical registration |
 | Injected upgrade failure | previous installed release restored |
 | Downgrade attempt | blocked |
 | Silent install \`/S\` | succeeds without backend selection |
-| Uninstall | owned files/registration removed; user state preserved |
+| Uninstall | fixed reviewed v0.39 owned files/registration removed even with installed-manifest drift; unknown paths preserved; user state preserved |
 | Registry audit | Registry64 exactly canonical; Registry32 empty |
 | Reinstall after uninstall | clean install with preserved HKCU config |
 
