@@ -590,6 +590,13 @@ RELEASE_STAGE_SOURCE_PRESET=PASS
 RELEASE_STAGE=PASS
 ~~~
 
+That manifest SHA remains canonical evidence for the owner validation run, but
+it is not a reproducible build dependency because the manifest contains a
+`generatedUtc` field. Installer builds instead pin the accepted staging-tool
+source identity, every immutable staged file (including license/notices), and
+the manifest's release/preset semantics. A regenerated manifest may therefore
+have a different SHA without changing the accepted payload.
+
 The first installer source candidate is now implemented in:
 
 ~~~text
