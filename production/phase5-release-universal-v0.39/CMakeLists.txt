@@ -22,6 +22,8 @@ set(ORATORY_SOURCE_PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990-Source-2025-07-30.json")
 set(LIVE_PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/live-preset-v1/DT770-PreampMinus6.json")
+set(INLINEEQ_ICON_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../resources/InlineEQ.ico")
 if (NOT EXISTS "${PRESET_SOURCE}")
     message(FATAL_ERROR "Missing reference preset: ${PRESET_SOURCE}")
 endif()
@@ -34,6 +36,17 @@ endif()
 if (NOT EXISTS "${LIVE_PRESET_SOURCE}")
     message(FATAL_ERROR "Missing live preset fixture: ${LIVE_PRESET_SOURCE}")
 endif()
+if (NOT EXISTS "${INLINEEQ_ICON_SOURCE}")
+    message(FATAL_ERROR
+        "Missing release branding icon: ${INLINEEQ_ICON_SOURCE}. "
+        "Create the reviewed project-owned resources/InlineEQ.ico before the first v0.39 owner build.")
+endif()
+
+configure_file(
+    src/InlineEqControlPanelResources.rc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqControlPanelResources.rc"
+    @ONLY
+)
 
 add_library(InlineEqControlServices STATIC
     src/PresetLoader.cpp
@@ -578,6 +591,8 @@ endif()
 
 add_executable(InlineEqControlPanel WIN32
     src/InlineEqControlPanel.cpp
+    src/InlineEqResource.h
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqControlPanelResources.rc"
 )
 target_include_directories(InlineEqControlPanel PRIVATE src)
 target_compile_features(InlineEqControlPanel PRIVATE cxx_std_17)
