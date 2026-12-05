@@ -1017,12 +1017,15 @@ ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)
             presetError);
 
     if (currentPresetResult ==
-        InlineEqPresetPersistence::LoadResult::Loaded)
+            InlineEqPresetPersistence::LoadResult::Loaded &&
+        preset_.filters.size() <=
+            kMaxEqBandCount)
     {
         presetLoaded_ = true;
         appendLog(
-            "startup preset source=current path=%ls",
-            currentPresetPath.c_str());
+            "startup preset source=current path=%ls filters=%zu",
+            currentPresetPath.c_str(),
+            preset_.filters.size());
     }
     else
     {
@@ -1033,6 +1036,15 @@ ASIOBool YamahaA1InlineEQProxy::init(void* sysHandle)
                 "current preset invalid path=%ls error=%s fallback=neutral",
                 currentPresetPath.c_str(),
                 presetError.c_str());
+        }
+        else if (currentPresetResult ==
+                     InlineEqPresetPersistence::LoadResult::Loaded)
+        {
+            appendLog(
+                "current preset exceeds filter capacity path=%ls filters=%zu maximum=%zu fallback=neutral",
+                currentPresetPath.c_str(),
+                preset_.filters.size(),
+                kMaxEqBandCount);
         }
 
         presetError.clear();
