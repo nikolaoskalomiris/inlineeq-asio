@@ -143,3 +143,72 @@ With all ASIO users closed:
     `Switch-InlineEqV037Candidate.ps1 -Action Rollback` to accepted v0.36.
 
 Do not promote v0.37 canonically before this live-equivalence gate passes.
+
+
+## Yamaha 96/64 live-equivalence and promotion result
+
+The exact pinned v0.37 artifact was substituted from accepted v0.36 after a
+read-only status check confirmed the expected starting state.
+
+Registration:
+
+~~~text
+V037_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V037_CANDIDATE_SUBSTITUTION=PASS
+~~~
+
+Active stream:
+
+~~~text
+V037_RUNTIME_SAMPLE_RATE=96000
+V037_RUNTIME_BUFFER_SIZE=64
+V037_RUNTIME_SAMPLE_TYPE=18
+V037_RUNTIME_FILTER_MODE=EQUALIZER_APO_RBJ_Q
+V037_RUNTIME_CALLBACK_COUNT=70268
+V037_RUNTIME_CALLBACK_MAXIMUM_US=318.6
+V037_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=47.79
+V037_RUNTIME_DEADLINE_US=666.667
+V037_RUNTIME_DEADLINE_MISSES=0
+V037_PREPARED_LOG_MATCH=PASS
+V037_STREAM_CONFIG=PASS
+~~~
+
+Owner exercised the v0.37 control panel and reported the inherited controls
+good.
+
+Post-stop:
+
+~~~text
+V037_POST_STOP_CALLBACK_COUNT=198201
+V037_POST_STOP_MAXIMUM_LOAD_PERCENT=47.79
+V037_POST_STOP_DEADLINE_MISSES=0
+V037_POST_STOP_DEADLINE_MISS_CLASSIFICATION=ZERO
+V037_STOP_RC=0
+V037_STOP_BRIDGE_FAULT_CODE=0
+V037_STOP_BRIDGE_FAULT_COUNT=0
+V037_DISPOSE_BUFFERS_RC=0
+V037_DISPOSE_BRIDGE_FAULT_CODE=0
+V037_DISPOSE_BRIDGE_FAULT_COUNT=0
+V037_CLEAN_STOP_DISPOSE=PASS
+V037_LIVE_REGRESSION_SHUTDOWN=PASS
+~~~
+
+### Timing comparison
+
+~~~text
+v0.35 accepted 96/64 maximum load: 50.28%
+v0.36 accepted 96/64 maximum load: 72.71%
+v0.37 accepted 96/64 maximum load: 47.79%
+~~~
+
+These are maximum observed callback loads, not distributions. The v0.37 gate
+shows no timing regression under the acceptance criterion: zero deadline misses
+through 198201 callbacks.
+
+## Promotion
+
+The exact D34D43... / 261120-byte v0.37 artifact is accepted as the canonical
+development runtime. v0.36 is retained as immediate rollback/recovery.
+
+Phase 5 step 3 is closed. The next ordered item is precise clipping/headroom
+claim definition.
