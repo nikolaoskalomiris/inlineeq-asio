@@ -12992,3 +12992,50 @@ audio, the contradiction is real and the next diagnostic must instrument
 buffer-index/pointer mapping. If audio remains, the audible 44.1-kHz signal is
 outside the selected InlineEQ A1 path and the rate-EQ symptom must be reclassified
 before further proxy changes.
+
+
+### v0.35 failed-rate root cause: Windows Yamaha endpoint bypass, not shadow publication
+
+Owner completed the physical-route isolation requested after the second
+44.1/32 shadow-order A/B.
+
+**Confirmed:** the earlier 44.1/88.2/176.4/192-kHz audible-EQ failures were
+observed while program audio was bypassing Voicemeeter A1/InlineEQ. When those
+hardware rates were selected, Yamaha Windows playback/recording endpoint
+selections appeared/reappeared in Windows audio settings and the Yamaha playback
+endpoint was automatically selected as the default output. The application
+stream therefore reached the Yamaha device outside the InlineEQ ASIO path.
+
+At 48/96 kHz, the Yamaha Windows audio endpoint already used for ordinary
+Windows playback was disabled, leaving Voicemeeter Input as the intended/default
+application route; those rates consequently exercised InlineEQ and produced the
+expected audible EQ effect.
+
+**Confirmed diagnostic reconciliation:** the v0.35 44.1-kHz counters showing
+zero selected-shadow source, zero EQ-changed blocks and zero selected Yamaha
+destination before commit were truthful. The host had no program samples to
+write into the selected InlineEQ shadow because the application stream had been
+rerouted outside Voicemeeter. The second diagnostic's rejection of a late shadow
+write remains valid.
+
+**Rejected hypothesis:** the observed failed-rate matrix no longer supports a
+v0.35 selected-shadow publication, callback-completion, buffer-half or
+pointer-handoff defect. Do not build the previously contemplated pointer-mapping
+diagnostic from this evidence.
+
+**Unknown / terminology boundary:** the behavior does not yet prove multiple
+Yamaha ASIO driver instances. The evidence establishes rate-dependent Windows
+audio playback/recording endpoint enumeration or endpoint identity/selection.
+A separate Windows endpoint inventory would be required to determine whether the
+underlying endpoint device-instance IDs actually differ by rate.
+
+**Environment correction:** owner disabled the Yamaha Windows playback and
+recording endpoint selections for each affected rate so ordinary Windows
+applications cannot become routed directly to Yamaha during rate changes.
+
+**Current single frontier:** rerun the six-rate v0.35 matrix with routing
+controlled. At each rate, first prove the test signal reaches Voicemeeter and A1
+before evaluating InlineEQ EQ ON/OFF. Replace the previous 44.1/88.2/176.4/192
+FAIL classifications with corrected measurements. If all six rates pass, resume
+the backend-supported buffer-size qualification matrix. No proxy rebuild is
+required for this rerun.
