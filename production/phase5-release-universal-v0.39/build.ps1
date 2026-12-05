@@ -615,6 +615,14 @@ if (-not $proxySourceText.Contains('bank.filterCount') -or
 }
 Write-Host 'UNIVERSAL_FILTER_STATE_SIGNATURE=PASS' -ForegroundColor Green
 
+if (-not $controlPanelSourceText.Contains('kButtonAddBand') -or
+    -not $controlPanelSourceText.Contains('kButtonRemoveBand') -or
+    -not $controlPanelSourceText.Contains('presetModel.addFilter') -or
+    -not $controlPanelSourceText.Contains('presetModel.removeSelectedFilter')) {
+    throw 'v0.39 variable-band editor controls are incomplete.'
+}
+Write-Host 'UNIVERSAL_EDITOR_BAND_CONTROLS=PASS' -ForegroundColor Green
+
 if (-not $previewControlText.Contains('kVersion = 2u') -or
     -not $previewControlText.Contains('kMaxFilterCount') -or
     -not $previewControlText.Contains('InlineEQPreviewControl_v2')) {
