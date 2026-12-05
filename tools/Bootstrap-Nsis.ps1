@@ -62,7 +62,7 @@ if (Test-Path -LiteralPath $toolRoot)
     if ((Test-ExactNsisVersion -Path $makeNsis) -and -not $Force)
     {
         Write-BootstrapResult -CacheState 'HIT_VERIFIED'
-        exit 0
+        return
     }
 
     if (-not $Force)
