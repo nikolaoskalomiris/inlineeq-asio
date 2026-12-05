@@ -33,6 +33,7 @@ Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
+!include "nsDialogs.nsh"
 
 !define PRODUCT_NAME "InlineEQ ASIO"
 !define INSTALL_DIR "$PROGRAMFILES64\InlineEQ ASIO"
@@ -62,6 +63,8 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 !define MUI_UNICON "${ICON_FILE}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\InlineEqControlPanel.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open InlineEQ Control Panel"
+!define MUI_WELCOMEPAGE_TEXT "Setup installs InlineEQ ASIO ${PRODUCT_VERSION}.$\r$\n$\r$\nBefore continuing, close Voicemeeter, DAWs, media players, and any application currently using ASIO. Existing InlineEQ user settings, including the last applied preset, are preserved during install/upgrade.$\r$\n$\r$\nAfter changing the selected ASIO backend in InlineEQ Control Panel, fully close and restart the ASIO host before streaming."
+!define MUI_FINISHPAGE_TEXT "InlineEQ ASIO ${PRODUCT_VERSION} is installed.$\r$\n$\r$\nExisting InlineEQ user settings and the last applied preset were preserved. If you change the selected ASIO backend, fully close and restart the ASIO host before streaming."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE_DIR}\LICENSE.txt"
@@ -69,6 +72,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
+UninstPage custom un.UserDataPage un.UserDataPageLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
@@ -92,6 +96,8 @@ Var TxnDir
 Var TransactionExit
 Var TransactionOutput
 Var PowerShellExe
+Var UninstallRemoveUserState
+Var UninstallRemoveUserStateCheckbox
 
 Function .onInit
     ${IfNot} ${IsNativeAMD64}
@@ -115,6 +121,8 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
+    StrCpy $UninstallRemoveUserState "0"
+
     ${IfNot} ${IsNativeAMD64}
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO ${PRODUCT_VERSION} requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
@@ -132,6 +140,34 @@ Function un.onInit
 
     SetRegView 64
     SetShellVarContext all
+FunctionEnd
+
+Function un.UserDataPage
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+
+    ${NSD_CreateLabel} 0 0 100% 36u "InlineEQ normally preserves the current user's backend selection and last applied preset so they survive reinstall/upgrade."
+    Pop $0
+
+    ${NSD_CreateCheckbox} 0 46u 100% 14u "Remove my InlineEQ settings and local state (including the last applied preset)."
+    Pop $UninstallRemoveUserStateCheckbox
+    ${NSD_Uncheck} $UninstallRemoveUserStateCheckbox
+
+    ${NSD_CreateLabel} 0 68u 100% 44u "This deletes HKCU\Software\InlineEQ ASIO and the current user's %LOCALAPPDATA%\InlineEQ folder. Leave unchecked to preserve them for reinstall."
+    Pop $0
+
+    nsDialogs::Show
+FunctionEnd
+
+Function un.UserDataPageLeave
+    ${NSD_GetState} $UninstallRemoveUserStateCheckbox $0
+    StrCpy $UninstallRemoveUserState "0"
+    ${If} $0 == ${BST_CHECKED}
+        StrCpy $UninstallRemoveUserState "1"
+    ${EndIf}
 FunctionEnd
 
 Section "InlineEQ ASIO" SEC_MAIN
@@ -273,9 +309,22 @@ uninstall_success:
     RMDir /r "$TxnDir"
     ; The helper has already removed all manifest-owned files and machine
     ; registration. Remove only the generated uninstaller and now-empty owned
-    ; directories; unknown files are deliberately preserved.
+    ; directories; unknown Program Files content is deliberately preserved.
     Delete "$INSTDIR\uninstall.exe"
     RMDir "$INSTDIR\presets"
     RMDir "$INSTDIR"
+
+    ; User state is a separate, explicit opt-in destructive action. Silent
+    ; uninstall and the default interactive path preserve it.
+    ${If} $UninstallRemoveUserState == "1"
+        SetShellVarContext current
+        DeleteRegKey HKCU "Software\InlineEQ ASIO"
+        RMDir /r "$LOCALAPPDATA\InlineEQ"
+        DetailPrint "INLINEEQ_UNINSTALL_USER_STATE=REMOVED_CURRENT_USER"
+        SetShellVarContext all
+    ${Else}
+        DetailPrint "INLINEEQ_UNINSTALL_USER_STATE=PRESERVED"
+    ${EndIf}
+
     DetailPrint "PHASE4_UNINSTALL_TRANSACTION=PASS"
 SectionEnd
