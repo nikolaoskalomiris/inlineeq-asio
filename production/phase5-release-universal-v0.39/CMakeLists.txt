@@ -297,6 +297,22 @@ if (MSVC)
     target_compile_options(YamahaInlineEQControl PRIVATE /W4 /permissive- /EHsc)
 endif()
 
+add_executable(InlineEqPresetPersistenceProbe
+    src/InlineEqPresetPersistenceProbe.cpp
+)
+target_link_libraries(InlineEqPresetPersistenceProbe PRIVATE InlineEqControlServices)
+target_include_directories(InlineEqPresetPersistenceProbe PRIVATE src)
+target_compile_features(InlineEqPresetPersistenceProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPresetPersistenceProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqPresetPersistenceProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
 add_executable(InlineEqPresetProbe
     src/InlineEqPresetProbe.cpp
 )
