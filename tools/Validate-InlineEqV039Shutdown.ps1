@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV039.dll'),
+    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV039.dll'),
 
     [string]$ExpectedSha256 = '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0',
 
