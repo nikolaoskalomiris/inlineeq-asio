@@ -71,17 +71,18 @@ if ([string]::IsNullOrWhiteSpace($LogPath))
 $script:ExitCode = 1
 $script:TransactionMutex = $null
 $script:TransactionMutexOwned = $false
+$transactionSourceRoot = [System.IO.Path]::GetFullPath($PSScriptRoot)
 
 
 # Transaction implementation is split into dot-sourced source modules so each
 # lifecycle surface can be reviewed independently while sharing one process scope.
-. (Join-Path $PSScriptRoot 'InlineEqInstallerCommon.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerRegistry.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerClassification.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerPayload.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerMachineState.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerInstall.ps1')
-. (Join-Path $PSScriptRoot 'InlineEqInstallerUninstall.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerCommon.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerRegistry.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerClassification.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerPayload.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerMachineState.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerInstall.ps1')
+. (Join-Path $transactionSourceRoot 'InlineEqInstallerUninstall.ps1')
 
 try
 {
