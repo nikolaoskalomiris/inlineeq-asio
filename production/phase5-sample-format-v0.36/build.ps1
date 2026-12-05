@@ -439,6 +439,12 @@ if (-not $proxySourceText.Contains('InlineEqSampleFormat::describe') -or
 }
 Write-Host 'SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS' -ForegroundColor Green
 
+if (-not $proxySourceText.Contains('nativeInt32LittleFastPath') -or
+    -not $proxySourceText.Contains('kInt32ToDouble')) {
+    throw 'v0.36 accepted Int32LSB realtime fast path is missing.'
+}
+Write-Host 'SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS' -ForegroundColor Green
+
 if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV036')) {
     throw 'v0.36 distinct DLL module identity gate failed.'
 }
