@@ -54,6 +54,15 @@ Nyquist cramping remains part of that compatibility mode.
 
 Future runtime development must use a distinct successor artifact rather than
 overwrite the registered canonical DLL in place.
+
+The current build-only successor is
+`production/phase5-headroom-claim-v0.38/`. It does not change DSP behavior;
+it formalizes the headroom model as steady-state digital magnitude-response
+headroom, explicitly rejects true-peak/intersample guarantees, and changes the
+control-panel label to `Modeled DSP headroom`. It builds to a distinct
+`InlineEqAsioProxyV038.dll` in `build-headroom-claim-x64`. Accepted v0.37
+remains registered until v0.38 passes its deterministic build and later bounded
+live regression.
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
