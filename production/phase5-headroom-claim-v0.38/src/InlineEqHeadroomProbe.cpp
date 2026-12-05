@@ -64,6 +64,35 @@ bool analyze(
 
 int runSelfTest()
 {
+    if (InlineEqHeadroom::kClaimScope !=
+            InlineEqHeadroom::ClaimScope::SteadyStateDigitalMagnitudeResponse ||
+        InlineEqHeadroom::kProvidesTruePeakGuarantee ||
+        InlineEqHeadroom::kProvidesIntersamplePeakGuarantee ||
+        !approximatelyEqual(
+            InlineEqHeadroom::kRecommendedSafetyMarginDb,
+            0.3,
+            1.0e-12) ||
+        !approximatelyEqual(
+            InlineEqHeadroom::kRecommendedPreampStepDb,
+            0.1,
+            1.0e-12))
+    {
+        std::fprintf(
+            stderr,
+            "headroom claim contract mismatch\n");
+        return 9;
+    }
+
+    std::printf(
+        "HEADROOM_CLAIM_SCOPE_STEADY_STATE_DIGITAL=PASS\n");
+    std::printf(
+        "HEADROOM_CLAIM_NOT_TRUE_PEAK=PASS\n");
+    std::printf(
+        "HEADROOM_CLAIM_NOT_INTERSAMPLE_PEAK=PASS\n");
+    std::printf(
+        "HEADROOM_CLAIM_SAFETY_MARGIN_DB=0.300000\n");
+    std::printf(
+        "HEADROOM_CLAIM_PREAMP_STEP_DB=0.100000\n");
     {
         auto preset = basePreset();
         InlineEqHeadroom::AnalysisResult result;
