@@ -70,9 +70,9 @@ function Invoke-InstallTransaction {
         # allowing repair/upgrade to move it into the rollback snapshot.
         $installedManifest = Read-ReleaseManifest -Root $installRoot
         Assert-ManifestContract -Manifest $installedManifest -ExpectedVersion $installedVersion
-        Assert-ManifestPayload -Root $installRoot -Manifest $installedManifest -AllowGeneratedUninstaller
-        Assert-InstalledUninstallerIdentity -Root $installRoot
-        Write-InstallerLog 'EXISTING_INSTALLED_RELEASE_PAYLOAD=VERIFIED'
+        Assert-InstalledOwnershipLayout -Root $installRoot -Manifest $installedManifest
+        Write-InstalledPayloadDriftEvidence -Root $installRoot -Manifest $installedManifest
+        Write-InstallerLog 'EXISTING_INSTALLED_RELEASE_OWNERSHIP=VERIFIED'
 
         $comparison = Compare-SemVer -Left $installedVersion -Right $Version
         if ($comparison -gt 0)
