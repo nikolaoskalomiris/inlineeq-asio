@@ -1754,9 +1754,12 @@ preserving the exact Yamaha backend + durable Oratory user fingerprint.
 Reinstalling the exact accepted setup restored canonical machine state and exact
 release identities without altering that user state.
 
-**Active gate:** finish the remaining destructive lifecycle cases:
-recognized-manual migration while idle, deterministic rollback injection at the
-reviewed transaction failure points, and ambiguous/unknown ownership
-fail-closed behavior. After those pass, merge the release branch to `main`,
-delete the temporary branch, and proceed with repository/source-layout
-stabilization.
+The deterministic install rollback matrix is now accepted at all three reviewed
+failure points: after payload move, after registry authoring and after shortcut
+creation. Every case restored exact files, ARP, shortcut, canonical registration
+and Yamaha/Oratory user state with zero transaction residue.
+
+**Active gate:** close recognized-manual migration while idle, then bounded
+ambiguous/unknown ownership fail-closed behavior. After those pass, review the
+full release matrix and merge the accepted branch to `main`, delete the
+temporary branch, and proceed with source-layout/root-build stabilization.
