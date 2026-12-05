@@ -1,8 +1,12 @@
 # Headroom / clipping claim contract v1
 
-Status: **v0.38 source staged; owner clean build pending**
+Status: **pre-staged draft; BLOCKED until v0.37 manual control acceptance closes**
 
 Date: 2026-12-05
+
+> Ordering guard: do not build, pin, register or promote v0.38 yet. The active
+> roadmap gate is still v0.37 manual control confirmation (EQ OFF/ON, Listen
+> preview/restore, Apply, Hardware Panel).
 
 ## Purpose
 
