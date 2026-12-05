@@ -114,11 +114,13 @@ function Invoke-InstallTransaction {
     }
 
     $shortcutPath = Get-ShortcutPath
+    $desktopShortcutPath = Get-DesktopShortcutPath
     $shortcutExistedBefore = Test-Path -LiteralPath $shortcutPath -PathType Leaf
-    if ($shortcutExistedBefore -and
+    $desktopShortcutExistedBefore = Test-Path -LiteralPath $desktopShortcutPath -PathType Leaf
+    if (($shortcutExistedBefore -or $desktopShortcutExistedBefore) -and
         $classification.Classification -ne 'InstalledRelease')
     {
-        Throw-InstallerFailure -Code 40 -Message "Start Menu shortcut already exists without a recognized installed release: $shortcutPath"
+        Throw-InstallerFailure -Code 40 -Message "InlineEQ shortcut already exists without a recognized installed release."
     }
 
     $userStateBefore = Get-UserStateFingerprint
@@ -209,9 +211,16 @@ function Invoke-InstallTransaction {
 
                 Restore-RegistrySnapshots -Snapshots $registrySnapshots
                 Remove-ControlPanelShortcut
-                if ($shortcutExistedBefore -and (Test-Path -LiteralPath $installRoot -PathType Container))
+                if (Test-Path -LiteralPath $installRoot -PathType Container)
                 {
-                    Write-ControlPanelShortcut -Root $installRoot
+                    if ($shortcutExistedBefore)
+                    {
+                        Write-StartMenuShortcut -Root $installRoot
+                    }
+                    if ($desktopShortcutExistedBefore)
+                    {
+                        Write-DesktopShortcut -Root $installRoot
+                    }
                 }
 
                 if ((Get-UserStateFingerprint) -ne $userStateBefore)
