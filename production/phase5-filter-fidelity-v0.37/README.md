@@ -1,28 +1,27 @@
 # InlineEQ ASIO v0.37 filter-fidelity successor
 
-Status: **controlled candidate; automated live gates PASS, owner control-behavior confirmation pending**
+Status: **accepted canonical development runtime**
 
-v0.37 is forked from the accepted canonical v0.36 PCM runtime. It exists in a
-distinct tree, build directory and DLL identity so the registered v0.36
-artifact is not rebuilt or overwritten in place.
+v0.37 was forked from the accepted v0.36 PCM runtime in a distinct tree,
+build directory and DLL identity so the then-registered v0.36 artifact was not
+rebuilt or overwritten in place.
 
-Accepted canonical runtime, unchanged:
-
-~~~text
-source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
-production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
-bytes 261120
-SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
-~~~
-
-Pinned owner-built v0.37 candidate:
+Accepted canonical v0.37 runtime:
 
 ~~~text
 source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
 production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
 bytes 261120
 SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
-registration disabled except controlled InprocServer32 substitution
+~~~
+
+Immediate rollback/recovery runtime:
+
+~~~text
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ~~~
 
 ## Scope
@@ -221,9 +220,9 @@ Controlled live tooling:
 ../../tools/Validate-InlineEqV037Shutdown.ps1
 ~~~
 
-## Acceptance status
+## Acceptance result
 
-The automated Yamaha inherited-equivalence gate passed at 96 kHz / 64 samples:
+The Yamaha inherited-equivalence gate passed at 96 kHz / 64 samples:
 
 ~~~text
 sampleType=18
@@ -238,18 +237,20 @@ disposeBuffers rc=0
 bridgeFaultCode/count=0
 ~~~
 
-The owner transcript shows the v0.37 control panel executable was launched, but
-does not explicitly confirm the required manual behaviors:
+The owner confirmed all required inherited control behaviors during the same
+live session:
 
 ~~~text
-EQ OFF/ON
-Listen preview/restore
-Apply
-Hardware Panel
+EQ OFF/ON: PASS
+Listen preview/restore: PASS
+Apply: PASS
+Hardware Panel: PASS
 ~~~
 
-Until the owner confirms those behaviors, v0.37 remains a controlled candidate.
-v0.36 remains the accepted canonical/rollback runtime.
+v0.37 is therefore the canonical development runtime. Normal startup/reboot
+leaves it registered. v0.36 is the immediate rollback/recovery target. Do not
+rebuild this registered v0.37 output tree for subsequent source development;
+use a distinct successor artifact.
 
 No de-cramped runtime mode exists in v0.37. `EQUALIZER_APO_RBJ_Q` remains
 the explicit compatibility behavior.
