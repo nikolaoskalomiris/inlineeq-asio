@@ -20,6 +20,24 @@ The current proven prototype applies a DT770 headphone correction directly to Ya
 
 See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` before changing the realtime path.
 
+## Current accepted production-development runtime
+
+The current accepted manually registered runtime is the backend-driven v0.35
+proxy:
+
+```text
+source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+```
+
+It is the canonical `InlineEQ ASIO` development runtime and remains
+registered across normal restart/reboot. The accepted v0.33 proxy is retained
+only as rollback/recovery evidence. Future runtime development must use a
+distinct successor artifact rather than overwrite the registered canonical DLL
+in place.
+
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.

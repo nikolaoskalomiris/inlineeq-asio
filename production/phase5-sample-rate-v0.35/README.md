@@ -1,30 +1,33 @@
-# InlineEQ ASIO v0.35 backend-driven stream-configuration successor
+# InlineEQ ASIO v0.35 backend-driven stream-configuration runtime
 
-Status: **unregistered successor source; owner rebuild pending**
+Status: **accepted canonical development runtime**
 
-This directory inherits the live-accepted v0.34 callback-completion bridge and
-implements the Phase 5 stream-configuration generalization without modifying
-the accepted rollback runtime.
-
-Accepted rollback runtime:
+Accepted canonical runtime:
 
 ~~~text
-production/phase3-listen-bypass-v0.33
-InlineEqAsioProxy.dll
+source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+~~~
+
+Rollback/recovery runtime:
+
+~~~text
+production/phase3-listen-bypass-v0.33/build-x64/Release/InlineEqAsioProxy.dll
 bytes 252928
 SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
 ~~~
 
-The last live-tested v0.35 diagnostic candidate was:
+The accepted v0.35 artifact passed the complete deterministic build gates,
+96-kHz/64-sample inherited regression, owner-confirmed control-panel/EQ
+regression, and representative backend-driven Yamaha validation at 44.1/32,
+88.2/64 and 192/128. It remains registered as the normal `InlineEQ ASIO`
+runtime; no Candidate switch is required for ordinary use or reboot.
 
-~~~text
-InlineEqAsioProxyV035.dll
-bytes 256000
-SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
-~~~
-
-That binary is historical validation evidence. The current source has changed
-and must receive a new byte count/SHA256 before any controlled substitution.
+The historical `tools/Switch-InlineEqV035Candidate.ps1` file is retained only
+for status, emergency rollback to v0.33, or restoration of accepted v0.35 after
+such a rollback. `Candidate` is a compatibility alias for `Restore`.
 
 ## Current source contract
 
@@ -100,10 +103,9 @@ SUCCESSOR_DISTINCT_DLL_NAME=PASS
 
 No registration action is part of the build.
 
-## Candidate lifecycle and canonical promotion
+## Accepted lifecycle
 
-`tools/Switch-InlineEqV035Candidate.ps1` is a temporary validation harness,
-not the intended steady-state operating model.
+The accepted v0.35 runtime is the steady-state development runtime. The historical switch tool is not part of normal startup or reboot.
 
 For each unaccepted successor artifact:
 

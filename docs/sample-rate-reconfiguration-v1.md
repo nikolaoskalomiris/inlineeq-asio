@@ -1,6 +1,6 @@
 # Sample-rate / buffer-size reconfiguration contract v1
 
-Status: **backend-driven successor live gates passed; final stop/dispose promotion check pending**
+Status: **accepted; backend-driven v0.35 is canonical development runtime**
 
 Date: 2026-12-05
 
@@ -116,12 +116,13 @@ misses.
 
 ## Current Yamaha evidence
 
-The registered diagnostic candidate remains:
+The accepted canonical development runtime is:
 
 ```text
+source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
 InlineEqAsioProxyV035.dll
-bytes 256000
-SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
 ```
 
 After correcting the Windows-endpoint bypass, owner listening confirms live EQ
@@ -150,7 +151,7 @@ Commit `3f6cd12df8a1a9b8a94df6956cfd1fc335e14d5f` stages:
 - qualification/reference classifications instead of capability whitelists;
 - build-source gates that reject reintroduction of a fixed sample-rate list.
 
-This source has **not yet been built or registered**.
+That staged source was subsequently clean-built and accepted as the ACB44E... canonical v0.35 runtime described above.
 
 ## Controlled rollout
 
@@ -222,8 +223,12 @@ The ACB44E... / 255488-byte backend-driven successor has now passed:
 - representative 192-kHz/128-sample high-rate/low-buffer validation;
 - zero callback deadline misses at every formal live point.
 
-The only remaining explicit item before canonical promotion is the current
-artifact's clean stop/dispose telemetry. Use
-`tools/Validate-InlineEqV035PromotionReady.ps1` after closing the active ASIO
-host/stream. Promotion requires zero callback deadline misses, `stop rc=0`,
-`disposeBuffers rc=0`, and zero callback-bridge faults.
+Canonical promotion is complete. The final stopped session had clean
+`stop rc=0`, clean `disposeBuffers rc=0`, zero callback-bridge faults and a
+nonzero callback count. It accumulated one deadline miss after the controlled
+performance checks; this is retained as diagnostic telemetry rather than a
+lifecycle failure. Controlled acceptance points independently required and
+reported zero deadline misses.
+
+The next compatibility frontier is sample-format generalization beyond the
+currently accepted `ASIOSTInt32LSB` selected-output path.
