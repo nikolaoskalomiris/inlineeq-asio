@@ -114,11 +114,12 @@ The ASIO SDK is intentionally not committed here.
 
 A machine-wide NSIS installation is not required. When `-MakeNsisPath` is not
 supplied, `tools/Build-InlineEqInstaller.ps1` invokes the repo-local
-`tools/Bootstrap-Nsis.ps1` bootstrap. The bootstrap downloads the official
-NSIS 3.13 portable ZIP from the NSIS SourceForge project, verifies the pinned
-archive SHA256
-`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`,
-and extracts it under ignored `.tools/nsis/nsis-3.13/`.
+`tools/Bootstrap-Nsis.ps1` bootstrap. The bootstrap downloads the
+byte-identical NSIS 3.13 portable ZIP from Tauri's maintained GitHub binary
+mirror. That mirror identifies the original SourceForge archive, and the
+pinned 2,363,925-byte asset has SHA256
+`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`.
+The verified archive is extracted under ignored `.tools/nsis/nsis-3.13/`.
 
 This keeps third-party compiler binaries out of Git while making the default
 release build self-bootstrapping and version-pinned. An explicit
