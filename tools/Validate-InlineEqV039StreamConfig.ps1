@@ -21,7 +21,7 @@ param(
     [ValidateRange(-1,64)]
     [int]$ExpectedFilterCount = -1,
 
-    [string]$RuntimeStatusExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.39\build-release-universal-x64\Release\InlineEqRuntimeStatus.exe'),
+    [string]$RuntimeStatusExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqRuntimeStatus.exe'),
 
     [string]$LogPath = (Join-Path $env:TEMP 'InlineEQ_ASIO_Phase5_v0_39.log')
 )
