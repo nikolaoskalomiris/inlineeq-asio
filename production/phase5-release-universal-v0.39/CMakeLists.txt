@@ -18,6 +18,8 @@ set(PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990.json")
 set(NEUTRAL_PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/InlineEQ-Neutral.json")
+set(ORATORY_SOURCE_PRESET_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990-Source-2025-07-30.json")
 set(LIVE_PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/live-preset-v1/DT770-PreampMinus6.json")
 if (NOT EXISTS "${PRESET_SOURCE}")
@@ -25,6 +27,9 @@ if (NOT EXISTS "${PRESET_SOURCE}")
 endif()
 if (NOT EXISTS "${NEUTRAL_PRESET_SOURCE}")
     message(FATAL_ERROR "Missing neutral preset: ${NEUTRAL_PRESET_SOURCE}")
+endif()
+if (NOT EXISTS "${ORATORY_SOURCE_PRESET_SOURCE}")
+    message(FATAL_ERROR "Missing source-faithful Oratory preset: ${ORATORY_SOURCE_PRESET_SOURCE}")
 endif()
 if (NOT EXISTS "${LIVE_PRESET_SOURCE}")
     message(FATAL_ERROR "Missing live preset fixture: ${LIVE_PRESET_SOURCE}")
@@ -276,6 +281,9 @@ add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${NEUTRAL_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/InlineEQ-Neutral.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${ORATORY_SOURCE_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-Oratory1990-Source-2025-07-30.json"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LIVE_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-PreampMinus6.json"
@@ -609,6 +617,9 @@ add_custom_command(TARGET InlineEqControlPanel POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${NEUTRAL_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/InlineEQ-Neutral.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${ORATORY_SOURCE_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-Oratory1990-Source-2025-07-30.json"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LIVE_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-PreampMinus6.json"
