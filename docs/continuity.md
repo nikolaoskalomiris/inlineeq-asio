@@ -12156,3 +12156,65 @@ This is not yet confirmed; rerunning the STA probe is the next evidence step.
 **Current single frontier:** rebuild only
 `InlineEqSampleRateCapabilityProbe` from the patched source and rerun it with
 all ASIO/InlineEQ users closed. Do not register v0.35 or change Yamaha settings.
+
+### v0.35 Yamaha capability discovery passed; multi-rate runtime source staged
+
+The corrected STA read-only capability probe successfully opened the configured
+Yamaha backend without starting audio, allocating buffers, calling
+`setSampleRate()` or opening the vendor panel.
+
+Observed backend identity/configuration:
+
+```text
+backend=Yamaha Steinberg USB ASIO
+CLSID={CB7F9FFD-A33B-48B2-8BC0-437D94F37142}
+currentSampleRate=96000
+bufferMin=64
+bufferMax=64
+bufferPreferred=64
+bufferGranularity=0
+inputs=2
+outputs=2
+```
+
+ASIO `canSampleRate()` evidence:
+
+```text
+44100 supported
+48000 supported
+88200 supported
+96000 supported
+176400 supported
+192000 supported
+SAMPLE_RATE_CAPABILITY_PROBE=PASS
+BUFFER_SIZE_CAPABILITY_PROBE=PASS
+```
+
+**Confirmed:** the UR22mkII/Yamaha backend reports every InlineEQ product target
+sample rate through the ASIO API.
+
+**Strongly supported:** owner reports the original Yamaha Steinberg control
+panel exposes all required target buffer sizes
+`4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64` and that these modes
+have been exercised successfully for years. Yamaha's `getBufferSize()` reports
+only the currently selected fixed mode in the observed 64-sample configuration,
+so that read-only query is not treated as a global negative capability result.
+
+v0.35 source now advances from discovery to runtime implementation:
+
+- shared six-rate target policy;
+- proxy `canSampleRate()` and `setSampleRate()` reject non-target rates while
+  still deferring target-rate availability to the selected backend;
+- `preparePresetEq()` prepares coefficients/headroom/telemetry at the actual
+  backend target rate rather than requiring 96 kHz;
+- a lock-free realtime sample-rate validity gate invalidates stale preparation
+  on changed-rate requests/notifications;
+- callback output dry-bypasses when the rate bank is stale, and overwrites a
+  just-processed block with dry audio if invalidation is observed during that
+  commit;
+- buffer length remains runtime-variable;
+- headroom/response self-tests now exercise all six target rates.
+
+**Current single frontier:** owner clean-build the updated v0.35 source. Do not
+register it yet. The build must pass the new multi-rate policy, realtime gate,
+multi-rate headroom and stale-bank source gates before live rate/buffer testing.
