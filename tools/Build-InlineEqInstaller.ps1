@@ -32,6 +32,7 @@ $nsisScript = Join-Path $repoRoot 'packaging\nsis\InlineEQ-ASIO.nsi'
 $transactionHelper = Join-Path $repoRoot 'packaging\nsis\InlineEqInstallerTransaction.ps1'
 $transactionSupportDir = Join-Path $repoRoot 'packaging\nsis'
 $sourceGate = Join-Path $repoRoot 'tools\Test-InlineEqInstallerSource.ps1'
+$nsisBootstrap = Join-Path $repoRoot 'tools\Bootstrap-Nsis.ps1'
 $registrationAudit = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
 $releaseStageTool = Join-Path $repoRoot 'tools\Stage-InlineEqRelease.ps1'
 $iconPath = Join-Path $repoRoot 'resources\InlineEQ.ico'
@@ -54,7 +55,7 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory))
 $stageFull = [System.IO.Path]::GetFullPath($StageDirectory)
 $outputFull = [System.IO.Path]::GetFullPath($OutputDirectory)
 
-foreach ($path in @($nsisScript, $transactionHelper, $sourceGate, $registrationAudit, $releaseStageTool, $iconPath))
+foreach ($path in @($nsisScript, $transactionHelper, $sourceGate, $nsisBootstrap, $registrationAudit, $releaseStageTool, $iconPath))
 {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
@@ -241,43 +242,19 @@ foreach ($file in @(Get-ChildItem -LiteralPath $stageFull -Recurse -File -Force)
 
 'PHASE4_PAYLOAD_HASHES=PASS'
 
-& $sourceGate -NsisScript $nsisScript -TransactionHelper $transactionHelper -TransactionSupportDirectory $transactionSupportDir -RegistrationAudit $registrationAudit
+& $sourceGate -NsisScript $nsisScript -TransactionHelper $transactionHelper -TransactionSupportDirectory $transactionSupportDir -RegistrationAudit $registrationAudit -NsisBootstrap $nsisBootstrap
 
+$nsisToolSource = 'EXPLICIT_OVERRIDE'
 if ([string]::IsNullOrWhiteSpace($MakeNsisPath))
 {
-    $command = Get-Command makensis.exe -ErrorAction SilentlyContinue
-    if ($null -ne $command)
-    {
-        $MakeNsisPath = $command.Source
-    }
-    else
-    {
-        $candidates = @()
-        if (-not [string]::IsNullOrWhiteSpace(${env:ProgramFiles(x86)}))
-        {
-            $candidates += Join-Path ${env:ProgramFiles(x86)} 'NSIS\makensis.exe'
-        }
-        if (-not [string]::IsNullOrWhiteSpace($env:ProgramFiles))
-        {
-            $candidates += Join-Path $env:ProgramFiles 'NSIS\makensis.exe'
-        }
-
-        foreach ($candidate in $candidates)
-        {
-            if (-not [string]::IsNullOrWhiteSpace($candidate) -and
-                (Test-Path -LiteralPath $candidate -PathType Leaf))
-            {
-                $MakeNsisPath = $candidate
-                break
-            }
-        }
-    }
+    & $nsisBootstrap
+    $MakeNsisPath = Join-Path $repoRoot '.tools\nsis\nsis-3.13\makensis.exe'
+    $nsisToolSource = 'PINNED_BOOTSTRAP'
 }
 
-if ([string]::IsNullOrWhiteSpace($MakeNsisPath) -or
-    -not (Test-Path -LiteralPath $MakeNsisPath -PathType Leaf))
+if (-not (Test-Path -LiteralPath $MakeNsisPath -PathType Leaf))
 {
-    throw 'NSIS makensis.exe was not found. Install NSIS 3.13 or pass -MakeNsisPath explicitly.'
+    throw "NSIS makensis.exe was not found after toolchain resolution: $MakeNsisPath"
 }
 
 $nsisVersionText = (& $MakeNsisPath /VERSION 2>&1 | Out-String).Trim()
@@ -287,6 +264,8 @@ if ($LASTEXITCODE -ne 0 -or $nsisVersionText -notmatch '^(?i:v?3\.13)$')
 }
 
 'PHASE4_INSTALLER_TOOL=NSIS_3_13'
+"PHASE4_INSTALLER_TOOL_SOURCE=$nsisToolSource"
+"PHASE4_INSTALLER_TOOL_PATH=$([System.IO.Path]::GetFullPath($MakeNsisPath))"
 
 $sourceHead = (& git -C $repoRoot rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or -not ($sourceHead -match '^[0-9a-fA-F]{40}$'))
