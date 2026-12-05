@@ -5,6 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot = Split-Path -Parent (Split-Path -Parent $root)
 $build = Join-Path $root 'build-release-universal-x64'
 
 $scriptGate = @(
@@ -62,6 +63,26 @@ foreach ($name in @('asio.h','asiosys.h')) {
         throw "ASIO SDK subset is missing: $p"
     }
 }
+
+$brandingIcon =
+    Join-Path $repoRoot 'resources\InlineEQ.ico'
+
+if (-not (Test-Path -LiteralPath $brandingIcon -PathType Leaf)) {
+    throw "Release branding icon is missing: $brandingIcon"
+}
+
+$brandingIconFile =
+    Get-Item -LiteralPath $brandingIcon
+
+if ($brandingIconFile.Length -le 0) {
+    throw "Release branding icon is empty: $brandingIcon"
+}
+
+Write-Host ("BRANDING_ICON_PATH=" + $brandingIconFile.FullName)
+Write-Host ("BRANDING_ICON_BYTES=" + $brandingIconFile.Length)
+Write-Host ("BRANDING_ICON_SHA256=" +
+    (Get-FileHash -LiteralPath $brandingIconFile.FullName -Algorithm SHA256).Hash)
+Write-Host 'BRANDING_ICON_SOURCE=PASS' -ForegroundColor Green
 
 $backendMutexName = 'Local\InlineEQBackendInstanceOwner_v1'
 $backendMutex = $null
