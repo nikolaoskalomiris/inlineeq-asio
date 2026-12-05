@@ -1,4 +1,5 @@
 #include "HeadroomAnalysis.h"
+#include "FilterDesign.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,84 +20,11 @@ constexpr int kRefinementIterations = 56;
 constexpr double kGlobalLowerFraction = 1.0e-9;
 constexpr double kLocalLogHalfWidth = 0.20;
 
-struct BiquadCoefficients
-{
-    double b0 = 1.0;
-    double b1 = 0.0;
-    double b2 = 0.0;
-    double a1 = 0.0;
-    double a2 = 0.0;
-};
+using BiquadCoefficients =
+    InlineEqFilterDesign::Coefficients;
 
-bool designBiquad(
-    const InlineEqPreset::FilterDefinition& filter,
-    double sampleRate,
-    BiquadCoefficients& result)
-{
-    const double A = std::pow(10.0, filter.gainDb / 40.0);
-    const double omega =
-        2.0 * kPi * filter.frequencyHz / sampleRate;
-    const double sn = std::sin(omega);
-    const double cs = std::cos(omega);
-    const double alpha = sn / (2.0 * filter.q);
-    const double beta = 2.0 * std::sqrt(A) * alpha;
-
-    double b0 = 1.0;
-    double b1 = 0.0;
-    double b2 = 0.0;
-    double a0 = 1.0;
-    double a1 = 0.0;
-    double a2 = 0.0;
-
-    switch (filter.type)
-    {
-    case InlineEqPreset::FilterType::Peaking:
-        b0 = 1.0 + alpha * A;
-        b1 = -2.0 * cs;
-        b2 = 1.0 - alpha * A;
-        a0 = 1.0 + alpha / A;
-        a1 = -2.0 * cs;
-        a2 = 1.0 - alpha / A;
-        break;
-
-    case InlineEqPreset::FilterType::LowShelf:
-        b0 = A * ((A + 1.0) - (A - 1.0) * cs + beta);
-        b1 = 2.0 * A * ((A - 1.0) - (A + 1.0) * cs);
-        b2 = A * ((A + 1.0) - (A - 1.0) * cs - beta);
-        a0 = (A + 1.0) + (A - 1.0) * cs + beta;
-        a1 = -2.0 * ((A - 1.0) + (A + 1.0) * cs);
-        a2 = (A + 1.0) + (A - 1.0) * cs - beta;
-        break;
-
-    case InlineEqPreset::FilterType::HighShelf:
-        b0 = A * ((A + 1.0) + (A - 1.0) * cs + beta);
-        b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cs);
-        b2 = A * ((A + 1.0) + (A - 1.0) * cs - beta);
-        a0 = (A + 1.0) - (A - 1.0) * cs + beta;
-        a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cs);
-        a2 = (A + 1.0) - (A - 1.0) * cs - beta;
-        break;
-
-    default:
-        return false;
-    }
-
-    if (!std::isfinite(a0) || a0 == 0.0)
-        return false;
-
-    result.b0 = b0 / a0;
-    result.b1 = b1 / a0;
-    result.b2 = b2 / a0;
-    result.a1 = a1 / a0;
-    result.a2 = a2 / a0;
-
-    return
-        std::isfinite(result.b0) &&
-        std::isfinite(result.b1) &&
-        std::isfinite(result.b2) &&
-        std::isfinite(result.a1) &&
-        std::isfinite(result.a2);
-}
+constexpr InlineEqFilterDesign::Mode kFilterDesignMode =
+    InlineEqFilterDesign::kCompatibilityMode;
 
 bool responseDbAt(
     const std::vector<BiquadCoefficients>& coefficients,
@@ -377,10 +305,14 @@ bool analyzePreset(
         }
 
         BiquadCoefficients c;
-        if (!designBiquad(filter, sampleRate, c))
+        if (!InlineEqFilterDesign::design(
+                filter,
+                sampleRate,
+                kFilterDesignMode,
+                c))
         {
             error =
-                "headroom analysis could not design filter at index " +
+                "headroom analysis could not design compatibility filter at index " +
                 std::to_string(i);
             return false;
         }
@@ -544,10 +476,14 @@ bool calculateResponseCurve(
         }
 
         BiquadCoefficients c;
-        if (!designBiquad(filter, sampleRate, c))
+        if (!InlineEqFilterDesign::design(
+                filter,
+                sampleRate,
+                kFilterDesignMode,
+                c))
         {
             error =
-                "response curve could not design filter at index " +
+                "response curve could not design compatibility filter at index " +
                 std::to_string(i);
             return false;
         }
