@@ -411,6 +411,80 @@ int main()
         return 22;
     }
 
+    InlineEqPreset::PresetDefinition emptyPreset;
+    emptyPreset.schema = InlineEqPreset::kSchemaVersion;
+    emptyPreset.name = "Empty editor test";
+    emptyPreset.description = "Variable filter-count editor test";
+    emptyPreset.channels = {0, 1};
+    emptyPreset.preampDb = 0.0;
+
+    Model countModel;
+
+    if (!countModel.load(
+            emptyPreset,
+            error) ||
+        !countModel.working().filters.empty())
+    {
+        std::fprintf(
+            stderr,
+            "zero-filter editor load failed: %s\n",
+            error.c_str());
+        return 23;
+    }
+
+    for (std::size_t count = 0;
+         count <
+             InlineEqFilterCapacity::kMaxFilterCount;
+         ++count)
+    {
+        if (!countModel.addFilter(
+                error))
+        {
+            std::fprintf(
+                stderr,
+                "editor add-filter failed count=%zu error=%s\n",
+                count,
+                error.c_str());
+            return 24;
+        }
+    }
+
+    if (countModel.working().filters.size() !=
+            InlineEqFilterCapacity::kMaxFilterCount ||
+        countModel.addFilter(
+            error))
+    {
+        std::fprintf(
+            stderr,
+            "editor capacity bound failed\n");
+        return 25;
+    }
+
+    while (!countModel.working().filters.empty())
+    {
+        if (!countModel.removeSelectedFilter(
+                error))
+        {
+            std::fprintf(
+                stderr,
+                "editor remove-filter failed error=%s\n",
+                error.c_str());
+            return 26;
+        }
+    }
+
+    if (!countModel.working().filters.empty() ||
+        countModel.removeSelectedFilter(
+            error))
+    {
+        std::fprintf(
+            stderr,
+            "editor zero-filter removal boundary failed\n");
+        return 27;
+    }
+
+    std::printf("UNIVERSAL_EDITOR_VARIABLE_FILTER_COUNT=PASS\n");
+
     std::printf("MOUSE_WHEEL_Q_TESTS=PASS\n");
     std::printf("EDITOR_NUMERIC_NORMALIZATION_TESTS=PASS\n");
     std::printf("PLOT_RANGE_TESTS=PASS\n");
