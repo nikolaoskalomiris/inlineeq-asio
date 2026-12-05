@@ -285,7 +285,7 @@ bytes 261120
 SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ```
 
-A dedicated `tools/Switch-InlineEqV036Candidate.ps1` now pins accepted v0.35 as the rollback target and v0.36 as the only candidate identity. `tools/Validate-InlineEqV036StreamConfig.ps1` validates the v0.36 log/runtime status including actual `sampleType`.
+A dedicated `tools/Switch-InlineEqV036Candidate.ps1` now pins accepted v0.35 as the rollback target and v0.36 as the only candidate identity. `tools/Validate-InlineEqV036StreamConfig.ps1` validates the active v0.36 log/runtime status including actual `sampleType`, and `tools/Validate-InlineEqV036Shutdown.ps1` validates the latest stop/dispose and callback-bridge fault state.
 
 **Active bounded subtask:** with all ASIO users closed, run v0.36 switch `Status`; require `ACCEPTED_V035`; then substitute the pinned v0.36 candidate once. First live gate is Yamaha at 96 kHz / 64 samples / sampleType 18. Require clean audio, audible EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel, nonzero callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge faults. Do not promote canonically and do not test another backend/sample representation until this inherited Yamaha regression passes.
 
