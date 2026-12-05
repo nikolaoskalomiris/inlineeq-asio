@@ -57,6 +57,43 @@ foreach ($name in @('asio.h','asiosys.h')) {
     }
 }
 
+$backendMutexName = 'Local\InlineEQBackendInstanceOwner_v1'
+$backendMutex = $null
+$backendMutexAcquired = $false
+
+try {
+    try {
+        $backendMutex = [System.Threading.Mutex]::OpenExisting($backendMutexName)
+    }
+    catch [System.Threading.WaitHandleCannotBeOpenedException] {
+        $backendMutex = $null
+    }
+
+    if ($null -ne $backendMutex) {
+        try {
+            $backendMutexAcquired = $backendMutex.WaitOne(0, $false)
+        }
+        catch [System.Threading.AbandonedMutexException] {
+            $backendMutexAcquired = $true
+        }
+
+        if (-not $backendMutexAcquired) {
+            throw 'InlineEQ backend ownership is active. Close Potato/DAW/ASIO hosts before the v0.36 build. Leave the accepted v0.35 registration unchanged.'
+        }
+    }
+}
+finally {
+    if ($null -ne $backendMutex) {
+        if ($backendMutexAcquired) {
+            try { $backendMutex.ReleaseMutex() } catch {}
+        }
+
+        $backendMutex.Dispose()
+    }
+}
+
+Write-Host 'V036_BUILD_BACKEND_IDLE=PASS' -ForegroundColor Green
+
 if (Test-Path -LiteralPath $build) {
     Remove-Item -LiteralPath $build -Recurse -Force
 }
