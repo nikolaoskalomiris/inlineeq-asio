@@ -238,45 +238,7 @@ $requiredBootstrap = @(
     'Expand-Archive',
     'nsis-3.13',
     'makensis.exe',
-    '^(?i:v?3\.13)("throw 'Release stage manifest does not match the owner-validated 0.39.0 staging identity.'") -or
-    $helper.Contains("throw 'Release manifest does not match the owner-validated 0.39.0 staging identity.'"))
-{
-    throw 'Installer must not require a non-reproducible whole-manifest SHA; immutable files and semantics are pinned independently.'
-}
-
-if ($combined -match '(?i)regsvr32|DllRegisterServer|DllUnregisterServer')
-{
-    throw 'Installer source must not use self-registration.'
-}
-
-if ($nsis.Contains('/REBOOTOK'))
-{
-    throw 'Installer source must not schedule normal payload replacement at reboot.'
-}
-
-if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
-{
-    throw 'Installer helper contains an HKCU removal path.'
-}
-
-'PHASE4_SELFREG_ABSENT=PASS'
-'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
-'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
-'PHASE4_REGISTRY_AUTHORING_SOURCE=PASS'
-'PHASE4_REGISTRY64_ONLY_SOURCE=PASS'
-'PHASE4_ACTIVE_RUNTIME_GUARD_SOURCE=PASS'
-'PHASE4_LEGACY_ACTIVE_MODULE_GUARD_SOURCE=PASS'
-'PHASE4_UPGRADE_ROLLBACK_SOURCE=PASS'
-'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
-'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
-'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
-'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
-'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
-'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
-'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
-'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'
-'PHASE4_INSTALLER_SOURCE_GATES=PASS'
-,
+    '^(?i:v?3\.13)$',
     'NSIS_BOOTSTRAP=PASS'
 )
 
@@ -324,4 +286,5 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
 'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
 'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
+'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'
 'PHASE4_INSTALLER_SOURCE_GATES=PASS'
