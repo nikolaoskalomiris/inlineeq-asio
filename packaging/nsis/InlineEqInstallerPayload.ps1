@@ -7,6 +7,15 @@ function Read-ReleaseManifest {
         Throw-InstallerFailure -Code 50 -Message "Release manifest is missing: $manifestPath"
     }
 
+    $manifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+    if (-not [string]::Equals(
+            $manifestSha256,
+            '859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34',
+            [System.StringComparison]::OrdinalIgnoreCase))
+    {
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the owner-validated 0.39.0 staging identity.'
+    }
+
     try
     {
         return (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json)
@@ -129,6 +138,96 @@ function Assert-ManifestPayload {
             Throw-InstallerFailure -Code 50 -Message "Unexpected file exists in installer-owned payload: $relative"
         }
     }
+}
+
+function Assert-InstalledOwnershipLayout {
+    param(
+        [Parameter(Mandatory=$true)][string]$Root,
+        [Parameter(Mandatory=$true)]$Manifest
+    )
+
+    $allowed = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    [void]$allowed.Add('InlineEqReleaseManifest.json')
+    [void]$allowed.Add('uninstall.exe')
+
+    foreach ($entry in @($Manifest.files))
+    {
+        $relative = ([string]$entry.path).Replace('/', '\')
+        [void](Resolve-ContainedPath -Root $Root -RelativePath $relative)
+        if (-not $allowed.Add($relative))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Installed manifest contains a duplicate owned path: $relative"
+        }
+    }
+
+    $rootFull = Normalize-FullPath $Root
+    foreach ($file in @(Get-ChildItem -LiteralPath $rootFull -Recurse -File -Force))
+    {
+        $relative = $file.FullName.Substring($rootFull.Length).TrimStart('\')
+        if (-not $allowed.Contains($relative))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Installed release contains an unexpected non-owned file: $relative"
+        }
+    }
+
+    Write-InstallerLog 'INSTALLED_OWNERSHIP_LAYOUT=PASS'
+}
+
+function Write-InstalledPayloadDriftEvidence {
+    param(
+        [Parameter(Mandatory=$true)][string]$Root,
+        [Parameter(Mandatory=$true)]$Manifest
+    )
+
+    $driftCount = 0
+
+    foreach ($entry in @($Manifest.files))
+    {
+        $relative = ([string]$entry.path).Replace('/', '\')
+        $path = Resolve-ContainedPath -Root $Root -RelativePath $relative
+
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf))
+        {
+            ++$driftCount
+            Write-InstallerLog ("INSTALLED_PAYLOAD_DRIFT kind=missing path={0}" -f $relative)
+            continue
+        }
+
+        $file = Get-Item -LiteralPath $path
+        $hash = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+        if ($file.Length -ne [Int64]$entry.bytes -or
+            -not [string]::Equals($hash, [string]$entry.sha256, [System.StringComparison]::OrdinalIgnoreCase))
+        {
+            ++$driftCount
+            Write-InstallerLog ("INSTALLED_PAYLOAD_DRIFT kind=identity path={0} bytes={1} sha256={2}" -f $relative, $file.Length, $hash)
+        }
+    }
+
+    $uninstallerPath = Join-Path $Root 'uninstall.exe'
+    if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf))
+    {
+        ++$driftCount
+        Write-InstallerLog 'INSTALLED_PAYLOAD_DRIFT kind=missing path=uninstall.exe'
+    }
+    else
+    {
+        try
+        {
+            Assert-InstalledUninstallerIdentity -Root $Root
+        }
+        catch
+        {
+            ++$driftCount
+            Write-InstallerLog ('INSTALLED_PAYLOAD_DRIFT kind=uninstaller-identity detail=' + $_.Exception.Message)
+            # Drift is repairable when setup is being run explicitly. Restore the
+            # generic transaction failure code after the identity helper's
+            # fail-closed diagnostic changed it.
+            $script:ExitCode = 1
+        }
+    }
+
+    Write-InstallerLog ("INSTALLED_PAYLOAD_DRIFT_COUNT={0}" -f $driftCount)
+    Write-Output ("PHASE4_REPAIR_DRIFT_COUNT={0}" -f $driftCount)
 }
 
 function ConvertTo-SemVer {
