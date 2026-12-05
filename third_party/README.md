@@ -4,7 +4,19 @@
 
 The prototype needs ASIO SDK headers/source available locally at build time. Do not commit a locally downloaded SDK bundle into this repository by default.
 
-The project should remain compatible with an open-source/GPL distribution path. Before any public binary release, verify the current Steinberg ASIO licensing terms for the exact SDK version used and preserve required notices.
+Steinberg moved ASIO to a dual proprietary / GPLv3 licensing model in
+October 2025. This repository's project-authored source is intended for
+GPL-3.0-or-later distribution, so the open-source ASIO licensing path is the
+preferred release model.
+
+Before public release, verify that the exact ASIO SDK package used for the
+release contains the expected GPLv3 licensing text and preserve the applicable
+copyright/license/trademark notices. Do not copy the SDK bundle into the
+InlineEQ installer merely because the application is GPL-licensed.
+
+If the project is ever relicensed/distributed as proprietary closed-source
+software, re-evaluate Steinberg's then-current proprietary ASIO licensing
+agreement before distribution.
 
 ## Yamaha Steinberg USB Driver
 
@@ -26,15 +38,11 @@ Equalizer APO and the Mixomo fork were used as behavioral/reference material for
 
 ## Installer authoring tooling
 
-The Phase 4 lifecycle contract is tool-independent. Installer implementation is
-deferred until the release runtime is finalized.
+Release v1 uses NSIS 3.13 + Modern UI 2 for a standalone unsigned setup EXE.
 
-WiX is one candidate, but current WiX v6/v7 binary releases participate in the
-Open Source Maintenance Fee model. No paid-tooling assumption is allowed.
+NSIS core is distributed under the zlib/libpng license, which permits use for
+commercial and non-commercial applications. No mandatory paid signing/service
+dependency is introduced.
 
-When packaging resumes, select an authoring tool whose current license is
-acceptable for the owner's intended distribution model and does not introduce a
-mandatory paid signing/service dependency.
-
-Reference:
-https://github.com/wixtoolset/wix/releases
+Canonical lifecycle design:
+`docs/installer-lifecycle-v1.md`.
