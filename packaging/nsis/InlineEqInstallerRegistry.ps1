@@ -163,16 +163,33 @@ function Restore-RegistryTreeSnapshot {
 }
 
 function Get-UserStateFingerprint {
-    $cu = Open-CurrentUserBase -View ([Microsoft.Win32.RegistryView]::Registry64)
-    try
+    $snapshots = [ordered]@{}
+
+    foreach ($viewName in @('Registry64', 'Registry32'))
     {
-        $snapshot = Get-RegistryTreeSnapshot -Base $cu -Path 'Software\InlineEQ ASIO'
-        return ($snapshot | ConvertTo-Json -Depth 32 -Compress)
+        $view =
+            if ($viewName -eq 'Registry64')
+            {
+                [Microsoft.Win32.RegistryView]::Registry64
+            }
+            else
+            {
+                [Microsoft.Win32.RegistryView]::Registry32
+            }
+
+        $cu = Open-CurrentUserBase -View $view
+        try
+        {
+            $snapshots[$viewName] =
+                Get-RegistryTreeSnapshot -Base $cu -Path 'Software\InlineEQ ASIO'
+        }
+        finally
+        {
+            $cu.Dispose()
+        }
     }
-    finally
-    {
-        $cu.Dispose()
-    }
+
+    return ($snapshots | ConvertTo-Json -Depth 32 -Compress)
 }
 
 function Acquire-BackendTransactionMutex {
