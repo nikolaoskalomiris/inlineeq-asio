@@ -182,8 +182,12 @@ path**:
   unsupported-filter fixture.
 
 The prototype follows OPRA's documented JSONL distribution model and records
-the dataset as CC BY-SA 4.0. It is not yet wired into the control-panel UI and
-has not yet received an owner Windows execution transcript.
+the dataset as CC BY-SA 4.0. During development its explicit Refresh action
+defaults to the HTTPS GitHub raw database so the exact current source is
+inspectable; before native product integration, switch normal-user refreshes to
+OPRA's documented distribution mirror/cache policy after validating that
+endpoint on the owner machine. It is not yet wired into the control-panel UI
+and has not yet received an owner Windows execution transcript.
 
 Next preset gate: run the deterministic offline test under Windows PowerShell
 5.1, then exercise `Refresh` against the current OPRA distribution and import
