@@ -8,7 +8,7 @@ bool validateLivePresetForCurrentStream(
     const InlineEqPreset::PresetDefinition& candidate,
     double sampleRate,
     const std::array<long, 2>& activeChannels,
-    std::size_t expectedFilterCount,
+    std::size_t maximumFilterCount,
     std::string& error)
 {
     if (!std::isfinite(sampleRate) || !(sampleRate > 0.0))
@@ -27,10 +27,10 @@ bool validateLivePresetForCurrentStream(
         return false;
     }
 
-    if (candidate.filters.size() != expectedFilterCount)
+    if (candidate.filters.size() > maximumFilterCount)
     {
         error =
-            "live preset filter count is unsupported by the active runtime";
+            "live preset filter count exceeds the active runtime capacity";
         return false;
     }
 
