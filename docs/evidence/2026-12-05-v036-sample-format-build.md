@@ -130,7 +130,9 @@ With all ASIO users closed:
    misses using `tools/Validate-InlineEqV036StreamConfig.ps1`;
 7. verify audible EQ, bypass OFF/ON, Listen preview/restore, Apply and Hardware
    Panel;
-8. stop/dispose cleanly and require zero callback-bridge faults;
+8. close the ASIO host/stream and run
+   `tools/Validate-InlineEqV036Shutdown.ps1`; require clean stop/dispose and
+   zero callback-bridge faults;
 9. if any primary gate fails, close ASIO users and run `-Action Rollback` to
    the pinned accepted v0.35 runtime.
 
