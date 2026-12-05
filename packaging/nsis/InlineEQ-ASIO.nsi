@@ -87,6 +87,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 
 
 Var StageDir
+Var TxnDir
 Var TransactionExit
 Var TransactionOutput
 
@@ -145,12 +146,17 @@ Section "InlineEQ ASIO" SEC_MAIN
     WriteUninstaller "$StageDir\uninstall.exe"
     IfErrors stage_uninstaller_failed
 
-    InitPluginsDir
-    SetOutPath "$PLUGINSDIR"
+    ; Elevated transaction sources execute only from an installer-owned
+    ; Program Files sibling, not from a per-user temp directory.
+    StrCpy $TxnDir "$INSTDIR.__txn"
+    RMDir /r "$TxnDir"
+    CreateDirectory "$TxnDir"
+    IfErrors transaction_stage_failed
+    SetOutPath "$TxnDir"
     !insertmacro EmbedTransactionSources
 
     DetailPrint "Verifying staged payload and committing bounded installer transaction..."
-    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$PLUGINSDIR\Audit-InlineEqRegistration.ps1"'
+    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
     Pop $TransactionExit
     Pop $TransactionOutput
     DetailPrint "$TransactionOutput"
@@ -159,6 +165,7 @@ Section "InlineEQ ASIO" SEC_MAIN
 
     SetErrorLevel $TransactionExit
     RMDir /r "$StageDir"
+    RMDir /r "$TxnDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO installation failed. Machine state was left unchanged or rolled back. See the transaction log path in the installer details." /SD IDOK
     Quit
@@ -177,22 +184,34 @@ stage_uninstaller_failed:
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not generate the staged uninstaller." /SD IDOK
     Quit
 
+transaction_stage_failed:
+    SetErrorLevel 50
+    RMDir /r "$StageDir"
+    RMDir /r "$TxnDir"
+    IfSilent +2 0
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not create its protected transaction directory." /SD IDOK
+    Quit
+
 install_success:
     SetOutPath "$INSTDIR"
-    IfFileExists "$PLUGINSDIR\backend-warning.flag" 0 no_backend_warning
+    IfFileExists "$TxnDir\backend-warning.flag" 0 no_backend_warning
     IfSilent no_backend_warning 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "InlineEQ ASIO installed successfully, but no third-party ASIO backend was detected. Install an ASIO hardware driver and select it in InlineEQ Control Panel before streaming." /SD IDOK
 no_backend_warning:
+    RMDir /r "$TxnDir"
     DetailPrint "PHASE4_INSTALL_TRANSACTION=PASS"
 SectionEnd
 
 Section "Uninstall"
-    InitPluginsDir
-    SetOutPath "$PLUGINSDIR"
+    StrCpy $TxnDir "$INSTDIR.__txn"
+    RMDir /r "$TxnDir"
+    CreateDirectory "$TxnDir"
+    IfErrors uninstall_transaction_stage_failed
+    SetOutPath "$TxnDir"
     !insertmacro EmbedTransactionSources
 
     DetailPrint "Validating active-runtime guard and removing installer-owned state..."
-    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\InlineEqInstallerTransaction.ps1" -Mode Uninstall -InstallDirectory "$INSTDIR" -RegistrationAuditScript "$PLUGINSDIR\Audit-InlineEqRegistration.ps1"'
+    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Uninstall -InstallDirectory "$INSTDIR" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
     Pop $TransactionExit
     Pop $TransactionOutput
     DetailPrint "$TransactionOutput"
@@ -200,11 +219,20 @@ Section "Uninstall"
     StrCmp $TransactionExit "0" uninstall_success
 
     SetErrorLevel $TransactionExit
+    RMDir /r "$TxnDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO uninstall was blocked or failed. Installer-owned registration/files were preserved or rolled back. See the transaction log path in the uninstaller details." /SD IDOK
     Quit
 
+uninstall_transaction_stage_failed:
+    SetErrorLevel 80
+    RMDir /r "$TxnDir"
+    IfSilent +2 0
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not create its protected uninstall transaction directory." /SD IDOK
+    Quit
+
 uninstall_success:
+    RMDir /r "$TxnDir"
     ; The helper has already removed all manifest-owned files and machine
     ; registration. Remove only the generated uninstaller and now-empty owned
     ; directories; unknown files are deliberately preserved.
