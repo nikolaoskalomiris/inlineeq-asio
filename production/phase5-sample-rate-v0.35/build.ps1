@@ -375,14 +375,18 @@ foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_'
 
 Write-Host 'SUCCESSOR_LEGACY_BOOLEAN_BRIDGE_ABSENT=PASS' -ForegroundColor Green
 
-if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kHz')) {
-    throw 'v0.35 runtime still contains the obsolete exact-96-kHz gate.'
+if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kHz') -or
+    $proxySourceText.Contains('normalizeTargetSampleRate') -or
+    $proxySourceText.Contains('isTargetSampleRate') -or
+    $proxySourceText.Contains('unsupported-target-rate')) {
+    throw 'v0.35 runtime still contains a fixed sample-rate whitelist.'
 }
-if (-not $proxySourceText.Contains('normalizeTargetSampleRate') -or
-    -not $proxySourceText.Contains('ASE_NoClock')) {
-    throw 'v0.35 multi-rate target policy is not wired into proxy capability/runtime gates.'
+if (-not $proxySourceText.Contains('isUsableSampleRate') -or
+    -not $proxySourceText.Contains('backend_->canSampleRate') -or
+    -not $proxySourceText.Contains('backend_->setSampleRate')) {
+    throw 'v0.35 backend-driven sample-rate capability gate is incomplete.'
 }
-Write-Host 'SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS' -ForegroundColor Green
+Write-Host 'SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange') -or
     -not $proxySourceText.Contains('callbackStaleRateBypassedBlocks_') -or

@@ -5,7 +5,8 @@
 
 namespace InlineEqStreamConfig
 {
-inline constexpr std::array<long, 6> kTargetSampleRatesHz = {{
+// Qualification/reference points only. Runtime capability is backend-driven.
+inline constexpr std::array<long, 6> kQualificationSampleRatesHz = {{
     44100,
     48000,
     88200,
@@ -16,42 +17,41 @@ inline constexpr std::array<long, 6> kTargetSampleRatesHz = {{
 
 inline constexpr double kSampleRateToleranceHz = 0.01;
 
-inline bool normalizeTargetSampleRate(
-    double sampleRate,
-    long& normalizedHz) noexcept
+inline bool isUsableSampleRate(
+    double sampleRate) noexcept
 {
-    normalizedHz = 0;
+    return std::isfinite(sampleRate) &&
+           sampleRate > 0.0;
+}
 
-    if (!std::isfinite(sampleRate) ||
-        !(sampleRate > 0.0))
-    {
+inline bool sameSampleRate(
+    double lhs,
+    double rhs) noexcept
+{
+    return isUsableSampleRate(lhs) &&
+           isUsableSampleRate(rhs) &&
+           std::fabs(lhs - rhs) <=
+               kSampleRateToleranceHz;
+}
+
+inline bool isQualificationSampleRate(
+    double sampleRate) noexcept
+{
+    if (!isUsableSampleRate(sampleRate))
         return false;
-    }
 
     for (const long candidate :
-         kTargetSampleRatesHz)
+         kQualificationSampleRatesHz)
     {
-        if (std::fabs(
-                sampleRate -
+        if (sameSampleRate(
+                sampleRate,
                 static_cast<double>(
-                    candidate)) <=
-            kSampleRateToleranceHz)
+                    candidate)))
         {
-            normalizedHz =
-                candidate;
             return true;
         }
     }
 
     return false;
-}
-
-inline bool isTargetSampleRate(
-    double sampleRate) noexcept
-{
-    long ignored = 0;
-    return normalizeTargetSampleRate(
-        sampleRate,
-        ignored);
 }
 } // namespace InlineEqStreamConfig

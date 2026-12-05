@@ -2,11 +2,20 @@
 
 namespace InlineEqStreamConfig
 {
-bool isTargetBufferSize(
+bool isUsableBufferSize(
     long bufferSize) noexcept
 {
+    return bufferSize > 0;
+}
+
+bool isQualificationBufferSize(
+    long bufferSize) noexcept
+{
+    if (!isUsableBufferSize(bufferSize))
+        return false;
+
     for (const long candidate :
-         kTargetBufferSizes)
+         kQualificationBufferSizes)
     {
         if (candidate == bufferSize)
             return true;
@@ -24,7 +33,7 @@ ConstraintSupport classifyBufferSizeFromAsioConstraints(
 {
     (void)preferredSize;
 
-    if (bufferSize <= 0 ||
+    if (!isUsableBufferSize(bufferSize) ||
         minSize <= 0 ||
         maxSize < minSize)
     {

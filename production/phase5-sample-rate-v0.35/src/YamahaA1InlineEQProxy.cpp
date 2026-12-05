@@ -1158,13 +1158,14 @@ ASIOError YamahaA1InlineEQProxy::canSampleRate(
     if (!backend_)
         return ASE_NotPresent;
 
-    if (!InlineEqStreamConfig::isTargetSampleRate(
+    if (!InlineEqStreamConfig::isUsableSampleRate(
             static_cast<double>(
                 sampleRate)))
     {
         return ASE_NoClock;
     }
 
+    // Capability is backend-driven. InlineEQ does not impose a rate whitelist.
     return backend_->canSampleRate(
         sampleRate);
 }
@@ -1183,7 +1184,7 @@ ASIOError YamahaA1InlineEQProxy::setSampleRate(
     if (!backend_)
         return ASE_NotPresent;
 
-    if (!InlineEqStreamConfig::isTargetSampleRate(
+    if (!InlineEqStreamConfig::isUsableSampleRate(
             static_cast<double>(
                 sampleRate)))
     {
@@ -3234,17 +3235,16 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         return false;
     }
 
-    // Phase 5 validates the six standard product target rates. The proxy
-    // still fails closed for all other rates even if a backend accepts them.
-    long normalizedSampleRateHz = 0;
-    if (!InlineEqStreamConfig::normalizeTargetSampleRate(
-            sampleRate,
-            normalizedSampleRateHz))
+    // Runtime sample-rate capability is backend-driven. The rate must be a
+    // valid positive finite value; preset-specific Nyquist validation below
+    // remains fail-closed for rates incompatible with the active preset.
+    if (!InlineEqStreamConfig::isUsableSampleRate(
+            sampleRate))
     {
         setError(
-            "InlineEQ runtime sample rate is outside the validated target set");
+            "InlineEQ runtime sample rate is invalid");
         appendLog(
-            "EQ gate rejected sampleRate=%.6f reason=unsupported-target-rate",
+            "EQ gate rejected sampleRate=%.6f reason=invalid-rate",
             sampleRate);
         return false;
     }
@@ -3406,7 +3406,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     lastEqEnabled_ = isEqEnabled();
 
     appendLog(
-        "EQ prepared preset=%s sampleRate=%.0f bufferSize=%ld "
+        "EQ prepared preset=%s sampleRate=%.6f bufferSize=%ld "
         "preampDb=%.6f filters=%zu outputChannels=%ld,%ld "
         "outputEntries=%ld,%ld sampleType=%ld "
         "sourceFnv1a64=%016llX bank=%u generation=%llu "

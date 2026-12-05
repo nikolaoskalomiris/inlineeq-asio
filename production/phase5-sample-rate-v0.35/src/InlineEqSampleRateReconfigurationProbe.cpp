@@ -27,36 +27,38 @@ int main()
     using namespace InlineEqSampleRate;
 
     for (const long rate :
-         InlineEqStreamConfig::kTargetSampleRatesHz)
+         InlineEqStreamConfig::kQualificationSampleRatesHz)
     {
-        long normalized = 0;
         require(
-            InlineEqStreamConfig::normalizeTargetSampleRate(
-                static_cast<double>(rate),
-                normalized) &&
-            normalized == rate,
-            "declared target sample rate rejected");
+            InlineEqStreamConfig::isUsableSampleRate(
+                static_cast<double>(rate)) &&
+            InlineEqStreamConfig::isQualificationSampleRate(
+                static_cast<double>(rate)),
+            "declared qualification sample rate rejected");
     }
 
-    long normalized = 0;
     require(
-        InlineEqStreamConfig::normalizeTargetSampleRate(
-            96000.005,
-            normalized) &&
-        normalized == 96000,
-        "sample-rate tolerance normalization failed");
+        InlineEqStreamConfig::sameSampleRate(
+            96000.0,
+            96000.005),
+        "sample-rate tolerance comparison failed");
 
-    for (const double invalid :
-         {0.0, -1.0, 32000.0, 50000.0, 384000.0})
+    for (const double extension :
+         {32000.0, 50000.0, 47952.0, 48048.0, 384000.0})
     {
         require(
-            !InlineEqStreamConfig::isTargetSampleRate(
-                invalid),
-            "non-target sample rate accepted");
+            InlineEqStreamConfig::isUsableSampleRate(
+                extension),
+            "positive finite backend-driven sample rate rejected");
     }
+
+    require(
+        !InlineEqStreamConfig::isUsableSampleRate(0.0) &&
+        !InlineEqStreamConfig::isUsableSampleRate(-1.0),
+        "non-positive sample rate accepted");
 
     std::cout
-        << "SAMPLE_RATE_TARGET_POLICY=PASS\n";
+        << "SAMPLE_RATE_BACKEND_DRIVEN_POLICY=PASS\n";
 
     RealtimeGate gate;
     std::uint64_t token = 0;
@@ -69,7 +71,7 @@ int main()
     require(
         gate.publishPrepared(96000.0) &&
         gate.valid() &&
-        gate.preparedRateHz() == 96000u &&
+        gate.preparedRateHz() == 96000.0 &&
         gate.beginProcessing(token) &&
         gate.processingTokenStillValid(token),
         "realtime rate gate prepare failed");
@@ -89,10 +91,19 @@ int main()
     require(
         gate.publishPrepared(48000.0) &&
         gate.valid() &&
-        gate.preparedRateHz() == 48000u &&
+        gate.preparedRateHz() == 48000.0 &&
         gate.beginProcessing(token) &&
         gate.processingTokenStillValid(token),
         "realtime rate gate reprepare failed");
+
+    require(
+        gate.publishPrepared(47952.0) &&
+        gate.valid() &&
+        gate.preparedRateHz() == 47952.0 &&
+        gate.beginProcessing(token) &&
+        gate.processingTokenStillValid(token) &&
+        gate.observeSampleRateDidChange(47952.005),
+        "backend-driven pull-rate gate prepare failed");
 
     gate.invalidate();
     require(

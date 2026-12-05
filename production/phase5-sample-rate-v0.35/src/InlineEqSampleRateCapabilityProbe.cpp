@@ -343,12 +343,12 @@ int wmain()
             << "BUFFER_GRANULARITY="
             << granularity
             << "\n"
-            << "BUFFER_TARGET_COUNT="
-            << InlineEqStreamConfig::kTargetBufferSizes.size()
+            << "BUFFER_QUALIFICATION_REFERENCE_COUNT="
+            << InlineEqStreamConfig::kQualificationBufferSizes.size()
             << "\n";
 
         for (const long target :
-             InlineEqStreamConfig::kTargetBufferSizes)
+             InlineEqStreamConfig::kQualificationBufferSizes)
         {
             const auto support =
                 InlineEqStreamConfig::classifyBufferSizeFromAsioConstraints(
@@ -359,7 +359,7 @@ int wmain()
                     granularity);
 
             std::cout
-                << "BUFFER_TARGET_"
+                << "BUFFER_REFERENCE_"
                 << target
                 << "_CURRENT_CONSTRAINT="
                 << supportText(
@@ -394,7 +394,7 @@ int wmain()
     }
 
     for (const long candidate :
-         InlineEqStreamConfig::kTargetSampleRatesHz)
+         InlineEqStreamConfig::kQualificationSampleRatesHz)
     {
         const ASIOError rc =
             driver->canSampleRate(

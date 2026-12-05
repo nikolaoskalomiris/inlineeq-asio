@@ -25,7 +25,7 @@ int main()
 {
     using namespace InlineEqStreamConfig;
 
-    constexpr std::array<long, 6> kTargetSampleRates = {{
+    constexpr std::array<long, 6> kQualificationSampleRates = {{
         44100,
         48000,
         88200,
@@ -35,25 +35,26 @@ int main()
     }};
 
     require(
-        kTargetBufferSizes.size() == 13,
-        "buffer target count changed");
+        kQualificationBufferSizes.size() == 13,
+        "buffer qualification reference count changed");
 
     std::cout
-        << "BUFFER_SIZE_TARGETS=";
+        << "BUFFER_SIZE_QUALIFICATION_REFERENCES=";
 
     for (std::size_t i = 0;
-         i < kTargetBufferSizes.size();
+         i < kQualificationBufferSizes.size();
          ++i)
     {
         if (i != 0)
             std::cout << ",";
 
         const long size =
-            kTargetBufferSizes[i];
+            kQualificationBufferSizes[i];
 
         require(
-            isTargetBufferSize(size),
-            "declared target buffer size rejected");
+            isUsableBufferSize(size) &&
+            isQualificationBufferSize(size),
+            "declared qualification buffer size rejected");
 
         std::cout
             << size;
@@ -61,16 +62,29 @@ int main()
 
     std::cout << "\n";
 
-    for (const long invalid :
-         {32L, 65L, 160L, 8192L})
+    for (const long extension :
+         {1L, 32L, 48L, 65L, 160L, 8192L})
     {
         require(
-            !isTargetBufferSize(invalid),
-            "non-target buffer size accepted by product policy");
+            isUsableBufferSize(extension),
+            "positive backend-driven buffer size rejected");
     }
 
+    for (const long nonReference :
+         {32L, 48L, 65L, 160L, 8192L})
+    {
+        require(
+            !isQualificationBufferSize(nonReference),
+            "backend extension mislabeled as qualification reference");
+    }
+
+    require(
+        !isUsableBufferSize(0L) &&
+        !isUsableBufferSize(-1L),
+        "non-positive buffer size accepted");
+
     std::cout
-        << "BUFFER_SIZE_TARGET_POLICY=PASS\n";
+        << "BUFFER_SIZE_BACKEND_DRIVEN_POLICY=PASS\n";
 
     require(
         classifyBufferSizeFromAsioConstraints(
@@ -116,19 +130,14 @@ int main()
     std::cout
         << "BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS\n";
 
-    std::size_t matrixCount = 0;
+    std::size_t referenceMatrixCount = 0;
 
     for (const long rate :
-         kTargetSampleRates)
+         kQualificationSampleRates)
     {
         for (const long size :
-             kTargetBufferSizes)
+             kQualificationBufferSizes)
         {
-            require(
-                rate > 0 &&
-                size > 0,
-                "invalid target matrix entry");
-
             const double deadlineUs =
                 (static_cast<double>(size) /
                  static_cast<double>(rate)) *
@@ -136,18 +145,18 @@ int main()
 
             require(
                 deadlineUs > 0.0,
-                "non-positive callback deadline");
+                "non-positive reference callback deadline");
 
-            ++matrixCount;
+            ++referenceMatrixCount;
         }
     }
 
     require(
-        matrixCount == 78,
-        "target stream configuration matrix size mismatch");
+        referenceMatrixCount == 78,
+        "qualification reference matrix size mismatch");
 
     std::cout
-        << "STREAM_CONFIGURATION_TARGET_MATRIX=PASS\n"
+        << "STREAM_CONFIGURATION_QUALIFICATION_REFERENCE_MATRIX=PASS\n"
         << "BUFFER_SIZE_CONTRACT_TESTS=PASS\n";
 
     return 0;

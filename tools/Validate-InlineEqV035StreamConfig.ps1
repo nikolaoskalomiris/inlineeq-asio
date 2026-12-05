@@ -1,11 +1,15 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet(44100,48000,88200,96000,176400,192000)]
-    [int]$ExpectedSampleRate,
+    [ValidateScript({
+        -not [double]::IsNaN([double]$_) -and
+        -not [double]::IsInfinity([double]$_) -and
+        [double]$_ -gt 0.0
+    })]
+    [double]$ExpectedSampleRate,
 
     [Parameter(Mandatory=$true)]
-    [ValidateSet(8192,4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64,32)]
+    [ValidateRange(1,2147483647)]
     [int]$ExpectedBufferSize,
 
     [string]$ExpectedBackendName = 'Yamaha Steinberg USB ASIO',
@@ -71,11 +75,12 @@ if ($streamActive -ne 1) {
     throw "Expected streamActive=1, got $streamActive"
 }
 
-if ($status['backendConfiguredName'] -ne $ExpectedBackendName) {
+if ($ExpectedBackendName -and
+    $status['backendConfiguredName'] -ne $ExpectedBackendName) {
     throw "Expected backend '$ExpectedBackendName', got '$($status['backendConfiguredName'])'"
 }
 
-if ([Math]::Abs($sampleRate - [double]$ExpectedSampleRate) -gt 0.01) {
+if ([Math]::Abs($sampleRate - $ExpectedSampleRate) -gt 0.01) {
     throw "Expected sampleRate=$ExpectedSampleRate, got $sampleRate"
 }
 
@@ -87,19 +92,30 @@ if ($callbackCount -eq 0) {
     throw 'Expected callbackCount > 0 for an active steady-state stream'
 }
 
-$requiredProductBufferSizes = @(
+$qualificationSampleRates = @(
+    44100,48000,88200,96000,176400,192000
+)
+$sampleRateClassification = 'BACKEND_SUPPORTED_EXTENSION'
+foreach ($referenceRate in $qualificationSampleRates) {
+    if ([Math]::Abs($ExpectedSampleRate - [double]$referenceRate) -le 0.01) {
+        $sampleRateClassification = 'QUALIFICATION_REFERENCE'
+        break
+    }
+}
+
+$qualificationBufferSizes = @(
     4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64
 )
 $bufferSizeClassification =
-    if ($requiredProductBufferSizes -contains $ExpectedBufferSize) {
-        'REQUIRED_PRODUCT_TARGET'
+    if ($qualificationBufferSizes -contains $ExpectedBufferSize) {
+        'QUALIFICATION_REFERENCE'
     }
     else {
-        'BACKEND_OBSERVED_EXTENSION'
+        'BACKEND_SUPPORTED_EXTENSION'
     }
 
 $expectedDeadlineUs =
-    ([double]$ExpectedBufferSize / [double]$ExpectedSampleRate) *
+    ([double]$ExpectedBufferSize / $ExpectedSampleRate) *
     1000000.0
 
 if ([Math]::Abs($deadlineUs - $expectedDeadlineUs) -gt 0.01) {
@@ -115,16 +131,33 @@ if (-not (Test-Path -LiteralPath $LogPath -PathType Leaf)) {
     throw "v0.35 log is missing: $LogPath"
 }
 
-$samplePattern =
-    ('sampleRate={0} bufferSize={1}' -f
-        $ExpectedSampleRate,
-        $ExpectedBufferSize)
-
-$preparedLine =
+$preparedLine = $null
+$preparedMatches =
     Get-Content -LiteralPath $LogPath |
-    Select-String -SimpleMatch 'EQ prepared preset=' |
-    Where-Object { $_.Line -like "*$samplePattern*" } |
-    Select-Object -Last 1
+    Select-String -SimpleMatch 'EQ prepared preset='
+
+foreach ($match in $preparedMatches) {
+    $line = $match.Line
+    if ($line -match 'sampleRate=([0-9eE+.-]+)\s+bufferSize=([0-9]+)') {
+        $loggedRate = 0.0
+        $loggedBuffer = 0
+
+        if ([double]::TryParse(
+                $matches[1],
+                [System.Globalization.NumberStyles]::Float,
+                $culture,
+                [ref]$loggedRate) -and
+            [int]::TryParse(
+                $matches[2],
+                [System.Globalization.NumberStyles]::Integer,
+                $culture,
+                [ref]$loggedBuffer) -and
+            [Math]::Abs($loggedRate - $ExpectedSampleRate) -le 0.01 -and
+            $loggedBuffer -eq $ExpectedBufferSize) {
+            $preparedLine = $line
+        }
+    }
+}
 
 if ($null -eq $preparedLine) {
     throw "No matching EQ prepared log entry found for $ExpectedSampleRate Hz / $ExpectedBufferSize samples"
@@ -132,6 +165,7 @@ if ($null -eq $preparedLine) {
 
 "V035_EXPECTED_SAMPLE_RATE=$ExpectedSampleRate"
 "V035_EXPECTED_BUFFER_SIZE=$ExpectedBufferSize"
+"V035_SAMPLE_RATE_CLASSIFICATION=$sampleRateClassification"
 "V035_BUFFER_SIZE_CLASSIFICATION=$bufferSizeClassification"
 ("V035_EXPECTED_DEADLINE_US={0:F6}" -f $expectedDeadlineUs)
 "V035_RUNTIME_SAMPLE_RATE=$sampleRate"

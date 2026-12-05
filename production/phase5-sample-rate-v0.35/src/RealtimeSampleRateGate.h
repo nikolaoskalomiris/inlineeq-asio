@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 
 namespace InlineEqSampleRate
 {
@@ -13,10 +14,8 @@ public:
     bool publishPrepared(
         double sampleRate) noexcept
     {
-        long normalized = 0;
-        if (!InlineEqStreamConfig::normalizeTargetSampleRate(
-                sampleRate,
-                normalized))
+        if (!InlineEqStreamConfig::isUsableSampleRate(
+                sampleRate))
         {
             clear();
             return false;
@@ -26,9 +25,8 @@ public:
             0u,
             std::memory_order_release);
 
-        preparedRateHz_.store(
-            static_cast<std::uint32_t>(
-                normalized),
+        preparedRateBits_.store(
+            encodeRate(sampleRate),
             std::memory_order_relaxed);
 
         epoch_.fetch_add(
@@ -48,7 +46,7 @@ public:
             0u,
             std::memory_order_release);
 
-        preparedRateHz_.store(
+        preparedRateBits_.store(
             0u,
             std::memory_order_relaxed);
 
@@ -87,21 +85,20 @@ public:
     bool observeSampleRateDidChange(
         double sampleRate) noexcept
     {
-        long normalized = 0;
-        const bool recognized =
-            InlineEqStreamConfig::normalizeTargetSampleRate(
-                sampleRate,
-                normalized);
-
-        const std::uint32_t prepared =
-            preparedRateHz_.load(
+        const std::uint64_t preparedBits =
+            preparedRateBits_.load(
                 std::memory_order_acquire);
 
-        if (!recognized ||
-            prepared == 0u ||
-            prepared !=
-                static_cast<std::uint32_t>(
-                    normalized))
+        const double prepared =
+            decodeRate(
+                preparedBits);
+
+        if (!InlineEqStreamConfig::isUsableSampleRate(
+                sampleRate) ||
+            preparedBits == 0u ||
+            !InlineEqStreamConfig::sameSampleRate(
+                prepared,
+                sampleRate))
         {
             invalidate();
             return false;
@@ -142,10 +139,11 @@ public:
                    token;
     }
 
-    std::uint32_t preparedRateHz() const noexcept
+    double preparedRateHz() const noexcept
     {
-        return preparedRateHz_.load(
-            std::memory_order_acquire);
+        return decodeRate(
+            preparedRateBits_.load(
+                std::memory_order_acquire));
     }
 
     bool valid() const noexcept
@@ -162,7 +160,34 @@ public:
     }
 
 private:
-    std::atomic<std::uint32_t> preparedRateHz_{0};
+    static std::uint64_t encodeRate(
+        double sampleRate) noexcept
+    {
+        static_assert(
+            sizeof(double) ==
+                sizeof(std::uint64_t),
+            "InlineEQ requires 64-bit double storage");
+
+        std::uint64_t bits = 0u;
+        std::memcpy(
+            &bits,
+            &sampleRate,
+            sizeof(bits));
+        return bits;
+    }
+
+    static double decodeRate(
+        std::uint64_t bits) noexcept
+    {
+        double sampleRate = 0.0;
+        std::memcpy(
+            &sampleRate,
+            &bits,
+            sizeof(sampleRate));
+        return sampleRate;
+    }
+
+    std::atomic<std::uint64_t> preparedRateBits_{0};
     std::atomic<std::uint32_t> valid_{0};
     std::atomic<std::uint64_t> epoch_{0};
     std::atomic<std::uint64_t> invalidationCount_{0};

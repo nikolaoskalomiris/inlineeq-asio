@@ -4,7 +4,9 @@
 
 namespace InlineEqStreamConfig
 {
-inline constexpr std::array<long, 13> kTargetBufferSizes = {{
+// Regression/qualification references only. Runtime buffer support is driven by
+// the selected backend's getBufferSize()/createBuffers() behavior.
+inline constexpr std::array<long, 13> kQualificationBufferSizes = {{
     4096,
     3072,
     2048,
@@ -27,7 +29,10 @@ enum class ConstraintSupport
     Unsupported
 };
 
-bool isTargetBufferSize(
+bool isUsableBufferSize(
+    long bufferSize) noexcept;
+
+bool isQualificationBufferSize(
     long bufferSize) noexcept;
 
 ConstraintSupport classifyBufferSizeFromAsioConstraints(
