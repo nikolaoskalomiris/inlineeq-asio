@@ -14300,3 +14300,107 @@ filter peak plus the existing safety margin. It does not perform time-domain
 oversampling or reconstruct intersample peaks, so it is not a true-peak
 guarantee. Because v0.37 is now canonical/registered, any source or UI wording
 change must be developed in a distinct successor tree.
+
+
+### v0.38 headroom-claim successor staged; owner build gate active
+
+Accepted canonical runtime remains registered:
+
+```text
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+Distinct successor:
+
+```text
+production/phase5-headroom-claim-v0.38/
+build-headroom-claim-x64/
+InlineEqAsioProxyV038.dll
+```
+
+No accepted v0.37 build path is reused.
+
+#### Claim semantics
+
+v0.38 explicitly encodes:
+
+```text
+ClaimScope::SteadyStateDigitalMagnitudeResponse
+kProvidesTruePeakGuarantee=false
+kProvidesIntersamplePeakGuarantee=false
+kRecommendedSafetyMarginDb=0.3
+kRecommendedPreampStepDb=0.1
+```
+
+Mathematical claim:
+
+```text
+filterPeakDb = max steady-state EQ-cascade magnitude response
+modeledPeakDb = presetPreampDb + filterPeakDb
+modeledHeadroomDb = -modeledPeakDb
+```
+
+Recommended preamp remains the negative of filter peak plus 0.3 dB safety
+margin, rounded outward to 0.1-dB steps.
+
+Explicit non-claims:
+
+- no waveform oversampling;
+- no intersample-peak reconstruction;
+- no true-peak meter;
+- no program-material peak analysis;
+- no DAC/reconstruction-filter analog output guarantee.
+
+#### User-visible correction
+
+Accepted v0.37 displays:
+
+```text
+Headroom: X dB
+```
+
+v0.38 changes only the wording to:
+
+```text
+Modeled DSP headroom: X dB
+```
+
+No EQ coefficient, headroom math, callback, sample-format, preset-schema or
+preamp recommendation behavior changes.
+
+#### Deterministic claim markers
+
+```text
+HEADROOM_CLAIM_SCOPE_STEADY_STATE_DIGITAL=PASS
+HEADROOM_CLAIM_NOT_TRUE_PEAK=PASS
+HEADROOM_CLAIM_NOT_INTERSAMPLE_PEAK=PASS
+HEADROOM_CLAIM_SAFETY_MARGIN_DB=0.300000
+HEADROOM_CLAIM_PREAMP_STEP_DB=0.100000
+HEADROOM_CLAIM_SOURCE_CONTRACT=PASS
+HEADROOM_CLAIM_UI_LABEL=PASS
+HEADROOM_CLAIM_CONTRACT=PASS
+```
+
+Canonical contract:
+
+```text
+docs/headroom-clipping-claim-v1.md
+```
+
+**Unknown until owner build:** full MSVC x64 compilation and all inherited/new
+deterministic gates for this exact v0.38 source.
+
+**Current single frontier:** close active ASIO hosts but leave accepted v0.37
+registered. Clean-build v0.38:
+
+```powershell
+.\production\phase5-headroom-claim-v0.38\build.ps1 `
+    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+```
+
+If and only if the complete build passes, record exact
+`InlineEqAsioProxyV038.dll` bytes/SHA256 before authoring live-substitution
+tooling.
