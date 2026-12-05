@@ -14622,3 +14622,47 @@ working EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel, clean audio
 then clean stop/dispose and zero callback-bridge faults.
 
 Do not promote v0.38 until all of those observations pass.
+
+
+### v0.38 live-tool parser/status preflight passed
+
+Owner pulled and verified:
+
+```text
+9ec0e2b5ea774af41d5b3c809d3a2416f1b629e4
+```
+
+All three candidate-scoped live tools parsed successfully under the owner's
+Windows PowerShell environment:
+
+```text
+POWERSHELL_PARSE_PASS=.\tools\Switch-InlineEqV038Candidate.ps1
+POWERSHELL_PARSE_PASS=.\tools\Validate-InlineEqV038StreamConfig.ps1
+POWERSHELL_PARSE_PASS=.\tools\Validate-InlineEqV038Shutdown.ps1
+V038_LIVE_TOOL_PARSER_GATE=PASS
+```
+
+The non-mutating v0.38 Status action verified both exact binary identities:
+
+```text
+ACCEPTED_V037_BYTES=261120
+ACCEPTED_V037_SHA256=D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+CANDIDATE_V038_BYTES=261120
+CANDIDATE_V038_SHA256=89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+```
+
+Registration remained on accepted v0.37:
+
+```text
+CURRENT_INPROC_SERVER32=...\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll
+INLINEEQ_V038_STATE=ACCEPTED_V037
+INLINEEQ_V038_SWITCH_STATUS=PASS
+```
+
+No registry mutation occurred.
+
+**Current single frontier:** with all ASIO/backend-panel users closed, run the
+v0.38 switch tool from elevated 64-bit PowerShell with `-Action Candidate`.
+Require `V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY` and
+`V038_CANDIDATE_SUBSTITUTION=PASS`. Only then start the established Yamaha
+96 kHz / 64-sample topology for the live regression.
