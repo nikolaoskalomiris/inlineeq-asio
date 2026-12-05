@@ -222,6 +222,8 @@ private:
     bool initializeShadowOutputBuffers(long bufferSize);
     void clearShadowOutputBuffers();
     void clearBackendOutputBuffer(long doubleBufferIndex);
+    bool selectedShadowBufferHasNonzero(
+        long doubleBufferIndex) const;
     bool commitOutputBuffer(
         long doubleBufferIndex,
         bool recordCallbackCounters);
@@ -339,6 +341,9 @@ private:
     std::atomic<std::uint64_t> callbackOutputReadyActiveCommit_{0};
     std::atomic<std::uint64_t> callbackOutputReadyDeferredCommit_{0};
     std::atomic<std::uint64_t> callbackOutputReadyForwardDirect_{0};
+    std::atomic<std::uint64_t> callbackBackendPreCommitNonzeroBlocks_{0};
+    std::atomic<std::uint64_t> callbackShadowPostCallbackNonzeroBlocks_{0};
+    std::atomic<std::uint64_t> callbackShadowPostActiveCommitNonzeroBlocks_{0};
 
     std::array<std::array<BiquadState, kEqBandCount>, 2> eqState_{};
     std::uint64_t lastAppliedParameterGeneration_ = 0;
