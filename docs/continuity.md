@@ -14220,3 +14220,83 @@ No v0.37 rebuild is required.
 closed and rerun `Switch-InlineEqV037Candidate.ps1 -Action Status`. Require
 `INLINEEQ_V037_STATE=ACCEPTED_V036` and
 `INLINEEQ_V037_SWITCH_STATUS=PASS` before any candidate substitution.
+
+
+### v0.37 canonical promotion complete; Phase 5 headroom-claim step active
+
+The pinned v0.37 artifact completed the bounded Yamaha live-equivalence gate
+and is now the accepted canonical development runtime:
+
+```text
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+Controlled substitution:
+
+```text
+V037_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V037_CANDIDATE_SUBSTITUTION=PASS
+```
+
+Active Yamaha 96/64 evidence:
+
+```text
+sampleRate=96000
+bufferSize=64
+sampleType=18
+filterMode=EQUALIZER_APO_RBJ_Q
+callbackCount=70268
+callbackMaximumUs=318.6
+callbackMaximumLoadPercent=47.79
+callbackDeadlineUs=666.667
+callbackDeadlineMisses=0
+V037_PREPARED_LOG_MATCH=PASS
+V037_STREAM_CONFIG=PASS
+```
+
+Owner exercised the v0.37 control panel and reported the inherited interaction
+good.
+
+Post-stop evidence:
+
+```text
+callbackCount=198201
+maxLoadPct=47.79
+deadlineMisses=0
+stop rc=0
+stop bridgeFaultCode=0
+stop bridgeFaultCount=0
+disposeBuffers rc=0
+dispose bridgeFaultCode=0
+dispose bridgeFaultCount=0
+V037_CLEAN_STOP_DISPOSE=PASS
+V037_LIVE_REGRESSION_SHUTDOWN=PASS
+```
+
+**Confirmed:** zero deadline misses occurred in the accepted v0.37 run and
+shutdown was clean with zero callback-bridge faults.
+
+**Confirmed timing observation:** maximum callback load was 47.79%, lower than
+the v0.36 72.71% run and the v0.35 50.28% reference maximum.
+
+Lifecycle state:
+
+- normal startup/reboot leaves v0.37 registered;
+- no Candidate action is required for ordinary use;
+- v0.36 is the immediate rollback/recovery runtime;
+- `tools/Switch-InlineEqV037Candidate.ps1` is retained for status, rollback
+  and restoration; `Candidate` is a compatibility alias for `Restore`.
+
+Phase 5 step 3 is closed.
+
+**Current single frontier:** Phase 5 step 4. Define the headroom/clipping claim
+precisely and make user-visible wording match it. Current
+`HeadroomAnalysis` evaluates the steady-state digital magnitude response of
+the biquad cascade, adds preset preamp, and derives a recommendation from the
+filter peak plus the existing safety margin. It does not perform time-domain
+oversampling or reconstruct intersample peaks, so it is not a true-peak
+guarantee. Because v0.37 is now canonical/registered, any source or UI wording
+change must be developed in a distinct successor tree.
