@@ -201,10 +201,10 @@ Required sequence:
    an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
    if a de-cramped design is added, expose it as a distinct mode rather than
    silently changing imported Equalizer APO preset semantics.
-4. **Active:** Define the clipping/headroom claim precisely: the current analysis models
+4. **Complete:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
-5. Validate additional ASIO devices one at a time.
+5. **Active:** Validate additional ASIO devices one at a time.
 6. Add per-device presets/output-pair mappings.
 7. Document unsupported backend/rate/buffer-size behavior explicitly.
 
@@ -331,7 +331,15 @@ Dedicated `tools/Switch-InlineEqV038Candidate.ps1` now pins accepted v0.37 and t
 
 **v0.38 live-tool parser/status preflight — PASS:** owner pulled `9ec0e2b5ea774af41d5b3c809d3a2416f1b629e4`, all three v0.38 live tools parsed successfully, and non-mutating `Status` verified both exact binary identities with `INLINEEQ_V038_STATE=ACCEPTED_V037` and `INLINEEQ_V038_SWITCH_STATUS=PASS`. No registry mutation occurred.
 
-**Active bounded subtask:** with all ASIO/backend-panel users still closed, perform the single elevated `-Action Candidate` substitution from accepted v0.37 to the pinned 89BBB5... v0.38 artifact. Require `V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY` and `V038_CANDIDATE_SUBSTITUTION=PASS` before starting Yamaha. Then run the 96 kHz / 64-sample live regression, require exact runtime rate/block/sample type 18, explicit `EQUALIZER_APO_RBJ_Q`, zero deadline misses and matching v0.38 prepared-log state. Manually confirm the control panel displays `Modeled DSP headroom` and that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel remain correct. After normal shutdown require clean stop/dispose and zero callback-bridge faults before any canonical promotion.
+**v0.38 Yamaha live regression + canonical promotion — PASS:** owner substituted the exact 89BBB5... / 261120-byte v0.38 artifact from accepted v0.37. Both pre/post registration audits passed, Registry32 remained empty, stale registration count remained zero, and only canonical x64 `InprocServer32` changed. At Yamaha 96 kHz / 64 samples, RuntimeStatus reported `sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, callbackCount=369608, maxCallbackUs=536, maxLoadPct=80.4, exact 666.667-us deadline and zero deadline misses. `V038_PREPARED_LOG_MATCH=PASS` and `V038_STREAM_CONFIG=PASS` both passed. After normal shutdown, the validator reported callbackCount=567762, zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, zero callback-bridge faults, `V038_CLEAN_STOP_DISPOSE=PASS` and `V038_LIVE_REGRESSION_SHUTDOWN=PASS`.
+
+The owner confirmed in the same live session that audio remained clean, `Modeled DSP headroom` was visible, and EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel all behaved correctly. The owner also correctly noted that headroom analysis already existed in earlier builds: v0.38 changes the claim contract and label, not the underlying calculation.
+
+The 80.4% maximum observed callback load is higher than the v0.37 47.79% run. It remains a single-session maximum observation rather than a CPU distribution; zero deadline misses occurred through 567762 callbacks, so the accepted correctness gate remains closed.
+
+v0.38 is now the accepted canonical development runtime. v0.37 is the immediate rollback/recovery target. `tools/Switch-InlineEqV038Candidate.ps1` retains its historical filename but now serves status/emergency rollback/restoration; `Candidate` is a compatibility alias for `Restore`.
+
+**Phase 5 step 4 complete. Phase 5 step 5 active:** validate additional real ASIO devices one at a time. Do not generalize hardware compatibility from Yamaha or invent device-specific workarounds without concrete evidence. The next device must be selected from hardware actually available to the owner; capture backend identity, sample type, rate, block size, prepared filter mode, zero/observed deadline misses, clean audio/control behavior and clean shutdown before adding it to the validated-device set.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
