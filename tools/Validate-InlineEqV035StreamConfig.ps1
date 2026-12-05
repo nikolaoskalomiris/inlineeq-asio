@@ -46,7 +46,10 @@ foreach ($name in @(
     'backendConfiguredName',
     'sampleRate',
     'bufferSize',
+    'callbackCount',
+    'callbackMaximumUs',
     'callbackDeadlineUs',
+    'callbackMaximumLoadPercent',
     'callbackDeadlineMisses'
 )) {
     Require-Key -Name $name
@@ -57,7 +60,11 @@ $culture = [System.Globalization.CultureInfo]::InvariantCulture
 $streamActive = [int]::Parse($status['streamActive'],$culture)
 $sampleRate = [double]::Parse($status['sampleRate'],$culture)
 $bufferSize = [int]::Parse($status['bufferSize'],$culture)
+$callbackCount = [UInt64]::Parse($status['callbackCount'],$culture)
+$callbackMaximumUs = [double]::Parse($status['callbackMaximumUs'],$culture)
 $deadlineUs = [double]::Parse($status['callbackDeadlineUs'],$culture)
+$callbackMaximumLoadPercent =
+    [double]::Parse($status['callbackMaximumLoadPercent'],$culture)
 $deadlineMisses = [UInt64]::Parse($status['callbackDeadlineMisses'],$culture)
 
 if ($streamActive -ne 1) {
@@ -74,6 +81,10 @@ if ([Math]::Abs($sampleRate - [double]$ExpectedSampleRate) -gt 0.01) {
 
 if ($bufferSize -ne $ExpectedBufferSize) {
     throw "Expected bufferSize=$ExpectedBufferSize, got $bufferSize"
+}
+
+if ($callbackCount -eq 0) {
+    throw 'Expected callbackCount > 0 for an active steady-state stream'
 }
 
 $expectedDeadlineUs =
@@ -113,6 +124,9 @@ if ($null -eq $preparedLine) {
 ("V035_EXPECTED_DEADLINE_US={0:F6}" -f $expectedDeadlineUs)
 "V035_RUNTIME_SAMPLE_RATE=$sampleRate"
 "V035_RUNTIME_BUFFER_SIZE=$bufferSize"
+"V035_RUNTIME_CALLBACK_COUNT=$callbackCount"
+"V035_RUNTIME_CALLBACK_MAXIMUM_US=$callbackMaximumUs"
+"V035_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=$callbackMaximumLoadPercent"
 "V035_RUNTIME_DEADLINE_US=$deadlineUs"
 "V035_RUNTIME_DEADLINE_MISSES=$deadlineMisses"
 "V035_PREPARED_LOG_MATCH=PASS"
