@@ -175,6 +175,24 @@ Presets need provenance. Do not bulk-copy third-party headphone databases into
 this repository without reviewing their exact dataset license, attribution and
 share-alike requirements.
 
+## Installer/uninstaller test semantics
+
+NSIS uninstallers normally self-copy to a temporary directory. A process waiting
+on the installed `uninstall.exe /S` can therefore receive the outer stub exit
+code rather than the worker transaction's `SetErrorLevel`.
+
+Do not diagnose `ACTIVE_UNINSTALL_EXIT=0` as a guard failure when:
+
+- the installed payload/registration remains intact;
+- user state remains unchanged;
+- the uninstall transaction log records the active-backend rejection.
+
+For deterministic active-uninstall rejection testing, use
+`/S _?=<install root>` with `_?=` last. This disables the self-copy and exposes
+the worker exit code. Do not make that the normal successful-uninstall path,
+because normal self-copy is what allows NSIS to remove the installed
+uninstaller.
+
 ## Build/release rules
 
 The public release is intentionally unsigned until the owner explicitly changes
