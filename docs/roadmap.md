@@ -273,9 +273,15 @@ The controlled switch tool now pins this exact identity.
 
 Normal use now leaves v0.35 registered. No Candidate switch is required on startup/reboot. v0.33 is rollback/recovery only.
 
-**Active next compatibility gate:** remove the remaining `ASIOSTInt32LSB`-only selected-output limitation. Audit the pinned ASIO SDK sample-type enum and implement explicit, testable sample-format adapters without changing the callback-completion bridge, rate/buffer policy or realtime safety rules. Do not claim universal ASIO-device support until additional sample representations and backend/device validation pass.
+**Sample-format successor source staged:** v0.36 now exists separately at `production/phase5-sample-format-v0.36/` and produces `InlineEqAsioProxyV036.dll` in `build-sample-format-x64`, so the accepted/registered v0.35 artifact is not rebuilt in place. The selected-pair shadow bridge is generalized to raw-byte storage plus an immutable ASIO PCM format descriptor. Deterministic adapters cover all 18 PCM entries in the inspected ASIO 2.3 `ASIOSampleType` enum: signed 16/24/32-bit, Float32/Float64, both endiannesses, and the right-aligned/sign-extended Int32 16/18/20/24 variants. DSD remains explicitly unsupported/fail-closed. Mixed-format selected stereo pairs also fail closed in this first successor.
 
-Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
+The v0.36 build contains a deterministic `InlineEqSampleFormatProbe` with compile-time enum assertions against the owner's pinned local SDK plus byte-vector, round-trip, saturation/range, DSD-rejection and non-finite sanitization tests. The proxy source gate rejects reintroduction of the old Int32LSB-only transport assumptions. Registration/unregistration remains disabled.
+
+**Active bounded subtask:** owner clean-build v0.36 with the established pinned ASIO SDK. Do not roll back, unregister or switch the accepted v0.35 runtime before this build: v0.36 uses a distinct tree, build directory and DLL identity. Require all inherited v0.35 gates plus `SAMPLE_FORMAT_PCM_ADAPTERS=PASS`, `SAMPLE_FORMAT_ADAPTER_TESTS=PASS`, and `SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS`. If the build passes, capture the exact v0.36 DLL byte count/SHA256 before authoring any live substitution.
+
+Detailed contracts:
+- `docs/sample-rate-reconfiguration-v1.md`
+- `docs/sample-format-compatibility-v1.md`.
 
 
 
