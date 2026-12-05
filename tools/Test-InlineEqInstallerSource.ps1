@@ -231,10 +231,12 @@ foreach ($needle in $requiredBuild)
 }
 
 $requiredBootstrap = @(
-    'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip',
+    'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip',
+    '2363925',
     'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8',
     'Invoke-WebRequest',
     'Get-FileHash',
+    'NSIS_BOOTSTRAP_ARCHIVE_BYTES=PASS',
     'Assert-ZipSignature',
     'NSIS_BOOTSTRAP_ZIP_SIGNATURE=PASS',
     'NSIS download is not a ZIP payload.',
