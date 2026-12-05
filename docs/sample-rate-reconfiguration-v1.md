@@ -26,10 +26,12 @@ clean playback was reconfirmed.
 headroom analysis, callback deadline telemetry and preset Nyquist validation by
 sample rate. The former exact-96-kHz gate has now been replaced in v0.35 source by the validated six-rate target policy.
 
-**Confirmed:** the inherited proxy currently delegates `canSampleRate()`,
-`getSampleRate()` and `setSampleRate()` directly to the backend and merely
-forwards `sampleRateDidChange()` to the host. It does not rebuild a prepared
-parameter bank from that notification.
+**Confirmed:** v0.35 now gates `canSampleRate()` and `setSampleRate()`
+through the six-rate InlineEQ target policy before delegating to the backend.
+A changed-rate `setSampleRate()` result or backend
+`sampleRateDidChange()` notification atomically invalidates the prepared EQ
+rate gate; coefficient/headroom/telemetry rebuilding remains confined to the
+non-realtime `createBuffers()` lifecycle boundary.
 
 ## Safety invariants
 
@@ -149,12 +151,14 @@ the observed mode.
 
 
 
-The first v0.35 build deliberately keeps the realtime runtime 96-kHz-only.
+The initial discovery build kept the realtime runtime 96-kHz-only. That gate
+has now served its purpose and has been replaced in current v0.35 source by the
+six-rate target policy.
 
-It adds:
+Stage A added:
 
-- `InlineEqSampleRateReconfigurationProbe.exe`: deterministic model-only tests
-  for prepared / invalidated / re-prepared lifecycle state;
+- `InlineEqSampleRateReconfigurationProbe.exe`: deterministic lifecycle,
+  target-policy and realtime-rate-gate tests;
 - `InlineEqSampleRateCapabilityProbe.exe`: manual read-only backend capability
   query.
 
@@ -210,19 +214,22 @@ The subsequent runtime change must:
 A `sampleRateDidChange()` notification that differs from the currently
 prepared rate makes the existing bank stale.
 
-The production implementation for roadmap item 2 must use a lock-free callback-
-visible validity state. Once stale, EQ processing must fail closed until the
-host completes the required non-realtime reset/recreate path and InlineEQ
-publishes a bank prepared for the new rate.
+Current v0.35 source uses a lock-free callback-visible rate-validity gate.
+Once stale, EQ output dry-bypasses until the host completes the required
+non-realtime reset/recreate path and InlineEQ publishes a bank prepared for the
+new rate. If invalidation is observed during a block commit, that block is
+overwritten with dry audio and IIR state is reset before completion.
 
-The notification path may record/forward a small atomic state transition, but it
-must not calculate coefficients or perform lifecycle work itself.
+The notification path performs only atomic state transitions plus the existing
+host callback forward. It does not calculate coefficients, allocate, log, wait,
+or perform lifecycle work.
 
-`setSampleRate()` must not silently retarget an already allocated/started
-stream. The exact return/host-reset policy will be pinned and tested before that
-method is changed.
+`setSampleRate()` rejects non-target rates with `ASE_NoClock`. For target
+rates it delegates to the backend; a successful changed-rate request
+invalidates the current prepared gate, while a same-rate request leaves it
+valid. Re-preparation occurs only through the normal buffer recreation path.
 
-## Stage-A acceptance
+## Current v0.35 build acceptance
 
 Clean Windows x64 build must report:
 
