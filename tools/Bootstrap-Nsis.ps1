@@ -53,7 +53,7 @@ function Assert-ZipSignature {
         throw "NSIS download is too small to be a ZIP archive: $($file.Length) bytes."
     }
 
-    $signature = New-Object byte[] 4
+    $signature = [byte[]](0, 0, 0, 0)
     $stream = [System.IO.File]::OpenRead($file.FullName)
     try
     {
