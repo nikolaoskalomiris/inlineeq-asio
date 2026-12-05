@@ -3,13 +3,14 @@ param(
     [string]$NsisScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis\InlineEQ-ASIO.nsi'),
     [string]$TransactionHelper = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis\InlineEqInstallerTransaction.ps1'),
     [string]$TransactionSupportDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis'),
-    [string]$RegistrationAudit = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Audit-InlineEqRegistration.ps1')
+    [string]$RegistrationAudit = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Audit-InlineEqRegistration.ps1'),
+    [string]$BuildScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Build-InlineEqInstaller.ps1')
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit))
+foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit, $BuildScript))
 {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
@@ -65,6 +66,21 @@ if ($errors.Count -ne 0)
 }
 
 'PHASE4_REGISTRATION_AUDIT_PARSE=PASS'
+
+$tokens = $null
+$errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path $BuildScript),
+    [ref]$tokens,
+    [ref]$errors)
+
+if ($errors.Count -ne 0)
+{
+    $errors | Format-List *
+    throw 'PowerShell parser rejected Build-InlineEqInstaller.ps1.'
+}
+
+'PHASE4_INSTALLER_BUILD_SCRIPT_PARSE=PASS'
 
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
