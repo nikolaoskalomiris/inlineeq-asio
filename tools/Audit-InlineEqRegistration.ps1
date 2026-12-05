@@ -1,5 +1,6 @@
 param(
-    [string]$ExpectedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll')
+    [string]$ExpectedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll'),
+    [switch]$ExpectAbsent
 )
 
 Set-StrictMode -Version 2.0
@@ -9,11 +10,15 @@ $canonicalName = 'InlineEQ ASIO'
 $legacyName = 'InlineEQ ASIO Phase1'
 $targetClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
 
-if (-not (Test-Path -LiteralPath $ExpectedDll)) {
-    throw "Expected canonical DLL not found: $ExpectedDll"
-}
+$expectedFull = ''
 
-$expectedFull = [System.IO.Path]::GetFullPath($ExpectedDll)
+if (-not $ExpectAbsent) {
+    if (-not (Test-Path -LiteralPath $ExpectedDll)) {
+        throw "Expected canonical DLL not found: $ExpectedDll"
+    }
+
+    $expectedFull = [System.IO.Path]::GetFullPath($ExpectedDll)
+}
 $staleCount = 0
 
 function Test-RegistryView {
@@ -206,8 +211,16 @@ function Test-RegistryView {
     }
 }
 
-Test-RegistryView -ViewName 'Registry64' -View ([Microsoft.Win32.RegistryView]::Registry64) -ExpectCanonical $true
-Test-RegistryView -ViewName 'Registry32' -View ([Microsoft.Win32.RegistryView]::Registry32) -ExpectCanonical $false
+if ($ExpectAbsent) {
+    'REGISTRATION_AUDIT_EXPECTATION=ABSENT'
+    Test-RegistryView -ViewName 'Registry64' -View ([Microsoft.Win32.RegistryView]::Registry64) -ExpectCanonical $false
+    Test-RegistryView -ViewName 'Registry32' -View ([Microsoft.Win32.RegistryView]::Registry32) -ExpectCanonical $false
+}
+else {
+    'REGISTRATION_AUDIT_EXPECTATION=CANONICAL'
+    Test-RegistryView -ViewName 'Registry64' -View ([Microsoft.Win32.RegistryView]::Registry64) -ExpectCanonical $true
+    Test-RegistryView -ViewName 'Registry32' -View ([Microsoft.Win32.RegistryView]::Registry32) -ExpectCanonical $false
+}
 
 "STALE_REGISTRATION_COUNT=$staleCount"
 
