@@ -1312,69 +1312,6 @@ bool YamahaA1InlineEQProxy::isEqEnabled() const
     return !eqControl_ || eqControl_->enabled != 0;
 }
 
-YamahaA1InlineEQProxy::BiquadCoefficients
-YamahaA1InlineEQProxy::makeBiquad(
-    InlineEqPreset::FilterType type, double gainDb, double freqHz,
-    double sampleRate, double q)
-{
-    const double pi = 3.141592653589793238462643383279502884;
-    const double A = std::pow(10.0, gainDb / 40.0);
-    const double omega = 2.0 * pi * freqHz / sampleRate;
-    const double sn = std::sin(omega);
-    const double cs = std::cos(omega);
-
-    // Exact Equalizer APO semantics for the supplied profile: all ten bands
-    // specify Q (not BW/S). LSC/HSC use the 'C' form, so no corner-frequency
-    // conversion is applied before this coefficient calculation.
-    const double alpha = sn / (2.0 * q);
-    const double beta = 2.0 * std::sqrt(A) * alpha;
-
-    double b0 = 1.0;
-    double b1 = 0.0;
-    double b2 = 0.0;
-    double a0 = 1.0;
-    double a1 = 0.0;
-    double a2 = 0.0;
-
-    switch (type)
-    {
-    case InlineEqPreset::FilterType::Peaking:
-        b0 = 1.0 + alpha * A;
-        b1 = -2.0 * cs;
-        b2 = 1.0 - alpha * A;
-        a0 = 1.0 + alpha / A;
-        a1 = -2.0 * cs;
-        a2 = 1.0 - alpha / A;
-        break;
-
-    case InlineEqPreset::FilterType::LowShelf:
-        b0 = A * ((A + 1.0) - (A - 1.0) * cs + beta);
-        b1 = 2.0 * A * ((A - 1.0) - (A + 1.0) * cs);
-        b2 = A * ((A + 1.0) - (A - 1.0) * cs - beta);
-        a0 = (A + 1.0) + (A - 1.0) * cs + beta;
-        a1 = -2.0 * ((A - 1.0) + (A + 1.0) * cs);
-        a2 = (A + 1.0) + (A - 1.0) * cs - beta;
-        break;
-
-    case InlineEqPreset::FilterType::HighShelf:
-        b0 = A * ((A + 1.0) + (A - 1.0) * cs + beta);
-        b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cs);
-        b2 = A * ((A + 1.0) + (A - 1.0) * cs - beta);
-        a0 = (A + 1.0) - (A - 1.0) * cs + beta;
-        a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cs);
-        a2 = (A + 1.0) - (A - 1.0) * cs - beta;
-        break;
-    }
-
-    BiquadCoefficients result{};
-    result.b0 = b0 / a0;
-    result.b1 = b1 / a0;
-    result.b2 = b2 / a0;
-    result.a1 = a1 / a0;
-    result.a2 = a2 / a0;
-    return result;
-}
-
 double YamahaA1InlineEQProxy::processBiquad(
     double sample, const BiquadCoefficients& c, BiquadState& s)
 {
@@ -2437,6 +2374,8 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
     // headroom scan remains an Apply/UI concern and is deliberately omitted
     // from every preview tick.
     PreparedParameterBank prepared{};
+    prepared.filterDesignMode =
+        kFilterDesignMode;
     prepared.preampLinear =
         std::pow(
             10.0,
@@ -2454,13 +2393,16 @@ bool YamahaA1InlineEQProxy::applyPreviewPreset(
         const auto& filter =
             candidate.filters[band];
 
-        prepared.coefficients[band] =
-            makeBiquad(
-                filter.type,
-                filter.gainDb,
-                filter.frequencyHz,
+        if (!InlineEqFilterDesign::design(
+                filter,
                 livePresetSampleRate_,
-                filter.q);
+                prepared.filterDesignMode,
+                prepared.coefficients[band]))
+        {
+            responseMessage =
+                L"Listen preview filter design failed";
+            return false;
+        }
     }
 
     prepared.filterStateSignature =
@@ -2604,6 +2546,8 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
     }
 
     PreparedParameterBank prepared{};
+    prepared.filterDesignMode =
+        kFilterDesignMode;
     prepared.preampLinear =
         std::pow(10.0, candidate.preampDb / 20.0);
     prepared.sourceFnv1a64 =
@@ -2616,12 +2560,17 @@ bool YamahaA1InlineEQProxy::applyLivePreset(
          ++band)
     {
         const auto& filter = candidate.filters[band];
-        prepared.coefficients[band] = makeBiquad(
-            filter.type,
-            filter.gainDb,
-            filter.frequencyHz,
-            livePresetSampleRate_,
-            filter.q);
+
+        if (!InlineEqFilterDesign::design(
+                filter,
+                livePresetSampleRate_,
+                prepared.filterDesignMode,
+                prepared.coefficients[band]))
+        {
+            responseMessage =
+                L"Live preset compatibility filter design failed";
+            return false;
+        }
     }
 
     prepared.filterStateSignature =
@@ -3365,12 +3314,22 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     for (std::size_t band = 0; band < preset_.filters.size(); ++band)
     {
         const auto& filter = preset_.filters[band];
-        prepared.coefficients[band] = makeBiquad(
-            filter.type,
-            filter.gainDb,
-            filter.frequencyHz,
-            sampleRate,
-            filter.q);
+
+        if (!InlineEqFilterDesign::design(
+                filter,
+                sampleRate,
+                prepared.filterDesignMode,
+                prepared.coefficients[band]))
+        {
+            setError(
+                "InlineEQ compatibility filter design failed");
+            appendLog(
+                "EQ gate rejected: filter design failed index=%zu mode=%s",
+                band,
+                InlineEqFilterDesign::modeName(
+                    prepared.filterDesignMode));
+            return false;
+        }
     }
     prepared.filterStateSignature =
         computeFilterStateSignature(prepared.coefficients);
@@ -3420,7 +3379,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         "EQ prepared preset=%s sampleRate=%.6f bufferSize=%ld "
         "preampDb=%.6f filters=%zu outputChannels=%ld,%ld "
         "outputEntries=%ld,%ld sampleType=%ld sampleTypeName=%s sampleBytes=%u "
-        "sourceFnv1a64=%016llX bank=%u generation=%llu "
+        "filterMode=%s sourceFnv1a64=%016llX bank=%u generation=%llu "
         "filterStateSignature=%016llX",
         preset_.name.c_str(),
         sampleRate,
@@ -3434,6 +3393,8 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         static_cast<long>(left.type),
         InlineEqSampleFormat::name(left.type),
         static_cast<unsigned>(outputSampleFormat_.bytesPerSample),
+        InlineEqFilterDesign::modeName(
+            prepared.filterDesignMode),
         static_cast<unsigned long long>(preset_.sourceFnv1a64),
         publishedBankIndex,
         static_cast<unsigned long long>(publishedGeneration),
