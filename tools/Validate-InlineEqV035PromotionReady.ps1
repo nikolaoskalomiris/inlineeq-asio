@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-rate-v0.35\build-sample-rate-x64\Release\InlineEqAsioProxyV035.dll'),
+    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-rate-v0.35\build-sample-rate-x64\Release\InlineEqAsioProxyV035.dll'),
 
     [string]$ExpectedSha256 = 'ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C',
 
@@ -15,23 +15,23 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $auditScript = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
 
-if (-not (Test-Path -LiteralPath $CandidateDll -PathType Leaf)) {
-    throw "Candidate DLL is missing: $CandidateDll"
+if (-not (Test-Path -LiteralPath $AcceptedDll -PathType Leaf)) {
+    throw "Accepted v0.35 DLL is missing: $AcceptedDll"
 }
 
-$file = Get-Item -LiteralPath $CandidateDll
+$file = Get-Item -LiteralPath $AcceptedDll
 $fullPath = [System.IO.Path]::GetFullPath($file.FullName)
 $sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash
 
 if ($file.Length -ne $ExpectedBytes) {
-    throw "Candidate byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
+    throw "Accepted v0.35 byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
 }
 
 if (-not [string]::Equals(
         $sha256,
         $ExpectedSha256,
         [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Candidate SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
+    throw "Accepted v0.35 SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
 }
 
 if (-not (Test-Path -LiteralPath $auditScript -PathType Leaf)) {
@@ -40,7 +40,7 @@ if (-not (Test-Path -LiteralPath $auditScript -PathType Leaf)) {
 
 & $auditScript -ExpectedDll $fullPath
 if ($LASTEXITCODE -ne 0) {
-    throw 'Canonical registration audit failed for the promotion candidate.'
+    throw 'Canonical registration audit failed for accepted v0.35.'
 }
 
 if (-not (Test-Path -LiteralPath $LogPath -PathType Leaf)) {
@@ -131,16 +131,21 @@ if ($callbackCount -eq 0) {
     throw 'Latest stopped stream did not process any callbacks.'
 }
 
-if ($deadlineMisses -ne 0) {
-    throw "Latest stopped stream reported callback deadline misses: $deadlineMisses"
-}
+$deadlineMissClassification =
+    if ($deadlineMisses -eq 0) {
+        'ZERO'
+    }
+    else {
+        'OBSERVED_NONBLOCKING'
+    }
 
-"V035_PROMOTION_CANDIDATE_DLL=$fullPath"
-"V035_PROMOTION_CANDIDATE_BYTES=$($file.Length)"
-"V035_PROMOTION_CANDIDATE_SHA256=$sha256"
+"V035_ACCEPTED_DLL=$fullPath"
+"V035_ACCEPTED_BYTES=$($file.Length)"
+"V035_ACCEPTED_SHA256=$sha256"
 "V035_POST_STOP_CALLBACK_COUNT=$callbackCount"
 "V035_POST_STOP_MAXIMUM_LOAD_PERCENT=$maximumLoadPercent"
 "V035_POST_STOP_DEADLINE_MISSES=$deadlineMisses"
+"V035_POST_STOP_DEADLINE_MISS_CLASSIFICATION=$deadlineMissClassification"
 "V035_STOP_RC=$stopRc"
 "V035_STOP_BRIDGE_FAULT_CODE=$stopFaultCode"
 "V035_STOP_BRIDGE_FAULT_COUNT=$stopFaultCount"

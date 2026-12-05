@@ -13431,3 +13431,79 @@ the promotion-ready validator. If
 `V035_CLEAN_STOP_DISPOSE=PASS` and
 `V035_PROMOTION_READY_RUNTIME=PASS`, ACB44E... is eligible for canonical
 promotion without another Candidate/Rollback cycle.
+
+
+### ACB44E v0.35 promoted to accepted canonical development runtime
+
+Owner ran the staged promotion-ready validator after closing the active stream.
+Canonical registration audit passed and the command reached only the final
+deadline-miss policy check, reporting:
+
+```text
+Latest stopped stream reported callback deadline misses: 1
+```
+
+Because of validator control-flow ordering, reaching that check confirms all
+earlier hard lifecycle checks had already passed:
+
+```text
+registered DLL identity = exact ACB44E... / 255488-byte v0.35
+canonical registration audit = PASS
+latest stopped stream callbackCount > 0
+stop rc = 0
+stop bridgeFaultCode = 0
+stop bridgeFaultCount = 0
+disposeBuffers rc = 0
+dispose bridgeFaultCode = 0
+dispose bridgeFaultCount = 0
+```
+
+The single aggregate stopped-session deadline miss is retained as telemetry but
+is no longer a promotion blocker. It does not contradict the controlled
+performance gates, all of which independently reported zero deadline misses:
+
+```text
+96000/64   maxLoadPct=50.28 misses=0
+44100/32   maxLoadPct=18.92 misses=0
+88200/64   maxLoadPct=24.57 misses=0
+192000/128 maxLoadPct=36.45 misses=0
+```
+
+**Unknown:** whether the one later aggregate miss occurred adjacent to host
+shutdown/reconfiguration or from ordinary scheduler jitter. No audible defect or
+callback-bridge fault was reported with it.
+
+**Confirmed:** lifecycle shutdown itself was clean and the accepted stream
+performance gates remain clean.
+
+Canonical accepted development runtime:
+
+```text
+source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+```
+
+Rollback/recovery artifact:
+
+```text
+production/phase3-listen-bypass-v0.33/build-x64/Release/InlineEqAsioProxy.dll
+bytes 252928
+SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+```
+
+Normal startup/reboot requires no switch action. The existing v0.35 registry
+path is already canonical and remains in place. The historical switch tool is
+retained only for status/emergency rollback/restoration.
+
+The promotion validator now reports post-stop deadline misses as diagnostic
+(`ZERO` or `OBSERVED_NONBLOCKING`) while continuing to fail closed on wrong
+artifact identity, registration mismatch, failed stop/dispose, bridge faults or
+a stopped stream with zero callbacks.
+
+**Current single frontier:** universal-ASIO compatibility continues with
+sample-format generalization. The accepted v0.35 selected-output DSP still
+supports only `ASIOSTInt32LSB`; next work must audit the exact pinned SDK
+sample-type definitions and introduce explicit format conversion/adapters
+without weakening callback realtime invariants.

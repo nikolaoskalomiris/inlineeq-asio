@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Status','Candidate','Rollback')]
+    [ValidateSet('Status','Candidate','Restore','Rollback')]
     [string]$Action = 'Status',
 
     [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll'),
@@ -231,18 +231,36 @@ $snapshot = Get-RegistrationSnapshot
 Assert-CanonicalMetadata -Snapshot $snapshot
 
 "ACTION=$Action"
-"ACCEPTED_DLL=$($accepted.FullPath)"
-"ACCEPTED_BYTES=$($accepted.Bytes)"
-"ACCEPTED_SHA256=$($accepted.SHA256)"
-"CANDIDATE_DLL=$($candidate.FullPath)"
-"CANDIDATE_BYTES=$($candidate.Bytes)"
-"CANDIDATE_SHA256=$($candidate.SHA256)"
+"ROLLBACK_V033_DLL=$($accepted.FullPath)"
+"ROLLBACK_V033_BYTES=$($accepted.Bytes)"
+"ROLLBACK_V033_SHA256=$($accepted.SHA256)"
+"ACCEPTED_V035_DLL=$($candidate.FullPath)"
+"ACCEPTED_V035_BYTES=$($candidate.Bytes)"
+"ACCEPTED_V035_SHA256=$($candidate.SHA256)"
 "CURRENT_INPROC_SERVER32=$($snapshot.InprocServer32)"
 "CURRENT_THREADING_MODEL=$($snapshot.ThreadingModel)"
 "CURRENT_ASIO_DESCRIPTION=$($snapshot.AsioDescription)"
 "CURRENT_ASIO_CLSID=$($snapshot.AsioClsid)"
 
 if ($Action -eq 'Status') {
+    $currentFull = [System.IO.Path]::GetFullPath($snapshot.InprocServer32)
+
+    if ([string]::Equals(
+            $currentFull,
+            $candidate.FullPath,
+            [System.StringComparison]::OrdinalIgnoreCase)) {
+        'INLINEEQ_V035_CANONICAL_STATE=ACCEPTED_V035'
+    }
+    elseif ([string]::Equals(
+            $currentFull,
+            $accepted.FullPath,
+            [System.StringComparison]::OrdinalIgnoreCase)) {
+        'INLINEEQ_V035_CANONICAL_STATE=ROLLBACK_V033'
+    }
+    else {
+        'INLINEEQ_V035_CANONICAL_STATE=UNKNOWN'
+    }
+
     'INLINEEQ_V035_SWITCH_STATUS=PASS'
     exit 0
 }
@@ -250,9 +268,9 @@ if ($Action -eq 'Status') {
 Assert-Elevated
 Assert-BackendIdle
 
-if ($Action -eq 'Candidate') {
+if ($Action -eq 'Candidate' -or $Action -eq 'Restore') {
     Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
-    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $accepted.FullPath -Context 'Candidate switch preflight'
+    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $accepted.FullPath -Context 'Accepted-v0.35 restore preflight'
 
     try {
         Set-InprocServer32 -DllPath $candidate.FullPath
@@ -274,19 +292,22 @@ if ($Action -eq 'Candidate') {
     }
 
     'V035_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY'
-    'V035_SWITCH_CANDIDATE=PASS'
+    'V035_RESTORE_ACCEPTED_V035=PASS'
+    if ($Action -eq 'Candidate') {
+        'V035_LEGACY_CANDIDATE_ALIAS=RESTORE'
+    }
     exit 0
 }
 
 if ($Action -eq 'Rollback') {
     Invoke-RegistrationAudit -ExpectedDll $candidate.FullPath
-    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $candidate.FullPath -Context 'Rollback preflight'
+    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $candidate.FullPath -Context 'Rollback-to-v0.33 preflight'
 
     Set-InprocServer32 -DllPath $accepted.FullPath
     Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
 
     'V035_ROLLBACK_REGISTRY_MUTATION=INPROC_SERVER32_ONLY'
-    'V035_ROLLBACK_ACCEPTED_V033=PASS'
+    'V035_ROLLBACK_TO_V033=PASS'
     exit 0
 }
 

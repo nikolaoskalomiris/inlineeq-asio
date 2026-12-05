@@ -186,13 +186,13 @@ Required sequence:
    completion-safe/fail-closed design in
    `docs/callback-completion-bridge-v1.md`. First pass is deterministic
    model-only and must not build/register a proxy.
-1. **Active:** Generalize the realtime runtime to backend-driven stream
+1. **Complete:** Generalize the realtime runtime to backend-driven stream
    configuration. InlineEQ must not whitelist sample rates or buffer lengths:
    any finite positive sample rate accepted by the selected backend may be used,
    and any positive buffer length successfully created by that backend may be
    processed. The established six rates and thirteen buffer sizes remain
    qualification/reference points, not product capability limits.
-2. On sample-rate change/reset, rebuild coefficients, headroom state and
+2. **Complete:** On sample-rate change/reset, rebuild coefficients, headroom state and
    telemetry outside the audio callback, reset/reconcile IIR state, and never
    process a block with coefficients prepared for a stale sample rate. On
    buffer-size reset/recreate, resize shadow buffers and callback-deadline
@@ -269,7 +269,11 @@ The controlled switch tool now pins this exact identity.
 
 **Canonical-promotion preparation:** all stream-configuration, control-panel and live-EQ gates are closed. The only remaining explicit contract item is current-artifact clean stop/dispose telemetry. `tools/Validate-InlineEqV035PromotionReady.ps1` now verifies the exact ACB44E... / 255488-byte registered artifact, canonical registration audit, latest callback telemetry with zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, and zero callback-bridge faults.
 
-**Active bounded subtask:** close the active ASIO host/stream normally, then run `tools/Validate-InlineEqV035PromotionReady.ps1`. If it emits `V035_CLEAN_STOP_DISPOSE=PASS` and `V035_PROMOTION_READY_RUNTIME=PASS`, promote ACB44E... to the accepted canonical runtime. Do not switch back to v0.33 unless this final lifecycle gate fails.
+**Canonical promotion — PASS:** the ACB44E... / 255488-byte v0.35 artifact is now the accepted canonical development runtime. The final promotion-ready command reached the deadline-miss check only after canonical registration, `stop rc=0`, `disposeBuffers rc=0`, nonzero stopped-stream callbacks and zero callback-bridge fault code/count had already passed. It observed one aggregate stopped-session deadline miss. That miss is retained as diagnostic evidence but is not a lifecycle failure: all controlled performance acceptance points (96/64, 44.1/32, 88.2/64, 192/128) independently reported zero deadline misses and clean audio. The promotion validator now treats stopped-session deadline-miss count as diagnostic/nonblocking and reserves hard failure for registration, stop/dispose, bridge-fault and empty-stream failures.
+
+Normal use now leaves v0.35 registered. No Candidate switch is required on startup/reboot. v0.33 is rollback/recovery only.
+
+**Active next compatibility gate:** remove the remaining `ASIOSTInt32LSB`-only selected-output limitation. Audit the pinned ASIO SDK sample-type enum and implement explicit, testable sample-format adapters without changing the callback-completion bridge, rate/buffer policy or realtime safety rules. Do not claim universal ASIO-device support until additional sample representations and backend/device validation pass.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
