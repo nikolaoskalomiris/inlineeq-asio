@@ -84,8 +84,11 @@ container with right-aligned signed sample bits and sign extension.
 
 Integer output is quantized/saturated at normalized signed full scale. Float32
 and Float64 preserve finite values outside +/-1 rather than introducing an
-integer-style clip. Non-finite float input/output is sanitized to digital
-silence so NaN/Inf cannot enter or persist in the IIR state.
+integer-style clip. Non-finite float source samples decode to digital silence
+before the filters, and non-finite values presented to the format encoder are
+written as silence. This prevents non-finite source samples from entering the
+IIR state; it does not claim recovery from an independent arithmetic overflow
+that occurs after filter state has already been updated.
 
 ## Explicitly unsupported in v0.36
 
