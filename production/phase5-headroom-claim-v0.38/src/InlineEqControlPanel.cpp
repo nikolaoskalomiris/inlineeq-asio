@@ -5038,7 +5038,7 @@ void refreshPresetAnalysis(
     if (!app.plotUsesRuntimeSampleRate)
         status += L" (reference)";
 
-    status += L"   Headroom: ";
+    status += L"   Modeled DSP headroom: ";
 
     if (app.headroomValid)
     {
