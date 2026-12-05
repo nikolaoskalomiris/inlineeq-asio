@@ -165,6 +165,11 @@ raw selected shadow bytes
 Bypass and stale-sample-rate fail-safe paths copy the exact raw selected buffer
 bytes rather than decode/re-encode them.
 
+For the accepted signed-32-bit little-endian representation, v0.36 selects a
+structural fast path that keeps the direct Int32 normalization/quantization
+execution shape used by v0.35. This is an optimization, not a capability gate;
+all other supported PCM descriptors use the generic adapter path.
+
 Non-selected channels remain backend-direct exactly as in accepted v0.35.
 
 ## Realtime invariants
@@ -202,6 +207,7 @@ The v0.36 build must additionally emit:
 ~~~text
 SAMPLE_FORMAT_ADAPTER_TESTS=PASS
 SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS
 SUCCESSOR_REGISTRATION_DISABLED=PASS
 SUCCESSOR_DISTINCT_DLL_NAME=PASS
 ~~~
