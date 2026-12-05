@@ -50,6 +50,15 @@ function Invoke-InstallTransaction {
         Throw-InstallerFailure -Code 40 -Message ('Ambiguous/stale InlineEQ registration: ' + $classification.Reason)
     }
 
+    if ($classification.Classification -eq 'RecognizedManualCanonical' -or
+        $classification.Classification -eq 'RecognizedLegacy')
+    {
+        # Early development binaries predate the backend ownership mutex. Hold
+        # an exclusive read handle on their currently registered DLL so no new
+        # host can race into that legacy proxy while registration is migrated.
+        Acquire-RegisteredProxyFileGuard -DllPath $classification.State64.InprocServer32
+    }
+
     if ($classification.Classification -ne 'Clean')
     {
         Assert-RegisteredProxyModuleNotLoaded -DllPath $classification.State64.InprocServer32
