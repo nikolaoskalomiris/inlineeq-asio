@@ -1197,11 +1197,13 @@ ASIOError YamahaA1InlineEQProxy::setSampleRate(
     if (rc == ASE_OK ||
         rc == ASE_SUCCESS)
     {
-        // Any successful backend rate change makes the currently prepared
-        // coefficient bank stale. createBuffers() is the non-realtime
-        // boundary that republishes coefficients/headroom/telemetry at the
-        // backend's new actual rate.
-        sampleRateGate_.invalidate();
+        // A successful changed-rate request makes the currently prepared
+        // coefficient bank stale. A same-rate request leaves the gate valid.
+        // createBuffers() is the non-realtime boundary that republishes
+        // coefficients/headroom/telemetry at a genuinely new backend rate.
+        sampleRateGate_.observeSampleRateDidChange(
+            static_cast<double>(
+                sampleRate));
     }
 
     return rc;
