@@ -12632,3 +12632,72 @@ bypass, investigate callback commit/output publication next.
 The original fixed 13-buffer target plan also needs revision: Yamaha exposes
 rate-dependent buffer families, including 32 samples at 44.1/48 kHz and 8192
 samples at 176.4/192 kHz.
+
+### v0.35 stale-rate gate exonerated; publication-path diagnostics added
+
+Owner ran `tools/Summarize-InlineEqV035RateSweepLog.ps1` across 14 observed
+streams.
+
+Key evidence across both audible-EQ PASS and FAIL streams:
+
+```text
+callbackDeadlineMisses=0
+staleRateBypassedBlocks=0
+rateInvalidations=1
+bridge stop/dispose rc=0
+```
+
+Representative audible-EQ FAIL streams:
+
+```text
+44100 / 32:  callbackCount=567482 maxLoadPct=34.21 staleRateBypassedBlocks=0
+88200 / 64:  callbackCount=121407 maxLoadPct=42.35 staleRateBypassedBlocks=0
+176400 /128: callbackCount=110475 maxLoadPct=62.48 staleRateBypassedBlocks=0
+192000 /128: callbackCount=198972 maxLoadPct=68.52 staleRateBypassedBlocks=0
+```
+
+Representative audible-EQ PASS streams:
+
+```text
+48000 / 32: callbackCount=19526 maxLoadPct=13.35 staleRateBypassedBlocks=0
+96000 / 64: callbackCount=14328 maxLoadPct=30.51 staleRateBypassedBlocks=0
+```
+
+**Confirmed:** the stale-rate fail-safe is not dry-copying the failed-rate
+streams. The audio callback is active and inside deadline at those rates.
+
+**Strongly supported:** callback cost scales with frame count on the failed
+streams (roughly 51 us / 32 frames, 100 us / 64, 199-202 us / 128), consistent
+with the selected-pair DSP loop executing rather than an early dry-copy branch.
+
+Source audit also confirms the only dry-copy branches in
+`commitOutputBuffer()` are normal user bypass and stale-rate bypass; both are
+already counted. RuntimeStatus derives `activePreampDb` from the active
+parameter bank, so the observed -5.8 dB value at 44.1 kHz is not merely preset
+metadata.
+
+To isolate the next boundary, v0.35 source now has RT-safe relaxed-atomic
+publication diagnostics:
+
+- EQ processed blocks;
+- blocks where processed samples differ from the dry shadow source;
+- nonzero-source blocks;
+- bufferSwitch vs bufferSwitchTimeInfo calls;
+- directProcess true/false counts;
+- callback-return CommitNow/Deferred/AlreadyCommitted counts;
+- outputReady active/deferred/direct-forward counts.
+
+No callback logging, lock, wait, allocation, registry or filesystem work was
+added. One aggregate `callback publication telemetry ...` line is emitted
+only after backend stop, alongside existing callback telemetry.
+
+Build source gate:
+`CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS`.
+
+Parser:
+`tools/Summarize-InlineEqV035PublicationTelemetry.ps1`.
+
+**Current single frontier:** rollback the currently registered failed B3E639...
+candidate to accepted v0.33, rebuild the instrumented v0.35 source, capture the
+new DLL SHA256/size, pin that diagnostic binary in the controlled substitution
+tool, then compare one failed rate against one known-good rate.
