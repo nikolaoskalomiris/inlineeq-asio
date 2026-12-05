@@ -230,12 +230,16 @@ bytes 253952
 SHA256 B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
 ```
 
-**Active bounded subtask:** execute
-`docs/v0.35-controlled-multirate-live-validation.md` using the pinned
-`tools/Switch-InlineEqV035Candidate.ps1` substitution tool and read-only
-`tools/Validate-InlineEqV035StreamConfig.ps1` per-configuration validator.
-Do not broaden backend claims or start Lexicon validation until the Yamaha
-candidate gate and mandatory v0.33 rollback pass.
+**Candidate substitution and inherited 96 kHz / 64-sample regression passed.**
+Clean audio, bypass, Listen preview/restore, live editor interaction, Apply,
+Hardware Panel and zero-deadline-miss runtime validation are confirmed.
+
+**Active bounded subtask:** run the complete six-rate / 64-sample sweep with
+`tools/Run-InlineEqV035RateSweep.ps1`. The helper requires active callback
+evidence, zero misses, a fresh prepare event and owner clean-audio confirmation
+for 44.1/48/88.2/96/176.4/192 kHz. Do not begin the 13-size buffer sweep until
+all six rates pass. Do not broaden backend claims or start Lexicon validation
+until the Yamaha candidate gate and mandatory v0.33 rollback pass.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
