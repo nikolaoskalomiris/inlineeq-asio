@@ -14155,3 +14155,68 @@ run the v0.37 stream validator, exercise inherited controls, then close the
 stream and run the v0.37 shutdown validator. If any primary gate fails, close
 ASIO users and rollback to accepted v0.36. Do not promote v0.37 before this
 equivalence gate passes.
+
+
+### v0.37 switch Status parser defect fixed before any registry mutation
+
+Owner pulled live-gate tooling at repository HEAD:
+
+```text
+b3bdda3a4a6f29f79209a2af1be8f54adc56cce3
+```
+
+The first read-only command:
+
+```powershell
+.\tools\Switch-InlineEqV037Candidate.ps1 -Action Status
+```
+
+failed in the PowerShell 5.1 parser at the SHA mismatch diagnostic string:
+
+```text
+throw "$Label SHA256 mismatch. Expected $ExpectedHash, got $hash: $full"
+                                                               ~~~~~~
+Variable reference is not valid. ':' was not followed by a valid variable name character.
+```
+
+Root cause: inside a double-quoted PowerShell string, `$hash:` is parsed as a
+colon-qualified variable token rather than variable `$hash` followed by
+literal punctuation.
+
+**Confirmed:** parsing failed before script execution. No artifact hash check,
+registry read/write, backend mutex operation or candidate substitution from this
+command executed. Accepted v0.36 therefore remains canonical.
+
+Fix:
+
+```powershell
+throw ("{0} SHA256 mismatch. Expected {1}, got {2}: {3}" -f $Label,$ExpectedHash,$hash,$full)
+```
+
+Static audit of the three v0.37 live tools found no other ordinary
+`$variable:` references; their `$env:` usages are valid PowerShell drive
+references.
+
+The v0.37 build-time PowerShell parser gate is extended to include:
+
+```text
+tools/Switch-InlineEqV037Candidate.ps1
+tools/Validate-InlineEqV037StreamConfig.ps1
+tools/Validate-InlineEqV037Shutdown.ps1
+```
+
+This is a lifecycle/tooling correction only. Runtime source and the pinned
+v0.37 artifact are unchanged:
+
+```text
+InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+No v0.37 rebuild is required.
+
+**Current single frontier:** pull the parser fix with all ASIO users still
+closed and rerun `Switch-InlineEqV037Candidate.ps1 -Action Status`. Require
+`INLINEEQ_V037_STATE=ACCEPTED_V036` and
+`INLINEEQ_V037_SWITCH_STATUS=PASS` before any candidate substitution.

@@ -21,7 +21,10 @@ $scriptGate = @(
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV035PromotionReady.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Switch-InlineEqV036Candidate.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV036StreamConfig.ps1'),
-    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV036Shutdown.ps1')
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV036Shutdown.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Switch-InlineEqV037Candidate.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV037StreamConfig.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV037Shutdown.ps1')
 )
 
 Write-Host ''
