@@ -81,9 +81,11 @@ must retain source attribution and compatible licensing.
 
 ## Current release state
 
-The accepted runtime for this packaging cycle is v0.39.
+The first public release is being promoted as **InlineEQ ASIO v1.0.0**. It
+packages the already accepted **runtime revision v0.39** without changing its
+DSP, ASIO callback, routing or persistence semantics.
 
-Validated runtime identity:
+Accepted runtime identity:
 
 ~~~text
 InlineEqAsioProxy.dll
@@ -91,19 +93,18 @@ bytes 273920
 SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
 ~~~
 
-Current installer candidate:
+The root build performs a fresh compile and will only proceed to the v1.0.0
+installer when the rebuilt proxy, control panel and backend-panel launcher
+exactly reproduce their accepted identities. This prevents a public-version
+rename from silently accepting a different runtime binary.
 
-~~~text
-InlineEQ-ASIO-Setup-0.39.0-x64.exe
-bytes 520389
-SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
-Publisher InlineEQ Audio
-signed NO
-~~~
+The previous `0.39.0` setup identity remains historical validation evidence;
+it is not the public v1.0.0 release artifact. The new
+`InlineEQ-ASIO-Setup-1.0.0-x64.exe` identity is established only after the
+fresh-clone root build passes.
 
-The runtime and all v0.39-testable installer lifecycle paths have passed live
-acceptance, and the accepted release state is now merged into `main`. Real
-cross-version upgrade/rollback remains a successor-release gate, and the
+All runtime and v0.39-testable installer lifecycle paths passed live acceptance.
+Real cross-version upgrade/rollback remains a successor-release gate, and the
 zero-third-party-ASIO warning path remains a clean-environment gate.
 
 ## Building from source

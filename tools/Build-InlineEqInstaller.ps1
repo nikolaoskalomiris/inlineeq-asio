@@ -24,9 +24,9 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem)
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
-if ($Version -ne '0.39.0')
+if ($Version -ne '1.0.0')
 {
-    throw 'This reviewed installer source candidate is pinned to public product version 0.39.0.'
+    throw 'This reviewed installer source candidate is pinned to public product version 1.0.0.'
 }
 $nsisScript = Join-Path $repoRoot 'packaging\nsis\InlineEQ-ASIO.nsi'
 $transactionHelper = Join-Path $repoRoot 'packaging\nsis\InlineEqInstallerTransaction.ps1'
@@ -149,7 +149,7 @@ if ([string]$manifest.releaseRuntime.version -ne 'v0.39' -or
     [bool]$manifest.installer.signed -ne $false -or
     [string]$manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}\z')
 {
-    throw 'Release manifest does not identify the reviewed v0.39/unsigned NSIS 3.13 packaging contract.'
+    throw 'Release manifest does not identify the reviewed public v1.0.0 / accepted-runtime-v0.39 / unsigned NSIS 3.13 packaging contract.'
 }
 
 if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ-Neutral.json' -or

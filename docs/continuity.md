@@ -15429,3 +15429,32 @@ the catalog into the control-panel UI until the deterministic PowerShell 5.1
 test passes and one reviewed real OPRA profile is refreshed/imported
 successfully. This work is isolated from the current installed InlineEQ and
 does not require changing the streaming setup.
+
+### Public v1.0.0 promotion staged with accepted-runtime reproduction gate
+
+The owner completed a clean uninstall using Revo Uninstaller and plans a reboot
+before rebuilding from a completely fresh clone.
+
+The first public release version is now staged as `1.0.0`. This is a public
+product/installer version boundary, not a claim that the accepted runtime
+revision changed: the shipped runtime lineage remains v0.39 and retains its
+accepted DSP/ASIO behavior and fixed payload identity.
+
+Root `build.ps1` now builds the accepted v0.39 source first, prints fresh
+proxy/control-panel/backend-launcher byte counts and SHA256 values, and refuses
+to stage/package v1.0.0 unless all three exactly reproduce the accepted
+identities. Therefore a fresh-clone build cannot silently turn a public-version
+rename into an unqualified new runtime binary.
+
+The installer builder is pinned to public product version `1.0.0`; NSIS
+architecture diagnostics use the requested product version rather than the
+historical v0.39 label. Installer transaction ownership remains intentionally
+pinned to the accepted v0.39 payload ledger.
+
+**Current single frontier:** after reboot, fresh-clone `main`, verify canonical
+InlineEQ registration is absent, then run the root build. A successful path must
+reach `INLINEEQ_ACCEPTED_RUNTIME_REPRODUCED=PASS` and
+`INLINEEQ_ROOT_BUILD=PASS`. If runtime bytes differ, stop before packaging
+and review the printed identities. If they reproduce, freeze the new
+`InlineEQ-ASIO-Setup-1.0.0-x64.exe` bytes/SHA256, publish Release `v1.0.0`,
+install, and perform a bounded clean-install smoke gate.

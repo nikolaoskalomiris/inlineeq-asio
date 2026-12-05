@@ -1795,7 +1795,17 @@ orchestrator over the accepted v0.39 production build, deterministic gates,
 release staging, pinned NSIS 3.13 bootstrap and installer build. It does not
 register or install the freshly built artifacts.
 
-**Active gate:** run the new root build once from a clean, idle owner Windows
-checkout and retain its transcript. If that passes, continue repository
-stabilization by promoting the exact accepted v0.39 source into the stable
-public source layout without changing runtime/DSP semantics.
+The first public-version promotion is now **v1.0.0**, while the already
+accepted runtime revision remains v0.39. The public-version change does not
+authorize a different runtime binary: the root build now performs a fresh
+compile and requires exact reproduction of the accepted proxy, control-panel
+and backend-panel-launcher byte counts/SHA256 identities before staging.
+
+**Active gate:** after the owner's clean uninstall and reboot, delete the old
+working copy, clone `main` fresh, verify InlineEQ registration is absent, and
+run the root build. If `INLINEEQ_ACCEPTED_RUNTIME_REPRODUCED=PASS` and
+`INLINEEQ_ROOT_BUILD=PASS` are both reached, record the new
+`InlineEQ-ASIO-Setup-1.0.0-x64.exe` identity, publish it as GitHub Release
+`v1.0.0`, install it, and run a bounded clean-install smoke check. If fresh
+runtime bytes differ, packaging must stop and the new hashes must be reviewed
+rather than weakening the accepted identity gate.

@@ -94,7 +94,7 @@ Var PowerShellExe
 
 Function .onInit
     ${IfNot} ${IsNativeAMD64}
-        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO v0.39 requires native AMD64/x64 Windows." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO ${PRODUCT_VERSION} requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
         Quit
     ${EndIf}
@@ -115,7 +115,7 @@ FunctionEnd
 
 Function un.onInit
     ${IfNot} ${IsNativeAMD64}
-        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO v0.39 requires native AMD64/x64 Windows." /SD IDOK
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO ${PRODUCT_VERSION} requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
         Quit
     ${EndIf}

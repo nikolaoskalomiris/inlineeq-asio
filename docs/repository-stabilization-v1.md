@@ -109,8 +109,9 @@ Completed after merge:
 
 Remaining release housekeeping:
 
-8. optionally tag the accepted release (for example `v0.39.0`) after the
-   source/installer identity is frozen;
+8. publish/tag the first public release as `v1.0.0` only after the fresh-clone
+   root build reproduces the accepted runtime identities and the new setup
+   identity is frozen;
 9. publish release artifacts separately from source history if/when desired.
 
 A release tag is not a competing source branch.
@@ -173,7 +174,9 @@ It must not bypass existing gates merely to be convenient.
 
 ### Root entrypoint implementation status
 
-Root `build.ps1` and `build.cmd` are now implemented as orchestration only.
+Root `build.ps1` and `build.cmd` are now implemented as orchestration only. The
+public product version is promoted to `1.0.0` while the accepted runtime
+revision remains `v0.39`.
 They deliberately reuse the accepted v0.39 production build and packaging
 scripts rather than duplicating or weakening release logic.
 

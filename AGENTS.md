@@ -227,13 +227,13 @@ The current high-level sequence is:
 
 1. **Complete:** remove the temporary `phase4-nsis-installer-v1` branch and
    return the public repository to one branch, `main`;
-2. **Source complete / owner validation pending:** root `build.ps1` and
-   `build.cmd` orchestrate the accepted v0.39 build, deterministic gates,
-   release staging, pinned NSIS bootstrap and installer build without
-   registering/installing the result;
-3. after the root entrypoint passes on an idle owner Windows checkout, promote
-   the exact accepted v0.39 source into the stable public source layout without
-   changing runtime semantics;
+2. **Active:** public v1.0.0 promotion preserves accepted runtime revision
+   v0.39. From a fresh clone after the owner's clean uninstall/reboot, root
+   `build.ps1` must reproduce the accepted proxy/control-panel/launcher hashes
+   before it is allowed to stage/build `InlineEQ-ASIO-Setup-1.0.0-x64.exe`;
+3. after the fresh-clone v1.0.0 root build passes, record the setup identity,
+   publish the GitHub Release, install it, and perform a bounded clean-install
+   smoke gate before returning to stable-source-layout consolidation;
 4. **Source prototype complete / owner validation pending:** the isolated
    OPRA JSONL catalog/import tool can refresh/search/import supported
    parametric profiles with provenance sidecars and fail-closed unsupported
