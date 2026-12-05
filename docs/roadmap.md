@@ -222,12 +222,15 @@ read-only configured-backend capability probe. The capability probe must not
 call `setSampleRate()`, start the driver, allocate ASIO buffers, or open the
 vendor panel.
 
-**Build gate passed.** Close all ASIO/InlineEQ users and run the
-capability probe once. Capture both `canSampleRate()` results and raw
-`getBufferSize()` constraints. Select only one backend-reported additional
-rate for the next runtime-support increment, while validating the required
-buffer sizes against the backend mode one at a time; do not infer unsupported
-rate/size combinations.
+**Capability discovery passed.** Yamaha reports all six product target rates
+through `canSampleRate()`. Its current-mode `getBufferSize()` result is a fixed
+64-sample configuration, while owner evidence confirms the Yamaha panel exposes
+the full required 13-size menu.
+
+**Active bounded subtask:** clean-build the new v0.35 multi-rate runtime source.
+Require the shared six-rate policy, lock-free stale-rate invalidation/dry-bypass
+gate, all-rate headroom/response tests, inherited callback-completion gates and
+runtime-variable buffer-size gates to pass before any live substitution.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
