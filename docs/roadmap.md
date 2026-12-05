@@ -197,7 +197,7 @@ Required sequence:
    process a block with coefficients prepared for a stale sample rate. On
    buffer-size reset/recreate, resize shadow buffers and callback-deadline
    telemetry outside realtime before processing resumes.
-3. Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
+3. **Active:** Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
    an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
    if a de-cramped design is added, expose it as a distinct mode rather than
    silently changing imported Equalizer APO preset semantics.
@@ -287,7 +287,15 @@ SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 
 A dedicated `tools/Switch-InlineEqV036Candidate.ps1` now pins accepted v0.35 as the rollback target and v0.36 as the only candidate identity. `tools/Validate-InlineEqV036StreamConfig.ps1` validates the active v0.36 log/runtime status including actual `sampleType`, and `tools/Validate-InlineEqV036Shutdown.ps1` validates the latest stop/dispose and callback-bridge fault state.
 
-**Active bounded subtask:** with all ASIO users closed, run v0.36 switch `Status`; require `ACCEPTED_V035`; then substitute the pinned v0.36 candidate once. First live gate is Yamaha at 96 kHz / 64 samples / sampleType 18. Require clean audio, audible EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel, nonzero callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge faults. Do not promote canonically and do not test another backend/sample representation until this inherited Yamaha regression passes.
+**v0.36 Yamaha live regression + canonical promotion — PASS:** owner substituted the exact C3A948... / 261120-byte v0.36 artifact from accepted v0.35. Registration audits passed before/after and only canonical x64 `InprocServer32` changed. At 96 kHz / 64 samples, RuntimeStatus reported `sampleType=18`, callbackCount=41672, maxCallbackUs=484.7, maxLoadPct=72.71, exact 666.667-us deadline and zero deadline misses; prepared-log matching and `V036_STREAM_CONFIG=PASS` both passed. Owner confirmed the control-panel/EQ interaction was good. After normal shutdown the v0.36 validator reported callbackCount=181011, zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, zero callback-bridge faults and `V036_LIVE_REGRESSION_SHUTDOWN=PASS`.
+
+The 72.71% maximum observed callback load is higher than v0.35's accepted 50.28% 96/64 baseline. It is recorded as a performance regression/observation, not a correctness failure: zero deadline misses were observed across the accepted v0.36 run. If later timing evidence worsens, optimize before packaging rather than silently relaxing the deadline gate.
+
+v0.36 is now the accepted canonical development runtime. v0.35 is the immediate rollback/recovery target. No Candidate action is required for normal startup or reboot. The historical v0.36 switch tool now serves status/emergency rollback/restoration; `Candidate` is a compatibility alias for `Restore`.
+
+**Evidence boundary:** deterministic adapter coverage exists for all 18 inspected PCM sample representations, but real-driver evidence still exists only for Yamaha type 18. Do not claim hardware validation of the other PCM formats until a backend exposing them is tested.
+
+**Active bounded subtask (Phase 5 step 3):** formalize the existing Equalizer-APO-compatible RBJ/BLT filter semantics as an explicit compatibility mode, audit high-frequency/Nyquist cramping against the current imported-preset behavior, and add deterministic evidence. If a de-cramped design is introduced, expose it as a distinct mode; do not silently change existing preset semantics.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`

@@ -22,31 +22,38 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The current accepted manually registered runtime is the backend-driven v0.35
-proxy:
+The current accepted manually registered runtime is the v0.36 PCM
+sample-format successor:
 
 ```text
-source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
-InlineEqAsioProxyV035.dll
-bytes 255488
-SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
+InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ```
 
 It is the canonical `InlineEQ ASIO` development runtime and remains
-registered across normal restart/reboot. The accepted v0.33 proxy is retained
-only as rollback/recovery evidence. Future runtime development must use a
-distinct successor artifact rather than overwrite the registered canonical DLL
-in place.
+registered across normal restart/reboot. The accepted v0.35 proxy is retained
+as the immediate rollback/recovery runtime; v0.33 remains older recovery
+evidence.
 
-The current unregistered/live-test successor is
-`production/phase5-sample-format-v0.36/`. It generalizes the selected output
-transport across the ASIO 2.3 PCM sample representations while keeping DSD
-explicitly fail-closed. Its owner clean build passed from source commit
-`1885abfac136df09403f18881a45b7fb5d0fb05b`; the pinned
-`InlineEqAsioProxyV036.dll` is 261120 bytes with SHA256
-`C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0`.
-Accepted v0.35 remains canonical until the bounded Yamaha live regression passes.
+The v0.36 Yamaha regression passed at 96 kHz / 64 samples with runtime
+`sampleType=18`, 181011 post-stop callbacks, zero deadline misses, clean
+stop/dispose and zero callback-bridge faults. Owner interaction with EQ,
+bypass, Listen, Apply and Hardware Panel was also confirmed good.
 
+The observed worst callback load was 72.71%, versus 50.28% in the accepted
+v0.35 96/64 baseline. This reduces measured peak headroom but remained below
+the deadline with zero misses across the accepted run; it is retained as a
+performance observation rather than hidden.
+
+v0.36 deterministically supports all 18 inspected ASIO 2.3 PCM sample
+representations and fails closed on DSD. Real-driver evidence currently exists
+only for Yamaha's type-18 (`ASIOSTInt32LSB`) path; other PCM representations
+remain implementation-tested rather than hardware-validated.
+
+Future runtime development must use a distinct successor artifact rather than
+overwrite the registered canonical DLL in place.
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.

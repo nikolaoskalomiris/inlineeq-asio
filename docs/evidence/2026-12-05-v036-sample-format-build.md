@@ -137,3 +137,85 @@ With all ASIO users closed:
    the pinned accepted v0.35 runtime.
 
 Do not promote v0.36 canonically before this live gate passes.
+
+
+## Yamaha 96/64 live regression and promotion result
+
+Controlled substitution from accepted v0.35 to the pinned v0.36 artifact passed:
+
+```text
+V036_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V036_CANDIDATE_SUBSTITUTION=PASS
+```
+
+The canonical x64 `InprocServer32` changed to:
+
+```text
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+Active Yamaha regression at 96 kHz / 64 samples:
+
+```text
+V036_RUNTIME_SAMPLE_RATE=96000
+V036_RUNTIME_BUFFER_SIZE=64
+V036_RUNTIME_SAMPLE_TYPE=18
+V036_RUNTIME_CALLBACK_COUNT=41672
+V036_RUNTIME_CALLBACK_MAXIMUM_US=484.7
+V036_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=72.71
+V036_RUNTIME_DEADLINE_US=666.667
+V036_RUNTIME_DEADLINE_MISSES=0
+V036_PREPARED_LOG_MATCH=PASS
+V036_STREAM_CONFIG=PASS
+```
+
+Owner reported the panel/EQ interaction as good, including the inherited
+control surface exercised against the v0.36 runtime.
+
+Post-stop lifecycle validation:
+
+```text
+V036_POST_STOP_CALLBACK_COUNT=181011
+V036_POST_STOP_MAXIMUM_LOAD_PERCENT=72.71
+V036_POST_STOP_DEADLINE_MISSES=0
+V036_POST_STOP_DEADLINE_MISS_CLASSIFICATION=ZERO
+V036_STOP_RC=0
+V036_STOP_BRIDGE_FAULT_CODE=0
+V036_STOP_BRIDGE_FAULT_COUNT=0
+V036_DISPOSE_BUFFERS_RC=0
+V036_DISPOSE_BRIDGE_FAULT_CODE=0
+V036_DISPOSE_BRIDGE_FAULT_COUNT=0
+V036_CLEAN_STOP_DISPOSE=PASS
+V036_LIVE_REGRESSION_SHUTDOWN=PASS
+```
+
+### Timing observation
+
+The accepted v0.35 96/64 baseline previously measured a maximum callback load
+of 50.28%. The v0.36 run measured 72.71%.
+
+**Confirmed:** v0.36 completed 181011 callbacks with zero deadline misses and
+clean stop/dispose.
+
+**Strongly supported:** the higher maximum is a real observed loss of peak
+timing headroom for this run, but does not establish a steady-state CPU-cost
+increase by itself because the telemetry is a maximum, not a distribution.
+
+**Unknown:** how much of the 50.28% -> 72.71% maximum difference is persistent
+v0.36 processing overhead versus ordinary Windows scheduling/jitter.
+
+The release deadline requirement remains unchanged. Any later evidence of
+misses or worsening margin must trigger optimization rather than acceptance
+threshold relaxation.
+
+## Promotion
+
+The exact C3A948... v0.36 artifact is accepted as the canonical development
+runtime. Normal startup/reboot leaves it registered. v0.35 remains the
+immediate rollback/recovery artifact.
+
+Deterministic conversion evidence covers all eighteen implemented PCM formats.
+Real-driver evidence in this acceptance event covers Yamaha sample type 18
+(`ASIOSTInt32LSB`) only.
