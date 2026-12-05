@@ -4,6 +4,7 @@
 #include <string>
 
 #include "PresetLoader.h"
+#include "FilterCapacity.h"
 
 namespace InlineEqPresetEditor
 {
@@ -51,6 +52,12 @@ public:
 
     bool updateSelectedFilter(
         const InlineEqPreset::FilterDefinition& filter,
+        std::string& error);
+
+    bool addFilter(
+        std::string& error);
+
+    bool removeSelectedFilter(
         std::string& error);
 
     bool setPreampDb(
