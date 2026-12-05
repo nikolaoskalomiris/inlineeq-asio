@@ -90,13 +90,23 @@ Var StageDir
 Var TxnDir
 Var TransactionExit
 Var TransactionOutput
+Var PowerShellExe
 
 Function .onInit
-    ${IfNot} ${RunningX64}
-        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO requires 64-bit Windows." /SD IDOK
+    ${IfNot} ${IsNativeAMD64}
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO v0.39 requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
         Quit
     ${EndIf}
+
+    ${If} ${IsWow64}
+        StrCpy $PowerShellExe "$PowerShellExe"
+    ${Else}
+        StrCpy $PowerShellExe "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    ${EndIf}
+    IfFileExists "$PowerShellExe" +3 0
+        SetErrorLevel 10
+        Quit
 
     StrCpy $INSTDIR "${INSTALL_DIR}"
     SetRegView 64
@@ -104,11 +114,20 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
-    ${IfNot} ${RunningX64}
-        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO requires 64-bit Windows." /SD IDOK
+    ${IfNot} ${IsNativeAMD64}
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO v0.39 requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
         Quit
     ${EndIf}
+
+    ${If} ${IsWow64}
+        StrCpy $PowerShellExe "$PowerShellExe"
+    ${Else}
+        StrCpy $PowerShellExe "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
+    ${EndIf}
+    IfFileExists "$PowerShellExe" +3 0
+        SetErrorLevel 10
+        Quit
 
     SetRegView 64
     SetShellVarContext all
@@ -158,7 +177,7 @@ Section "InlineEQ ASIO" SEC_MAIN
     !insertmacro EmbedTransactionSources
 
     DetailPrint "Verifying staged payload and committing bounded installer transaction..."
-    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
+    nsExec::ExecToStack '"$PowerShellExe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
     Pop $TransactionExit
     Pop $TransactionOutput
     DetailPrint "$TransactionOutput"
@@ -214,7 +233,7 @@ Section "Uninstall"
     !insertmacro EmbedTransactionSources
 
     DetailPrint "Validating active-runtime guard and removing installer-owned state..."
-    nsExec::ExecToStack '"$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Uninstall -InstallDirectory "$INSTDIR" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
+    nsExec::ExecToStack '"$PowerShellExe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Uninstall -InstallDirectory "$INSTDIR" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
     Pop $TransactionExit
     Pop $TransactionOutput
     DetailPrint "$TransactionOutput"
