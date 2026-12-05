@@ -189,7 +189,39 @@ function Get-UserStateFingerprint {
         }
     }
 
-    return ($snapshots | ConvertTo-Json -Depth 32 -Compress)
+    $localAppData = [System.Environment]::GetFolderPath(
+        [System.Environment+SpecialFolder]::LocalApplicationData)
+    if ([string]::IsNullOrWhiteSpace($localAppData))
+    {
+        throw 'Current-user LocalApplicationData path is unavailable.'
+    }
+
+    $currentPresetPath = Join-Path $localAppData 'InlineEQ\CurrentPreset.json'
+    $currentPreset =
+        if (Test-Path -LiteralPath $currentPresetPath -PathType Leaf)
+        {
+            $file = Get-Item -LiteralPath $currentPresetPath
+            [pscustomobject]@{
+                Exists = $true
+                Bytes = [Int64]$file.Length
+                Sha256 = (Get-FileHash -LiteralPath $currentPresetPath -Algorithm SHA256).Hash
+            }
+        }
+        else
+        {
+            [pscustomobject]@{
+                Exists = $false
+                Bytes = [Int64]0
+                Sha256 = ''
+            }
+        }
+
+    $fingerprint = [ordered]@{
+        Registry = $snapshots
+        CurrentPreset = $currentPreset
+    }
+
+    return ($fingerprint | ConvertTo-Json -Depth 32 -Compress)
 }
 
 function Acquire-BackendTransactionMutex {

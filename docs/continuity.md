@@ -15571,3 +15571,40 @@ truthful.
 commit `43d8a9c690e750cb6df39a804ffded7a4a036b1e` with the exact frozen setup,
 then install that released artifact and run the bounded clean-install smoke
 gate. Do not perform another local rebuild for the smoke test.
+
+
+### Post-release v1.0.0 owner use exposed installer UX gaps
+
+The owner installed the exact frozen v1.0.0 setup, and canonical registration
+passed:
+
+~~~text
+Registry64 ASIO_INLINEEQ_MATCH_COUNT=1
+INPROC_SERVER32=C:\Program Files\InlineEQ ASIO\InlineEqAsioProxy.dll
+Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+~~~
+
+During livestream preparation, the control panel opened with the DT770 preset
+rather than factory Neutral. The relevant persistence model is now explicit:
+installation preserves user state, and the control panel loads
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` after the factory preset list.
+The owner closed Voicemeeter, removed the persisted current preset, restarted
+the path and obtained working livestream audio. A subsequently applied DT770
+preset recreated `CurrentPreset.json` as expected.
+
+This does not invalidate the v1.0.0 release identity or registration. It shows
+that the earlier registration-clean baseline was not a pristine user-state
+baseline and that the install UX did not make preservation/restart semantics
+clear enough.
+
+A dedicated `installer-ux-v1.0.1` branch now carries the next-patch source
+work: explicit ASIO-host close/restart guidance, a transaction-owned Desktop
+shortcut, and an unchecked interactive-uninstall option to purge the current
+user's InlineEQ HKCU/LocalAppData state after successful machine uninstall.
+Default/silent uninstall remains preserving.
+
+The Hardware Panel not opening while Voicemeeter was active remains
+**Unknown** at this frontier and must be isolated separately after the
+livestream; do not infer an installer cause from it.

@@ -311,3 +311,26 @@ When a test fails:
 - do not broaden the test until that gate closes.
 
 Do not claim work is accepted merely because source compiles.
+
+
+## Post-v1.0.0 installer UX findings
+
+The published v1.0.0 artifact remains immutable. Owner post-release use exposed
+three installer UX requirements for the next patch revision:
+
+- setup must explicitly tell users to close Voicemeeter/DAWs/other ASIO hosts
+  before installation and to fully restart the ASIO host after changing the
+  configured backend;
+- normal uninstall continues to preserve user state by default, but interactive
+  uninstall must offer an explicit opt-in checkbox to remove the current
+  user's `HKCU\Software\InlineEQ ASIO` and
+  `%LOCALAPPDATA%\InlineEQ` state;
+- setup must create an all-users Desktop shortcut in addition to the Start Menu
+  shortcut, with both shortcuts participating in transaction rollback.
+
+The first v1.0.0 post-install registration audit passed. A prior
+`CurrentPreset.json` surviving uninstall/reinstall was the reason the control
+panel reopened with DT770 rather than Neutral; that is preservation semantics,
+not factory-default selection. Do not describe a registration-clean uninstall
+as a pristine user-state uninstall unless both HKCU and LocalAppData state are
+also proven absent.

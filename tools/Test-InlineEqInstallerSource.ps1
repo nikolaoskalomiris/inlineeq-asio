@@ -150,7 +150,17 @@ $requiredNsis = @(
     'protected transaction directory',
     'NSIS cannot remove its current working directory',
     'SetOutPath "$PROGRAMFILES64"',
-    'no third-party ASIO backend was detected'
+    'no third-party ASIO backend was detected',
+    'nsDialogs.nsh',
+    'UninstPage custom un.UserDataPage un.UserDataPageLeave',
+    'Remove my InlineEQ settings and local state',
+    '${NSD_Uncheck} $UninstallRemoveUserStateCheckbox',
+    'DeleteRegKey HKCU "Software\InlineEQ ASIO"',
+    'RMDir /r "$LOCALAPPDATA\InlineEQ"',
+    'INLINEEQ_UNINSTALL_USER_STATE=REMOVED_CURRENT_USER',
+    'INLINEEQ_UNINSTALL_USER_STATE=PRESERVED',
+    'close Voicemeeter',
+    'restart the ASIO host'
 )
 
 foreach ($needle in $requiredNsis)
@@ -205,13 +215,21 @@ $requiredHelper = @(
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE',
     'Program Files registration lacks coherent installer-owned uninstall metadata.',
     'Software\InlineEQ ASIO',
+    'LocalApplicationData',
+    'InlineEQ\CurrentPreset.json',
+    'CurrentPreset = $currentPreset',
     'LICENSE.txt',
     'THIRD_PARTY_NOTICES.txt',
     'Release manifest contains an unreviewed payload path:',
     'recommendationIsSeparateFromSourcePreamp',
     'payloadLedgerSha256',
     'expectedPinnedPayload',
-    'Embedded payload ledger'
+    'Embedded payload ledger',
+    'Get-DesktopShortcutPath',
+    'CommonDesktopDirectory',
+    'Test-ControlPanelShortcutTarget',
+    'Write-DesktopShortcut',
+    'Remove-DesktopShortcut'
 )
 
 foreach ($needle in $requiredHelper)
@@ -365,6 +383,17 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
     throw 'Installer helper contains an HKCU removal path.'
 }
 
+if ($nsis -notmatch 'Function un\.onInit[\s\S]*?StrCpy \$UninstallRemoveUserState "0"' -or
+    $nsis -notmatch '\$\{NSD_Uncheck\} \$UninstallRemoveUserStateCheckbox')
+{
+    throw 'Uninstall user-state removal must remain explicit opt-in; default/silent uninstall must preserve user state.'
+}
+
+if ($nsis -notmatch 'uninstall_success:[\s\S]*?DeleteRegKey HKCU "Software\\InlineEQ ASIO"[\s\S]*?RMDir /r "\$LOCALAPPDATA\\InlineEQ"')
+{
+    throw 'Optional user-state purge must occur only after a successful machine uninstall transaction.'
+}
+
 'PHASE4_SELFREG_ABSENT=PASS'
 'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
 'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
@@ -378,6 +407,9 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
 'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
+'PHASE4_OPTIONAL_USER_STATE_PURGE_SOURCE=PASS'
+'PHASE4_DESKTOP_SHORTCUT_SOURCE=PASS'
+'PHASE4_ASIO_HOST_GUIDANCE_SOURCE=PASS'
 'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
 'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
 'PHASE4_EMBEDDED_V100_PAYLOAD_LEDGER_SOURCE=PASS'

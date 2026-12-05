@@ -114,11 +114,25 @@ function Invoke-InstallTransaction {
     }
 
     $shortcutPath = Get-ShortcutPath
+    $desktopShortcutPath = Get-DesktopShortcutPath
     $shortcutExistedBefore = Test-Path -LiteralPath $shortcutPath -PathType Leaf
-    if ($shortcutExistedBefore -and
-        $classification.Classification -ne 'InstalledRelease')
+    $desktopShortcutExistedBefore = Test-Path -LiteralPath $desktopShortcutPath -PathType Leaf
+    if ($shortcutExistedBefore)
     {
-        Throw-InstallerFailure -Code 40 -Message "Start Menu shortcut already exists without a recognized installed release: $shortcutPath"
+        if ($classification.Classification -ne 'InstalledRelease' -or
+            -not (Test-ControlPanelShortcutTarget -Root $installRoot -ShortcutPath $shortcutPath))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Start Menu InlineEQ shortcut exists but is not owned by the recognized installed release."
+        }
+    }
+
+    if ($desktopShortcutExistedBefore)
+    {
+        if ($classification.Classification -ne 'InstalledRelease' -or
+            -not (Test-ControlPanelShortcutTarget -Root $installRoot -ShortcutPath $desktopShortcutPath))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Desktop InlineEQ shortcut exists but is not owned by the recognized installed release."
+        }
     }
 
     $userStateBefore = Get-UserStateFingerprint
@@ -155,10 +169,10 @@ function Invoke-InstallTransaction {
         $userStateAfter = Get-UserStateFingerprint
         if ($userStateBefore -ne $userStateAfter)
         {
-            Throw-InstallerFailure -Code 60 -Message 'HKCU InlineEQ user state changed during install transaction.'
+            Throw-InstallerFailure -Code 60 -Message 'InlineEQ user state changed during install transaction.'
         }
 
-        # At this point the new payload, registration and HKCU preservation gates
+        # At this point the new payload, registration and user-state preservation gates
         # have all passed. Rollback-directory deletion is post-commit cleanup; a
         # deletion failure must never trigger a destructive attempt to roll back
         # from a directory that may already be partly removed.
@@ -209,14 +223,21 @@ function Invoke-InstallTransaction {
 
                 Restore-RegistrySnapshots -Snapshots $registrySnapshots
                 Remove-ControlPanelShortcut
-                if ($shortcutExistedBefore -and (Test-Path -LiteralPath $installRoot -PathType Container))
+                if (Test-Path -LiteralPath $installRoot -PathType Container)
                 {
-                    Write-ControlPanelShortcut -Root $installRoot
+                    if ($shortcutExistedBefore)
+                    {
+                        Write-StartMenuShortcut -Root $installRoot
+                    }
+                    if ($desktopShortcutExistedBefore)
+                    {
+                        Write-DesktopShortcut -Root $installRoot
+                    }
                 }
 
                 if ((Get-UserStateFingerprint) -ne $userStateBefore)
                 {
-                    throw 'HKCU InlineEQ user state changed during rollback.'
+                    throw 'InlineEQ user state changed during rollback.'
                 }
 
                 Write-InstallerLog 'PHASE4_INSTALL_ROLLBACK=PASS'
