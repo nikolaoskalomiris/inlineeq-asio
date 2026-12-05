@@ -18,7 +18,7 @@ param(
 
     [string]$ExpectedFilterMode = 'EQUALIZER_APO_RBJ_Q',
 
-    [string]$RuntimeStatusExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-sample-format-v0.37\build-sample-format-x64\Release\InlineEqRuntimeStatus.exe'),
+    [string]$RuntimeStatusExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqRuntimeStatus.exe'),
 
     [string]$LogPath = (Join-Path $env:TEMP 'InlineEQ_ASIO_Phase5_v0_37.log')
 )
