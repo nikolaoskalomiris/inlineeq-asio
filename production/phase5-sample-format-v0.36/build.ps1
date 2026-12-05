@@ -370,18 +370,18 @@ $registerBlock = $proxySourceText.Substring(
 $unregisterTail = $proxySourceText.Substring($unregisterStart)
 $nextFunction = $unregisterTail.IndexOf('YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()')
 if ($nextFunction -lt 0) {
-    throw 'v0.35 successor unregister source boundary is missing.'
+    throw 'v0.36 successor unregister source boundary is missing.'
 }
 $unregisterBlock = $unregisterTail.Substring(0,$nextFunction)
 
 if (-not $registerBlock.Contains('return E_ACCESSDENIED;') -or
     -not $unregisterBlock.Contains('return E_ACCESSDENIED;')) {
-    throw 'v0.35 successor registration-disable source gate failed.'
+    throw 'v0.36 successor registration-disable source gate failed.'
 }
 
 foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_')) {
     if ($proxySourceText.Contains($forbiddenBridgeSymbol)) {
-        throw "Legacy callback bridge symbol remains in v0.35 source: $forbiddenBridgeSymbol"
+        throw "Legacy callback bridge symbol remains in v0.36 source: $forbiddenBridgeSymbol"
     }
 }
 
@@ -391,19 +391,19 @@ if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kH
     $proxySourceText.Contains('normalizeTargetSampleRate') -or
     $proxySourceText.Contains('isTargetSampleRate') -or
     $proxySourceText.Contains('unsupported-target-rate')) {
-    throw 'v0.35 runtime still contains a fixed sample-rate whitelist.'
+    throw 'v0.36 runtime still contains a fixed sample-rate whitelist.'
 }
 if (-not $proxySourceText.Contains('isUsableSampleRate') -or
     -not $proxySourceText.Contains('backend_->canSampleRate') -or
     -not $proxySourceText.Contains('backend_->setSampleRate')) {
-    throw 'v0.35 backend-driven sample-rate capability gate is incomplete.'
+    throw 'v0.36 backend-driven sample-rate capability gate is incomplete.'
 }
 Write-Host 'SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange') -or
     -not $proxySourceText.Contains('callbackStaleRateBypassedBlocks_') -or
     -not $proxySourceText.Contains('processingTokenStillValid')) {
-    throw 'v0.35 stale-rate fail-safe source gate failed.'
+    throw 'v0.36 stale-rate fail-safe source gate failed.'
 }
 Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
@@ -413,15 +413,15 @@ if (-not $proxySourceText.Contains('callback publication telemetry') -or
     -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_') -or
     -not $proxySourceText.Contains('callbackBackendPreCommitNonzeroBlocks_') -or
     -not $proxySourceText.Contains('callbackShadowPostActiveCommitNonzeroBlocks_')) {
-    throw 'v0.35 callback publication diagnostic source gate failed.'
+    throw 'v0.36 callback publication diagnostic source gate failed.'
 }
 Write-Host 'CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
-    throw 'v0.35 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
+    throw 'v0.36 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
 }
 if (-not $proxySourceText.Contains('eqBufferSize_ = bufferSize;')) {
-    throw 'v0.35 variable buffer-size preparation assignment is missing.'
+    throw 'v0.36 variable buffer-size preparation assignment is missing.'
 }
 Write-Host 'BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS' -ForegroundColor Green
 
@@ -440,7 +440,7 @@ if (-not $proxySourceText.Contains('InlineEqSampleFormat::describe') -or
 Write-Host 'SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS' -ForegroundColor Green
 
 if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV036')) {
-    throw 'v0.35 distinct DLL module identity gate failed.'
+    throw 'v0.36 distinct DLL module identity gate failed.'
 }
 
 Write-Host ''
