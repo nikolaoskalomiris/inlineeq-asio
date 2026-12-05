@@ -24,6 +24,7 @@
 #include "BackendPanelClient.h"
 #include "BypassClient.h"
 #include "ControlPanelState.h"
+#include "FilterCapacity.h"
 #include "HeadroomAnalysis.h"
 #include "LivePresetClient.h"
 #include "PreviewClient.h"
