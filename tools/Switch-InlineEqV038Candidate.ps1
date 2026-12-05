@@ -1,11 +1,11 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Status','Candidate','Rollback')]
+    [ValidateSet('Status','Candidate','Restore','Rollback')]
     [string]$Action = 'Status',
 
-    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
+    [string]$RollbackDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
 
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release\InlineEqAsioProxyV038.dll')
+    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release\InlineEqAsioProxyV038.dll')
 )
 
 Set-StrictMode -Version 2.0
@@ -14,11 +14,11 @@ $ErrorActionPreference = 'Stop'
 $canonicalName = 'InlineEQ ASIO'
 $clsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
 
-$acceptedHash = 'D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE'
-$acceptedBytes = 261120
+$rollbackHash = 'D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE'
+$rollbackBytes = 261120
 
-$candidateHash = '89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D'
-$candidateBytes = 261120
+$acceptedHash = '89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D'
+$acceptedBytes = 261120
 
 $backendMutexName = 'Local\InlineEQBackendInstanceOwner_v1'
 
@@ -227,19 +227,19 @@ function Invoke-RegistrationAudit {
     }
 }
 
-$accepted = Get-VerifiedFile -Path $AcceptedDll -ExpectedHash $acceptedHash -ExpectedBytes $acceptedBytes -Label 'ACCEPTED_V037'
-$candidate = Get-VerifiedFile -Path $CandidateDll -ExpectedHash $candidateHash -ExpectedBytes $candidateBytes -Label 'CANDIDATE_V038'
+$rollback = Get-VerifiedFile -Path $RollbackDll -ExpectedHash $rollbackHash -ExpectedBytes $rollbackBytes -Label 'ROLLBACK_V037'
+$accepted = Get-VerifiedFile -Path $AcceptedDll -ExpectedHash $acceptedHash -ExpectedBytes $acceptedBytes -Label 'ACCEPTED_V038'
 
 $snapshot = Get-RegistrationSnapshot
 Assert-CanonicalMetadata -Snapshot $snapshot
 
 "ACTION=$Action"
-"ACCEPTED_V037_DLL=$($accepted.FullPath)"
-"ACCEPTED_V037_BYTES=$($accepted.Bytes)"
-"ACCEPTED_V037_SHA256=$($accepted.SHA256)"
-"CANDIDATE_V038_DLL=$($candidate.FullPath)"
-"CANDIDATE_V038_BYTES=$($candidate.Bytes)"
-"CANDIDATE_V038_SHA256=$($candidate.SHA256)"
+"ROLLBACK_V037_DLL=$($rollback.FullPath)"
+"ROLLBACK_V037_BYTES=$($rollback.Bytes)"
+"ROLLBACK_V037_SHA256=$($rollback.SHA256)"
+"ACCEPTED_V038_DLL=$($accepted.FullPath)"
+"ACCEPTED_V038_BYTES=$($accepted.Bytes)"
+"ACCEPTED_V038_SHA256=$($accepted.SHA256)"
 "CURRENT_INPROC_SERVER32=$($snapshot.InprocServer32)"
 "CURRENT_THREADING_MODEL=$($snapshot.ThreadingModel)"
 "CURRENT_ASIO_DESCRIPTION=$($snapshot.AsioDescription)"
@@ -250,15 +250,15 @@ if ($Action -eq 'Status') {
 
     if ([string]::Equals(
             $currentFull,
-            $candidate.FullPath,
+            $accepted.FullPath,
             [System.StringComparison]::OrdinalIgnoreCase)) {
-        'INLINEEQ_V038_STATE=CANDIDATE_V038'
+        'INLINEEQ_V038_STATE=ACCEPTED_V038'
     }
     elseif ([string]::Equals(
             $currentFull,
-            $accepted.FullPath,
+            $rollback.FullPath,
             [System.StringComparison]::OrdinalIgnoreCase)) {
-        'INLINEEQ_V038_STATE=ACCEPTED_V037'
+        'INLINEEQ_V038_STATE=ROLLBACK_V037'
     }
     else {
         'INLINEEQ_V038_STATE=UNKNOWN'
@@ -271,21 +271,21 @@ if ($Action -eq 'Status') {
 Assert-Elevated
 Assert-BackendIdle
 
-if ($Action -eq 'Candidate') {
-    Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
-    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $accepted.FullPath -Context 'v0.38 candidate preflight'
+if ($Action -eq 'Candidate' -or $Action -eq 'Restore') {
+    Invoke-RegistrationAudit -ExpectedDll $rollback.FullPath
+    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $rollback.FullPath -Context 'accepted-v0.38 restore preflight'
 
     try {
-        Set-InprocServer32 -DllPath $candidate.FullPath
-        Invoke-RegistrationAudit -ExpectedDll $candidate.FullPath
+        Set-InprocServer32 -DllPath $accepted.FullPath
+        Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
     }
     catch {
         $primary = $_
 
         try {
-            Set-InprocServer32 -DllPath $accepted.FullPath
-            Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
-            'V038_SWITCH_AUTOMATIC_ROLLBACK=PASS'
+            Set-InprocServer32 -DllPath $rollback.FullPath
+            Invoke-RegistrationAudit -ExpectedDll $rollback.FullPath
+            'V038_RESTORE_AUTOMATIC_ROLLBACK=PASS'
         }
         catch {
             Write-Error 'Automatic rollback audit failed. Do not start an ASIO host until registration is manually inspected.'
@@ -295,19 +295,22 @@ if ($Action -eq 'Candidate') {
     }
 
     'V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY'
-    'V038_CANDIDATE_SUBSTITUTION=PASS'
+    'V038_RESTORE_ACCEPTED_V038=PASS'
+    if ($Action -eq 'Candidate') {
+        'V038_LEGACY_CANDIDATE_ALIAS=RESTORE'
+    }
     exit 0
 }
 
 if ($Action -eq 'Rollback') {
-    Invoke-RegistrationAudit -ExpectedDll $candidate.FullPath
-    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $candidate.FullPath -Context 'v0.38 rollback preflight'
-
-    Set-InprocServer32 -DllPath $accepted.FullPath
     Invoke-RegistrationAudit -ExpectedDll $accepted.FullPath
+    Assert-RegisteredPath -Actual $snapshot.InprocServer32 -Expected $accepted.FullPath -Context 'rollback-to-v0.37 preflight'
+
+    Set-InprocServer32 -DllPath $rollback.FullPath
+    Invoke-RegistrationAudit -ExpectedDll $rollback.FullPath
 
     'V038_ROLLBACK_REGISTRY_MUTATION=INPROC_SERVER32_ONLY'
-    'V038_ROLLBACK_ACCEPTED_V037=PASS'
+    'V038_ROLLBACK_TO_V037=PASS'
     exit 0
 }
 
