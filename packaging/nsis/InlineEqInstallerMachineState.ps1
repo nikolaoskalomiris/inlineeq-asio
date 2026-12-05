@@ -186,11 +186,18 @@ function Get-ShortcutPath {
     return (Join-Path $commonPrograms 'InlineEQ ASIO\InlineEQ Control Panel.lnk')
 }
 
-function Write-ControlPanelShortcut {
-    param([Parameter(Mandatory=$true)][string]$Root)
+function Get-DesktopShortcutPath {
+    $commonDesktop = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::CommonDesktopDirectory)
+    return (Join-Path $commonDesktop 'InlineEQ Control Panel.lnk')
+}
 
-    $shortcutPath = Get-ShortcutPath
-    $shortcutDirectory = Split-Path -Parent $shortcutPath
+function Write-ShortcutFile {
+    param(
+        [Parameter(Mandatory=$true)][string]$Root,
+        [Parameter(Mandatory=$true)][string]$ShortcutPath
+    )
+
+    $shortcutDirectory = Split-Path -Parent $ShortcutPath
     if (-not (Test-Path -LiteralPath $shortcutDirectory -PathType Container))
     {
         New-Item -ItemType Directory -Path $shortcutDirectory -Force | Out-Null
@@ -200,7 +207,7 @@ function Write-ControlPanelShortcut {
     $shell = New-Object -ComObject WScript.Shell
     try
     {
-        $shortcut = $shell.CreateShortcut($shortcutPath)
+        $shortcut = $shell.CreateShortcut($ShortcutPath)
         try
         {
             $shortcut.TargetPath = $target
@@ -222,7 +229,23 @@ function Write-ControlPanelShortcut {
     }
 }
 
-function Remove-ControlPanelShortcut {
+function Write-StartMenuShortcut {
+    param([Parameter(Mandatory=$true)][string]$Root)
+    Write-ShortcutFile -Root $Root -ShortcutPath (Get-ShortcutPath)
+}
+
+function Write-DesktopShortcut {
+    param([Parameter(Mandatory=$true)][string]$Root)
+    Write-ShortcutFile -Root $Root -ShortcutPath (Get-DesktopShortcutPath)
+}
+
+function Write-ControlPanelShortcut {
+    param([Parameter(Mandatory=$true)][string]$Root)
+    Write-StartMenuShortcut -Root $Root
+    Write-DesktopShortcut -Root $Root
+}
+
+function Remove-StartMenuShortcut {
     $shortcutPath = Get-ShortcutPath
     Remove-Item -LiteralPath $shortcutPath -Force -ErrorAction SilentlyContinue
     $directory = Split-Path -Parent $shortcutPath
@@ -237,6 +260,15 @@ function Remove-ControlPanelShortcut {
             # Preserve a non-empty Start Menu directory rather than deleting unrelated entries.
         }
     }
+}
+
+function Remove-DesktopShortcut {
+    Remove-Item -LiteralPath (Get-DesktopShortcutPath) -Force -ErrorAction SilentlyContinue
+}
+
+function Remove-ControlPanelShortcut {
+    Remove-StartMenuShortcut
+    Remove-DesktopShortcut
 }
 
 function Invoke-CanonicalRegistrationAudit {
