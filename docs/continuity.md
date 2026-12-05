@@ -12363,3 +12363,37 @@ value changed.
 96 kHz / 64 samples (Potato A1 -> InlineEQ ASIO -> Yamaha Steinberg USB ASIO)
 and confirm clean continuous audio before any control interaction or new
 rate/buffer test. Then capture v0.35 RuntimeStatus.
+
+### v0.35 inherited 96 kHz / 64-sample live baseline passed
+
+After Candidate substitution, owner started the unchanged reference topology:
+
+```text
+Potato A1 -> InlineEQ ASIO -> Yamaha Steinberg USB ASIO
+sampleRate=96000
+bufferSize=64
+```
+
+Owner confirmed audio is clean before any control interaction.
+
+Read-only stream validator output:
+
+```text
+V035_EXPECTED_SAMPLE_RATE=96000
+V035_EXPECTED_BUFFER_SIZE=64
+V035_RUNTIME_SAMPLE_RATE=96000
+V035_RUNTIME_BUFFER_SIZE=64
+V035_RUNTIME_DEADLINE_US=666.667
+V035_RUNTIME_DEADLINE_MISSES=0
+V035_PREPARED_LOG_MATCH=PASS
+V035_STREAM_CONFIG=PASS
+```
+
+**Confirmed:** v0.35 preserves clean playback at the inherited accepted
+96 kHz / 64-sample reference point, reports the correct stream configuration,
+has a matching prepared-bank log entry, and has zero callback deadline misses.
+
+**Current single frontier:** while the 96/64 stream remains active, open the
+v0.35 full `InlineEqControlPanel.exe` and run the bounded inherited controls
+regression (EQ bypass, Listen preview/restore, Apply, Hardware Panel) before
+testing any new sample rate or buffer size.
