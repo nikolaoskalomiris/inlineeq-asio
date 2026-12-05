@@ -160,6 +160,33 @@ SHA-256, changes only canonical x64 `InprocServer32`, audits registration
 before/after mutation, requires the backend ownership mutex to be idle, and
 automatically restores accepted v0.37 if candidate substitution fails.
 
+## Live-tool preflight — PASS
+
+Owner pulled repository HEAD
+`9ec0e2b5ea774af41d5b3c809d3a2416f1b629e4` and parsed all three
+candidate-scoped PowerShell tools successfully:
+
+~~~text
+POWERSHELL_PARSE_PASS=.\tools\Switch-InlineEqV038Candidate.ps1
+POWERSHELL_PARSE_PASS=.\tools\Validate-InlineEqV038StreamConfig.ps1
+POWERSHELL_PARSE_PASS=.\tools\Validate-InlineEqV038Shutdown.ps1
+V038_LIVE_TOOL_PARSER_GATE=PASS
+~~~
+
+The non-mutating Status action verified the exact accepted/candidate identities
+and the current registration state:
+
+~~~text
+ACCEPTED_V037_BYTES=261120
+ACCEPTED_V037_SHA256=D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+CANDIDATE_V038_BYTES=261120
+CANDIDATE_V038_SHA256=89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+INLINEEQ_V038_STATE=ACCEPTED_V037
+INLINEEQ_V038_SWITCH_STATUS=PASS
+~~~
+
+This closes the parser/status preflight. No registry mutation occurred.
+
 ## Next gate
 
 One bounded Yamaha 96 kHz / 64-sample regression is required because the proxy
