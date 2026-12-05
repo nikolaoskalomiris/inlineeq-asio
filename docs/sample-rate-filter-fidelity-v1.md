@@ -191,6 +191,17 @@ The headroom terms in this contract are explicitly **modeled steady-state
 digital sample headroom** terms. They must not be presented as a true-peak,
 intersample-peak or DAC-output guarantee.
 
+Phase 5 step 4 is implemented in the separate v0.38 source successor. The
+normative claim contract is:
+
+~~~text
+docs/headroom-clipping-claim-v1.md
+~~~
+
+v0.38 changes the user-visible label to `Modeled DSP headroom` and encodes
+the non-true-peak/non-intersample claim in `HeadroomAnalysis.h` without
+changing the analysis mathematics.
+
 ## v0.37 build gate
 
 v0.37 is a distinct build-only successor:
