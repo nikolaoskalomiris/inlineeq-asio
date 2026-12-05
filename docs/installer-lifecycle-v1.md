@@ -247,8 +247,14 @@ It records at least:
 - QuietUninstallString;
 - estimated size where practical.
 
-The final Publisher string remains to be selected before the first release
-candidate.
+The v0.39 release Publisher string is:
+
+~~~text
+InlineEQ Audio
+~~~
+
+This is a product/publisher brand string and does not claim an incorporated
+legal entity.
 
 ## User-owned state
 
@@ -609,9 +615,11 @@ RELEASE_STAGE=PASS
 
 That manifest SHA remains canonical evidence for the owner validation run, but
 it is not a reproducible build dependency because the manifest contains a
-`generatedUtc` field. Installer builds instead pin the accepted staging-tool
-source identity, every immutable staged file (including license/notices), and
-the manifest's release/preset semantics. A regenerated manifest may therefore
+`generatedUtc` field. Installer builds instead pin the accepted staging-tool tracked Git blob
+(`debb8cd262bee626c15f0c076dedb485eada0529`) plus a clean working tree,
+every immutable staged file (including license/notices), and the manifest's
+release/preset semantics. This avoids checkout-specific CRLF/LF byte identity
+while still failing on any tracked source change. A regenerated manifest may therefore
 have a different SHA without changing the accepted payload.
 
 The first installer source candidate is now implemented in:
@@ -632,15 +640,16 @@ active-runtime exclusion, generated-uninstaller identity pinning, repairable
 owned-payload/registration drift, HKCU preservation checks, deterministic
 failure injection and reuse of the canonical registration audit.
 
-The Publisher value remains an owner release-identity choice and is therefore a
-required build argument rather than an invented default.
+The owner-selected v0.39 Publisher value is `InlineEQ Audio`. It remains
+a required build argument so the release identity is explicit at build time
+rather than silently defaulted.
 
 **Current single gate:** on the owner Windows/PowerShell 5.1 environment, pull
 the installer source, rerun `tools/Test-InlineEqInstallerSource.ps1`, then use
 the default pinned NSIS bootstrap path by running:
 
 ~~~powershell
-.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
+.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher 'InlineEQ Audio'
 ~~~
 
 No separate NSIS installation is required for this default path. The first
