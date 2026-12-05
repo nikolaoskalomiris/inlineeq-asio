@@ -191,6 +191,46 @@ function Get-DesktopShortcutPath {
     return (Join-Path $commonDesktop 'InlineEQ Control Panel.lnk')
 }
 
+function Test-ControlPanelShortcutTarget {
+    param(
+        [Parameter(Mandatory=$true)][string]$Root,
+        [Parameter(Mandatory=$true)][string]$ShortcutPath
+    )
+
+    if (-not (Test-Path -LiteralPath $ShortcutPath -PathType Leaf))
+    {
+        return $false
+    }
+
+    $expectedTarget = Join-Path $Root 'InlineEqControlPanel.exe'
+    $shell = New-Object -ComObject WScript.Shell
+    try
+    {
+        $shortcut = $shell.CreateShortcut($ShortcutPath)
+        try
+        {
+            $actualTarget = [string]$shortcut.TargetPath
+            if ([string]::IsNullOrWhiteSpace($actualTarget))
+            {
+                return $false
+            }
+
+            return Test-PathEqual -Left $actualTarget -Right $expectedTarget
+        }
+        finally
+        {
+            if ($null -ne $shortcut)
+            {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($shortcut)
+            }
+        }
+    }
+    finally
+    {
+        [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($shell)
+    }
+}
+
 function Write-ShortcutFile {
     param(
         [Parameter(Mandatory=$true)][string]$Root,
