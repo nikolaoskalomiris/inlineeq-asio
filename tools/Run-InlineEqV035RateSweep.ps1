@@ -52,7 +52,7 @@ Write-Evidence 'V035_RATE_SWEEP_BUFFER_SIZE=64'
 Write-Evidence 'V035_RATE_SWEEP_RATES=44100,48000,88200,96000,176400,192000'
 Write-Evidence ('V035_RATE_SWEEP_STARTED_UTC=' + [DateTime]::UtcNow.ToString('o'))
 
-$passed = New-Object System.Collections.Generic.List[int]
+$passed = @()
 
 foreach ($rate in $rates) {
     Write-Host ''
@@ -111,7 +111,7 @@ foreach ($rate in $rates) {
         throw "Owner audio confirmation failed at $rate Hz / $bufferSize samples"
     }
 
-    $passed.Add($rate)
+    $passed += $rate
     Write-Evidence ('V035_RATE_SWEEP_RATE_{0}=PASS' -f $rate)
 }
 
