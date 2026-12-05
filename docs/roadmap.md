@@ -1865,3 +1865,30 @@ manifest SHA256 F238B2804253007559D7A1ABDC4F0B7CA300D072E3BC515CDB9050CD004AB996
 `43d8a9c690e750cb6df39a804ffded7a4a036b1e`, attach the exact setup above,
 then install that released artifact and perform the bounded clean-install smoke
 check. Do not rebuild between publication and smoke validation.
+
+
+### Post-v1.0.0 installer UX patch
+
+Status: **Source implementation in progress on `installer-ux-v1.0.1`; Windows
+validation pending.**
+
+Owner livestream preparation exposed ambiguity in the public install/uninstall
+experience even though canonical registration and live audio passed.
+
+Required patch acceptance:
+
+1. setup text explicitly instructs users to close Voicemeeter/DAWs/ASIO hosts
+   before installation and restart the ASIO host after backend changes;
+2. Start Menu and all-users Desktop shortcuts are created transactionally and
+   removed/restored correctly by uninstall/rollback;
+3. default and silent uninstall preserve user state;
+4. interactive uninstall exposes an unchecked opt-in checkbox that removes only
+   the current user's `HKCU\Software\InlineEQ ASIO` and
+   `%LOCALAPPDATA%\InlineEQ` after the machine uninstall transaction succeeds;
+5. the source gate proves the purge cannot run on install failure or blocked
+   uninstall;
+6. owner Windows PowerShell 5.1/NSIS build and bounded install/uninstall tests
+   pass before merge/release.
+
+The Hardware Panel issue observed while Voicemeeter was active is a separate
+runtime/control-path investigation and is not yet attributed to the installer.
