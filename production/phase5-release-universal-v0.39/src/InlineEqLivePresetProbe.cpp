@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstdio>
+#include <initializer_list>
 
 namespace
 {
