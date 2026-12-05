@@ -15512,3 +15512,62 @@ A successful build must reach the v1.0.0 binary-version gate, candidate-build
 gate and `INLINEEQ_ROOT_BUILD=PASS`; then freeze the exact printed hashes,
 publish/tag that exact source/artifact as Release `v1.0.0`, install it and
 perform the bounded clean-install smoke gate.
+
+
+### v1.0.0 clean owner build passed; exact candidate frozen
+
+The first genuine v1.0.0 owner build completed successfully from exact source
+commit `43d8a9c690e750cb6df39a804ffded7a4a036b1e`.
+
+Observed release gates include:
+
+~~~text
+V100_BINARY_VERSION_GATE=PASS
+INLINEEQ_V100_CANDIDATE_BUILD=PASS
+RELEASE_STAGE_V100_BINARY_VERSION_GATE=PASS
+PHASE4_PAYLOAD_HASHES=PASS
+PHASE4_INSTALLER_SOURCE_GATES=PASS
+NSIS_BOOTSTRAP=PASS
+PHASE4_V100_SOURCE_COMMIT_MATCH=PASS
+PHASE4_INSTALLER_BUILD=PASS
+INLINEEQ_BUILD_REGISTRATION_CHANGED=NO
+INLINEEQ_BUILD_INSTALLATION_CHANGED=NO
+INLINEEQ_ROOT_BUILD=PASS
+~~~
+
+Frozen candidate identities:
+
+~~~text
+Source commit:
+43d8a9c690e750cb6df39a804ffded7a4a036b1e
+
+InlineEqAsioProxyV100.dll
+bytes 274944
+SHA256 2E0329FCA0F837E9434A693092531CF0607E44C26F2DF9CBA986176A3557CA80
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 172E172ABB7D2AF0CCB0FAE1501C39BAC9000326A62FA2CDF255A715636975E2
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 9AE23177C43CDA91AC102F1025DBBCBB5511E391BAAC478BC43D310898E24CA4
+
+InlineEQ-ASIO-Setup-1.0.0-x64.exe
+bytes 521389
+SHA256 1D7969378CB768250A96D17E1199D044D5425392CD28D86B70601ECD24000E8C
+
+InlineEqReleaseManifest.json
+SHA256 F238B2804253007559D7A1ABDC4F0B7CA300D072E3BC515CDB9050CD004AB996
+~~~
+
+This build did not register or install the candidate. The exact build commit,
+rather than any later evidence-only commit, is the intended `v1.0.0` release
+tag target so the published setup's embedded
+`packagingRepositoryHead` / `releaseRuntime.sourceBuildCommit` remain
+truthful.
+
+**Current single frontier:** publish GitHub Release/tag `v1.0.0` from exact
+commit `43d8a9c690e750cb6df39a804ffded7a4a036b1e` with the exact frozen setup,
+then install that released artifact and run the bounded clean-install smoke
+gate. Do not perform another local rebuild for the smoke test.

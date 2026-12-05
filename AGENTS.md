@@ -80,21 +80,38 @@ Publisher InlineEQ Audio
 signed NO
 ~~~
 
-Active public release candidate:
+Built public v1.0.0 release candidate:
 
 ~~~text
-product version 1.0.0
-proxy build artifact InlineEqAsioProxyV100.dll
-shipping proxy name InlineEqAsioProxy.dll
+Source commit:
+43d8a9c690e750cb6df39a804ffded7a4a036b1e
+
+InlineEqAsioProxyV100.dll
+bytes 274944
+SHA256 2E0329FCA0F837E9434A693092531CF0607E44C26F2DF9CBA986176A3557CA80
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 172E172ABB7D2AF0CCB0FAE1501C39BAC9000326A62FA2CDF255A715636975E2
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 9AE23177C43CDA91AC102F1025DBBCBB5511E391BAAC478BC43D310898E24CA4
+
+InlineEQ-ASIO-Setup-1.0.0-x64.exe
+bytes 521389
+SHA256 1D7969378CB768250A96D17E1199D044D5425392CD28D86B70601ECD24000E8C
 Windows file/product version 1.0.0.0
 behavior baseline v0.39
-candidate binary/setup hashes PENDING OWNER CLEAN BUILD
+manifest SHA256 F238B2804253007559D7A1ABDC4F0B7CA300D072E3BC515CDB9050CD004AB996
+NSIS 3.13
+signed NO
 ~~~
 
-Do not call the v1.0.0 DLL or setup accepted until the owner clean build,
-candidate identity capture and bounded clean-install smoke gate pass. Never
-substitute a differently built binary merely because the semantic version is
-the same.
+The clean owner build passed. Do not call the v1.0.0 DLL/setup release-accepted
+until the exact setup above is published from source commit `43d8a9c...`,
+installed, and the bounded clean-install smoke gate passes. Never substitute a
+different rebuild merely because the semantic version is the same.
 
 
 ## Branch policy
@@ -255,14 +272,15 @@ The current high-level sequence is:
 2. **Complete:** v1.0.0 source identity is coherent across CMake, proxy DLL,
    control panel, backend launcher, installer and ARP product version. The
    v0.39 runtime is retained only as the validated behavior baseline;
-3. **Active:** owner pulls latest `main` in the already-clean fresh clone and
-   runs root `build.ps1`. Require the deterministic production gates,
-   `V100_BINARY_VERSION_GATE=PASS`, release-stage/installer source gates and
-   final `INLINEEQ_ROOT_BUILD=PASS`;
-4. if the build passes, record exact v1.0.0 proxy/control-panel/launcher/setup
-   bytes and SHA256 values, freeze the candidate evidence, publish/tag Release
-   `v1.0.0`, then install that exact released setup and perform the bounded
-   clean-install smoke gate;
+3. **Complete:** owner clean root build passed from
+   `43d8a9c690e750cb6df39a804ffded7a4a036b1e`, including deterministic
+   runtime gates, `V100_BINARY_VERSION_GATE=PASS`, staging/installer gates,
+   pinned NSIS 3.13 and `INLINEEQ_ROOT_BUILD=PASS`; exact candidate identities
+   are frozen in `docs/evidence/2026-12-05-v100-clean-build.md`;
+4. **Active:** create GitHub Release/tag `v1.0.0` targeting exact source commit
+   `43d8a9c690e750cb6df39a804ffded7a4a036b1e`, attach the exact frozen setup,
+   then install that released artifact and perform the bounded clean-install
+   smoke gate;
 5. **Source prototype complete / owner validation pending:** validate the
    isolated OPRA JSONL catalog/import tool under Windows PowerShell 5.1 before
    native UI wiring;

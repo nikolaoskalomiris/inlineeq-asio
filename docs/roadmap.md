@@ -1826,3 +1826,42 @@ Then record the exact v1.0.0 binary/setup identities, publish/tag that exact
 candidate as GitHub Release `v1.0.0`, install the released setup and run the
 bounded clean-install smoke gate. Do not call v1.0.0 accepted before those
 steps close.
+
+
+### v1.0.0 clean root build passed; publication/install smoke is current gate
+
+The owner fresh-clone build from
+`43d8a9c690e750cb6df39a804ffded7a4a036b1e` passed the complete root
+orchestration on Windows PowerShell 5.1. The source commit matched the staged
+manifest, all three shipping runtime binaries reported version 1.0.0, the
+embedded-ledger installer source gates passed, pinned NSIS 3.13 built the setup,
+and the root process ended with `INLINEEQ_ROOT_BUILD=PASS`.
+
+Frozen identities:
+
+~~~text
+Source commit:
+43d8a9c690e750cb6df39a804ffded7a4a036b1e
+
+InlineEqAsioProxyV100.dll
+bytes 274944
+SHA256 2E0329FCA0F837E9434A693092531CF0607E44C26F2DF9CBA986176A3557CA80
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 172E172ABB7D2AF0CCB0FAE1501C39BAC9000326A62FA2CDF255A715636975E2
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 9AE23177C43CDA91AC102F1025DBBCBB5511E391BAAC478BC43D310898E24CA4
+
+InlineEQ-ASIO-Setup-1.0.0-x64.exe
+bytes 521389
+SHA256 1D7969378CB768250A96D17E1199D044D5425392CD28D86B70601ECD24000E8C
+manifest SHA256 F238B2804253007559D7A1ABDC4F0B7CA300D072E3BC515CDB9050CD004AB996
+~~~
+
+**Current gate:** publish/tag `v1.0.0` against exact release-source commit
+`43d8a9c690e750cb6df39a804ffded7a4a036b1e`, attach the exact setup above,
+then install that released artifact and perform the bounded clean-install smoke
+check. Do not rebuild between publication and smoke validation.

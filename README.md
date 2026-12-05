@@ -95,14 +95,38 @@ backend-selection semantics were not intentionally changed by the version
 promotion. The old v0.39 binary hashes remain historical acceptance evidence;
 they are not the v1.0.0 binary identities.
 
-The exact v1.0.0 proxy/control-panel/launcher/setup byte counts and SHA256
-values are intentionally **pending the clean owner build**. The root build runs
-the deterministic production gates, verifies v1.0.0 Windows version metadata,
-stages the exact candidate bytes, and embeds that generated manifest as an
-immutable install/uninstall ownership ledger.
+The clean owner build has now passed from release-source commit
+`43d8a9c690e750cb6df39a804ffded7a4a036b1e`. Exact candidate identities:
 
-No GitHub v1.0.0 Release should be published until those candidate identities
-are captured and the bounded clean-install smoke gate passes.
+~~~text
+Source commit:
+43d8a9c690e750cb6df39a804ffded7a4a036b1e
+
+InlineEqAsioProxyV100.dll
+bytes 274944
+SHA256 2E0329FCA0F837E9434A693092531CF0607E44C26F2DF9CBA986176A3557CA80
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 172E172ABB7D2AF0CCB0FAE1501C39BAC9000326A62FA2CDF255A715636975E2
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 9AE23177C43CDA91AC102F1025DBBCBB5511E391BAAC478BC43D310898E24CA4
+
+InlineEQ-ASIO-Setup-1.0.0-x64.exe
+bytes 521389
+SHA256 1D7969378CB768250A96D17E1199D044D5425392CD28D86B70601ECD24000E8C
+~~~
+
+The build passed the deterministic production gates, verified v1.0.0 Windows
+version metadata on all three shipping runtime binaries, staged the exact
+candidate bytes, embedded that generated manifest as the immutable
+install/uninstall ownership ledger, and built the pinned NSIS 3.13 setup.
+
+The candidate is **built but not yet release-accepted**. Publish/tag exactly the
+source commit above and attach exactly the setup identity above, then install
+that released artifact and complete the bounded clean-install smoke gate.
 
 
 ## Building from source
