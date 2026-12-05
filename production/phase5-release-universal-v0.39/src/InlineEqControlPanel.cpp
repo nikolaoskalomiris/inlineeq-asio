@@ -30,6 +30,7 @@
 #include "PreviewControl.h"
 #include "PresetEditorModel.h"
 #include "PresetLoader.h"
+#include "PresetPersistence.h"
 #include "RuntimeStatusClient.h"
 
 namespace
@@ -4393,8 +4394,18 @@ void updateLivePublicationUi(
     }
     else if (!app.livePublication.error.empty())
     {
-        text =
-            L"Playback: apply failed - ";
+        if (app.livePublication.lastResult ==
+            InlineEqLivePresetClient::RequestResult::Success)
+        {
+            text =
+                L"Playback: applied - ";
+        }
+        else
+        {
+            text =
+                L"Playback: apply failed - ";
+        }
+
         text +=
             app.livePublication.error;
     }
@@ -5181,7 +5192,7 @@ void refreshPresetFiles(App& app)
                        right.display.c_str()) < 0;
         });
 
-    int canonicalIndex = -1;
+    int neutralIndex = -1;
 
     for (std::size_t i = 0;
          i < app.presetFiles.size();
@@ -5209,16 +5220,16 @@ void refreshPresetFiles(App& app)
 
         if (_wcsicmp(
                 app.presetFiles[i].display.c_str(),
-                L"DT770-Oratory1990.json") == 0)
+                L"InlineEQ-Neutral.json") == 0)
         {
-            canonicalIndex =
+            neutralIndex =
                 static_cast<int>(item);
         }
     }
 
     int selection =
-        canonicalIndex >= 0
-            ? canonicalIndex
+        neutralIndex >= 0
+            ? neutralIndex
             : (app.presetFiles.empty()
                    ? -1
                    : 0);
@@ -5248,6 +5259,29 @@ void refreshPresetFiles(App& app)
                     static_cast<std::size_t>(
                         dataIndex)].path,
                 true);
+        }
+    }
+
+    InlineEqPreset::PresetDefinition currentPreset;
+    std::wstring currentPresetPath;
+    std::string currentPresetError;
+
+    if (InlineEqPresetPersistence::loadCurrentPreset(
+            currentPreset,
+            currentPresetPath,
+            currentPresetError) ==
+        InlineEqPresetPersistence::LoadResult::Loaded)
+    {
+        if (loadPresetPath(
+                app,
+                currentPresetPath,
+                false))
+        {
+            SendMessageW(
+                app.presetCombo,
+                CB_SETCURSEL,
+                static_cast<WPARAM>(-1),
+                0);
         }
     }
 }
@@ -5516,6 +5550,23 @@ void publishWorkingPreset(
     app.livePublication.preampDb =
         response.preampDb;
     app.livePublication.error.clear();
+
+    std::wstring currentPresetPath;
+    std::string persistenceError;
+
+    if (!InlineEqPresetPersistence::saveCurrentPreset(
+            app.presetModel.working(),
+            currentPresetPath,
+            persistenceError))
+    {
+        app.livePublication.error =
+            L"Preset applied, but startup persistence failed: " +
+            wideFromAscii(
+                persistenceError.empty()
+                    ? std::string(
+                          "unknown persistence error")
+                    : persistenceError);
+    }
 
     refreshRuntime(
         app);
