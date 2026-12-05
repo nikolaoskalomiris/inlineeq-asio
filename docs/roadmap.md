@@ -1697,10 +1697,12 @@ re-verification, direct 64-bit registration authoring, migration
 classification, active-runtime exclusion, same-volume rollback, HKCU
 preservation, uninstall identity pinning and canonical audit reuse.
 
-**Active gate:** owner Windows PowerShell 5.1 source/parser validation followed
-by an exact NSIS 3.13 build via:
+**Active gate:** pull the latest installer branch, rerun owner Windows
+PowerShell 5.1 source/parser validation, then build through the default pinned
+repo-local NSIS 3.13 bootstrap. No machine-wide NSIS installation is required:
 
 ~~~powershell
+.\tools\Bootstrap-Nsis.ps1
 .\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
 ~~~
 
