@@ -86,7 +86,9 @@ $requiredNsis = @(
     '$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe',
     'InlineEqAsioProxy.dll',
     'InlineEQ-Neutral.json',
-    'DT770-Oratory1990.json'
+    'DT770-Oratory1990.json',
+    'backend-warning.flag',
+    'no third-party ASIO backend was detected'
 )
 
 foreach ($needle in $requiredNsis)
@@ -121,6 +123,8 @@ $requiredHelper = @(
     'InlineEqUninstallerSha256',
     'Assert-InstalledUninstallerIdentity',
     'PHASE4_BACKEND_SELECTION_REQUIRED=YES',
+    'backend-warning.flag',
+    'Registry32',
     'Assert-RegisteredProxyModuleNotLoaded',
     'REGISTERED_PROXY_MODULE_SCAN=PASS',
     'Get-UninstallMetadataState',
