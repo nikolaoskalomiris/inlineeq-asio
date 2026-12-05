@@ -1759,7 +1759,14 @@ failure points: after payload move, after registry authoring and after shortcut
 creation. Every case restored exact files, ARP, shortcut, canonical registration
 and Yamaha/Oratory user state with zero transaction residue.
 
-**Active gate:** close recognized-manual migration while idle, then bounded
-ambiguous/unknown ownership fail-closed behavior. After those pass, review the
-full release matrix and merge the accepted branch to `main`, delete the
-temporary branch, and proceed with source-layout/root-build stabilization.
+Authentic recognized-manual v0.39 migration is now accepted. The installer
+classified the real backed-up manual registration correctly, migrated it to the
+Program Files release, preserved the exact Yamaha/Oratory user state and left
+the original development DLL untouched.
+
+**Active gate:** final bounded ownership fail-closed matrix: unexpected
+non-owned Program Files content, unexpected Registry32 InlineEQ state and an
+incoherent/unknown canonical ownership case. Each must return exit 40 without
+mutating accepted files, registration or user state, and each synthetic state
+must be restored cleanly. After that, review the complete release matrix and
+merge to `main`.
