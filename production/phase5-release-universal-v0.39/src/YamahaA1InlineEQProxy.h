@@ -26,6 +26,7 @@
 #include "SampleRatePolicy.h"
 #include "SampleFormatAdapter.h"
 #include "FilterDesign.h"
+#include "FilterCapacity.h"
 
 // Minimal IASIO COM interface definition. This avoids requiring Steinberg's
 // driver-side helper sources and builds against the same host-only SDK subset
@@ -141,16 +142,15 @@ private:
         double y2 = 0.0;
     };
 
-    // Portable schema validity is broader than the currently validated live
-    // DSP. Keep the realtime bank fixed at 10 bands until the dedicated
-    // Phase-2 runtime-generalization step is validated.
-    static constexpr std::size_t kEqBandCount = 10;
+    static constexpr std::size_t kMaxEqBandCount =
+        InlineEqFilterCapacity::kMaxFilterCount;
 
     struct PreparedParameterBank
     {
         double preampLinear = 1.0;
         InlineEqFilterDesign::Mode filterDesignMode = kFilterDesignMode;
-        std::array<BiquadCoefficients, kEqBandCount> coefficients{};
+        std::array<BiquadCoefficients, kMaxEqBandCount> coefficients{};
+        std::size_t filterCount = 0;
         std::uint64_t sourceFnv1a64 = 0;
         std::uint64_t filterStateSignature = 0;
         std::uint64_t generation = 0;
@@ -211,7 +211,8 @@ private:
         const std::wstring& message,
         std::uint64_t generation);
     static std::uint64_t computeFilterStateSignature(
-        const std::array<BiquadCoefficients, kEqBandCount>& coefficients);
+        const std::array<BiquadCoefficients, kMaxEqBandCount>& coefficients,
+        std::size_t filterCount);
     static std::uint64_t computePreviewSignature(
         const InlineEqPreviewControl::PresetPayload& payload);
     void resetCallbackTelemetry();
@@ -343,7 +344,7 @@ private:
     std::atomic<std::uint64_t> callbackShadowPostCallbackNonzeroBlocks_{0};
     std::atomic<std::uint64_t> callbackShadowPostActiveCommitNonzeroBlocks_{0};
 
-    std::array<std::array<BiquadState, kEqBandCount>, 2> eqState_{};
+    std::array<std::array<BiquadState, kMaxEqBandCount>, 2> eqState_{};
     std::uint64_t lastAppliedParameterGeneration_ = 0;
     std::uint64_t lastAppliedFilterStateSignature_ = 0;
     InlineEqSampleRate::RealtimeGate sampleRateGate_{};
