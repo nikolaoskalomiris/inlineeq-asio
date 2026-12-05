@@ -1770,7 +1770,11 @@ outside installer ownership all returned exit 40 without adopting or deleting
 unknown state, and the canonical baseline was restored after each test with zero
 residue.
 
-**Active gate:** final consistency review of the lifecycle contract, evidence
-chain and exact accepted setup/source identity. If no release-critical gap
-remains, accept Phase 4, merge PR #1 into `main`, verify the merged default
-branch, and delete the temporary release branch.
+Running installer-owned executable exclusion and installed-manifest repair are
+now accepted. The control panel blocked replacement with exit 31; corrupt and
+missing manifests were repaired exactly with user state preserved.
+
+**Active gate:** close successful uninstall with missing manifest, recognized
+legacy Phase1 migration and synthetic downgrade rejection. Treat real upgrade
+success/cross-version rollback as a successor-release gate, and do not damage
+vendor ASIO registrations merely to create a no-backend test environment.
