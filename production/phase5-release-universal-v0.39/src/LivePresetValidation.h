@@ -12,6 +12,6 @@ bool validateLivePresetForCurrentStream(
     const InlineEqPreset::PresetDefinition& candidate,
     double sampleRate,
     const std::array<long, 2>& activeChannels,
-    std::size_t expectedFilterCount,
+    std::size_t maximumFilterCount,
     std::string& error);
 } // namespace InlineEqLivePreset
