@@ -5,7 +5,7 @@ param(
     [int]$ExpectedSampleRate,
 
     [Parameter(Mandatory=$true)]
-    [ValidateSet(4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64)]
+    [ValidateSet(8192,4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64,32)]
     [int]$ExpectedBufferSize,
 
     [string]$ExpectedBackendName = 'Yamaha Steinberg USB ASIO',
@@ -87,6 +87,17 @@ if ($callbackCount -eq 0) {
     throw 'Expected callbackCount > 0 for an active steady-state stream'
 }
 
+$requiredProductBufferSizes = @(
+    4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64
+)
+$bufferSizeClassification =
+    if ($requiredProductBufferSizes -contains $ExpectedBufferSize) {
+        'REQUIRED_PRODUCT_TARGET'
+    }
+    else {
+        'BACKEND_OBSERVED_EXTENSION'
+    }
+
 $expectedDeadlineUs =
     ([double]$ExpectedBufferSize / [double]$ExpectedSampleRate) *
     1000000.0
@@ -121,6 +132,7 @@ if ($null -eq $preparedLine) {
 
 "V035_EXPECTED_SAMPLE_RATE=$ExpectedSampleRate"
 "V035_EXPECTED_BUFFER_SIZE=$ExpectedBufferSize"
+"V035_BUFFER_SIZE_CLASSIFICATION=$bufferSizeClassification"
 ("V035_EXPECTED_DEADLINE_US={0:F6}" -f $expectedDeadlineUs)
 "V035_RUNTIME_SAMPLE_RATE=$sampleRate"
 "V035_RUNTIME_BUFFER_SIZE=$bufferSize"

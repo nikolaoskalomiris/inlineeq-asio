@@ -13039,3 +13039,41 @@ before evaluating InlineEQ EQ ON/OFF. Replace the previous 44.1/88.2/176.4/192
 FAIL classifications with corrected measurements. If all six rates pass, resume
 the backend-supported buffer-size qualification matrix. No proxy rebuild is
 required for this rerun.
+
+
+### v0.35 corrected-routing exploratory multi-rate pass after reboot
+
+Owner rebooted with the pinned second diagnostic candidate registered and
+verified the registration remained intact:
+
+```text
+bytes 256000
+SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
+INLINEEQ_V035_SWITCH_STATUS=PASS
+CURRENT_INPROC_SERVER32=...\InlineEqAsioProxyV035.dll
+```
+
+With Yamaha Windows playback/recording endpoints disabled so the application
+stream could not bypass Voicemeeter, owner streamed audio while moving through
+all six Yamaha sample rates and making live EQ changes through the InlineEQ
+panel with the Yamaha hardware panel open.
+
+**Confirmed owner result:** audible InlineEQ EQ works at all six sample rates in
+the corrected routing environment.
+
+**Strongly supported:** this closes the previous apparent sample-rate DSP defect
+as an environment-routing false positive.
+
+Owner also exercised various Yamaha buffer sizes without an observed audio/EQ
+failure, but exact active sizes and deadline telemetry were not recorded for
+those changes.
+
+**Current single frontier:** formally capture buffer-size evidence with
+`Validate-InlineEqV035StreamConfig.ps1`. The validator accepts the original
+13 required product sizes plus Yamaha-observed 32 and 8192 sample modes. The
+latter are classified as backend-observed extensions, not new product
+requirements.
+
+A separate environment observation remains: changing Yamaha hardware sample
+rate does not necessarily change every Windows/Voicemeeter-facing endpoint
+format. Align the relevant endpoint formats before making no-resampling claims.
