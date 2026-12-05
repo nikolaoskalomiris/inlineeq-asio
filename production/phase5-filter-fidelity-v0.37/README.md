@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.37 filter-fidelity successor
 
-Status: **accepted canonical development runtime**
+Status: **controlled candidate; automated live gates PASS, owner control-behavior confirmation pending**
 
 v0.37 is forked from the accepted canonical v0.36 PCM runtime. It exists in a
 distinct tree, build directory and DLL identity so the registered v0.36
@@ -221,9 +221,9 @@ Controlled live tooling:
 ../../tools/Validate-InlineEqV037Shutdown.ps1
 ~~~
 
-## Acceptance result
+## Acceptance status
 
-The Yamaha inherited-equivalence gate passed at 96 kHz / 64 samples with:
+The automated Yamaha inherited-equivalence gate passed at 96 kHz / 64 samples:
 
 ~~~text
 sampleType=18
@@ -238,12 +238,18 @@ disposeBuffers rc=0
 bridgeFaultCode/count=0
 ~~~
 
-Owner control-panel/EQ interaction was reported good.
+The owner transcript shows the v0.37 control panel executable was launched, but
+does not explicitly confirm the required manual behaviors:
 
-v0.37 is now the canonical development runtime. Normal startup/reboot leaves
-it registered. v0.36 is the immediate rollback/recovery target. Do not rebuild
-this registered v0.37 output tree for subsequent source development; fork a
-distinct successor instead.
+~~~text
+EQ OFF/ON
+Listen preview/restore
+Apply
+Hardware Panel
+~~~
+
+Until the owner confirms those behaviors, v0.37 remains a controlled candidate.
+v0.36 remains the accepted canonical/rollback runtime.
 
 No de-cramped runtime mode exists in v0.37. `EQUALIZER_APO_RBJ_Q` remains
 the explicit compatibility behavior.
