@@ -26,6 +26,7 @@
 #include "ControlPanelState.h"
 #include "FilterCapacity.h"
 #include "HeadroomAnalysis.h"
+#include "InlineEqResource.h"
 #include "LivePresetClient.h"
 #include "PreviewClient.h"
 #include "PreviewControl.h"
@@ -9224,8 +9225,17 @@ int WINAPI wWinMain(
             IDC_ARROW);
     windowClass.hIcon =
         LoadIconW(
-            nullptr,
-            IDI_APPLICATION);
+            instance,
+            MAKEINTRESOURCEW(
+                IDI_INLINEEQ_APP_ICON));
+
+    if (!windowClass.hIcon)
+    {
+        windowClass.hIcon =
+            LoadIconW(
+                nullptr,
+                IDI_APPLICATION);
+    }
     windowClass.hbrBackground =
         reinterpret_cast<HBRUSH>(
             COLOR_WINDOW + 1);
