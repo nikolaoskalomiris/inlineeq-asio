@@ -14760,3 +14760,235 @@ hardware actually available to the owner, and its backend identity, ASIO sample
 type, sample rate, buffer size, filter mode, deadline state, audible/control
 behavior and shutdown state must be captured before adding it to the validated
 set.
+
+
+### Release direction: source-faithful Oratory semantics, targeted performance analysis, v0.39 universality successor
+
+Owner explicitly rejected repeated broad UR22mkII qualification because the
+Yamaha path has already been exercised extensively across accepted successors.
+Future live regression is required only when a new runtime/DSP successor changes
+relevant behavior.
+
+#### v0.38 callback maximum attribution
+
+Accepted v0.38 remains canonical:
+
+~~~text
+InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+~~~
+
+Its 536-us / 80.4% maximum at 96 kHz / 64 samples was investigated.
+
+The QPC timer surrounds the complete forwarded host callback interval, not just
+InlineEQ's biquad processing. It includes host callback time, InlineEQ
+completion/commit work, and any scheduler/preemption delay occurring between
+the timestamps.
+
+After normalizing version/log identity, v0.37 and v0.38
+YamahaA1InlineEQProxy.cpp are line-for-line equivalent across 4953 lines.
+Therefore the higher v0.38 single-session maximum is not attributable to the
+v0.38 headroom-claim change.
+
+x86/x64 realtime EQ already sets MXCSR FTZ+DAZ bits 0x8040 and restores the
+incoming MXCSR after processing, so denormal IIR-state CPU penalties are already
+mitigated.
+
+Canonical analysis:
+~~~text
+docs/callback-performance-attribution-v1.md
+~~~
+
+No runtime rewrite is justified by the isolated maximum. External ETW/WPR/WPA
+attribution is preferred if a reproducible timing problem appears.
+
+#### DT770 source fidelity
+
+Owner supplied the official Oratory1990 Beyerdynamic DT770 250 Ohm PDF,
+Calculator App v2.12 dated 2025-07-30.
+
+The ten frequency/gain/Q filter values match the existing InlineEQ DT770
+reference exactly. The source PDF preamp is -3.3 dB, not the historical
+InlineEQ -5.8 dB value.
+
+Oratory's published explanation defines source preamp from the maximum combined
+response over 20 Hz..20 kHz. The current RBJ cascade peaks approximately
++3.300 dB around 212.4 Hz over that range, matching the PDF's -3.3 dB preamp.
+
+InlineEQ's headroom recommendation includes the mathematical DC endpoint. The
++5.5-dB low-shelf DC response plus the 0.3-dB recommendation margin produces
+-5.8 dB.
+
+Therefore:
+
+~~~text
+-3.3 dB = source-faithful Oratory preset preamp
+-5.8 dB = InlineEQ conservative DC-inclusive recommendation
+~~~
+
+These are now treated as separate concepts.
+
+Source-fidelity contract:
+~~~text
+docs/dt770-oratory-source-fidelity-v1.md
+~~~
+
+Source-faithful preset:
+~~~text
+presets/DT770-Oratory1990-Source-2025-07-30.json
+~~~
+
+The accepted historical -5.8-dB preset remains unchanged as regression evidence.
+
+The owner's FabFilter conversion sheet explicitly identifies Oratory Q as the
+RBJ Audio EQ Cookbook convention. Bell conversion to FabFilter uses
+Q_FabFilter = Q_Oratory * sqrt(2); shelves use a distinct nonlinear mapping.
+
+#### De-cramping decision
+
+A standalone Orfanidis prescribed-Nyquist-gain peaking-filter probe was added:
+
+~~~text
+tools/Analyze-Decramping-Orfanidis.py
+~~~
+
+For the source 10-kHz / -6-dB / Q=1.7 DT770 bell:
+
+~~~text
+target bandwidth        0.836862 oct
+
+sample rate   RBJ bandwidth   Orfanidis bandwidth
+44.1 kHz      0.578756        0.794155
+48 kHz        0.614566        0.803043
+96 kHz        0.775928        0.830013
+192 kHz       0.821219        0.835223
+~~~
+
+Center-gain and pole-stability checks passed over all seven DT770 peaking bands
+at the evaluated rates.
+
+Interpretation: de-cramping is materially useful at 44.1/48 kHz for
+high-frequency bands, but it intentionally stops matching Equalizer APO/RBJ.
+The shelf strategy is not yet justified.
+
+Release v1 therefore keeps EQUALIZER_APO_RBJ_Q as the exact source-compatible
+mode. Orfanidis remains a future explicit optional mode and does not block the
+first release.
+
+Canonical evaluation:
+~~~text
+docs/decramped-filter-design-evaluation-v1.md
+~~~
+
+#### Oratory catalog policy
+
+The Reddit wiki has a machine-readable JSON endpoint containing current
+brand/model/target/comment metadata and source PDF links. Manual bulk downloading
+by the owner is unnecessary.
+
+Because the current source page states that unlicensed commercial use is
+prohibited, InlineEQ will not mirror/bundle the full PDF collection without
+permission. The release-safe direction is remote catalog/search + user-selected
+download/import/cache.
+
+Development utility:
+~~~text
+tools/Get-Oratory1990Catalog.ps1
+~~~
+
+Policy:
+~~~text
+docs/oratory-preset-source-policy-v1.md
+~~~
+
+#### Installer direction
+
+Release v1 installer technology is now:
+
+~~~text
+NSIS 3.13
+Modern UI 2
+standalone unsigned x64 setup EXE
+per-machine/admin
+direct Registry64 ASIO/COM authoring
+~~~
+
+No paid signing certificate or mandatory paid installer license is required.
+Unsigned Windows/UAC/SmartScreen warnings are accepted and release integrity is
+documented with hashes/manifest.
+
+Canonical lifecycle contract:
+~~~text
+docs/installer-lifecycle-v1.md
+~~~
+
+Steinberg's current dual proprietary/GPLv3 ASIO licensing model is compatible
+with the repository's GPL-3.0-or-later open-source release direction. Do not
+redistribute the SDK bundle or Yamaha production driver binaries.
+
+#### v0.39 universality successor
+
+A source audit found two release-level product assumptions still present in
+accepted v0.38:
+
+1. proxy and GUI startup special-cased DT770-Oratory1990.json;
+2. realtime/Preview publication required exactly ten filters.
+
+These are product-universality defects, not ASIO transport defects.
+
+Accepted v0.38 was copied byte-for-byte into the isolated successor:
+
+~~~text
+production/phase5-release-universal-v0.39/
+~~~
+
+v0.38 remains registered and untouched.
+
+v0.39 implements:
+
+~~~text
+fixed realtime capacity = 64
+active filter count = 0..64
+Preview protocol v2
+durable %LOCALAPPDATA%\InlineEQ\CurrentPreset.json
+neutral zero-band fallback
+source-faithful Oratory DT770 preset in build output
+Add Band / Remove Band editor controls
+recommended preamp displayed separately from source preamp
+distinct InlineEqAsioProxyV039.dll
+build-release-universal-x64
+self-registration disabled
+~~~
+
+A ten-band preset still processes ten active biquads per channel; capacity 64
+does not mean all 64 slots are executed.
+
+The persistence probe redirects LOCALAPPDATA to a temporary sandbox and does not
+touch real owner state.
+
+Source-isolation audit confirms these accepted v0.38 implementation blobs are
+unchanged in v0.39:
+
+~~~text
+FilterDesign.cpp
+HeadroomAnalysis.cpp
+CallbackCompletionState.cpp
+SampleFormatAdapter.cpp
+RealtimeSampleRateGate.h
+BufferSizePolicy.cpp
+OutputPairRouting.cpp
+~~~
+
+Contract:
+~~~text
+docs/v0.39-release-universality-v1.md
+~~~
+
+**Current single frontier:** owner clean-build the isolated v0.39 successor with
+all ASIO users closed and accepted v0.38 left registered. Do not register v0.39
+until the complete transcript and exact artifact identities are reviewed.
+
+If the build passes, one bounded UR22mkII 96 kHz / 64-sample regression is
+required because startup/filter-count semantics changed. No broad
+rate/buffer qualification matrix is repeated.
