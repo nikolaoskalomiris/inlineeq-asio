@@ -131,27 +131,6 @@ Example:
 .\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<publisher>'
 ```
 
-## Installer build toolchain
-
-A machine-wide NSIS installation is not required. When `-MakeNsisPath` is not
-supplied, `tools/Build-InlineEqInstaller.ps1` invokes the repo-local
-`tools/Bootstrap-Nsis.ps1` bootstrap. The bootstrap downloads the official
-NSIS 3.13 portable ZIP from the NSIS SourceForge project, verifies the pinned
-archive SHA256
-`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`,
-and extracts it under ignored `.tools/nsis/nsis-3.13/`.
-
-This keeps third-party compiler binaries out of Git while making the default
-release build self-bootstrapping and version-pinned. An explicit
-`-MakeNsisPath` remains a developer/offline override, but the reviewed release
-path is the pinned bootstrap.
-
-Example:
-
-```powershell
-.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<publisher>'
-```
-
 ## License
 
 Project-authored source in this repository is intended for distribution under GPL-3.0-or-later. Review `third_party/README.md` before adding third-party code or SDK files.
