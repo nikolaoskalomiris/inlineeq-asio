@@ -212,3 +212,35 @@ development runtime. v0.36 is retained as immediate rollback/recovery.
 
 Phase 5 step 3 is closed. The next ordered item is precise clipping/headroom
 claim definition.
+
+
+## Acceptance correction: manual control result not yet recorded
+
+The automated live-equivalence and shutdown data above remain valid.
+
+However, the owner transcript contains only the command used to launch
+`InlineEqControlPanel.exe`; it does not explicitly state that the required
+manual behaviors passed.
+
+The following remain **Unknown** until owner confirmation:
+
+~~~text
+EQ OFF/ON
+Listen preview/restore
+Apply
+Hardware Panel
+~~~
+
+Accordingly, any earlier wording in this evidence file that called v0.37
+canonical/promotion-complete is superseded by this correction.
+
+Current state:
+
+~~~text
+registered runtime: v0.37 controlled candidate
+accepted canonical/rollback reference: v0.36
+automated runtime/lifecycle gate: PASS
+manual control-behavior gate: PENDING
+~~~
+
+No rebuild or repeat timing sweep is required for this gap.
