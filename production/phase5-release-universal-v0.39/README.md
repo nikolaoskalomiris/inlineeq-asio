@@ -1,157 +1,186 @@
-# InlineEQ ASIO v0.38 headroom-claim successor
+# InlineEQ ASIO v0.39 release-universality successor
 
-Status: **accepted canonical development runtime**
+Status: **source implementation ready for owner build; accepted v0.38 remains canonical**
 
-Phase 5 step 3 is closed. The deterministic v0.38 build and bounded Yamaha
-96/64 live regression both passed. The exact artifact below is now canonical;
-v0.37 is the immediate rollback/recovery runtime.
+v0.39 is a distinct, unregistered successor of the accepted v0.38 runtime.
+It removes the remaining DT770/ten-band product assumptions without changing
+the accepted ASIO transport, callback-completion bridge, sample-format adapter,
+Equalizer-APO-compatible RBJ equations or headroom model.
 
-v0.38 is forked from accepted canonical v0.37. It changes claim semantics and
-user-visible wording only; it does not change EQ mathematics or callback
-processing.
-
-Previous accepted runtime / current rollback:
+Canonical contract:
 
 ~~~text
-source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
-production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
-bytes 261120
-SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+../../docs/v0.39-release-universality-v1.md
 ~~~
 
-Accepted owner-built v0.38 runtime:
+## Accepted baseline
+
+The currently registered runtime remains:
 
 ~~~text
-source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
 production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
 bytes 261120
 SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
-registration disabled except controlled InprocServer32 substitution
 ~~~
 
-## Scope
+Do not rebuild or overwrite that output path.
 
-The current headroom model is explicitly defined as:
+## v0.39 isolation
 
 ~~~text
-STEADY_STATE_DIGITAL_MAGNITUDE_RESPONSE
+build directory: build-release-universal-x64
+proxy output:    InlineEqAsioProxyV039.dll
+runtime log:     InlineEQ_ASIO_Phase5_v0_39.log
+registration:    disabled / fail closed
 ~~~
 
-It is not a true-peak or intersample-peak guarantee.
+DllRegisterServer() and DllUnregisterServer() remain disabled. A successful
+build does not alter canonical registration.
 
-Source constants:
+## Universality changes
+
+### Variable active filter count
+
+Realtime storage has a fixed preallocated capacity:
 
 ~~~text
-ClaimScope::SteadyStateDigitalMagnitudeResponse
-kProvidesTruePeakGuarantee = false
-kProvidesIntersamplePeakGuarantee = false
-kRecommendedSafetyMarginDb = 0.3
-kRecommendedPreampStepDb = 0.1
+kMaxFilterCount = 64
 ~~~
 
-The control-panel label changes from:
+Every prepared bank carries an active filterCount. Initial preparation,
+Apply, Listen preview, filter-state signatures and callback processing use only
+that active count.
+
+Therefore:
+
+- zero-band neutral presets are valid;
+- presets with 1..64 bands are supported;
+- presets over 64 bands fail clearly;
+- a normal 10-band preset still executes 10 biquads per channel rather than 64;
+- callback-side allocation/resize is not introduced.
+
+### Preview protocol v2
+
+The v0.38 preview ABI embedded exactly ten filter slots.
+
+v0.39 uses a distinct v2 mapping/event namespace and 64-slot capacity with an
+explicit active filter count. Old and new Preview clients cannot accidentally
+interpret each other's shared-memory payload.
+
+The Apply file-path protocol remains v1 because it does not embed filter-array
+storage.
+
+### Universal startup preset
+
+The proxy no longer hard-codes DT770-Oratory1990.json.
+
+Startup policy:
+
+1. load %LOCALAPPDATA%\InlineEQ\CurrentPreset.json when valid and within
+   runtime capacity;
+2. otherwise load presets\InlineEQ-Neutral.json;
+3. invalid/oversized durable state logs a diagnostic and falls back neutral.
+
+The neutral preset has 0 dB preamp and zero bands.
+
+### Durable Apply
+
+After a runtime Apply succeeds, the control panel atomically saves the same
+working preset to:
 
 ~~~text
-Headroom:
+%LOCALAPPDATA%\InlineEQ\CurrentPreset.json
 ~~~
 
-to:
+A failed runtime Apply never replaces the durable preset. A persistence write
+failure after successful Apply is reported as an applied-with-persistence-error
+condition rather than misreported as an audio/DSP Apply failure.
+
+### Generic editor band count
+
+The editor model and panel now support Add Band / Remove Band.
+
+- Add creates a neutral PK 1000 Hz / 0 dB / Q 1 band.
+- Remove can reduce a preset to zero filters.
+- Add is disabled at the 64-band runtime capacity.
+- imported presets above capacity are rejected by the editor model.
+
+## Preserved DSP/runtime semantics
+
+v0.39 intentionally does **not** change:
+
+- EQUALIZER_APO_RBJ_Q coefficient equations;
+- Oratory/Equalizer-APO compatibility semantics;
+- headroom analysis equations;
+- callback-completion ordering/fail-closed behavior;
+- backend-driven sample-rate/buffer policy;
+- PCM conversion;
+- output-pair routing;
+- bypass behavior;
+- FTZ/DAZ protection;
+- true-peak policy.
+
+The Orfanidis/de-cramped work remains offline evaluation for a future explicit
+mode; it is not part of v0.39.
+
+## New deterministic gates
+
+The build adds/extends tests for:
 
 ~~~text
-Modeled DSP headroom:
+UNIVERSAL_FILTER_CAPACITY=64
+UNIVERSAL_ZERO_FILTER_PRESET=PASS
+UNIVERSAL_VARIABLE_FILTER_COUNT=PASS
+UNIVERSAL_FILTER_STATE_SIGNATURE=PASS
+UNIVERSAL_PREVIEW_PROTOCOL_V2=PASS
+UNIVERSAL_PREVIEW_VARIABLE_FILTER_COUNT=PASS
+UNIVERSAL_EDITOR_VARIABLE_FILTER_COUNT=PASS
+UNIVERSAL_EDITOR_BAND_CONTROLS=PASS
+UNIVERSAL_STARTUP_DT770_HARDCODE_ABSENT=PASS
+UNIVERSAL_NEUTRAL_FALLBACK=PASS
+UNIVERSAL_COMMITTED_PRESET_PERSISTENCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
 ~~~
 
-No filter coefficient, headroom calculation, recommended-preamp calculation,
-sample-format path, callback bridge, preset schema or realtime behavior is
-changed.
+The persistence probe redirects LOCALAPPDATA to a temporary process-specific
+sandbox, verifies save/load/corrupt/missing behavior, restores the environment
+and removes the sandbox. It does not touch the owner's real current preset.
 
-Detailed contract:
+All inherited v0.38 deterministic probes remain required.
 
-~~~text
-../../docs/headroom-clipping-claim-v1.md
+## Build gate
+
+With ASIO hosts closed, build from repository root:
+
+~~~powershell
+.\production\phase5-release-universal-v0.39\build.ps1 ^
+    -AsioSdkDir "C:\path\to\ASIO-SDK"
 ~~~
 
-## Deterministic markers
+The resulting DLL remains unregistered until the full transcript and exact
+binary identity are reviewed.
 
-The existing headroom probe now additionally emits:
+If the complete build passes, record the v0.39 proxy/control-panel/launcher
+hashes and byte counts before authoring any live substitution tool.
 
-~~~text
-HEADROOM_CLAIM_SCOPE_STEADY_STATE_DIGITAL=PASS
-HEADROOM_CLAIM_NOT_TRUE_PEAK=PASS
-HEADROOM_CLAIM_NOT_INTERSAMPLE_PEAK=PASS
-HEADROOM_CLAIM_SAFETY_MARGIN_DB=0.300000
-HEADROOM_CLAIM_PREAMP_STEP_DB=0.100000
-~~~
+## Live boundary after a successful build
 
-Build-time source/UI gates:
+Only one bounded UR22mkII 96 kHz / 64-sample regression is required because
+this successor changes runtime preset/count semantics.
 
-~~~text
-HEADROOM_CLAIM_SOURCE_CONTRACT=PASS
-HEADROOM_CLAIM_UI_LABEL=PASS
-HEADROOM_CLAIM_CONTRACT=PASS
-~~~
+It is **not** another broad rate/buffer qualification pass.
 
-All inherited v0.37 deterministic gates remain required.
+Require:
 
-## Artifact isolation
+- neutral startup without a DT770 hard-code;
+- one variable-count preset exercise;
+- Apply/Listen/bypass remain correct;
+- successful Apply persists across normal host restart;
+- EQUALIZER_APO_RBJ_Q;
+- zero deadline misses;
+- clean audio;
+- clean stop/dispose;
+- zero callback-bridge faults.
 
-~~~text
-build-headroom-claim-x64
-InlineEqAsioProxyV038.dll
-InlineEQ_ASIO_Phase5_v0_38.log
-~~~
-
-Registration/unregistration scripts remain fail-closed.
-
-The build refuses to rebuild its own V038 path if that path is ever canonical.
-
-## Owner build result
-
-The clean owner build from
-`a7dd14da8d53c428f0ed7011bafd83da5c59f4d5` passed every inherited
-v0.37 deterministic gate plus all headroom-claim gates and completed with
-`Build succeeded.`.
-
-Pinned identity:
-
-~~~text
-InlineEqAsioProxyV038.dll
-bytes 261120
-SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
-~~~
-
-Detailed evidence:
-
-~~~text
-../../docs/evidence/2026-12-05-v038-headroom-claim-build.md
-~~~
-
-Controlled live tooling:
-
-~~~text
-../../tools/Switch-InlineEqV038Candidate.ps1
-../../tools/Validate-InlineEqV038StreamConfig.ps1
-../../tools/Validate-InlineEqV038Shutdown.ps1
-~~~
-
-v0.38 is now canonical. `tools/Switch-InlineEqV038Candidate.ps1` retains its
-historical filename but now treats v0.38 as accepted, v0.37 as rollback, and
-supports controlled Restore/Rollback transitions that mutate only canonical x64
-`InprocServer32`.
-
-## Acceptance boundary
-
-This successor makes the claim precise; it does not implement a true-peak
-meter.
-
-The required Yamaha 96 kHz / 64-sample regression passed. Live validation
-reported 369608 callbacks, 536 us maximum callback time, 80.4% maximum observed
-load and zero deadline misses. After normal shutdown, 567762 callbacks had been
-processed with zero misses, clean stop/dispose and zero bridge faults.
-
-The owner confirmed clean audio, visible `Modeled DSP headroom`, correct EQ
-OFF/ON, Listen preview/restore, Apply and Hardware Panel behavior.
-
-The headroom calculation itself already existed before v0.38; this successor
-makes its claim precise and changes the UI wording. It does not introduce a new
-headroom algorithm or true-peak meter.
+Until that passes, v0.38 remains canonical.
