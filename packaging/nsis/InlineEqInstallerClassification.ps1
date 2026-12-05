@@ -115,6 +115,7 @@ function Write-BackendDetectionEvidence {
 
     if ($backendCount -eq 0)
     {
+        Set-Content -LiteralPath (Join-Path $PSScriptRoot 'backend-warning.flag') -Value 'NO_ASIO_BACKEND' -Encoding ASCII
         Write-Output 'PHASE4_BACKEND_SELECTION_REQUIRED=YES'
     }
     else
