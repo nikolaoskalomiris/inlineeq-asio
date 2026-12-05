@@ -142,8 +142,21 @@ if ([string]$manifest.releaseRuntime.version -ne 'v0.39' -or
     [string]$manifest.installer.technology -ne 'NSIS' -or
     [string]$manifest.installer.requiredVersion -ne '3.13' -or
     [bool]$manifest.installer.signed -ne $false -or
-    [string]$manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}
+    [string]$manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}\z')
+{
+    throw 'Release manifest does not identify the reviewed v0.39/unsigned NSIS 3.13 packaging contract.'
+}
 
+if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ-Neutral.json' -or
+    [string]$manifest.presetSemantics.sourceFaithfulExamplePreset -ne 'presets/DT770-Oratory1990.json' -or
+    [string]$manifest.presetSemantics.source -ne 'oratory1990 Calculator App v2.12 PDF dated 2025-07-30' -or
+    [double]$manifest.presetSemantics.sourcePreampDb -ne -3.3 -or
+    [string]$manifest.presetSemantics.filterMode -ne 'EQUALIZER_APO_RBJ_Q' -or
+    [bool]$manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
+    [string]$manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
+{
+    throw 'Release manifest preset semantics do not match the accepted v0.39 release contract.'
+}
 "PHASE4_STAGE_MANIFEST_SHA256=$manifestSha256"
 'PHASE4_PAYLOAD_MANIFEST=PASS'
 
