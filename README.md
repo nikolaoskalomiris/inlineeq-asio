@@ -22,50 +22,38 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The current accepted manually registered runtime is the v0.36 PCM
-sample-format successor:
+The current accepted manually registered runtime is the v0.37 filter-fidelity
+runtime:
 
 ```text
-source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
-InlineEqAsioProxyV036.dll
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
+InlineEqAsioProxyV037.dll
 bytes 261120
-SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ```
 
 It is the canonical `InlineEQ ASIO` development runtime and remains
-registered across normal restart/reboot. The accepted v0.35 proxy is retained
-as the immediate rollback/recovery runtime; v0.33 remains older recovery
-evidence.
+registered across normal restart/reboot. v0.36 is the immediate
+rollback/recovery runtime; v0.35 and v0.33 remain older recovery evidence.
 
-The v0.36 Yamaha regression passed at 96 kHz / 64 samples with runtime
-`sampleType=18`, 181011 post-stop callbacks, zero deadline misses, clean
-stop/dispose and zero callback-bridge faults. Owner interaction with EQ,
-bypass, Listen, Apply and Hardware Panel was also confirmed good.
+The Yamaha 96 kHz / 64-sample equivalence gate passed with
+`sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, 198201
+post-stop callbacks, zero deadline misses, clean stop/dispose and zero
+callback-bridge faults. Owner interaction with EQ, bypass, Listen, Apply and
+Hardware Panel was also confirmed good.
 
-The observed worst callback load was 72.71%, versus 50.28% in the accepted
-v0.35 96/64 baseline. This reduces measured peak headroom but remained below
-the deadline with zero misses across the accepted run; it is retained as a
-performance observation rather than hidden.
+The observed worst callback load was 47.79%, lower than both the v0.36
+72.71% run and the v0.35 50.28% reference maximum. These are maximum
+observations rather than a CPU distribution, but no timing regression is
+present in the accepted v0.37 gate.
 
-v0.36 deterministically supports all 18 inspected ASIO 2.3 PCM sample
-representations and fails closed on DSD. Real-driver evidence currently exists
-only for Yamaha's type-18 (`ASIOSTInt32LSB`) path; other PCM representations
-remain implementation-tested rather than hardware-validated.
+v0.37 single-sources the Equalizer-APO-compatible Q/RBJ filter designer for
+runtime preparation and headroom/response analysis, preserving imported-preset
+semantics explicitly as `EQUALIZER_APO_RBJ_Q`. The documented high-frequency
+Nyquist cramping remains part of that compatibility mode.
 
 Future runtime development must use a distinct successor artifact rather than
 overwrite the registered canonical DLL in place.
-
-The current live-test successor is
-`production/phase5-filter-fidelity-v0.37/`. It does not introduce a new EQ
-sound. It single-sources the already accepted Equalizer-APO-compatible Q/RBJ
-coefficient design for runtime preparation and headroom/response analysis,
-names that behavior explicitly as `EQUALIZER_APO_RBJ_Q`, and adds a
-deterministic Nyquist-cramping audit. The corrected owner build from source
-HEAD `98522d404005ac7fc84bb3c44081614b3b62ba24` passed all inherited and
-filter-fidelity gates. Pinned `InlineEqAsioProxyV037.dll`: 261120 bytes,
-SHA256 `D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE`.
-Accepted v0.36 remains canonical until the bounded Yamaha 96/64 live-equivalence
-gate passes.
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
