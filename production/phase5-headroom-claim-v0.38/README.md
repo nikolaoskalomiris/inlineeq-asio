@@ -1,16 +1,16 @@
 # InlineEQ ASIO v0.38 headroom-claim successor
 
-Status: **owner clean build PASS; controlled Yamaha 96/64 live regression pending**
+Status: **accepted canonical development runtime**
 
-Phase 5 step 3 is closed. The deterministic v0.38 build has passed and its
-exact candidate identity is pinned below. Accepted v0.37 remains canonical
-until the bounded Yamaha live regression passes.
+Phase 5 step 3 is closed. The deterministic v0.38 build and bounded Yamaha
+96/64 live regression both passed. The exact artifact below is now canonical;
+v0.37 is the immediate rollback/recovery runtime.
 
 v0.38 is forked from accepted canonical v0.37. It changes claim semantics and
 user-visible wording only; it does not change EQ mathematics or callback
 processing.
 
-Accepted canonical runtime, unchanged:
+Previous accepted runtime / current rollback:
 
 ~~~text
 source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
@@ -19,7 +19,7 @@ bytes 261120
 SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ~~~
 
-Pinned owner-built v0.38 candidate:
+Accepted owner-built v0.38 runtime:
 
 ~~~text
 source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
@@ -134,13 +134,24 @@ Controlled live tooling:
 ../../tools/Validate-InlineEqV038Shutdown.ps1
 ~~~
 
-Accepted v0.37 remains canonical. The v0.38 tools pin both binary identities
-and mutate only canonical x64 `InprocServer32` during controlled substitution.
+v0.38 is now canonical. `tools/Switch-InlineEqV038Candidate.ps1` retains its
+historical filename but now treats v0.38 as accepted, v0.37 as rollback, and
+supports controlled Restore/Rollback transitions that mutate only canonical x64
+`InprocServer32`.
 
 ## Acceptance boundary
 
 This successor makes the claim precise; it does not implement a true-peak
 meter.
 
-A successful deterministic build is followed by one Yamaha 96 kHz / 64-sample
-regression because the proxy DLL identity is new.
+The required Yamaha 96 kHz / 64-sample regression passed. Live validation
+reported 369608 callbacks, 536 us maximum callback time, 80.4% maximum observed
+load and zero deadline misses. After normal shutdown, 567762 callbacks had been
+processed with zero misses, clean stop/dispose and zero bridge faults.
+
+The owner confirmed clean audio, visible `Modeled DSP headroom`, correct EQ
+OFF/ON, Listen preview/restore, Apply and Hardware Panel behavior.
+
+The headroom calculation itself already existed before v0.38; this successor
+makes its claim precise and changes the UI wording. It does not introduce a new
+headroom algorithm or true-peak meter.
