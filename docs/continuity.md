@@ -14666,3 +14666,97 @@ v0.38 switch tool from elevated 64-bit PowerShell with `-Action Candidate`.
 Require `V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY` and
 `V038_CANDIDATE_SUBSTITUTION=PASS`. Only then start the established Yamaha
 96 kHz / 64-sample topology for the live regression.
+
+
+### v0.38 Yamaha live acceptance complete; canonical promotion
+
+Owner ran the controlled v0.38 substitution from repository HEAD:
+
+```text
+457981353b32265d17ac3bb83f15fad004ca9f9d
+```
+
+The exact accepted-v0.37 and candidate-v0.38 identities were verified before
+mutation. Both 64-bit registration audits passed, Registry32 remained empty,
+stale registration count remained zero, and only canonical x64
+`InprocServer32` changed:
+
+```text
+V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V038_CANDIDATE_SUBSTITUTION=PASS
+```
+
+Yamaha Steinberg USB ASIO 96 kHz / 64-sample live validation passed:
+
+```text
+V038_RUNTIME_SAMPLE_RATE=96000
+V038_RUNTIME_BUFFER_SIZE=64
+V038_RUNTIME_SAMPLE_TYPE=18
+V038_RUNTIME_FILTER_MODE=EQUALIZER_APO_RBJ_Q
+V038_RUNTIME_CALLBACK_COUNT=369608
+V038_RUNTIME_CALLBACK_MAXIMUM_US=536
+V038_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=80.4
+V038_RUNTIME_DEADLINE_US=666.667
+V038_RUNTIME_DEADLINE_MISSES=0
+V038_PREPARED_LOG_MATCH=PASS
+V038_STREAM_CONFIG=PASS
+```
+
+The 536-us maximum observed callback remained below the 666.667-us deadline.
+The 80.4% value is retained as a single-session maximum observation, not a CPU
+distribution or generalized performance trend.
+
+Owner manual acceptance during the same stream:
+
+```text
+Modeled DSP headroom visible: PASS
+audio clean: PASS
+EQ OFF/ON: PASS
+Listen preview/restore: PASS
+Apply: PASS
+Hardware Panel: PASS
+```
+
+The owner explicitly noted that headroom analysis already existed in earlier
+builds. That is correct: v0.38 does **not** add the headroom calculation. It
+formalizes the existing steady-state digital magnitude-response claim, encodes
+the non-true-peak/non-intersample boundary in source/tests, and changes the
+visible label from generic `Headroom` to `Modeled DSP headroom`.
+
+After normal shutdown:
+
+```text
+V038_POST_STOP_CALLBACK_COUNT=567762
+V038_POST_STOP_MAXIMUM_LOAD_PERCENT=80.4
+V038_POST_STOP_DEADLINE_MISSES=0
+V038_STOP_RC=0
+V038_STOP_BRIDGE_FAULT_CODE=0
+V038_STOP_BRIDGE_FAULT_COUNT=0
+V038_DISPOSE_BUFFERS_RC=0
+V038_DISPOSE_BRIDGE_FAULT_CODE=0
+V038_DISPOSE_BRIDGE_FAULT_COUNT=0
+V038_CLEAN_STOP_DISPOSE=PASS
+V038_LIVE_REGRESSION_SHUTDOWN=PASS
+```
+
+Accepted canonical runtime:
+
+```text
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+```
+
+v0.37 D34D43... is now the immediate rollback/recovery runtime.
+`tools/Switch-InlineEqV038Candidate.ps1` retains its historical filename but
+now treats v0.38 as accepted and v0.37 as rollback; `Candidate` is retained
+only as a compatibility alias for `Restore`.
+
+**Phase 5 step 4 is complete. Current single frontier: Phase 5 step 5,
+additional real ASIO-device validation one backend at a time.** Do not infer
+additional hardware compatibility from Yamaha. The next backend must come from
+hardware actually available to the owner, and its backend identity, ASIO sample
+type, sample rate, buffer size, filter mode, deadline state, audible/control
+behavior and shutdown state must be captured before adding it to the validated
+set.
