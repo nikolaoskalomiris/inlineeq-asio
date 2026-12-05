@@ -1,0 +1,256 @@
+# ASIO sample-format compatibility contract v1
+
+Status: **v0.36 source staged; owner clean build pending**
+
+Date: 2026-12-05
+
+## Purpose
+
+InlineEQ's selected output pair must not be restricted to the Yamaha-tested
+`ASIOSTInt32LSB` representation.
+
+This contract generalizes only the PCM sample representation at the host/proxy
+and proxy/backend buffer boundary. It does not reopen the accepted
+callback-completion bridge, backend-driven sample-rate policy, runtime-variable
+buffer policy, preset/control semantics or filter design.
+
+Accepted runtime baseline remains:
+
+~~~text
+InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+~~~
+
+Successor implementation tree:
+
+~~~text
+production/phase5-sample-format-v0.36/
+~~~
+
+## Source contract
+
+The inspected ASIO 2.3 `ASIOSampleType` definitions contain eighteen PCM
+representations and three DSD representations.
+
+PCM:
+
+| ASIO type | Value | Container | Encoding |
+| --- | ---: | ---: | --- |
+| ASIOSTInt16MSB | 0 | 2 bytes | signed integer, big-endian |
+| ASIOSTInt24MSB | 1 | 3 bytes | signed integer, big-endian |
+| ASIOSTInt32MSB | 2 | 4 bytes | signed integer, big-endian |
+| ASIOSTFloat32MSB | 3 | 4 bytes | IEEE-754 float, big-endian |
+| ASIOSTFloat64MSB | 4 | 8 bytes | IEEE-754 double, big-endian |
+| ASIOSTInt32MSB16 | 8 | 4 bytes | signed 16-bit, right-aligned/sign-extended |
+| ASIOSTInt32MSB18 | 9 | 4 bytes | signed 18-bit, right-aligned/sign-extended |
+| ASIOSTInt32MSB20 | 10 | 4 bytes | signed 20-bit, right-aligned/sign-extended |
+| ASIOSTInt32MSB24 | 11 | 4 bytes | signed 24-bit, right-aligned/sign-extended |
+| ASIOSTInt16LSB | 16 | 2 bytes | signed integer, little-endian |
+| ASIOSTInt24LSB | 17 | 3 bytes | signed integer, little-endian |
+| ASIOSTInt32LSB | 18 | 4 bytes | signed integer, little-endian |
+| ASIOSTFloat32LSB | 19 | 4 bytes | IEEE-754 float, little-endian |
+| ASIOSTFloat64LSB | 20 | 8 bytes | IEEE-754 double, little-endian |
+| ASIOSTInt32LSB16 | 24 | 4 bytes | signed 16-bit, right-aligned/sign-extended |
+| ASIOSTInt32LSB18 | 25 | 4 bytes | signed 18-bit, right-aligned/sign-extended |
+| ASIOSTInt32LSB20 | 26 | 4 bytes | signed 20-bit, right-aligned/sign-extended |
+| ASIOSTInt32LSB24 | 27 | 4 bytes | signed 24-bit, right-aligned/sign-extended |
+
+DSD:
+
+~~~text
+ASIOSTDSDInt8LSB1 = 32
+ASIOSTDSDInt8MSB1 = 33
+ASIOSTDSDInt8NER8 = 40
+~~~
+
+The numeric contract is compile-time asserted against the owner's pinned local
+SDK during the deterministic probe. If the local SDK differs, the build must
+fail and the difference must be reviewed rather than normalized silently.
+
+Reference material inspected for this contract:
+
+- Steinberg ASIO SDK 2.3 sample-format specification;
+- the public `audiosdk/asio` mirror, `common/asio.h`, inspected at the
+  revision surfaced during this implementation.
+
+No SDK headers or proprietary driver files are committed to this repository.
+
+## PCM normalization
+
+### Signed integer formats
+
+The DSP domain is normalized double precision.
+
+For an N-bit signed integer sample:
+
+~~~text
+decode = signedValue / 2^(N-1)
+~~~
+
+So digital negative full scale maps exactly to `-1.0`, while positive full
+scale maps to the largest representable value below `+1.0`.
+
+Encoding rounds to nearest with the existing away-from-zero half-step behavior
+and saturates to the N-bit signed range.
+
+For the ordinary 16/24/32-bit ASIO integer formats, the entire container is
+interpreted in the declared byte order. Lower unused precision bits from a
+backend that carries fewer meaningful bits in that container remain naturally
+part of the container value and do not require a separate hidden precision
+parameter.
+
+For `Int32*16/18/20/24`, the meaningful sample is right-aligned in the
+32-bit container. Decode sign-extends from the declared valid sign bit. Encode
+writes a sign-extended 32-bit container.
+
+### Float32 / Float64
+
+IEEE-754 bit patterns are converted explicitly according to ASIO byte order.
+
+Finite floating-point values are not clipped merely because they exceed
+`+/-1.0`; float ASIO paths may carry finite over-range values.
+
+NaN and positive/negative infinity are sanitized to `0.0` before entering
+the DSP domain, and non-finite DSP output is encoded as `0.0`. This prevents
+one non-finite sample from contaminating persistent IIR history.
+
+## DSD policy
+
+DSD is not a PCM sample representation. The existing preamp/biquad path is a
+PCM signal-processing path and must not reinterpret DSD bytes as PCM.
+
+v0.36 therefore rejects all three ASIO DSD types during non-realtime stream
+preparation.
+
+Adding a DSD mode in the future would require a separately designed signal
+path and acceptance contract.
+
+## Stereo format policy
+
+The selected left and right output channels must currently expose the same
+`ASIOSampleType`.
+
+A mixed-format selected stereo pair fails closed.
+
+This keeps one immutable stream format descriptor and one RuntimeStatus
+`sampleType` value truthful. Supporting asymmetric selected-pair sample
+representations is a later extension if a real backend demonstrates that need.
+
+## Realtime architecture
+
+Before backend buffers are exposed to the host:
+
+1. query selected output channel metadata;
+2. resolve the selected PCM format;
+3. reject unsupported/DSD/mixed selected-pair formats;
+4. compute `bytesPerSample`;
+5. allocate two double-buffer halves for each selected channel as raw,
+   64-byte-aligned storage;
+6. store the immutable stream format descriptor.
+
+The callback path then performs only:
+
+~~~text
+raw selected shadow bytes
+  -> decode PCM sample to double
+  -> existing preamp + 10-band prepared biquad bank
+  -> encode double to original PCM representation
+  -> selected backend buffer
+~~~
+
+Bypass and stale-sample-rate fail-safe paths copy the exact raw selected buffer
+bytes rather than decode/re-encode them.
+
+Non-selected channels remain backend-direct exactly as in accepted v0.35.
+
+## Realtime invariants
+
+The format generalization must preserve:
+
+- no allocation in an audio callback;
+- no locks/waits in an audio callback;
+- no filesystem/registry/logging/GUI/IPC work in an audio callback;
+- no new audio FIFO or block delay;
+- no coefficient calculation in an audio callback;
+- one prepared immutable parameter bank pinned for each processed block;
+- fail-closed behavior on unsupported representation or invalid lifecycle
+  state;
+- callback-completion state semantics unchanged;
+- sample-rate invalidation semantics unchanged.
+
+## Deterministic acceptance
+
+`InlineEqSampleFormatProbe.exe` must emit:
+
+~~~text
+SAMPLE_FORMAT_ENUM_CONTRACT=PASS
+SAMPLE_FORMAT_PCM_DESCRIPTOR_TESTS=PASS
+SAMPLE_FORMAT_PCM_ROUNDTRIP_TESTS=PASS
+SAMPLE_FORMAT_ENDIAN_LAYOUT_TESTS=PASS
+SAMPLE_FORMAT_RANGE_POLICY_TESTS=PASS
+SAMPLE_FORMAT_DSD_FAIL_CLOSED=PASS
+SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
+SAMPLE_FORMAT_PCM_ADAPTERS=PASS
+~~~
+
+The v0.36 build must additionally emit:
+
+~~~text
+SAMPLE_FORMAT_ADAPTER_TESTS=PASS
+SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+~~~
+
+All inherited v0.35 deterministic gates remain required.
+
+## Artifact isolation gate
+
+v0.36 must build only to:
+
+~~~text
+production/phase5-sample-format-v0.36/build-sample-format-x64/
+InlineEqAsioProxyV036.dll
+~~~
+
+The accepted v0.35 build path must remain untouched.
+
+v0.36 registration exports and local registration scripts remain disabled until
+a successful owner build provides an exact DLL byte count and SHA256 and a
+separate reviewed substitution procedure pins that identity.
+
+## Live acceptance sequence
+
+After the owner clean build passes:
+
+1. capture exact `InlineEqAsioProxyV036.dll` bytes/SHA256;
+2. pin that identity in a new v0.36 controlled-substitution tool;
+3. with all ASIO users closed, substitute v0.36 from accepted v0.35;
+4. first run Yamaha 96 kHz / 64 samples;
+5. require RuntimeStatus `sampleType=18`, clean playback, audible EQ,
+   EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel, and zero deadline
+   misses;
+6. require clean stop/dispose and zero callback-bridge faults;
+7. only then test a backend that exposes a different PCM sample type.
+
+The Yamaha gate is a regression test of the generalized Int32LSB adapter path;
+it is not evidence that the other seventeen PCM representations work on real
+hardware.
+
+## Evidence boundary
+
+**Confirmed source design:** v0.36 has explicit conversion definitions and
+deterministic byte-vector tests for all eighteen ASIO 2.3 PCM enum entries.
+
+**Unknown until owner build:** MSVC compilation and deterministic-probe result
+against the pinned local SDK.
+
+**Unknown until Yamaha live substitution:** whether v0.36 preserves the
+accepted 96-kHz/64-sample realtime margin and audible behavior.
+
+**Unknown until another backend is tested:** real-driver behavior for any
+non-Int32LSB PCM representation.
+
+Do not state universal ASIO-device compatibility before those backend-specific
+live gates exist.
