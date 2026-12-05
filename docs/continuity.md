@@ -12111,3 +12111,48 @@ read-only `InlineEqSampleRateCapabilityProbe.exe` once against the currently
 configured Yamaha backend. Capture raw `canSampleRate()` results plus
 `getBufferSize()` constraints and all 13 target-size classifications. Do not
 register v0.35 or change Yamaha settings for this discovery run.
+
+### v0.35 first read-only backend capability run exposed COM-apartment probe issue
+
+With ASIO/InlineEQ users closed, owner ran
+`InlineEqSampleRateCapabilityProbe.exe`. The probe confirmed that it would not
+call `setSampleRate()`, `start()`, `createBuffers()`, or
+`controlPanel()`, then failed during COM activation:
+
+```text
+SAMPLE_RATE_PROBE_MODE=READ_ONLY_CAPABILITY
+SAMPLE_RATE_PROBE_CALLS_SET_SAMPLE_RATE=0
+SAMPLE_RATE_PROBE_CALLS_START=0
+SAMPLE_RATE_PROBE_CALLS_CREATE_BUFFERS=0
+SAMPLE_RATE_PROBE_CALLS_CONTROL_PANEL=0
+SAMPLE_RATE_CAPABILITY_CREATE_HRESULT=2147500034
+```
+
+`2147500034 == 0x80004002 == E_NOINTERFACE`.
+
+Source comparison showed that the probe and production proxy requested the same
+backend CLSID/interface pair and used the same IASIO ABI declaration. The
+remaining material environmental difference was COM apartment setup: the
+standalone probe forced `COINIT_MULTITHREADED`, while the already-proven live
+proxy can run on a host thread that was previously initialized STA and tolerates
+`RPC_E_CHANGED_MODE`.
+
+The capability probe was therefore changed, without modifying proxy runtime
+source, to:
+
+- use conventional STA initialization via `CoInitialize(nullptr)`;
+- print the resolved backend configured name, registry key, description and
+  CLSID before activation;
+- print both decimal and hexadecimal activation HRESULTs and classify
+  `E_NOINTERFACE`.
+
+Patch commit:
+`8a9ce5edd17db251443b5763664dbdcf0e5f6a1a`.
+
+**Hypothesis:** the first capability probe failed because the Yamaha ASIO COM
+class rejected its ASIO interface when activated from the forced MTA apartment.
+This is not yet confirmed; rerunning the STA probe is the next evidence step.
+
+**Current single frontier:** rebuild only
+`InlineEqSampleRateCapabilityProbe` from the patched source and rerun it with
+all ASIO/InlineEQ users closed. Do not register v0.35 or change Yamaha settings.
