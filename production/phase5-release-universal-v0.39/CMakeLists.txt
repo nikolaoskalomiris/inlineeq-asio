@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase5HeadroomClaim VERSION 0.38.0 LANGUAGES CXX)
+project(InlineEqAsioPhase5ReleaseUniversal VERSION 0.39.0 LANGUAGES CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
@@ -16,10 +16,15 @@ endforeach()
 
 set(PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/DT770-Oratory1990.json")
+set(NEUTRAL_PRESET_SOURCE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../presets/InlineEQ-Neutral.json")
 set(LIVE_PRESET_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../tests/live-preset-v1/DT770-PreampMinus6.json")
 if (NOT EXISTS "${PRESET_SOURCE}")
     message(FATAL_ERROR "Missing reference preset: ${PRESET_SOURCE}")
+endif()
+if (NOT EXISTS "${NEUTRAL_PRESET_SOURCE}")
+    message(FATAL_ERROR "Missing neutral preset: ${NEUTRAL_PRESET_SOURCE}")
 endif()
 if (NOT EXISTS "${LIVE_PRESET_SOURCE}")
     message(FATAL_ERROR "Missing live preset fixture: ${LIVE_PRESET_SOURCE}")
@@ -28,6 +33,9 @@ endif()
 add_library(InlineEqControlServices STATIC
     src/PresetLoader.cpp
     src/PresetLoader.h
+    src/PresetPersistence.cpp
+    src/PresetPersistence.h
+    src/FilterCapacity.h
     src/EqApoText.cpp
     src/EqApoText.h
     src/HeadroomAnalysis.cpp
@@ -257,7 +265,7 @@ target_link_libraries(InlineEqAsioProxy PRIVATE
     user32
 )
 
-set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV038")
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV039")
 
 add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -265,6 +273,9 @@ add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-Oratory1990.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${NEUTRAL_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/InlineEQ-Neutral.json"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LIVE_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqAsioProxy>/presets/DT770-PreampMinus6.json"
@@ -579,6 +590,9 @@ add_custom_command(TARGET InlineEqControlPanel POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-Oratory1990.json"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${NEUTRAL_PRESET_SOURCE}"
+        "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/InlineEQ-Neutral.json"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different
         "${LIVE_PRESET_SOURCE}"
         "$<TARGET_FILE_DIR:InlineEqControlPanel>/presets/DT770-PreampMinus6.json"
