@@ -15134,7 +15134,38 @@ ignored `.tools/installer-test-state/`, and can optionally create a pristine
 user baseline with `-PristineUserState`. It does not touch Yamaha/Steinberg or
 Voicemeeter state and has rollback if post-clean validation fails.
 
-**Current single frontier:** close Voicemeeter/ASIO hosts and hardware panels,
-run the helper with `-PristineUserState`, require absent-registration audit
-PASS, then execute the first fresh-install acceptance of the exact setup
-candidate above. Do not rebuild accepted v0.39.
+### Phase 4 pristine baseline and fresh install passed
+
+The guarded pristine-baseline helper passed with the accepted manual v0.39
+state backed up. Both registry views were then absent, user HKCU/LocalAppData
+state was temporarily removed and backed up, and the absent-registration audit
+passed.
+
+The exact accepted setup candidate then passed the first silent fresh install:
+
+~~~text
+FRESH_INSTALL_EXIT=0
+FRESH_INSTALL_IMMUTABLE_PAYLOAD_PASS=True
+Registry64 canonical / Registry32 empty
+generated uninstaller identity exact
+ARP Publisher InlineEQ Audio / version 0.39.0
+Start Menu shortcut present
+POST_HKCU_INLINEEQ=False
+POST_LOCALAPPDATA_INLINEEQ=False
+THIRD_PARTY_ASIO_BACKEND_COUNT=7 CORRUPT_COUNT=0
+REGISTRATION_CLASSIFICATION=Clean
+CANONICAL_REGISTRATION_AUDIT=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-pristine-clean-baseline.md` and
+`docs/evidence/2026-12-05-phase4-fresh-install.md`.
+
+**Current single frontier:** launch the installed control panel, select and
+apply only Yamaha Steinberg USB ASIO from the genuinely fresh user state, verify
+HKCU backend identity while CurrentPreset remains absent, then start Voicemeeter
+through the installed Program Files proxy. Require neutral startup, clean audio
+and the expected Yamaha runtime identity before applying/persisting any EQ
+preset. Do not rebuild accepted v0.39.
