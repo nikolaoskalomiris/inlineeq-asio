@@ -13726,6 +13726,7 @@ New controlled tools:
 ```text
 tools/Switch-InlineEqV036Candidate.ps1
 tools/Validate-InlineEqV036StreamConfig.ps1
+tools/Validate-InlineEqV036Shutdown.ps1
 ```
 
 The v0.36 switch mutates only canonical 64-bit `InprocServer32`, verifies both
@@ -13746,8 +13747,9 @@ docs/evidence/2026-12-05-v036-sample-format-build.md
 **Current single frontier:** close all ASIO users, run v0.36 switch `Status`
 and require `INLINEEQ_V036_STATE=ACCEPTED_V035`; then perform the single
 controlled candidate substitution. Start only the accepted Yamaha topology at
-96 kHz / 64 samples and run the v0.36 validator. Require clean audio, audible
-EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel, nonzero
-callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge
+96 kHz / 64 samples and run the v0.36 stream validator. Require clean audio,
+audible EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel,
+nonzero callbacks and zero deadline misses. Then close the stream and run the
+v0.36 shutdown validator; require clean stop/dispose and zero callback-bridge
 faults. Do not promote canonically and do not test another backend/sample
 representation before this gate closes.
