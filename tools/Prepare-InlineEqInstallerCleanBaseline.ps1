@@ -72,6 +72,14 @@ function Export-Key([string]$KeyPath, [string]$FileName)
     if ($LASTEXITCODE -ne 0) { throw "Registry backup failed: $KeyPath" }
 }
 
+function Import-Key([string]$FileName)
+{
+    $path = Join-Path $backupDir $FileName
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
+    & $regExe import $path /reg:64 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Registry rollback import failed: $path" }
+}
+
 $lm64 = $null
 $lm32 = $null
 $cu64 = $null
@@ -79,6 +87,7 @@ $cu32 = $null
 $mutex = $null
 $mutexOwned = $false
 $fileGuard = $null
+$mutationStarted = $false
 
 try
 {
@@ -202,6 +211,7 @@ try
         localAppDataInlineEqPresentBefore = $localPresent
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $backupDir 'baseline-backup.json') -Encoding UTF8
 
+    $mutationStarted = $true
     Remove-Key $lm64 $asioPath
     Remove-Key $lm64 $legacyPath
     Remove-Key $lm64 $classPath
@@ -237,6 +247,38 @@ try
     "CLEAN_BASELINE_REGISTERED_PROXY_SHA256=$dllHash"
     'CLEAN_BASELINE_REGISTRATION_AUDIT=PASS'
     'CLEAN_BASELINE=PASS'
+}
+catch
+{
+    $originalFailure = $_
+
+    if ($mutationStarted -and (Test-Path -LiteralPath $backupDir -PathType Container))
+    {
+        try
+        {
+            Import-Key 'HKLM64-ASIO-InlineEQ-ASIO.reg'
+            Import-Key 'HKLM64-CLSID-InlineEQ-ASIO.reg'
+
+            if ($PristineUserState)
+            {
+                Import-Key 'HKCU-InlineEQ-ASIO.reg'
+                $localBackup = Join-Path $backupDir 'LocalAppData-InlineEQ'
+                if (Test-Path -LiteralPath $localBackup -PathType Container)
+                {
+                    if (Test-Path -LiteralPath $localState) { Remove-Item -LiteralPath $localState -Recurse -Force }
+                    Copy-Item -LiteralPath $localBackup -Destination $localState -Recurse -Force
+                }
+            }
+
+            'CLEAN_BASELINE_ROLLBACK=PASS'
+        }
+        catch
+        {
+            throw ("Clean-baseline preparation failed and rollback also failed. Original: {0} Rollback: {1}" -f $originalFailure.Exception.Message, $_.Exception.Message)
+        }
+    }
+
+    throw $originalFailure
 }
 finally
 {
