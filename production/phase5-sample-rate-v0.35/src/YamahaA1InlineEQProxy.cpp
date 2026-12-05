@@ -3045,6 +3045,11 @@ void YamahaA1InlineEQProxy::resetCallbackTelemetry()
     callbackOutputReadyActiveCommit_.store(0, std::memory_order_relaxed);
     callbackOutputReadyDeferredCommit_.store(0, std::memory_order_relaxed);
     callbackOutputReadyForwardDirect_.store(0, std::memory_order_relaxed);
+    callbackBackendPreCommitNonzeroBlocks_.store(0, std::memory_order_relaxed);
+    callbackShadowPostCallbackNonzeroBlocks_.store(0, std::memory_order_relaxed);
+    callbackShadowPostActiveCommitNonzeroBlocks_.store(
+        0,
+        std::memory_order_relaxed);
 }
 
 void YamahaA1InlineEQProxy::recordCallbackDuration(std::uint64_t ticks)
@@ -3161,7 +3166,10 @@ void YamahaA1InlineEQProxy::logCallbackTelemetry()
         "directProcessTrue=%llu directProcessFalse=%llu "
         "returnCommitNow=%llu returnDeferred=%llu returnAlreadyCommitted=%llu "
         "outputReadyActiveCommit=%llu outputReadyDeferredCommit=%llu "
-        "outputReadyForwardDirect=%llu",
+        "outputReadyForwardDirect=%llu "
+        "backendPreCommitNonzeroBlocks=%llu "
+        "shadowPostCallbackNonzeroBlocks=%llu "
+        "shadowPostActiveCommitNonzeroBlocks=%llu",
         static_cast<unsigned long long>(
             callbackEqProcessedBlocks_.load(std::memory_order_relaxed)),
         static_cast<unsigned long long>(
@@ -3187,7 +3195,16 @@ void YamahaA1InlineEQProxy::logCallbackTelemetry()
         static_cast<unsigned long long>(
             callbackOutputReadyDeferredCommit_.load(std::memory_order_relaxed)),
         static_cast<unsigned long long>(
-            callbackOutputReadyForwardDirect_.load(std::memory_order_relaxed)));
+            callbackOutputReadyForwardDirect_.load(std::memory_order_relaxed)),
+        static_cast<unsigned long long>(
+            callbackBackendPreCommitNonzeroBlocks_.load(
+                std::memory_order_relaxed)),
+        static_cast<unsigned long long>(
+            callbackShadowPostCallbackNonzeroBlocks_.load(
+                std::memory_order_relaxed)),
+        static_cast<unsigned long long>(
+            callbackShadowPostActiveCommitNonzeroBlocks_.load(
+                std::memory_order_relaxed)));
 }
 
 bool YamahaA1InlineEQProxy::preparePresetEq(
@@ -3548,6 +3565,43 @@ void YamahaA1InlineEQProxy::clearBackendOutputBuffer(
         bytes);
 }
 
+bool YamahaA1InlineEQProxy::selectedShadowBufferHasNonzero(
+    long doubleBufferIndex) const
+{
+    if (doubleBufferIndex < 0 ||
+        doubleBufferIndex > 1 ||
+        eqBufferSize_ <= 0 ||
+        shadowBufferFrames_ != eqBufferSize_)
+    {
+        return false;
+    }
+
+    const std::size_t half =
+        static_cast<std::size_t>(
+            doubleBufferIndex);
+
+    const auto* left =
+        shadowOutputLeft_[half];
+    const auto* right =
+        shadowOutputRight_[half];
+
+    if (!left || !right)
+        return false;
+
+    for (long frame = 0;
+         frame < eqBufferSize_;
+         ++frame)
+    {
+        if (left[frame] != 0 ||
+            right[frame] != 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool YamahaA1InlineEQProxy::commitOutputBuffer(
     long doubleBufferIndex,
     bool recordCallbackCounters)
@@ -3601,6 +3655,30 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         !destinationRight)
     {
         return false;
+    }
+
+    if (recordCallbackCounters)
+    {
+        bool backendPreCommitNonzero = false;
+
+        for (long frame = 0;
+             frame < eqBufferSize_;
+             ++frame)
+        {
+            if (destinationLeft[frame] != 0 ||
+                destinationRight[frame] != 0)
+            {
+                backendPreCommitNonzero = true;
+                break;
+            }
+        }
+
+        if (backendPreCommitNonzero)
+        {
+            callbackBackendPreCommitNonzeroBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
     }
 
     const bool requestedEnabled =
@@ -4582,6 +4660,27 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
             doubleBufferIndex,
             directProcess);
 
+        const bool shadowPostCallbackNonzero =
+            selectedShadowBufferHasNonzero(
+                doubleBufferIndex);
+
+        if (shadowPostCallbackNonzero)
+        {
+            callbackShadowPostCallbackNonzeroBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+
+            if (callbackCompletionState_.slotState(
+                    static_cast<int>(
+                        doubleBufferIndex)) ==
+                InlineEqCallbackCompletion::SlotState::ActiveCommitted)
+            {
+                callbackShadowPostActiveCommitNonzeroBlocks_.fetch_add(
+                    1u,
+                    std::memory_order_relaxed);
+            }
+        }
+
         completeForwardedCallback(
             doubleBufferIndex,
             directProcess,
@@ -4665,6 +4764,27 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
             callbacks->bufferSwitch(
                 doubleBufferIndex,
                 directProcess);
+        }
+
+        const bool shadowPostCallbackNonzero =
+            selectedShadowBufferHasNonzero(
+                doubleBufferIndex);
+
+        if (shadowPostCallbackNonzero)
+        {
+            callbackShadowPostCallbackNonzeroBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+
+            if (callbackCompletionState_.slotState(
+                    static_cast<int>(
+                        doubleBufferIndex)) ==
+                InlineEqCallbackCompletion::SlotState::ActiveCommitted)
+            {
+                callbackShadowPostActiveCommitNonzeroBlocks_.fetch_add(
+                    1u,
+                    std::memory_order_relaxed);
+            }
         }
 
         completeForwardedCallback(
