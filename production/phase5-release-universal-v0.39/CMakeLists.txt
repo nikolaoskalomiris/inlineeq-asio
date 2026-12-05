@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase5ReleaseUniversal VERSION 0.39.0 LANGUAGES CXX)
+project(InlineEqAsioPhase5ReleaseUniversal VERSION 1.0.0 LANGUAGES CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
@@ -39,12 +39,22 @@ endif()
 if (NOT EXISTS "${INLINEEQ_ICON_SOURCE}")
     message(FATAL_ERROR
         "Missing release branding icon: ${INLINEEQ_ICON_SOURCE}. "
-        "Create the reviewed project-owned resources/InlineEQ.ico before the first v0.39 owner build.")
+        "Create the reviewed project-owned resources/InlineEQ.ico before the v1.0.0 owner build.")
 endif()
 
 configure_file(
     src/InlineEqControlPanelResources.rc.in
     "${CMAKE_CURRENT_BINARY_DIR}/InlineEqControlPanelResources.rc"
+    @ONLY
+)
+configure_file(
+    src/InlineEqAsioProxyResources.rc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqAsioProxyResources.rc"
+    @ONLY
+)
+configure_file(
+    src/InlineEqBackendPanelLauncherResources.rc.in
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqBackendPanelLauncherResources.rc"
     @ONLY
 )
 
@@ -250,6 +260,7 @@ add_library(InlineEqAsioProxy SHARED
     src/CallbackCompletionState.h
     src/InlineEqControl.h
     src/InlineEqAsioProxy.def
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqAsioProxyResources.rc"
 )
 
 target_include_directories(InlineEqAsioProxy PRIVATE
@@ -283,7 +294,7 @@ target_link_libraries(InlineEqAsioProxy PRIVATE
     user32
 )
 
-set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV039")
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV100")
 
 add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -642,6 +653,7 @@ add_custom_command(TARGET InlineEqControlPanel POST_BUILD
 
 add_executable(InlineEqBackendPanelLauncher WIN32
     src/InlineEqBackendPanelLauncher.cpp
+    "${CMAKE_CURRENT_BINARY_DIR}/InlineEqBackendPanelLauncherResources.rc"
 )
 target_include_directories(InlineEqBackendPanelLauncher PRIVATE
     src

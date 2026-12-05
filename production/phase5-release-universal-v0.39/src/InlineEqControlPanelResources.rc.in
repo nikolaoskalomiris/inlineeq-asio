@@ -4,8 +4,8 @@
 IDI_INLINEEQ_APP_ICON ICON "@INLINEEQ_ICON_SOURCE@"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 0,39,0,0
- PRODUCTVERSION 0,39,0,0
+ FILEVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+ PRODUCTVERSION @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
  FILEFLAGSMASK 0x3fL
 #ifdef _DEBUG
  FILEFLAGS VS_FF_DEBUG
@@ -20,13 +20,13 @@ BEGIN
     BEGIN
         BLOCK "040904B0"
         BEGIN
-            VALUE "CompanyName", "InlineEQ Project\0"
+            VALUE "CompanyName", "InlineEQ Audio\0"
             VALUE "FileDescription", "InlineEQ ASIO Control Panel\0"
-            VALUE "FileVersion", "0.39.0\0"
+            VALUE "FileVersion", "@PROJECT_VERSION@\0"
             VALUE "InternalName", "InlineEqControlPanel\0"
             VALUE "OriginalFilename", "InlineEqControlPanel.exe\0"
             VALUE "ProductName", "InlineEQ ASIO\0"
-            VALUE "ProductVersion", "0.39.0\0"
+            VALUE "ProductVersion", "@PROJECT_VERSION@\0"
         END
     END
 
