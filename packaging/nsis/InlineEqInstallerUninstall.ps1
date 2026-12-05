@@ -39,7 +39,9 @@ function Invoke-UninstallTransaction {
     $userStateBefore = Get-UserStateFingerprint
     $registrySnapshots = Get-RegistrySnapshots
     $shortcutPath = Get-ShortcutPath
+    $desktopShortcutPath = Get-DesktopShortcutPath
     $shortcutExistedBefore = Test-Path -LiteralPath $shortcutPath -PathType Leaf
+    $desktopShortcutExistedBefore = Test-Path -LiteralPath $desktopShortcutPath -PathType Leaf
     $moved = New-Object 'System.Collections.Generic.List[object]'
     $machineMutationStarted = $false
 
@@ -140,9 +142,16 @@ function Invoke-UninstallTransaction {
             }
 
             Remove-ControlPanelShortcut
-            if ($shortcutExistedBefore -and (Test-Path -LiteralPath $installRoot -PathType Container))
+            if (Test-Path -LiteralPath $installRoot -PathType Container)
             {
-                Write-ControlPanelShortcut -Root $installRoot
+                if ($shortcutExistedBefore)
+                {
+                    Write-StartMenuShortcut -Root $installRoot
+                }
+                if ($desktopShortcutExistedBefore)
+                {
+                    Write-DesktopShortcut -Root $installRoot
+                }
             }
 
             if ((Get-UserStateFingerprint) -ne $userStateBefore)
