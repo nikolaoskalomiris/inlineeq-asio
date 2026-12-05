@@ -117,10 +117,22 @@ function Invoke-InstallTransaction {
     $desktopShortcutPath = Get-DesktopShortcutPath
     $shortcutExistedBefore = Test-Path -LiteralPath $shortcutPath -PathType Leaf
     $desktopShortcutExistedBefore = Test-Path -LiteralPath $desktopShortcutPath -PathType Leaf
-    if (($shortcutExistedBefore -or $desktopShortcutExistedBefore) -and
-        $classification.Classification -ne 'InstalledRelease')
+    if ($shortcutExistedBefore)
     {
-        Throw-InstallerFailure -Code 40 -Message "InlineEQ shortcut already exists without a recognized installed release."
+        if ($classification.Classification -ne 'InstalledRelease' -or
+            -not (Test-ControlPanelShortcutTarget -Root $installRoot -ShortcutPath $shortcutPath))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Start Menu InlineEQ shortcut exists but is not owned by the recognized installed release."
+        }
+    }
+
+    if ($desktopShortcutExistedBefore)
+    {
+        if ($classification.Classification -ne 'InstalledRelease' -or
+            -not (Test-ControlPanelShortcutTarget -Root $installRoot -ShortcutPath $desktopShortcutPath))
+        {
+            Throw-InstallerFailure -Code 40 -Message "Desktop InlineEQ shortcut exists but is not owned by the recognized installed release."
+        }
     }
 
     $userStateBefore = Get-UserStateFingerprint
