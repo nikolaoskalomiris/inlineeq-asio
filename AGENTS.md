@@ -234,7 +234,10 @@ The current high-level sequence is:
 3. after the root entrypoint passes on an idle owner Windows checkout, promote
    the exact accepted v0.39 source into the stable public source layout without
    changing runtime semantics;
-4. expand the preset catalog with reviewed provenance;
+4. **Source prototype complete / owner validation pending:** the isolated
+   OPRA JSONL catalog/import tool can refresh/search/import supported
+   parametric profiles with provenance sidecars and fail-closed unsupported
+   filters; validate it under Windows PowerShell 5.1 before native UI wiring;
 5. prototype/document an optional Voicemeeter-free path without removing the
    existing Voicemeeter route.
 

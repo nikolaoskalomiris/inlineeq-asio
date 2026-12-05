@@ -15406,3 +15406,26 @@ deferred while the owner needs the accepted installed v0.39 runtime for live
 use; the build gate is expected to fail closed rather than disturb an active
 backend. After the root wrapper passes, promote the exact accepted v0.39 source
 into the stable public source layout.
+
+### OPRA preset catalog prototype staged outside realtime/runtime code
+
+Preset acquisition has advanced without modifying the accepted v0.39 runtime.
+`tools/Get-OpraCatalog.ps1` now models OPRA's distributed JSONL catalog,
+supports explicit per-user refresh/search and exact-profile import, and maps
+only the filter types already represented by InlineEQ schema v1:
+`peak_dip -> PK`, `low_shelf -> LSC`, and `high_shelf -> HSC`.
+
+The importer enforces the v0.39 64-filter capacity and schema-v1 numeric bounds.
+Unsupported OPRA band types fail closed rather than being approximated.
+Creator/source/license information is retained in an adjacent provenance
+sidecar because schema v1 rejects unknown metadata properties.
+
+A deterministic offline fixture and `tools/Test-OpraCatalog.ps1` cover
+search, supported import, provenance, and unsupported-filter rejection. The
+tool was also hardened for optional OPRA metadata under PowerShell strict mode.
+
+**Validation boundary:** no owner Windows transcript exists yet. Do not wire
+the catalog into the control-panel UI until the deterministic PowerShell 5.1
+test passes and one reviewed real OPRA profile is refreshed/imported
+successfully. This work is isolated from the current installed InlineEQ and
+does not require changing the streaming setup.
