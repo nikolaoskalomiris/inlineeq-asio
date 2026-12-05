@@ -13145,3 +13145,67 @@ candidate. Do not overwrite its build path while it is registered.
 **Current single frontier:** use controlled rollback to v0.33 before rebuilding
 the successor, run the full build gate, capture the new DLL size/SHA256, pin
 that identity in the switch tool, then substitute it for live regression.
+
+
+### v0.35 backend-driven owner build attempt failed on stale headroom-probe symbol
+
+Owner first completed the required rollback from the registered second
+diagnostic v0.35 candidate to accepted v0.33:
+
+```text
+V035_ROLLBACK_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V035_ROLLBACK_ACCEPTED_V033=PASS
+```
+
+Repository/build input:
+
+```text
+git HEAD 0ded38cfbaeed9d83b49c0967b285aee4309532e
+ASIO SDK C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+```
+
+The PowerShell 5.1 parser gate passed, including the generalized stream
+validator and backend-driven guided sweep.
+
+The C++ build then failed in
+`src/InlineEqHeadroomProbe.cpp` because its multi-rate headroom loop still
+referenced:
+
+```text
+InlineEqStreamConfig::kTargetSampleRatesHz
+```
+
+while `SampleRatePolicy.h` had renamed the retained six-rate reference set to:
+
+```text
+InlineEqStreamConfig::kQualificationSampleRatesHz
+```
+
+The C2039 missing-member diagnostic is the root error; the adjacent C2734,
+C2143 and C2065 messages are parser cascades from the invalid range-for
+expression.
+
+The `InlineEqAsioProxyV035.dll` target did link during the parallel build, but
+the overall build returned exit code 1. **Do not treat that DLL as a candidate
+artifact and do not hash-pin/register it.**
+
+Source audit of the core sample-rate consumers found no remaining uses of
+`kTargetSampleRatesHz`, `normalizeTargetSampleRate`,
+`isTargetSampleRate`, `kTargetBufferSizes` or `isTargetBufferSize`
+outside the stale headroom-probe reference identified above.
+
+**Compile fix:** change the headroom probe loop to
+`kQualificationSampleRatesHz`. This preserves the purpose of that test:
+exercise the six retained regression/qualification rates without recreating a
+runtime whitelist.
+
+**Lifecycle clarification:** `Switch-InlineEqV035Candidate.ps1` is temporary
+controlled-substitution infrastructure. After the successor closes the Phase 5
+acceptance gates, it must be promoted to the canonical runtime and left
+registered for normal operation. v0.33 then becomes rollback/recovery evidence,
+not the normal runtime. A later development cycle must use a distinct successor
+binary rather than rebuilding the registered canonical DLL in place.
+
+**Current single frontier:** clean owner rebuild after the stale-symbol fix.

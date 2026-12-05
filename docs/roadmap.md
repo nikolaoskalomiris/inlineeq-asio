@@ -242,7 +242,13 @@ Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
 **Random live buffer evidence on the registered 9068E8... candidate:** 96 kHz / 64, 96, 128, 192, 256; 44.1 kHz / 32, 64, 96; 88.2 kHz / 192; 176.4 kHz / 384; and 192 kHz / 384 all returned `V035_STREAM_CONFIG=PASS` with exact runtime block size/deadline, matching EQ preparation and zero deadline misses. The attempted 44.1 kHz / 48-sample check was blocked only by the old validator's `ValidateSet`, so it is not a runtime failure.
 
-**Active bounded subtask:** owner build the backend-driven successor through the normal rollback/build/pin/substitute process. Qualification no longer requires a Cartesian enumeration of every numeric rate/size pair. For each backend, test representative minimum/maximum/irregular low-latency modes plus regression reference points, while the generic source/tests prove that no InlineEQ rate or buffer whitelist remains.
+**First backend-driven owner build attempt:** owner correctly rolled the registered 9068E8... candidate back to accepted v0.33, then built repository HEAD `0ded38cfbaeed9d83b49c0967b285aee4309532e`. CMake configuration and the PowerShell parser gate passed. The build failed because `InlineEqHeadroomProbe.cpp` still referenced the removed symbol `kTargetSampleRatesHz` after the policy rename to `kQualificationSampleRatesHz`. The proxy DLL target linked, but the overall build is rejected because the headroom probe did not compile. This is a source-integration defect, not runtime evidence.
+
+**Compile-fix gate:** replace that stale reference, audit the v0.35 sample-rate policy consumers for the removed fixed-target identifiers, and rerun the clean owner build. Do not pin or register the partially built DLL from the failed build.
+
+**Candidate lifecycle boundary:** the Candidate/Rollback script is temporary successor-validation infrastructure. Once the backend-driven successor completes its live acceptance gates, perform an explicit canonical-promotion step: leave that accepted successor registered as the normal InlineEQ runtime, retain v0.33 only as rollback/recovery evidence, and stop requiring Candidate switching for ordinary operation. Future development must use a distinct successor artifact rather than overwrite the registered canonical DLL in place.
+
+**Active bounded subtask:** owner rerun the backend-driven successor build after the compile fix. Qualification no longer requires a Cartesian enumeration of every numeric rate/size pair. For each backend, test representative minimum/maximum/irregular low-latency modes plus regression reference points, while the generic source/tests prove that no InlineEQ rate or buffer whitelist remains.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 

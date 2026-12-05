@@ -183,3 +183,28 @@ SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS
 SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
 BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
 ```
+
+
+## Post-acceptance canonical promotion
+
+The Candidate/Rollback switch is a development validation mechanism, not a
+permanent runtime requirement.
+
+When the backend-driven successor has:
+
+- passed the complete clean build gate;
+- been hash/size pinned;
+- passed inherited 96-kHz/64 regression;
+- passed representative backend-driven rate/buffer validation;
+- passed live EQ/control-panel and clean stop/dispose checks;
+
+then perform an explicit canonical promotion. The accepted successor remains
+the registered `InlineEQ ASIO` runtime across normal restarts and reboots.
+The previously accepted runtime is retained only as a rollback/recovery
+artifact.
+
+After promotion, ordinary use must not require
+`Switch-InlineEqV035Candidate.ps1 -Action Candidate`. Further development
+must occur in a new distinct successor artifact so an in-use canonical DLL is
+never rebuilt/overwritten in place. Phase 4 later formalizes this promotion,
+upgrade and rollback model in the installer.

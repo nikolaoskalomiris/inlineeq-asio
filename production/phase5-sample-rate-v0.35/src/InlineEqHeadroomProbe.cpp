@@ -342,7 +342,7 @@ int runSelfTest()
             0.71));
 
         for (const long rate :
-             InlineEqStreamConfig::kTargetSampleRatesHz)
+             InlineEqStreamConfig::kQualificationSampleRatesHz)
         {
             InlineEqHeadroom::AnalysisResult result;
             std::string error;
