@@ -100,7 +100,7 @@ Function .onInit
     ${EndIf}
 
     ${If} ${IsWow64}
-        StrCpy $PowerShellExe "$PowerShellExe"
+        StrCpy $PowerShellExe "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
     ${Else}
         StrCpy $PowerShellExe "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
     ${EndIf}
@@ -121,7 +121,7 @@ Function un.onInit
     ${EndIf}
 
     ${If} ${IsWow64}
-        StrCpy $PowerShellExe "$PowerShellExe"
+        StrCpy $PowerShellExe "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
     ${Else}
         StrCpy $PowerShellExe "$WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
     ${EndIf}
