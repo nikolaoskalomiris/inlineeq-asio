@@ -130,6 +130,8 @@ $requiredNsis = @(
     '$INSTDIR.__stage.$0',
     '$INSTDIR.__txn.$0',
     'protected transaction directory',
+    'NSIS cannot remove its current working directory',
+    'SetOutPath "$PROGRAMFILES64"',
     'no third-party ASIO backend was detected'
 )
 
@@ -292,6 +294,23 @@ if ($nsis.Contains('/REBOOTOK'))
     throw 'Installer source must not schedule normal payload replacement at reboot.'
 }
 
+$nsisCleanupPatterns = @(
+    'SetErrorLevel \$TransactionExit\s*; NSIS cannot remove its current working directory\.[\s\S]*?SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"\s*RMDir /r "\$TxnDir"',
+    'stage_uninstaller_failed:\s*SetErrorLevel 50\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"',
+    'transaction_stage_failed:\s*SetErrorLevel 50\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"\s*RMDir /r "\$TxnDir"',
+    'no_backend_warning:\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"\s*SetOutPath "\$INSTDIR"',
+    'uninstall_transaction_stage_failed:\s*SetErrorLevel 80\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"',
+    'uninstall_success:\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"'
+)
+
+foreach ($pattern in $nsisCleanupPatterns)
+{
+    if ($nsis -notmatch $pattern)
+    {
+        throw "NSIS transaction cleanup source contract is missing safe working-directory escape: $pattern"
+    }
+}
+
 if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 {
     throw 'Installer helper contains an HKCU removal path.'
@@ -303,6 +322,7 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_REGISTRY_AUTHORING_SOURCE=PASS'
 'PHASE4_REGISTRY64_ONLY_SOURCE=PASS'
 'PHASE4_ACTIVE_RUNTIME_GUARD_SOURCE=PASS'
+'PHASE4_TRANSACTION_CLEANUP_CWD_SOURCE=PASS'
 'PHASE4_LEGACY_ACTIVE_MODULE_GUARD_SOURCE=PASS'
 'PHASE4_UPGRADE_ROLLBACK_SOURCE=PASS'
 'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
