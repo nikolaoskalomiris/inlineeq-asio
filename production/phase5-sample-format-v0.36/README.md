@@ -1,8 +1,12 @@
-# InlineEQ ASIO v0.35 backend-driven stream-configuration runtime
+# InlineEQ ASIO v0.36 PCM sample-format successor
 
-Status: **accepted canonical development runtime**
+Status: **build-only successor source; owner clean build pending**
 
-Accepted canonical runtime:
+v0.36 is forked from the accepted canonical v0.35 backend-driven runtime. It
+exists in a distinct tree and produces a distinct DLL so the registered v0.35
+artifact is never rebuilt or overwritten in place.
+
+Accepted canonical runtime, unchanged:
 
 ~~~text
 source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
@@ -11,59 +15,128 @@ bytes 255488
 SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
 ~~~
 
-Rollback/recovery runtime:
+v0.36 output identity before the first owner build:
 
 ~~~text
-production/phase3-listen-bypass-v0.33/build-x64/Release/InlineEqAsioProxy.dll
-bytes 252928
-SHA256 83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes UNKNOWN
+SHA256 UNKNOWN
+registration disabled
 ~~~
 
-The accepted v0.35 artifact passed the complete deterministic build gates,
-96-kHz/64-sample inherited regression, owner-confirmed control-panel/EQ
-regression, and representative backend-driven Yamaha validation at 44.1/32,
-88.2/64 and 192/128. It remains registered as the normal `InlineEQ ASIO`
-runtime; no Candidate switch is required for ordinary use or reboot.
+## Scope
 
-The historical `tools/Switch-InlineEqV035Candidate.ps1` file is retained only
-for status, emergency rollback to v0.33, or restoration of accepted v0.35 after
-such a rollback. `Candidate` is a compatibility alias for `Restore`.
+The accepted v0.35 callback-completion bridge, backend-driven sample-rate
+policy, runtime-variable buffer path, prepared immutable parameter banks,
+bypass/Listen/Apply semantics and control panel are inherited unchanged in
+architecture.
 
-## Current source contract
+The bounded v0.36 change removes the selected-output
+`ASIOSTInt32LSB`-only transport assumption.
 
-- output DLL name remains `InlineEqAsioProxyV035.dll`;
-- `DllRegisterServer` and `DllUnregisterServer` remain source-disabled and
-  return `E_ACCESSDENIED`;
-- build output uses `build-sample-rate-x64`;
-- sample-rate capability is backend-driven: every finite positive rate is
-  delegated to the selected backend's `canSampleRate()` / `setSampleRate()`;
-- the six established rates
-  `44.1/48/88.2/96/176.4/192 kHz` are qualification references, not a
-  runtime whitelist;
-- buffer length is runtime-variable; any positive block length successfully
-  created by the selected backend may be processed;
-- the thirteen historical sizes
-  `4096, 3072, 2048, 1536, 1024, 768, 512, 384, 256, 192, 128, 96, 64`
-  remain qualification references, not product capability limits;
-- the realtime stale-rate guard stores the backend's actual sample rate in
-  lock-free 64-bit state and fails closed on a changed/stale prepared bank;
-- preset Nyquist validation remains fail-closed at the actual stream rate;
-- the selected output pair still requires the currently implemented
-  `ASIOSTInt32LSB` sample representation.
+A per-stream immutable sample-format descriptor is prepared before realtime
+processing. The selected output pair is shadowed as raw bytes whose size is:
 
-`InlineEqSampleRateReconfigurationProbe.exe` verifies backend-driven
-sample-rate policy, lifecycle state and realtime stale-rate behavior.
+~~~text
+bufferFrames * bytesPerSample
+~~~
 
-`InlineEqBufferSizeContractProbe.exe` verifies generic positive-size policy,
-ASIO constraint classification and the retained qualification reference matrix.
+The callback then converts each selected PCM sample to the existing normalized
+double DSP domain, applies the existing preamp/biquads, and converts back to the
+same ASIO PCM representation.
 
-`InlineEqSampleRateCapabilityProbe.exe` is a read-only backend probe. It
-queries `getSampleRate()`, `getBufferSize()`, `getChannels()` and
-`canSampleRate()` for qualification reference rates; it does not call
-`setSampleRate()`, `start()`, `createBuffers()` or `controlPanel()`.
+No sample-format discovery, allocation, logging, file I/O, registry access,
+mutex acquisition or coefficient construction is added to the callback.
 
-Canonical contract:
-`../../docs/sample-rate-reconfiguration-v1.md`.
+## Supported PCM representations
+
+v0.36 implements all PCM sample-type entries in the inspected ASIO 2.3
+`ASIOSampleType` enum:
+
+~~~text
+ASIOSTInt16MSB
+ASIOSTInt24MSB
+ASIOSTInt32MSB
+ASIOSTFloat32MSB
+ASIOSTFloat64MSB
+ASIOSTInt32MSB16
+ASIOSTInt32MSB18
+ASIOSTInt32MSB20
+ASIOSTInt32MSB24
+
+ASIOSTInt16LSB
+ASIOSTInt24LSB
+ASIOSTInt32LSB
+ASIOSTFloat32LSB
+ASIOSTFloat64LSB
+ASIOSTInt32LSB16
+ASIOSTInt32LSB18
+ASIOSTInt32LSB20
+ASIOSTInt32LSB24
+~~~
+
+The ordinary integer formats use their complete 2/3/4-byte signed container in
+the ASIO-defined byte order. The `Int32*16/18/20/24` variants use a four-byte
+container with right-aligned signed sample bits and sign extension.
+
+Integer output is quantized/saturated at normalized signed full scale. Float32
+and Float64 preserve finite values outside +/-1 rather than introducing an
+integer-style clip. Non-finite float input/output is sanitized to digital
+silence so NaN/Inf cannot enter or persist in the IIR state.
+
+## Explicitly unsupported in v0.36
+
+DSD is not a PCM byte encoding and is not passed through the biquad PCM path:
+
+~~~text
+ASIOSTDSDInt8LSB1
+ASIOSTDSDInt8MSB1
+ASIOSTDSDInt8NER8
+~~~
+
+Those formats fail closed.
+
+The selected left/right output channels must currently report the same
+`ASIOSampleType`. A mixed-format stereo pair fails closed rather than
+silently converting asymmetric channel representations.
+
+These are explicit product limits, not inferred backend behavior.
+
+## Deterministic format probe
+
+`InlineEqSampleFormatProbe.exe` checks:
+
+- the exact inspected ASIO sample-type numeric contract;
+- descriptors for all 18 PCM entries;
+- encode/decode round trips;
+- endian and right-alignment byte vectors;
+- integer saturation and float range policy;
+- DSD fail-closed behavior;
+- non-finite float sanitization.
+
+Expected markers:
+
+~~~text
+SAMPLE_FORMAT_ENUM_CONTRACT=PASS
+SAMPLE_FORMAT_PCM_DESCRIPTOR_TESTS=PASS
+SAMPLE_FORMAT_PCM_ROUNDTRIP_TESTS=PASS
+SAMPLE_FORMAT_ENDIAN_LAYOUT_TESTS=PASS
+SAMPLE_FORMAT_RANGE_POLICY_TESTS=PASS
+SAMPLE_FORMAT_DSD_FAIL_CLOSED=PASS
+SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
+SAMPLE_FORMAT_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ADAPTER_TESTS=PASS
+SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+~~~
+
+The static enum assertions compile against the owner's pinned local SDK headers,
+so a differing SDK enum fails the build instead of being silently assumed.
+
+Canonical design/acceptance contract:
+
+~~~text
+../../docs/sample-format-compatibility-v1.md
+~~~
 
 ## Owner build
 
@@ -76,51 +149,34 @@ C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
 From the repository root:
 
 ~~~powershell
-.\production\phase5-sample-rate-v0.35\build.ps1 `
+.\production\phase5-sample-format-v0.36\build.ps1 `
     -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
 ~~~
 
-The build must pass every inherited deterministic gate plus the current
-stream-configuration gates:
+The build directory and DLL name are distinct from accepted v0.35:
 
 ~~~text
-SAMPLE_RATE_BACKEND_DRIVEN_POLICY=PASS
-SAMPLE_RATE_REALTIME_GATE=PASS
-SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
-BUFFER_SIZE_BACKEND_DRIVEN_POLICY=PASS
-BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
-STREAM_CONFIGURATION_QUALIFICATION_REFERENCE_MATRIX=PASS
-BUFFER_SIZE_CONTRACT_TESTS=PASS
-SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS
-BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS
-SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS
-SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
-BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
-MULTIRATE_HEADROOM_TESTS=PASS
-SUCCESSOR_REGISTRATION_DISABLED=PASS
-SUCCESSOR_DISTINCT_DLL_NAME=PASS
+build-sample-format-x64
+InlineEqAsioProxyV036.dll
 ~~~
 
-No registration action is part of the build.
+**Do not roll back, unregister, or switch the accepted v0.35 runtime before this
+build.** v0.36 is unregistered and isolated by path/name. Its
+`DllRegisterServer` / `DllUnregisterServer` exports and local registration
+scripts remain fail-closed.
 
-## Accepted lifecycle
+After a successful build, capture the exact v0.36 DLL byte count and SHA256
+before any controlled live substitution is authored.
 
-The accepted v0.35 runtime is the steady-state development runtime. The historical switch tool is not part of normal startup or reboot.
+## Acceptance boundary
 
-For each unaccepted successor artifact:
+A clean v0.36 build plus deterministic adapter tests proves the conversion
+contract, but not hardware compatibility with every ASIO backend.
 
-1. keep the accepted canonical runtime registered;
-2. build the successor while it is unregistered;
-3. capture and pin the successor DLL byte count/SHA256;
-4. use the controlled Candidate/Rollback harness only for bounded live
-   validation.
+The first live regression remains Yamaha at the accepted 96 kHz / 64-sample
+topology. Yamaha currently reports sample type 18 (`ASIOSTInt32LSB`), so that
+gate proves the generalized transport did not regress the accepted Yamaha path.
 
-After a successor closes its Phase 5 acceptance gates, perform a distinct
-**canonical promotion** step. The accepted successor then remains the canonical
-registered runtime; normal startup/reboot does not require a Candidate switch.
-The old accepted runtime is retained only as rollback/recovery evidence. Future
-development proceeds in a new distinct successor artifact rather than
-repeatedly rebuilding the canonical registered DLL in place.
-
-Final installed-file ownership and upgrade/uninstall automation remain Phase 4
-installer/lifecycle work.
+Live evidence for non-Int32 PCM formats requires a backend that actually
+exposes those formats. Universal ASIO-device support must not be claimed from
+offline conversion tests alone.
