@@ -55,15 +55,17 @@ remain implementation-tested rather than hardware-validated.
 Future runtime development must use a distinct successor artifact rather than
 overwrite the registered canonical DLL in place.
 
-The current build-only successor is
+The current live-test successor is
 `production/phase5-filter-fidelity-v0.37/`. It does not introduce a new EQ
 sound. It single-sources the already accepted Equalizer-APO-compatible Q/RBJ
 coefficient design for runtime preparation and headroom/response analysis,
 names that behavior explicitly as `EQUALIZER_APO_RBJ_Q`, and adds a
-deterministic Nyquist-cramping audit. It builds to
-`InlineEqAsioProxyV037.dll` in a distinct `build-filter-fidelity-x64`
-directory. Accepted v0.36 remains registered until v0.37 completes its build
-and later live-regression gates.
+deterministic Nyquist-cramping audit. The corrected owner build from source
+HEAD `98522d404005ac7fc84bb3c44081614b3b62ba24` passed all inherited and
+filter-fidelity gates. Pinned `InlineEqAsioProxyV037.dll`: 261120 bytes,
+SHA256 `D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE`.
+Accepted v0.36 remains canonical until the bounded Yamaha 96/64 live-equivalence
+gate passes.
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
