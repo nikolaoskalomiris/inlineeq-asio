@@ -1,4 +1,5 @@
 #include "HeadroomAnalysis.h"
+#include "SampleRatePolicy.h"
 
 #include <cmath>
 #include <cstdio>
@@ -314,6 +315,89 @@ int runSelfTest()
             std::fprintf(stderr, "response-curve Nyquist rejection unexpectedly passed\n");
             return 21;
         }
+    }
+
+    {
+        auto preset = basePreset();
+        preset.preampDb = -5.8;
+        preset.filters.push_back(filter(
+            InlineEqPreset::FilterType::Peaking,
+            47.0,
+            -9.9,
+            0.29));
+        preset.filters.push_back(filter(
+            InlineEqPreset::FilterType::LowShelf,
+            105.0,
+            5.5,
+            0.71));
+        preset.filters.push_back(filter(
+            InlineEqPreset::FilterType::Peaking,
+            1000.0,
+            6.0,
+            1.0));
+        preset.filters.push_back(filter(
+            InlineEqPreset::FilterType::HighShelf,
+            10000.0,
+            -4.0,
+            0.71));
+
+        for (const long rate :
+             InlineEqStreamConfig::kTargetSampleRatesHz)
+        {
+            InlineEqHeadroom::AnalysisResult result;
+            std::string error;
+            if (!InlineEqHeadroom::analyzePreset(
+                    preset,
+                    static_cast<double>(rate),
+                    result,
+                    error) ||
+                !std::isfinite(result.filterPeakDb) ||
+                !std::isfinite(result.modeledHeadroomDb) ||
+                !std::isfinite(result.recommendedPreampDb))
+            {
+                std::fprintf(
+                    stderr,
+                    "multi-rate headroom analysis failed rate=%ld error=%s\n",
+                    rate,
+                    error.c_str());
+                return 22;
+            }
+
+            std::vector<InlineEqHeadroom::ResponsePoint> points;
+            if (!InlineEqHeadroom::calculateResponseCurve(
+                    preset,
+                    static_cast<double>(rate),
+                    20.0,
+                    20000.0,
+                    64,
+                    points,
+                    error) ||
+                points.size() != 64)
+            {
+                std::fprintf(
+                    stderr,
+                    "multi-rate response curve failed rate=%ld error=%s\n",
+                    rate,
+                    error.c_str());
+                return 23;
+            }
+
+            for (const auto& point :
+                 points)
+            {
+                if (!std::isfinite(point.filterDb) ||
+                    !std::isfinite(point.totalDb))
+                {
+                    std::fprintf(
+                        stderr,
+                        "multi-rate response curve produced non-finite value rate=%ld\n",
+                        rate);
+                    return 24;
+                }
+            }
+        }
+
+        std::printf("MULTIRATE_HEADROOM_TESTS=PASS\n");
     }
 
     std::printf("RESPONSE_CURVE_TESTS=PASS\n");
