@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **NSIS 3.13 selected; v0.39 runtime/preset payload accepted; installer implementation pending**
+Status: **NSIS 3.13 selected; v0.39 release stage owner-validated; first installer source candidate implemented; owner build/runtime acceptance pending**
 
 Date: 2026-12-05
 
@@ -152,7 +152,7 @@ It must include at least:
 
 - public product version;
 - repository/source commit(s);
-- SHA256 and byte count of every installed executable/DLL/factory preset;
+- SHA256 and byte count of every immutable staged executable/DLL/factory preset;
 - accepted source proxy path/hash;
 - proxy CLSID;
 - canonical ASIO display name;
@@ -165,6 +165,12 @@ The installer build fails before setup creation when staged bytes differ from
 the reviewed manifest.
 
 The manifest is also installed for post-install integrity verification.
+
+The NSIS-generated `uninstall.exe` is created only after the immutable stage
+has been embedded/extracted and therefore is not part of the pre-build manifest
+hash set. The installer records its generated SHA256 and byte count in the
+installer-owned uninstall metadata and verifies that identity before repair,
+upgrade and uninstall. The setup EXE hash is published after the NSIS build.
 
 ## Machine-owned registry state
 
@@ -566,16 +572,47 @@ Post-install/repair/upgrade/uninstall should reuse or extend
 \`Audit-InlineEqRegistration.ps1\` rather than create a second registration
 truth model.
 
-## Remaining packaging gate
+## Current implementation/build gate
 
-Do not freeze final payload until:
+The pre-installer release prerequisites are closed for the accepted v0.39
+payload. On the owner Windows environment, release staging passed from repository
+HEAD `7b92cb602380ed23ddbbd3326e648546571d9001` with:
 
-1. the source-preset/preamp semantics in
-   \`docs/dt770-oratory-source-fidelity-v1.md\` are resolved;
-2. the de-cramped/Orfanidis evaluation is complete enough to decide whether it
-   belongs in release v1;
-3. final proxy/control-panel/backend-launcher identities are pinned;
-4. original app/control-panel/installer icon resources are accepted.
+~~~text
+RELEASE_STAGE_MANIFEST_SHA256=859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34
+RELEASE_STAGE_PAYLOAD_HASHES=PASS
+RELEASE_STAGE_SOURCE_PRESET=PASS
+RELEASE_STAGE=PASS
+~~~
 
-No additional broad UR22mkII qualification matrix is required unless a new
-runtime successor actually changes relevant ASIO/DSP behavior.
+The first installer source candidate is now implemented in:
+
+~~~text
+packaging/nsis/InlineEQ-ASIO.nsi
+packaging/nsis/InlineEqInstallerTransaction.ps1
+packaging/nsis/InlineEqInstaller*.ps1
+tools/Build-InlineEqInstaller.ps1
+tools/Test-InlineEqInstallerSource.ps1
+tools/Audit-InlineEqRegistration.ps1
+~~~
+
+The candidate preserves the accepted v0.39 runtime bytes. It implements
+same-volume stage/rollback, recognized-registration classification, direct
+Registry64 authoring, active-runtime exclusion, generated-uninstaller identity
+pinning, HKCU preservation checks, deterministic failure injection and reuse of
+the canonical registration audit.
+
+The Publisher value remains an owner release-identity choice and is therefore a
+required build argument rather than an invented default.
+
+**Current single gate:** on the owner Windows/PowerShell 5.1 environment, pull
+the installer source, install/use exactly NSIS 3.13, then run:
+
+~~~powershell
+.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
+~~~
+
+Review the complete parser/source/build transcript plus the emitted setup
+SHA256 before executing the setup EXE. The acceptance matrix above remains the
+runtime installer gate after the binary build succeeds. Do not rebuild accepted
+v0.39 as part of this packaging step.
