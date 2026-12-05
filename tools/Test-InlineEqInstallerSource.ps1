@@ -5,13 +5,14 @@ param(
     [string]$TransactionSupportDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis'),
     [string]$RegistrationAudit = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Audit-InlineEqRegistration.ps1'),
     [string]$BuildScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Build-InlineEqInstaller.ps1'),
-    [string]$NsisBootstrap = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Bootstrap-Nsis.ps1')
+    [string]$NsisBootstrap = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Bootstrap-Nsis.ps1'),
+    [string]$CleanBaselinePrep = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Prepare-InlineEqInstallerCleanBaseline.ps1')
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit, $BuildScript, $NsisBootstrap))
+foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit, $BuildScript, $NsisBootstrap, $CleanBaselinePrep))
 {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
@@ -98,12 +99,28 @@ if ($errors.Count -ne 0)
 
 'PHASE4_NSIS_BOOTSTRAP_PARSE=PASS'
 
+$tokens = $null
+$errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path $CleanBaselinePrep),
+    [ref]$tokens,
+    [ref]$errors)
+
+if ($errors.Count -ne 0)
+{
+    $errors | Format-List *
+    throw 'PowerShell parser rejected Prepare-InlineEqInstallerCleanBaseline.ps1.'
+}
+
+'PHASE4_CLEAN_BASELINE_PREP_PARSE=PASS'
+
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
 $audit = Get-Content -LiteralPath $RegistrationAudit -Raw
 $build = Get-Content -LiteralPath $BuildScript -Raw
 $bootstrap = Get-Content -LiteralPath $NsisBootstrap -Raw
-$combined = $nsis + "`n" + $helper + "`n" + $audit + "`n" + $build + "`n" + $bootstrap
+$cleanBaseline = Get-Content -LiteralPath $CleanBaselinePrep -Raw
+$combined = $nsis + "`n" + $helper + "`n" + $audit + "`n" + $build + "`n" + $bootstrap + "`n" + $cleanBaseline
 
 $requiredNsis = @(
     'RequestExecutionLevel admin',
@@ -272,6 +289,30 @@ foreach ($needle in $requiredBootstrap)
     }
 }
 
+$requiredCleanBaseline = @(
+    '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0',
+    'Local\InlineEQBackendInstanceOwner_v1',
+    'CLEAN_BASELINE_BACKEND_GUARD=ACQUIRED',
+    'CLEAN_BASELINE_PROXY_MODULE_SCAN=PASS',
+    'CLEAN_BASELINE_PROXY_FILE_GUARD=ACQUIRED',
+    'HKLM64-ASIO-InlineEQ-ASIO.reg',
+    'HKLM64-CLSID-InlineEQ-ASIO.reg',
+    'PristineUserState',
+    'CLEAN_BASELINE_USER_STATE=REMOVED_AND_BACKED_UP',
+    'Audit-InlineEqRegistration.ps1',
+    '-ExpectAbsent',
+    'CLEAN_BASELINE_REGISTRATION_AUDIT=PASS',
+    'CLEAN_BASELINE=PASS'
+)
+
+foreach ($needle in $requiredCleanBaseline)
+{
+    if (-not $cleanBaseline.Contains($needle))
+    {
+        throw "Clean-baseline preparation source contract is missing: $needle"
+    }
+}
+
 if ($build.Contains("throw 'Release stage manifest does not match the owner-validated 0.39.0 staging identity.'") -or
     $helper.Contains("throw 'Release manifest does not match the owner-validated 0.39.0 staging identity.'"))
 {
@@ -337,4 +378,5 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_TEXT_LINE_ENDING_PIN_SOURCE=PASS'
 'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
 'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'
+'PHASE4_CLEAN_BASELINE_PREP_SOURCE=PASS'
 'PHASE4_INSTALLER_SOURCE_GATES=PASS'
