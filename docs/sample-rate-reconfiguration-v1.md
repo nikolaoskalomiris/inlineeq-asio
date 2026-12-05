@@ -1,6 +1,6 @@
 # Sample-rate / buffer-size reconfiguration contract v1
 
-Status: **design pinned; v0.35 capability discovery active**
+Status: **capability discovery passed; v0.35 multi-rate runtime implementation active**
 
 Date: 2026-12-05
 
@@ -24,8 +24,7 @@ clean playback was reconfirmed.
 
 **Confirmed:** the inherited runtime already parameterizes coefficient design,
 headroom analysis, callback deadline telemetry and preset Nyquist validation by
-sample rate. The remaining explicit production gate is the exact 96 kHz check
-inside `preparePresetEq()`.
+sample rate. The former exact-96-kHz gate has now been replaced in v0.35 source by the validated six-rate target policy.
 
 **Confirmed:** the inherited proxy currently delegates `canSampleRate()`,
 `getSampleRate()` and `setSampleRate()` directly to the backend and merely
@@ -116,6 +115,40 @@ reconfiguration.
 
 ## v0.35 stage A — capability discovery
 
+Stage A passed on the Yamaha Steinberg USB ASIO / UR22mkII test backend.
+
+Read-only backend evidence:
+
+~~~text
+CURRENT_SAMPLE_RATE=96000
+BUFFER_MIN=64
+BUFFER_MAX=64
+BUFFER_PREFERRED=64
+BUFFER_GRANULARITY=0
+
+RATE_44100_SUPPORTED=1
+RATE_48000_SUPPORTED=1
+RATE_88200_SUPPORTED=1
+RATE_96000_SUPPORTED=1
+RATE_176400_SUPPORTED=1
+RATE_192000_SUPPORTED=1
+
+SAMPLE_RATE_CAPABILITY_PROBE=PASS
+BUFFER_SIZE_CAPABILITY_PROBE=PASS
+~~~
+
+**Confirmed:** all six target sample rates are reported supported through the
+backend's ASIO `canSampleRate()` interface.
+
+**Strongly supported:** the owner reports that the original Yamaha Steinberg
+control panel exposes all thirteen required buffer sizes and that those modes
+have been used successfully with this UR22mkII for years. The read-only ASIO
+query cannot enumerate those alternate panel modes because Yamaha reports the
+currently selected fixed size only (`min=max=preferred=64, granularity=0`) in
+the observed mode.
+
+
+
 The first v0.35 build deliberately keeps the realtime runtime 96-kHz-only.
 
 It adds:
@@ -148,20 +181,21 @@ It does **not** call:
 The fixed candidate list is a bounded discovery list, not a declaration that all
 six rates are supported and not an exhaustive ASIO capability model.
 
-## v0.35 stage B — first additional stream configuration
+## v0.35 stage B — validated multi-rate runtime
 
-Only after stage-A owner evidence is captured will one additional backend-
-reported sample rate be selected. Buffer-size validation proceeds against the
-required 13-size product set, but live claims are made only for sizes actually
-accepted by the backend in the tested mode.
+Stage-A evidence permits all six product target sample rates to be implemented
+in the proxy, conditionally on the selected backend's own `canSampleRate()`
+result. Buffer-size validation proceeds against the required 13-size product
+set; live claims remain limited to sizes actually exercised on the backend.
 
 The subsequent runtime change must:
 
-1. keep 96 kHz / 64 samples supported;
-2. add only the selected evidence-backed rate;
+1. keep the accepted 96 kHz / 64-sample path supported;
+2. accept the validated target rates 44.1/48/88.2/96/176.4/192 kHz only when
+   the selected backend also reports support;
 3. preserve runtime-variable block processing and explicitly validate the
    required buffer sizes supported by the backend;
-4. reject all other unvalidated sample-rate/backend-mode combinations;
+4. reject non-target sample rates even if a backend accepts them;
 5. prepare coefficients/headroom/telemetry at the actual backend rate during
    non-realtime buffer creation;
 6. require the selected preset to pass Nyquist validation at that rate;
@@ -202,6 +236,8 @@ SAMPLE_RATE_RECONFIGURATION_REPREPARE=PASS
 SAMPLE_RATE_RECONFIGURATION_INVALID_NOTIFICATION_CLOSED=PASS
 SAMPLE_RATE_RECONFIGURATION_DISPOSE=PASS
 SAMPLE_RATE_RECONFIGURATION_INVALID_PREPARE_REJECTED=PASS
+SAMPLE_RATE_TARGET_POLICY=PASS
+SAMPLE_RATE_REALTIME_GATE=PASS
 SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
 BUFFER_SIZE_TARGET_POLICY=PASS
 BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
@@ -209,8 +245,10 @@ STREAM_CONFIGURATION_TARGET_MATRIX=PASS
 BUFFER_SIZE_CONTRACT_TESTS=PASS
 SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS
 BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS
-SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS
+SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS
+SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
 BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+MULTIRATE_HEADROOM_TESTS=PASS
 ~~~
 
 Only after that build passes should the manual read-only capability probe be run.
