@@ -22,55 +22,50 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The current accepted manually registered runtime is the v0.38 headroom-claim
-runtime:
+The current accepted manually registered runtime is the v0.39
+release-universality runtime:
 
-```text
-source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
-InlineEqAsioProxyV038.dll
-bytes 261120
-SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
-```
+~~~text
+source build commit 87973f4b975cc03bb9bda67118e4128e04d6c94e
+production/phase5-release-universal-v0.39/build-release-universal-x64/Release/InlineEqAsioProxyV039.dll
+bytes 273920
+SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
+~~~
 
-It is the canonical `InlineEQ ASIO` development runtime and remains registered
-across normal restart/reboot. v0.37 is the immediate rollback/recovery runtime.
+It is the canonical `InlineEQ ASIO` development runtime. v0.38 is the
+immediate rollback/recovery runtime.
 
-The Yamaha 96 kHz / 64-sample regression passed with `sampleType=18`,
-prepared `filterMode=EQUALIZER_APO_RBJ_Q`, 369608 callbacks at the live
-validation point, 536 us maximum callback time, 80.4% maximum observed callback
-load, exact 666.667-us deadline and zero deadline misses. After normal shutdown
-the session had 567762 callbacks, zero deadline misses, `stop rc=0`,
-`disposeBuffers rc=0`, and zero callback-bridge faults.
+v0.39 removes the remaining DT770-specific startup and exact-ten-band
+assumptions while preserving the accepted ASIO transport and
+`EQUALIZER_APO_RBJ_Q` filter math:
 
-The owner also confirmed during the same v0.38 session that audio remained
-clean, `Modeled DSP headroom` was visible, and EQ OFF/ON, Listen
-preview/restore, Apply and Hardware Panel all behaved correctly.
+- fixed realtime capacity 64 with active filter count 0..64;
+- Preview protocol v2;
+- durable `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`;
+- neutral zero-band startup fallback;
+- Add Band / Remove Band editor controls;
+- source preset preamp kept separate from InlineEQ recommended preamp;
+- project-owned Windows icon/version resources.
 
-The headroom feature itself predates v0.38. This release does not add a new
-headroom algorithm. It formalizes the existing analysis as steady-state digital
-magnitude-response headroom, explicitly records that it is not a true-peak or
-intersample-peak guarantee, and changes the visible label from generic
-`Headroom` to `Modeled DSP headroom`. The filter coefficients, headroom
-math, recommended-preamp calculation and realtime callback behavior are
-unchanged.
+The bounded Yamaha Steinberg USB ASIO / UR22mkII acceptance regression passed at
+96 kHz / 64 samples / sample type 18. Neutral startup, one-band Preview,
+Listen restore, Apply, durable restart, EQ OFF/ON, Hardware Panel, branding,
+Modeled DSP headroom and two clean shutdowns all passed with zero callback
+deadline misses and zero callback-bridge faults.
 
-v0.37 remains the immediate rollback runtime and retains the accepted
-Equalizer-APO-compatible Q/RBJ filter-fidelity semantics
-`EQUALIZER_APO_RBJ_Q`.
+Canonical live evidence:
 
-Future accepted-runtime development must use a distinct successor artifact
-rather than overwrite the registered canonical v0.38 DLL in place.
+~~~text
+docs/evidence/2026-12-05-v039-live-acceptance.md
+~~~
 
-The active release successor is
-`production/phase5-release-universal-v0.39/`. It removes the remaining
-DT770-specific startup and exact-ten-band assumptions: fixed realtime capacity
-64 with variable active count, Preview protocol v2, durable
-`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, neutral zero-band fallback,
-and Add/Remove Band editor controls. Accepted filter math, callback completion,
-sample-format transport and backend-driven stream policy remain unchanged.
+The accepted v0.39 build also preserves the reviewed v0.38 implementation blobs
+for FilterDesign, HeadroomAnalysis, CallbackCompletionState,
+SampleFormatAdapter, RealtimeSampleRateGate, BufferSizePolicy and
+OutputPairRouting.
 
-v0.39 is build-only/unregistered until its complete deterministic owner build
-passes. No Candidate swap is required or permitted before that review.
+Future runtime changes must use a distinct successor artifact rather than
+overwrite the accepted v0.39 output path.
 
 ## Repository layout
 
