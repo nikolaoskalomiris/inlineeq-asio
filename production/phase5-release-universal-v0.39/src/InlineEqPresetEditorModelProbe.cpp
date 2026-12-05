@@ -420,6 +420,36 @@ int main()
 
     Model countModel;
 
+    auto oversizedPreset =
+        emptyPreset;
+
+    for (std::size_t index = 0;
+         index <=
+             InlineEqFilterCapacity::kMaxFilterCount;
+         ++index)
+    {
+        InlineEqPreset::FilterDefinition filter;
+        filter.type =
+            InlineEqPreset::FilterType::Peaking;
+        filter.frequencyHz =
+            100.0 +
+            static_cast<double>(index);
+        filter.gainDb = 0.0;
+        filter.q = 1.0;
+        oversizedPreset.filters.push_back(
+            filter);
+    }
+
+    if (countModel.load(
+            oversizedPreset,
+            error))
+    {
+        std::fprintf(
+            stderr,
+            "editor accepted an over-capacity preset\n");
+        return 22;
+    }
+
     if (!countModel.load(
             emptyPreset,
             error) ||
