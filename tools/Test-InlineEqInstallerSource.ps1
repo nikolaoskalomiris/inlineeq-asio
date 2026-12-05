@@ -1,0 +1,175 @@
+[CmdletBinding()]
+param(
+    [string]$NsisScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis\InlineEQ-ASIO.nsi'),
+    [string]$TransactionHelper = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis\InlineEqInstallerTransaction.ps1'),
+    [string]$TransactionSupportDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis'),
+    [string]$RegistrationAudit = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Audit-InlineEqRegistration.ps1')
+)
+
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+
+foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit))
+{
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf))
+    {
+        throw "Installer source file is missing: $path"
+    }
+}
+
+$transactionSources = @($TransactionHelper)
+$transactionSources += @(
+    'InlineEqInstallerCommon.ps1',
+    'InlineEqInstallerRegistry.ps1',
+    'InlineEqInstallerClassification.ps1',
+    'InlineEqInstallerPayload.ps1',
+    'InlineEqInstallerMachineState.ps1',
+    'InlineEqInstallerInstall.ps1',
+    'InlineEqInstallerUninstall.ps1'
+) | ForEach-Object { Join-Path $TransactionSupportDirectory $_ }
+
+foreach ($sourcePath in $transactionSources)
+{
+    if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf))
+    {
+        throw "Installer transaction source file is missing: $sourcePath"
+    }
+
+    $tokens = $null
+    $errors = $null
+    [void][System.Management.Automation.Language.Parser]::ParseFile(
+        (Resolve-Path $sourcePath),
+        [ref]$tokens,
+        [ref]$errors)
+
+    if ($errors.Count -ne 0)
+    {
+        $errors | Format-List *
+        throw "PowerShell parser rejected installer transaction source: $sourcePath"
+    }
+}
+
+'PHASE4_INSTALLER_TRANSACTION_SOURCES_PARSE=PASS'
+
+$tokens = $null
+$errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path $RegistrationAudit),
+    [ref]$tokens,
+    [ref]$errors)
+
+if ($errors.Count -ne 0)
+{
+    $errors | Format-List *
+    throw 'PowerShell parser rejected Audit-InlineEqRegistration.ps1.'
+}
+
+'PHASE4_REGISTRATION_AUDIT_PARSE=PASS'
+
+$nsis = Get-Content -LiteralPath $NsisScript -Raw
+$helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
+$audit = Get-Content -LiteralPath $RegistrationAudit -Raw
+$combined = $nsis + "`n" + $helper + "`n" + $audit
+
+$requiredNsis = @(
+    'RequestExecutionLevel admin',
+    'SetRegView 64',
+    'SetShellVarContext all',
+    '$PROGRAMFILES64\InlineEQ ASIO',
+    'InlineEqInstallerTransaction.ps1',
+    'Audit-InlineEqRegistration.ps1',
+    'REGISTRATION_AUDIT',
+    'TRANSACTION_SUPPORT_DIR',
+    'InlineEqInstallerMachineState.ps1',
+    'WriteUninstaller "$StageDir\uninstall.exe"',
+    'ExecutionPolicy Bypass',
+    '$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe',
+    'InlineEqAsioProxy.dll',
+    'InlineEQ-Neutral.json',
+    'DT770-Oratory1990.json'
+)
+
+foreach ($needle in $requiredNsis)
+{
+    if (-not $nsis.Contains($needle))
+    {
+        throw "NSIS source contract is missing: $needle"
+    }
+}
+
+$requiredHelper = @(
+    'Local\InlineEQBackendInstanceOwner_v1',
+    'RegistryView]::Registry64',
+    'RegistryView]::Registry32',
+    'Get-FileHash',
+    'InlineEqReleaseManifest.json',
+    '.__stage',
+    '.__rollback',
+    'RecognizedManualCanonical',
+    'RecognizedLegacy',
+    'InstalledRelease',
+    'Ambiguous',
+    'Downgrade is blocked',
+    'Restore-RegistrySnapshots',
+    'PHASE4_INSTALL_ROLLBACK=PASS',
+    'PHASE4_UNINSTALL_ROLLBACK=PASS',
+    'TestFailPoint',
+    'AfterPayloadMove',
+    'EXISTING_INSTALLED_RELEASE_PAYLOAD=VERIFIED',
+    'Invoke-CanonicalRegistrationAudit',
+    'RegistrationAuditScript',
+    'InlineEqUninstallerSha256',
+    'Assert-InstalledUninstallerIdentity',
+    'PHASE4_BACKEND_SELECTION_REQUIRED=YES',
+    'Assert-RegisteredProxyModuleNotLoaded',
+    'REGISTERED_PROXY_MODULE_SCAN=PASS',
+    'Get-UninstallMetadataState',
+    'Test-InstalledReleaseUninstallMetadata',
+    'Program Files registration lacks coherent installer-owned uninstall metadata.',
+    'Software\InlineEQ ASIO'
+)
+
+foreach ($needle in $requiredHelper)
+{
+    if (-not $helper.Contains($needle))
+    {
+        throw "Installer transaction source contract is missing: $needle"
+    }
+}
+
+foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView]::Registry32', 'INLINEEQ_REGISTRATION_AUDIT=PASS'))
+{
+    if (-not $audit.Contains($needle))
+    {
+        throw "Registration audit source contract is missing: $needle"
+    }
+}
+
+if ($combined -match '(?i)regsvr32|DllRegisterServer|DllUnregisterServer')
+{
+    throw 'Installer source must not use self-registration.'
+}
+
+if ($nsis.Contains('/REBOOTOK'))
+{
+    throw 'Installer source must not schedule normal payload replacement at reboot.'
+}
+
+if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
+{
+    throw 'Installer helper contains an HKCU removal path.'
+}
+
+'PHASE4_SELFREG_ABSENT=PASS'
+'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
+'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
+'PHASE4_REGISTRY_AUTHORING_SOURCE=PASS'
+'PHASE4_REGISTRY64_ONLY_SOURCE=PASS'
+'PHASE4_ACTIVE_RUNTIME_GUARD_SOURCE=PASS'
+'PHASE4_LEGACY_ACTIVE_MODULE_GUARD_SOURCE=PASS'
+'PHASE4_UPGRADE_ROLLBACK_SOURCE=PASS'
+'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
+'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
+'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
+'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
+'PHASE4_INSTALLER_SOURCE_GATES=PASS'
