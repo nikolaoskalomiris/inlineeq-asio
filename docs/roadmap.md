@@ -204,11 +204,12 @@ Required sequence:
 4. **Complete:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
-5. **Active:** UR22mkII/Yamaha release-runtime hardening. Exercise the accepted
-   generic runtime across the backend's actually supported rate/buffer
-   combinations, repeated lifecycle/control operations and a bounded soak.
-   Additional real ASIO-device validation remains valuable but is deferred until
-   another device is physically available.
+5. **Active:** UR22mkII/Yamaha release-runtime hardening by targeted evidence,
+   not repeated qualification. The accepted runtime is already extensively
+   validated. Investigate only reproducible performance/runtime issues; current
+   callback maximum telemetry is whole forwarded-callback wall time rather than
+   DSP-only time. Additional real ASIO-device validation remains valuable but
+   is deferred until another device is physically available.
 6. Add/perfect per-device preset/output-pair persistence when multi-device
    evidence makes the required semantics concrete; do not invent hardware
    behavior from Yamaha alone.
@@ -223,6 +224,18 @@ Current release-hardening contract:
 
 Optional de-cramped filter-design evaluation:
 `docs/decramped-filter-design-evaluation-v1.md`.
+
+Callback-performance attribution:
+`docs/callback-performance-attribution-v1.md`.
+
+DT770/Oratory source-fidelity contract:
+`docs/dt770-oratory-source-fidelity-v1.md`.
+
+Oratory remote-catalog/source policy:
+`docs/oratory-preset-source-policy-v1.md`.
+
+Installer implementation contract:
+`docs/installer-lifecycle-v1.md` (NSIS 3.13, unsigned setup EXE).
 
 #### v0.35 stream-configuration successor
 
