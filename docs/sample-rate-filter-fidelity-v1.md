@@ -1,6 +1,6 @@
 # Sample-rate / filter-fidelity contract v1
 
-Status: **v0.37 accepted canonical runtime; Phase 5 headroom-claim precision active**
+Status: **v0.37 automated live gates PASS; manual control acceptance pending**
 
 Date: 2026-12-05
 
@@ -258,3 +258,17 @@ time.
 
 Do not add device-specific workarounds without concrete evidence of a backend
 incompatibility.
+
+
+## v0.37 acceptance boundary correction
+
+Automated Yamaha 96/64 validation passed with
+`filterMode=EQUALIZER_APO_RBJ_Q`, zero deadline misses and clean shutdown.
+
+The available owner transcript does not explicitly confirm EQ OFF/ON, Listen
+preview/restore, Apply and Hardware Panel behavior. Therefore v0.37 remains a
+controlled candidate and v0.36 remains the accepted canonical/rollback
+reference until that manual observation is supplied.
+
+The v0.38 headroom-claim work described below is pre-staged only and is blocked
+from build/promotion until the v0.37 manual gate closes.
