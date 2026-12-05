@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **Design retained; installer implementation deferred until generic runtime hardening and broader runtime validation complete**
+Status: **Design retained; implementation follows UR22mkII release-runtime hardening**
 
 Date: 2026-12-05
 
@@ -13,10 +13,26 @@ The installer must preserve the evidence-backed Phase 3 runtime and stable
 control panel, make machine ownership explicit, and make install/upgrade/
 rollback/uninstall behavior deterministic.
 
-## Accepted Phase 3 inputs
+## Reviewed payload baseline
 
-The installer must not rebuild these artifacts merely to create a convenient
-single output directory.
+The original Phase 3 artifacts remain historical evidence, but packaging must
+use the final accepted release-runtime payload, not silently revert to an older
+Phase 3 proxy.
+
+Current accepted runtime baseline:
+
+```text
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+```
+
+v0.38 is the canonical development baseline. If UR22mkII hardening or an
+optional de-cramped filter mode produces a successor, packaging must pin that
+new successor only after the same build/live-acceptance discipline.
+
+Historical Phase 3 inputs retained for provenance:
 
 ```text
 Runtime proxy:
@@ -512,12 +528,14 @@ the current WiX v7 OSMF/EULA.
 
 ## Deferred packaging gate
 
-Do not pin a final installer payload or author the installer yet.
+Do not pin the final installer payload until the UR22mkII release-hardening gate
+and the de-cramped-filter design decision are closed.
 
-The next release-runtime gate is
-`docs/callback-completion-bridge-v1.md`.
+The generic callback-completion bridge, backend-driven stream configuration,
+sample-format generalization, filter-fidelity compatibility mode and headroom
+claim gates are already complete.
 
-After the generic callback-completion successor and broader sample-rate/backend
-runtime are accepted, return here, capture the final payload identities, select
-a no-mandatory-paid-fee installer toolchain, and implement this lifecycle
-contract.
+After `docs/ur22mkii-release-hardening-v1.md` closes, capture the final
+runtime/control-panel/launcher identities, select the installer authoring
+toolchain, stage the immutable reviewed payload, generate the release manifest,
+and implement/test this lifecycle contract.
