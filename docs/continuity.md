@@ -13507,3 +13507,152 @@ sample-format generalization. The accepted v0.35 selected-output DSP still
 supports only `ASIOSTInt32LSB`; next work must audit the exact pinned SDK
 sample-type definitions and introduce explicit format conversion/adapters
 without weakening callback realtime invariants.
+
+
+### v0.36 PCM sample-format successor staged; owner build gate active
+
+The accepted canonical v0.35 runtime remains registered and unchanged:
+
+```text
+source build commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+```
+
+A distinct successor tree was forked from accepted v0.35:
+
+```text
+production/phase5-sample-format-v0.36/
+build-sample-format-x64/
+InlineEqAsioProxyV036.dll
+```
+
+No v0.35 source/build path is reused by the successor.
+
+#### Sample-type audit
+
+The inspected ASIO 2.3 `ASIOSampleType` contract contains eighteen PCM
+representations:
+
+```text
+MSB:
+  Int16=0 Int24=1 Int32=2 Float32=3 Float64=4
+  Int32MSB16=8 Int32MSB18=9 Int32MSB20=10 Int32MSB24=11
+
+LSB:
+  Int16=16 Int24=17 Int32=18 Float32=19 Float64=20
+  Int32LSB16=24 Int32LSB18=25 Int32LSB20=26 Int32LSB24=27
+```
+
+and three DSD representations:
+
+```text
+DSDInt8LSB1=32
+DSDInt8MSB1=33
+DSDInt8NER8=40
+```
+
+The basic integer representations use their declared 2/3/4-byte signed
+container and byte order. The Int32 16/18/20/24 variants are handled as
+right-aligned signed samples in a four-byte sign-extended container.
+
+DSD is not a PCM representation and is deliberately rejected by this
+successor. It is not reinterpreted as PCM merely to claim a larger support
+matrix.
+
+#### v0.36 transport implementation
+
+New deterministic helper:
+
+```text
+src/SampleFormatAdapter.h
+src/SampleFormatAdapter.cpp
+src/InlineEqSampleFormatProbe.cpp
+```
+
+The helper provides one immutable descriptor containing:
+
+- ASIO sample type;
+- signed-integer / Float32 / Float64 encoding;
+- little/big endian;
+- bytes per sample;
+- valid integer bits;
+- right-aligned flag.
+
+The accepted v0.35 selected-pair shadow bridge was generalized in v0.36:
+
+- selected shadow buffers are raw 64-byte-aligned byte storage;
+- allocation size is `bufferFrames * bytesPerSample`;
+- bypass and stale-rate fail-safe copy exact raw bytes;
+- backend-clear and publication diagnostics use the resolved raw byte count;
+- DSP commit decodes each selected PCM sample to double, uses the unchanged
+  preamp/prepared-biquad path, then encodes back to the original ASIO PCM type;
+- RuntimeStatus reports the actual selected sample type instead of hard-coding
+  18;
+- both selected channels must currently expose the same ASIO sample type;
+- unsupported/DSD/mixed selected-pair formats fail closed during non-realtime
+  preparation.
+
+No callback allocation, locks, waits, I/O, logging, GUI work, coefficient
+construction, FIFO or transport buffering was added.
+
+#### Deterministic acceptance probe
+
+`InlineEqSampleFormatProbe` compile-time asserts the enum numeric values
+against the owner's actual pinned SDK and tests all eighteen PCM descriptors,
+round trips, explicit endian/alignment byte vectors, integer saturation, float
+range policy, DSD fail-closed behavior and non-finite float sanitization.
+
+Expected markers:
+
+```text
+SAMPLE_FORMAT_ENUM_CONTRACT=PASS
+SAMPLE_FORMAT_PCM_DESCRIPTOR_TESTS=PASS
+SAMPLE_FORMAT_PCM_ROUNDTRIP_TESTS=PASS
+SAMPLE_FORMAT_ENDIAN_LAYOUT_TESTS=PASS
+SAMPLE_FORMAT_RANGE_POLICY_TESTS=PASS
+SAMPLE_FORMAT_DSD_FAIL_CLOSED=PASS
+SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
+SAMPLE_FORMAT_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ADAPTER_TESTS=PASS
+SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+```
+
+The v0.36 proxy output and module-definition identity are
+`InlineEqAsioProxyV036`. Its registration exports and local
+register/unregister scripts remain fail-closed. No live-substitution tool is
+created until a successful owner build supplies an exact v0.36 byte count and
+SHA256.
+
+Canonical contract:
+
+```text
+docs/sample-format-compatibility-v1.md
+```
+
+**Confirmed source audit:** after the v0.36 transport patch,
+`YamahaA1InlineEQProxy.cpp` contains no remaining
+`ASIOSTInt32LSB` requirement, `std::int32_t*` selected-buffer cast,
+`sizeof(std::int32_t)` selected-buffer sizing or `doubleToInt32` transport
+helper. The selected path is driven by `outputSampleFormat_` and
+`shadowBufferBytes_`.
+
+**Unknown until owner build:** MSVC compilation and all deterministic probe
+results against the pinned local SDK.
+
+**Unknown until live substitution:** v0.36 Yamaha 96-kHz/64-sample realtime
+margin and behavioral regression.
+
+**Unknown until another backend is available:** real-driver behavior for any
+non-Int32LSB PCM representation. Offline conversion tests are not sufficient
+to claim universal ASIO-device support.
+
+**Current single frontier:** clean owner build of v0.36 with:
+
+```powershell
+.\production\phase5-sample-format-v0.36\build.ps1 `
+    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+```
+
+Do not alter the accepted v0.35 registration before this build.
