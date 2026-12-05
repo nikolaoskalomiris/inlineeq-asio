@@ -1,12 +1,12 @@
 # Headroom / clipping claim contract v1
 
-Status: **v0.38 deterministic build PASS; bounded Yamaha live regression pending**
+Status: **v0.38 accepted canonical; Phase 5 step 4 complete**
 
 Date: 2026-12-05
 
-Phase 5 step 3 is closed and accepted v0.37 is canonical. The v0.38 clean
-build passed and the exact successor artifact is pinned. It remains a controlled
-candidate until the bounded Yamaha live regression closes.
+Phase 5 step 3 is closed. The v0.38 clean build and bounded Yamaha live
+regression both passed, and the exact 89BBB5... artifact is now the accepted
+canonical development runtime. v0.37 is the immediate rollback target.
 
 ## Purpose
 
@@ -215,10 +215,11 @@ production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/
 InlineEqAsioProxyV038.dll
 ~~~
 
-Accepted v0.37 remains registered during the build.
+Accepted v0.37 remained registered during the build. After the bounded live
+regression passed, the exact pinned v0.38 artifact became canonical.
 
-If v0.38 later becomes canonical, subsequent source development must fork a
-new successor rather than rebuild its registered output path.
+Subsequent source development must fork a new successor rather than rebuild the
+registered v0.38 output path.
 
 ## Acceptance boundary
 
@@ -226,10 +227,21 @@ The clean v0.38 build proved the claim constants, probe markers and UI wording
 are coherent while inherited DSP behavior remained covered by the existing
 deterministic gates.
 
-Because the proxy artifact identity changed, one bounded Yamaha 96 kHz /
-64-sample regression remains required before canonical promotion. The controlled
-live tools pin accepted v0.37 and candidate v0.38 by exact byte count/SHA-256,
-and registration remains limited to reviewed x64 `InprocServer32`
-substitution.
+The bounded Yamaha Steinberg USB ASIO regression at 96 kHz / 64 samples then
+passed with sample type 18, `EQUALIZER_APO_RBJ_Q`, zero deadline misses,
+clean audio, correct control-panel behavior, clean stop/dispose and zero
+callback-bridge faults.
+
+The owner explicitly confirmed that the headroom display already existed in
+earlier builds. v0.38 therefore represents a claim/terminology correction, not
+a new headroom feature or DSP algorithm.
+
+The accepted canonical artifact is:
+
+~~~text
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+~~~
 
 No true-peak implementation is added in v0.38.
