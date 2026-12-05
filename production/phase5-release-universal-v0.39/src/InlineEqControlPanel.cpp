@@ -82,6 +82,8 @@ constexpr int kEditFrequency = 1203;
 constexpr int kEditGain = 1204;
 constexpr int kEditQ = 1205;
 constexpr int kButtonUpdateBand = 1206;
+constexpr int kButtonAddBand = 1207;
+constexpr int kButtonRemoveBand = 1208;
 constexpr int kEditPreamp = 1210;
 constexpr int kButtonUpdatePreamp = 1211;
 
@@ -149,6 +151,8 @@ struct App
     HWND gainEdit = nullptr;
     HWND qEdit = nullptr;
     HWND updateBandButton = nullptr;
+    HWND addBandButton = nullptr;
+    HWND removeBandButton = nullptr;
     HWND preampEdit = nullptr;
     HWND updatePreampButton = nullptr;
     HWND plotWindow = nullptr;
@@ -2400,6 +2404,8 @@ void installThemeSubclasses(
         app.listenButton,
         app.publishPresetButton,
         app.updateBandButton,
+        app.addBandButton,
+        app.removeBandButton,
         app.updatePreampButton
     };
 
@@ -4519,8 +4525,31 @@ InlineEqPreset::FilterType filterTypeFromIndex(
 
 void updateBandEditors(App& app)
 {
-    if (!app.presetModel.loaded() ||
-        app.presetModel.working().filters.empty())
+    const bool loaded =
+        app.presetModel.loaded();
+
+    const std::size_t filterCount =
+        loaded
+            ? app.presetModel.working().filters.size()
+            : 0u;
+
+    EnableWindow(
+        app.addBandButton,
+        loaded &&
+                filterCount <
+                    InlineEqFilterCapacity::kMaxFilterCount
+            ? TRUE
+            : FALSE);
+
+    EnableWindow(
+        app.removeBandButton,
+        loaded &&
+                filterCount > 0u
+            ? TRUE
+            : FALSE);
+
+    if (!loaded ||
+        filterCount == 0u)
     {
         EnableWindow(
             app.updateBandButton,
@@ -5653,6 +5682,56 @@ void resetPresetEdits(App& app)
 {
     if (!app.presetModel.resetToBaseline())
         return;
+
+    refreshFilterList(app);
+    updateBandEditors(app);
+    updatePresetSummary(app);
+    refreshPresetAnalysis(app, true);
+    schedulePreview(app);
+}
+
+void addBand(App& app)
+{
+    std::string error;
+
+    if (!app.presetModel.addFilter(
+            error))
+    {
+        if (!error.empty())
+        {
+            MessageBoxA(
+                app.window,
+                error.c_str(),
+                "InlineEQ add band",
+                MB_OK | MB_ICONWARNING);
+        }
+        return;
+    }
+
+    refreshFilterList(app);
+    updateBandEditors(app);
+    updatePresetSummary(app);
+    refreshPresetAnalysis(app, true);
+    schedulePreview(app);
+}
+
+void removeBand(App& app)
+{
+    std::string error;
+
+    if (!app.presetModel.removeSelectedFilter(
+            error))
+    {
+        if (!error.empty())
+        {
+            MessageBoxA(
+                app.window,
+                error.c_str(),
+                "InlineEQ remove band",
+                MB_OK | MB_ICONWARNING);
+        }
+        return;
+    }
 
     refreshFilterList(app);
     updateBandEditors(app);
@@ -7218,6 +7297,23 @@ void layoutControls(
         22;
 
     constexpr int editorTop = 264;
+
+    moveControlDip(
+        app.addBandButton,
+        dpi,
+        margin,
+        editorTop - 28,
+        88,
+        24);
+
+    moveControlDip(
+        app.removeBandButton,
+        dpi,
+        margin + 98,
+        editorTop - 28,
+        104,
+        24);
+
     const int filterBottom =
         bandLabelY -
         12;
@@ -8021,6 +8117,44 @@ LRESULT CALLBACK windowProc(
                         kButtonUpdateBand)),
                 instance);
 
+        app->addBandButton =
+            createControl(
+                0,
+                L"BUTTON",
+                L"Add band",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    WS_TABSTOP |
+                    BS_PUSHBUTTON,
+                20,
+                238,
+                88,
+                24,
+                window,
+                reinterpret_cast<HMENU>(
+                    static_cast<INT_PTR>(
+                        kButtonAddBand)),
+                instance);
+
+        app->removeBandButton =
+            createControl(
+                0,
+                L"BUTTON",
+                L"Remove band",
+                WS_CHILD |
+                    WS_VISIBLE |
+                    WS_TABSTOP |
+                    BS_PUSHBUTTON,
+                118,
+                238,
+                104,
+                24,
+                window,
+                reinterpret_cast<HMENU>(
+                    static_cast<INT_PTR>(
+                        kButtonRemoveBand)),
+                instance);
+
         app->preampLabel =
             createControl(
                 0,
@@ -8170,6 +8304,8 @@ LRESULT CALLBACK windowProc(
             app->qLabel,
             app->qEdit,
             app->updateBandButton,
+            app->addBandButton,
+            app->removeBandButton,
             app->preampLabel,
             app->preampEdit,
             app->updatePreampButton,
@@ -8202,6 +8338,14 @@ LRESULT CALLBACK windowProc(
 
         EnableWindow(
             app->savePresetButton,
+            FALSE);
+
+        EnableWindow(
+            app->addBandButton,
+            FALSE);
+
+        EnableWindow(
+            app->removeBandButton,
             FALSE);
 
         EnableWindow(
@@ -8679,6 +8823,24 @@ LRESULT CALLBACK windowProc(
                 BN_CLICKED)
         {
             applyBandEditors(*app);
+            return 0;
+        }
+
+        if (LOWORD(wParam) ==
+                kButtonAddBand &&
+            HIWORD(wParam) ==
+                BN_CLICKED)
+        {
+            addBand(*app);
+            return 0;
+        }
+
+        if (LOWORD(wParam) ==
+                kButtonRemoveBand &&
+            HIWORD(wParam) ==
+                BN_CLICKED)
+        {
+            removeBand(*app);
             return 0;
         }
 
