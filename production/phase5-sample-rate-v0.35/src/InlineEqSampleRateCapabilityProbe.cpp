@@ -94,6 +94,25 @@ std::string utf8(
     return result;
 }
 
+std::string clsidText(
+    REFCLSID clsid)
+{
+    wchar_t text[64]{};
+    const int count =
+        StringFromGUID2(
+            clsid,
+            text,
+            static_cast<int>(
+                sizeof(text) /
+                sizeof(text[0])));
+
+    if (count <= 1)
+        return {};
+
+    return utf8(
+        std::wstring(text));
+}
+
 struct CandidateRate
 {
     long hz;
@@ -139,6 +158,24 @@ int wmain()
         return 20;
     }
 
+    std::cout
+        << "BACKEND_CONFIGURED_NAME="
+        << utf8(
+               selection.configuredName)
+        << "\n"
+        << "BACKEND_REGISTRY_KEY="
+        << utf8(
+               selection.registryKey)
+        << "\n"
+        << "BACKEND_DESCRIPTION="
+        << utf8(
+               selection.description)
+        << "\n"
+        << "BACKEND_CLSID="
+        << clsidText(
+               selection.clsid)
+        << "\n";
+
     InlineEqBackendInstanceGuard::Guard guard;
     std::string guardError;
     if (!guard.tryAcquire(
@@ -151,18 +188,24 @@ int wmain()
         return 21;
     }
 
+    // Use the conventional single-threaded apartment used by common
+    // Windows ASIO hosts. The production proxy tolerates a pre-existing STA
+    // host apartment via RPC_E_CHANGED_MODE; this standalone probe must not
+    // force MTA because some vendor ASIO COM classes reject their ASIO
+    // interface when activated from MTA.
     const HRESULT coRc =
-        CoInitializeEx(
-            nullptr,
-            COINIT_MULTITHREADED);
+        CoInitialize(
+            nullptr);
+
+    std::cout
+        << "SAMPLE_RATE_CAPABILITY_COM_APARTMENT=STA\n"
+        << "SAMPLE_RATE_CAPABILITY_COM_INIT_HRESULT="
+        << static_cast<unsigned long>(
+               coRc)
+        << "\n";
 
     if (FAILED(coRc))
     {
-        std::cerr
-            << "SAMPLE_RATE_CAPABILITY_COM_INIT_HRESULT="
-            << static_cast<unsigned long>(
-                   coRc)
-            << "\n";
         return 22;
     }
 
@@ -210,7 +253,21 @@ int wmain()
             << "SAMPLE_RATE_CAPABILITY_CREATE_HRESULT="
             << static_cast<unsigned long>(
                    createRc)
+            << "\n"
+            << "SAMPLE_RATE_CAPABILITY_CREATE_HRESULT_HEX=0x"
+            << std::hex
+            << std::uppercase
+            << static_cast<unsigned long>(
+                   createRc)
+            << std::dec
             << "\n";
+
+        if (createRc == E_NOINTERFACE)
+        {
+            std::cerr
+                << "SAMPLE_RATE_CAPABILITY_CREATE_CLASSIFICATION=E_NOINTERFACE\n";
+        }
+
         DestroyWindow(owner);
         CoUninitialize();
         return 24;
@@ -239,18 +296,6 @@ int wmain()
         driverName);
 
     std::cout
-        << "BACKEND_CONFIGURED_NAME="
-        << utf8(
-               selection.configuredName)
-        << "\n"
-        << "BACKEND_REGISTRY_KEY="
-        << utf8(
-               selection.registryKey)
-        << "\n"
-        << "BACKEND_DESCRIPTION="
-        << utf8(
-               selection.description)
-        << "\n"
         << "BACKEND_DRIVER_NAME="
         << driverName
         << "\n";
