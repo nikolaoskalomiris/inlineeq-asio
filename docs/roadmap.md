@@ -213,10 +213,13 @@ Required sequence:
    v0.37/v0.38 callback source is unchanged and v0.38 observed zero deadline
    misses through 567762 callbacks. No repeated broad qualification is required.
 6. **Active:** remove remaining product-specific preset assumptions before
-   packaging. The isolated v0.39 successor adds variable 0..64 active filters
-   with fixed realtime capacity, Preview protocol v2, durable committed-preset
-   persistence, neutral zero-band startup fallback, source-faithful Oratory
-   preset availability and Add/Remove Band editor controls.
+   packaging. The isolated v0.39 successor now implements variable 0..64 active
+   filters with fixed realtime capacity, Preview protocol v2, durable
+   committed-preset persistence, neutral zero-band startup fallback,
+   source-faithful Oratory preset availability and Add/Remove Band editor
+   controls. Runtime source review is complete; original InlineEQ icon/version
+   resources must be integrated before the first owner build so accepted binary
+   identities are not immediately invalidated by branding.
 7. **Pending after v0.39 acceptance:** document unsupported
    backend/rate/buffer-size/sample-format/filter-capacity behavior explicitly,
    freeze the final payload, then implement/test the NSIS installer.
