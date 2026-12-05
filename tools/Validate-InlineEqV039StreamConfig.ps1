@@ -230,47 +230,51 @@ if ($preparedLine -match '\bsourceFnv1a64=([0-9A-Fa-f]{16})\b') {
 $currentFilterCount = $null
 $filterCountEvidence = $null
 
-$livePublishMatches =
-    Get-Content -LiteralPath $LogPath |
-    Select-String -SimpleMatch 'live preset published path='
-
-foreach ($match in $livePublishMatches) {
-    $line = $match.Line
-
-    if ($line -notmatch '\bfilters=([0-9]+)\b') {
-        continue
-    }
-    $candidateFilterCount = [int]$matches[1]
-
-    if ($line -notmatch '\bsourceFnv1a64=([0-9A-Fa-f]{16})\b') {
-        continue
-    }
-    $candidateSourceFnv = [Convert]::ToUInt64($matches[1],16)
-
-    if ($candidateSourceFnv -ne $activeSourceFnv) {
-        continue
-    }
-
-    $candidateGeneration = $null
-    if ($line -match '\bgeneration=([0-9]+)\b') {
-        $candidateGeneration = [UInt64]::Parse($matches[1],$culture)
-    }
-
-    $currentFilterCount = $candidateFilterCount
-    $filterCountEvidence = 'LIVE_APPLY_SOURCE_IDENTITY'
-
-    if ($null -ne $candidateGeneration -and
-        $candidateGeneration -eq $activeGeneration) {
-        $filterCountEvidence = 'LIVE_APPLY_GENERATION_AND_SOURCE_IDENTITY'
-    }
-}
-
-if ($null -eq $currentFilterCount -and
-    $null -ne $startupFilterCount -and
+# Prefer the latest matching startup/prepared identity. A restarted process can
+# legitimately reuse the same source hash as a prior session's live Apply, and
+# the append-only log still contains that older publication record.
+if ($null -ne $startupFilterCount -and
     $null -ne $startupSourceFnv -and
     $startupSourceFnv -eq $activeSourceFnv) {
     $currentFilterCount = $startupFilterCount
     $filterCountEvidence = 'STARTUP_SOURCE_IDENTITY'
+}
+
+if ($null -eq $currentFilterCount) {
+    $livePublishMatches =
+        Get-Content -LiteralPath $LogPath |
+        Select-String -SimpleMatch 'live preset published path='
+
+    foreach ($match in $livePublishMatches) {
+        $line = $match.Line
+
+        if ($line -notmatch '\bfilters=([0-9]+)\b') {
+            continue
+        }
+        $candidateFilterCount = [int]$matches[1]
+
+        if ($line -notmatch '\bsourceFnv1a64=([0-9A-Fa-f]{16})\b') {
+            continue
+        }
+        $candidateSourceFnv = [Convert]::ToUInt64($matches[1],16)
+
+        if ($candidateSourceFnv -ne $activeSourceFnv) {
+            continue
+        }
+
+        $candidateGeneration = $null
+        if ($line -match '\bgeneration=([0-9]+)\b') {
+            $candidateGeneration = [UInt64]::Parse($matches[1],$culture)
+        }
+
+        $currentFilterCount = $candidateFilterCount
+        $filterCountEvidence = 'LIVE_APPLY_SOURCE_IDENTITY'
+
+        if ($null -ne $candidateGeneration -and
+            $candidateGeneration -eq $activeGeneration) {
+            $filterCountEvidence = 'LIVE_APPLY_GENERATION_AND_SOURCE_IDENTITY'
+        }
+    }
 }
 
 if ($ExpectedFilterCount -ge 0) {
