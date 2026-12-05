@@ -15304,10 +15304,24 @@ development DLL byte-identical and present, and left zero transaction residue.
 Evidence:
 `docs/evidence/2026-12-05-phase4-recognized-manual-migration.md`.
 
-**Current single frontier:** run the final bounded fail-closed ownership matrix
-against the installed release: unexpected non-owned Program Files content,
-unexpected Registry32 InlineEQ registration, and incoherent/unknown canonical
-registration ownership. Require setup exit 40, no mutation of the accepted
-installed release or user state, canonical restoration after each synthetic
-case, and zero transaction residue. If those pass, perform the final release
-matrix review and merge PR #1 into `main`.
+### Phase 4 ownership fail-closed matrix passed
+
+The accepted setup was tested against three synthetic ambiguity cases:
+
+- unexpected non-owned Program Files content;
+- unexpected InlineEQ registration in Registry32;
+- installed Registry64 CLSID redirected outside installer ownership.
+
+Each returned exit 40, preserved the synthetic ambiguous state rather than
+silently adopting/deleting it, preserved accepted files/ARP/shortcut/user state,
+and returned to canonical zero-residue state after the synthetic condition was
+removed.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-ownership-fail-closed-matrix.md`.
+
+**Current single frontier:** perform the final release consistency review
+against `docs/installer-lifecycle-v1.md`, the complete evidence chain and the
+exact accepted setup/source identities. If no release-critical acceptance gap
+remains, mark Phase 4 accepted, merge PR #1 into `main`, verify `main`, then
+delete the temporary release branch.
