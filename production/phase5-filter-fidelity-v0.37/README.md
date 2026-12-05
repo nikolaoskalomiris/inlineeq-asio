@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.37 filter-fidelity successor
 
-Status: **build-only successor source; first owner build exposed/fixed Windows `near` macro collision; clean rebuild pending**
+Status: **owner clean rebuild PASS; controlled Yamaha live-equivalence gate pending**
 
 v0.37 is forked from the accepted canonical v0.36 PCM runtime. It exists in a
 distinct tree, build directory and DLL identity so the registered v0.36
@@ -15,13 +15,14 @@ bytes 261120
 SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ~~~
 
-v0.37 output before owner build:
+Pinned owner-built v0.37 candidate:
 
 ~~~text
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
 production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
-bytes UNKNOWN
-SHA256 UNKNOWN
-registration disabled
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+registration disabled except controlled InprocServer32 substitution
 ~~~
 
 ## Scope
@@ -198,22 +199,27 @@ The linked DLL from the failed build is **not** a candidate and must not be
 pinned or substituted because the complete deterministic build gate did not
 finish.
 
-## Owner build
+## Successful owner rebuild
 
-Close Potato/DAWs/other ASIO hosts so inherited named-object probes run in
-isolation. Leave accepted v0.36 registered; do not rollback or switch it.
+The corrected clean rebuild from
+`98522d404005ac7fc84bb3c44081614b3b62ba24` passed every inherited v0.36
+gate plus every filter-fidelity gate and completed with `Build succeeded.`.
 
-From repository root:
+Pinned identity:
 
-~~~powershell
-.\production\phase5-filter-fidelity-v0.37\build.ps1 `
-    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+~~~text
+InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ~~~
 
-Required new PASS markers are listed above.
+Controlled live tooling:
 
-After a successful build, capture exact v0.37 DLL bytes/SHA256 before any
-controlled live substitution is authored.
+~~~text
+../../tools/Switch-InlineEqV037Candidate.ps1
+../../tools/Validate-InlineEqV037StreamConfig.ps1
+../../tools/Validate-InlineEqV037Shutdown.ps1
+~~~
 
 ## Acceptance boundary
 
