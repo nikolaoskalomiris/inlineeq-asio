@@ -1,5 +1,5 @@
-LIBRARY InlineEqAsioProxyV038
-DESCRIPTION 'InlineEQ ASIO headroom-claim successor v0.38'
+LIBRARY InlineEqAsioProxyV039
+DESCRIPTION 'InlineEQ ASIO release-universality successor v0.39'
 EXPORTS
     DllGetClassObject
     DllCanUnloadNow
