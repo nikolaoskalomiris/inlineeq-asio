@@ -1461,25 +1461,23 @@ Owner live inspection/behavior acceptance:
 **Result:** Phase 3 is complete.
 
 
-#### Phase 4 installer/lifecycle contract v1 complete
+#### Phase 4 installer/lifecycle contract v1 complete; authoring-tool decision superseded
 
 Canonical design:
 `docs/installer-lifecycle-v1.md`.
 
-Selected technical direction:
+The earlier WiX/MSI authoring direction was superseded after the owner required
+a release path with no mandatory paid installer/signing dependency.
+
+Current selected direction:
 
 ```text
-WiX Toolset v7
-standalone x64 per-machine MSI
-no Burn bootstrapper for v1
-direct MSI registry authoring; no regsvr32/SelfReg
-major upgrade schedule afterInstallInitialize
-```
-
-Stable UpgradeCode:
-
-```text
-{6FC8F889-B702-5B13-BAD3-42DCE016E776}
+NSIS 3.13
+Modern UI 2
+standalone unsigned x64 setup EXE
+per-machine/admin
+direct Registry64 ASIO/COM authoring
+explicit staged upgrade/rollback
 ```
 
 The installer owns Program Files payload and 64-bit canonical ASIO/COM
@@ -1490,11 +1488,9 @@ remain user-owned and are preserved.
 Equalizer APO / Voicemeeter state is not modified automatically in installer
 v1.
 
-WiX v7's current OSMF/EULA requires explicit owner acceptance before its build
-tool is downloaded/used.
-
-**Deferred:** final payload identity capture waits until the generic runtime
-successor and broader validation are complete.
+**Deferred:** final payload identity capture and installer implementation wait
+for the active v0.39 release-universality successor to pass its build and
+bounded live acceptance gate.
 
 
 #### Generic callback-completion bridge v1 model gate active
