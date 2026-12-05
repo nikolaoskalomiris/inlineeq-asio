@@ -44,6 +44,18 @@ function Invoke-UninstallTransaction {
     {
         New-Item -ItemType Directory -Path $tombstone -Force | Out-Null
 
+        # The release manifest is installer-owned but cannot include its own
+        # hash in manifest.files. Move it explicitly so successful uninstall
+        # leaves only the generated uninstaller for NSIS to delete afterward.
+        $manifestSource = Join-Path $installRoot 'InlineEqReleaseManifest.json'
+        $manifestDestination = Join-Path $tombstone 'InlineEqReleaseManifest.json'
+        Move-Item -LiteralPath $manifestSource -Destination $manifestDestination -ErrorAction Stop
+        $moved.Add([pscustomobject]@{
+            Source = $manifestSource
+            Destination = $manifestDestination
+        })
+        Write-InstallerLog 'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS'
+
         foreach ($entry in @($manifest.files))
         {
             $relative = ([string]$entry.path).Replace('/', '\')
