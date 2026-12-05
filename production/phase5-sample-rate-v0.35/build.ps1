@@ -394,7 +394,9 @@ Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 if (-not $proxySourceText.Contains('callback publication telemetry') -or
     -not $proxySourceText.Contains('callbackEqChangedBlocks_') -or
     -not $proxySourceText.Contains('callbackReturnCommitNow_') -or
-    -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_')) {
+    -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_') -or
+    -not $proxySourceText.Contains('callbackBackendPreCommitNonzeroBlocks_') -or
+    -not $proxySourceText.Contains('callbackShadowPostActiveCommitNonzeroBlocks_')) {
     throw 'v0.35 callback publication diagnostic source gate failed.'
 }
 Write-Host 'CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS' -ForegroundColor Green
