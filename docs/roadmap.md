@@ -131,16 +131,19 @@ contract gate is closed.
 
 ## Phase 4 - Installer / lifecycle
 
-Status: **Design complete; implementation deferred until Phase 5 release-runtime hardening completes**
+Status: **NSIS design complete; implementation follows final release-runtime acceptance**
 
 The lifecycle/ownership contract is defined in
 `docs/installer-lifecycle-v1.md`.
 
-Do not pin a final installer payload or write packaging code around the current
-Phase 3 proxy because the generic callback-completion defect is intentionally
-being fixed first. The contract must preserve the exact
-accepted Phase 3 runtime proxy and stable control-panel identities, define
-upgrade/rollback behavior, and prevent stale/duplicate ASIO registrations.
+Do not pin the final installer payload until the active v0.39 universality
+successor is either accepted or rejected. The callback-completion, sample-rate,
+sample-format, filter-fidelity and headroom gates are already complete.
+
+Release v1 uses NSIS 3.13 + Modern UI 2 as an unsigned standalone x64 setup EXE,
+with direct 64-bit ASIO/COM registry authoring and explicit staged rollback.
+The contract must preserve exact reviewed payload identities and prevent
+stale/duplicate ASIO registrations.
 
 Required work:
 
@@ -204,17 +207,19 @@ Required sequence:
 4. **Complete:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
-5. **Active:** UR22mkII/Yamaha release-runtime hardening by targeted evidence,
-   not repeated qualification. The accepted runtime is already extensively
-   validated. Investigate only reproducible performance/runtime issues; current
-   callback maximum telemetry is whole forwarded-callback wall time rather than
-   DSP-only time. Additional real ASIO-device validation remains valuable but
-   is deferred until another device is physically available.
-6. Add/perfect per-device preset/output-pair persistence when multi-device
-   evidence makes the required semantics concrete; do not invent hardware
-   behavior from Yamaha alone.
-7. Document unsupported backend/rate/buffer-size/sample-format behavior
-   explicitly before packaging.
+5. **Complete for current evidence:** UR22mkII/Yamaha runtime hardening by
+   targeted evidence. The 536-us v0.38 maximum is confirmed to measure the
+   complete forwarded host callback interval rather than EQ-only CPU time;
+   v0.37/v0.38 callback source is unchanged and v0.38 observed zero deadline
+   misses through 567762 callbacks. No repeated broad qualification is required.
+6. **Active:** remove remaining product-specific preset assumptions before
+   packaging. The isolated v0.39 successor adds variable 0..64 active filters
+   with fixed realtime capacity, Preview protocol v2, durable committed-preset
+   persistence, neutral zero-band startup fallback, source-faithful Oratory
+   preset availability and Add/Remove Band editor controls.
+7. **Pending after v0.39 acceptance:** document unsupported
+   backend/rate/buffer-size/sample-format/filter-capacity behavior explicitly,
+   freeze the final payload, then implement/test the NSIS installer.
 
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
@@ -236,6 +241,9 @@ Oratory remote-catalog/source policy:
 
 Installer implementation contract:
 `docs/installer-lifecycle-v1.md` (NSIS 3.13, unsigned setup EXE).
+
+Release-universality successor:
+`docs/v0.39-release-universality-v1.md`.
 
 #### v0.35 stream-configuration successor
 
