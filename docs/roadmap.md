@@ -1712,9 +1712,17 @@ post-test canonical registration audit PASS
 temporary transaction residue none
 ~~~
 
-**Active gate:** prepare a backed-up pristine InlineEQ-only baseline with
-`tools/Prepare-InlineEqInstallerCleanBaseline.ps1 -PristineUserState`, require
-the absent-registration audit to pass, then run the first fresh installation.
-Yamaha/Steinberg and Voicemeeter must remain installed and untouched. Continue
-through repair, uninstall/reinstall, preserved-user-state and injected rollback
-cases only after the fresh-install gate closes.
+The pristine InlineEQ-only baseline and first silent fresh installation are now
+accepted. The install returned 0, all immutable installed bytes matched, the
+generated uninstaller matched its ARP identity, Registry64 was canonical,
+Registry32 empty, the shortcut/ARP state correct, user state remained pristine,
+seven valid third-party ASIO backends were detected, and no transaction residue
+remained.
+
+**Active gate:** first installed control-panel/runtime launch. Select Yamaha
+Steinberg USB ASIO from absent HKCU state without applying a preset, verify
+backend persistence only, then start Voicemeeter through installed
+`InlineEQ ASIO`. Require neutral startup from the Program Files factory preset,
+clean playback and expected Yamaha runtime telemetry. After this closes,
+continue to persisted-preset behavior, repair, uninstall/reinstall and injected
+rollback cases.
