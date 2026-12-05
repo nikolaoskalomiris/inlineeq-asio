@@ -248,7 +248,20 @@ Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
 **Candidate lifecycle boundary:** the Candidate/Rollback script is temporary successor-validation infrastructure. Once the backend-driven successor completes its live acceptance gates, perform an explicit canonical-promotion step: leave that accepted successor registered as the normal InlineEQ runtime, retain v0.33 only as rollback/recovery evidence, and stop requiring Candidate switching for ordinary operation. Future development must use a distinct successor artifact rather than overwrite the registered canonical DLL in place.
 
-**Active bounded subtask:** owner rerun the backend-driven successor build after the compile fix. Qualification no longer requires a Cartesian enumeration of every numeric rate/size pair. For each backend, test representative minimum/maximum/irregular low-latency modes plus regression reference points, while the generic source/tests prove that no InlineEQ rate or buffer whitelist remains.
+**Backend-driven successor clean build — PASS:** owner built commit `838a0b3fad09a340d0c05c1ae7fbec5a3b656c48` with the established Windows/MSVC/ASIO SDK environment. All inherited gates and the new backend-driven stream-configuration gates passed, including `SAMPLE_RATE_BACKEND_DRIVEN_POLICY=PASS`, `SAMPLE_RATE_REALTIME_GATE=PASS`, `SAMPLE_RATE_RECONFIGURATION_MODEL=PASS`, `BUFFER_SIZE_BACKEND_DRIVEN_POLICY=PASS`, `BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS`, `STREAM_CONFIGURATION_QUALIFICATION_REFERENCE_MATRIX=PASS`, `SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS`, `SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS`, `BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS`, `MULTIRATE_HEADROOM_TESTS=PASS` and canonical identity/registration-disabled gates.
+
+Pinned successor candidate:
+
+```text
+InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+source commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+```
+
+The controlled switch tool now pins this exact identity.
+
+**Active bounded subtask:** substitute the pinned backend-driven candidate from accepted v0.33 and run the inherited 96 kHz / 64-sample regression first. If clean, run representative backend-driven configuration checks using actual Yamaha-exposed sizes/rates, including at least one backend extension outside the historical reference lists. Do not promote canonical status until these live gates pass.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 

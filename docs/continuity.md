@@ -13209,3 +13209,78 @@ not the normal runtime. A later development cycle must use a distinct successor
 binary rather than rebuilding the registered canonical DLL in place.
 
 **Current single frontier:** clean owner rebuild after the stale-symbol fix.
+
+
+### v0.35 backend-driven successor clean build passed; candidate pinned
+
+Owner updated to:
+
+```text
+git HEAD 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
+```
+
+and built with the established local ASIO SDK subset:
+
+```text
+C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk
+```
+
+Build environment remained:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+```
+
+The PowerShell parser gate passed for the generalized stream validator and
+backend-driven guided sweep.
+
+Relevant deterministic/build gates passed:
+
+```text
+MULTIRATE_HEADROOM_TESTS=PASS
+CALLBACK_COMPLETION_BRIDGE_MODEL=PASS
+CALLBACK_COMPLETION_STATE_TESTS=PASS
+SAMPLE_RATE_BACKEND_DRIVEN_POLICY=PASS
+SAMPLE_RATE_REALTIME_GATE=PASS
+SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_BACKEND_DRIVEN_POLICY=PASS
+BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
+STREAM_CONFIGURATION_QUALIFICATION_REFERENCE_MATRIX=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
+SAMPLE_RATE_CAPABILITY_PROBE_BUILT=PASS
+BUFFER_SIZE_CAPABILITY_PROBE_BUILT=PASS
+SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS
+SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
+CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+CANONICAL_ASIO_IDENTITY_SOURCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+Build result:
+
+```text
+Build succeeded.
+```
+
+Pinned backend-driven successor candidate:
+
+```text
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+```
+
+`tools/Switch-InlineEqV035Candidate.ps1` now requires this exact candidate
+identity while retaining accepted v0.33 as rollback.
+
+**Current single frontier:** with all ASIO users closed, substitute this exact
+candidate from the accepted v0.33 registration. Re-open the inherited Yamaha
+96 kHz / 64-sample topology and require clean audio, EQ/Listen/Apply/Hardware
+Panel behavior, exact RuntimeStatus values and zero deadline misses. If that
+baseline passes, continue representative backend-driven rate/buffer checks.
+Canonical promotion remains after live acceptance, not before.
