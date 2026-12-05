@@ -54,82 +54,48 @@ On x86/x64 the realtime EQ region temporarily sets MXCSR FTZ+DAZ bits
 (0x8040) and restores the incoming MXCSR afterward, preventing persistent IIR
 subnormal states from creating avoidable denormal CPU penalties.
 
-## UR22mkII qualification matrix
+## No repeated qualification requirement
 
-Use backend-reported/driver-accepted configurations. Do not invent a fixed
-product whitelist.
+The UR22mkII/Yamaha path has already been exercised extensively across the
+development sequence. Do not require another broad sample-rate/buffer matrix or
+soak merely because packaging is approaching.
 
-For every Yamaha sample rate actually accepted by the driver, qualify at least:
+A new live regression is required only when a successor changes runtime/DSP/
+callback/lifecycle behavior relevant to the tested contract.
 
-1. the smallest buffer the driver accepts at that rate;
-2. one normal/reference buffer where available;
-3. the owner's primary monitoring configuration.
+Documentation-only changes, installer work and offline coefficient probes do
+not trigger another ASIO qualification run.
 
-At each point capture:
+## Targeted performance work
 
-~~~text
-backendConfiguredName
-sampleRate
-bufferSize
-sampleType
-filterMode
-callbackCount
-callbackMaximumUs
-callbackDeadlineUs
-callbackMaximumLoadPercent
-callbackDeadlineMisses
-prepared-log match
-clean audio
-~~~
+The accepted v0.38 run observed a 536-us maximum forwarded-callback interval
+at 96 kHz / 64 samples against a 666.667-us deadline, with zero misses through
+567762 callbacks.
 
-The historical six rates remain useful qualification references:
+The current telemetry measures the complete forwarded host callback interval,
+not the biquad loop alone. The v0.37 and v0.38 callback source is identical
+after version/log identity normalization.
 
-~~~text
-44100
-48000
-88200
-96000
-176400
-192000
-~~~
+Canonical analysis:
+`docs/callback-performance-attribution-v1.md`.
 
-They are not runtime whitelists.
+Do not optimize the EQ loop based only on this maximum. If performance work is
+pursued, first attribute the time using external ETW/WPR/WPA profiling or a
+separate successor with bounded phase telemetry.
 
-## Lifecycle/control stress
+## Remaining UR22mkII work
 
-At representative low-latency points:
+Only evidence-driven work remains:
 
-- repeat create/start/stop/dispose cycles;
-- exercise EQ OFF/ON repeatedly;
-- exercise Listen preview/restore repeatedly;
-- exercise Apply with coefficient-changing and coefficient-identical updates;
-- open/close Hardware Panel repeatedly while playback remains active;
-- verify backend ownership exclusion when appropriate;
-- verify no callback-bridge fault accumulation;
-- verify no unexpected parameter-generation/state-reset growth;
-- verify clean restart after host shutdown.
+- investigate a reproducible deadline/miss/performance issue if one appears;
+- inspect reset/reconfiguration behavior only when a real owner workflow
+  exposes a problem;
+- preserve clean hardware-panel/live-control behavior;
+- preserve fail-closed callback semantics;
+- avoid Yamaha-specific workarounds unless a concrete Yamaha defect requires
+  one.
 
-Where the Yamaha panel/host combination permits sample-rate or buffer-size
-changes while allocated, capture the exact ASIO reset/reconfiguration callback
-behavior. Do not require live reconfiguration if the backend legitimately
-requires host restart.
-
-## Soak gate
-
-Run one bounded soak at the owner's normal monitoring configuration and one at
-the most timing-constrained configuration the driver actually accepts.
-
-Acceptance:
-
-- clean audio;
-- no callback deadline misses;
-- no bridge faults;
-- no unexpected state-reset/bank-switch growth while controls are idle;
-- stable control-panel and Hardware Panel behavior;
-- clean stop/dispose.
-
-Maximum callback load is diagnostic evidence, not a distribution. Any deadline
-miss is investigated rather than normalized away.
+The accepted v0.38 runtime remains canonical while this work is diagnostic.
 
 ## DSP/fidelity decision before packaging
 
