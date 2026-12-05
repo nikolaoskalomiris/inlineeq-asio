@@ -375,10 +375,21 @@ foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_'
 
 Write-Host 'SUCCESSOR_LEGACY_BOOLEAN_BRIDGE_ABSENT=PASS' -ForegroundColor Green
 
-if (-not $proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kHz')) {
-    throw 'Initial v0.35 discovery successor must retain the exact 96 kHz runtime gate until capability evidence is reviewed.'
+if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kHz')) {
+    throw 'v0.35 runtime still contains the obsolete exact-96-kHz gate.'
 }
-Write-Host 'SAMPLE_RATE_RUNTIME_STILL_96K_ONLY=PASS' -ForegroundColor Green
+if (-not $proxySourceText.Contains('normalizeTargetSampleRate') -or
+    -not $proxySourceText.Contains('ASE_NoClock')) {
+    throw 'v0.35 multi-rate target policy is not wired into proxy capability/runtime gates.'
+}
+Write-Host 'SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS' -ForegroundColor Green
+
+if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange') -or
+    -not $proxySourceText.Contains('callbackStaleRateBypassedBlocks_') -or
+    -not $proxySourceText.Contains('processingTokenStillValid')) {
+    throw 'v0.35 stale-rate fail-safe source gate failed.'
+}
+Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
     throw 'v0.35 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
