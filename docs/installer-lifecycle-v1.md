@@ -762,15 +762,22 @@ Canonical evidence:
 `docs/evidence/2026-12-05-phase4-fresh-install.md`.
 
 The first-launch/runtime, active guards, repair, uninstall/reinstall,
-manual-canonical migration, rollback injection and ambiguity fail-closed gates
-are now closed in `docs/evidence/`.
+manual-canonical migration, rollback injection, ambiguity fail-closed,
+running-executable, missing/corrupt-manifest, recognized-legacy and synthetic
+downgrade-policy gates are now closed in `docs/evidence/`.
 
-**Current single gate:** close the remaining literal first-release matrix rows
-that are feasible on the owner machine without fabricating a successor release:
-running installer-owned executable exclusion; repair/uninstall with missing or
-corrupt installed manifest; recognized legacy Phase1 migration; and synthetic
-downgrade-policy control flow. A true upgrade-success / cross-version rollback
-test is deferred to the first real post-v0.39 release. The no-ASIO-backend
-warning path requires an environment with no third-party ASIO registrations and
-must not be simulated by deleting/renaming the owner's Yamaha/other driver
-registrations.
+The final owner-machine lifecycle sequence is recorded in
+`docs/evidence/2026-12-05-phase4-final-v039-lifecycle-rows.md`.
+
+Two acceptance-matrix rows remain explicitly deferred rather than failed:
+
+- **Upgrade success / cross-version rollback:** requires the first genuine
+  post-v0.39 release. A fabricated 0.40 payload would not validate a real
+  upgrade.
+- **No ASIO backend installed:** requires a clean environment/VM with zero
+  third-party ASIO registrations. Do not delete or rename vendor registrations
+  on the owner's machine to manufacture this condition.
+
+The v0.39-testable installer lifecycle is therefore closed. The next gate is a
+final source/evidence review followed by merge of PR #1 to `main` if that
+review remains clean.

@@ -15331,10 +15331,38 @@ registration and Yamaha/Oratory user state.
 Evidence:
 `docs/evidence/2026-12-05-phase4-running-executable-and-manifest-repair.md`.
 
-**Current single frontier:** close the last feasible literal v0.39 lifecycle
-rows: successful uninstall with a missing installed manifest, recognized legacy
-Phase1 migration, and synthetic downgrade-policy rejection. True upgrade
-success/cross-version rollback is deferred to the first real post-v0.39
-release; the no-third-party-ASIO warning path requires a clean environment and
-must not be manufactured by deleting vendor registrations on the owner's
-machine.
+### Phase 4 final feasible v0.39 lifecycle rows passed
+
+The remaining owner-machine lifecycle checks were completed against the exact
+accepted setup candidate without rebuilding the installer.
+
+Missing-manifest uninstall removed the installer-owned Program Files tree,
+canonical registration and transaction residue while preserving the exact user
+state. The transaction explicitly logged
+`UNINSTALL_OWNERSHIP_LEDGER=PINNED_V039`,
+`UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE`,
+`CANONICAL_REGISTRATION_AUDIT=PASS` and
+`PHASE4_UNINSTALL_TRANSACTION=PASS`.
+
+A controlled legacy-Phase1 registration topology was then created around the
+reviewed v0.39 proxy identity. Setup classified it as `RecognizedLegacy`,
+acquired the registered-proxy file guard, migrated to the canonical Program
+Files release, removed the legacy key, preserved the source DLL byte-identical,
+preserved user state and left zero transaction residue.
+
+Finally, a synthetic installed version 0.40.0 was expressed consistently in the
+release manifest and ARP metadata. Re-running the v0.39 setup returned exit 41
+before mutation with `Downgrade is blocked: installed=0.40.0 requested=0.39.0`.
+The synthetic metadata was then restored and exact files, ARP state, shortcut,
+user state and canonical registration all matched their pre-test fingerprints.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-final-v039-lifecycle-rows.md`.
+
+**Current single frontier:** perform the final source/evidence review and merge
+PR #1 into `main` if it remains clean, then verify the merged head and remove
+the temporary branch. True upgrade-success/cross-version rollback remains
+explicitly deferred to the first genuine post-v0.39 release. The
+zero-third-party-ASIO warning path remains deferred to a clean environment/VM;
+vendor registrations on the owner's machine must not be altered merely to
+manufacture that condition.

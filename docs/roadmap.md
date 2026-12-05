@@ -1774,7 +1774,16 @@ Running installer-owned executable exclusion and installed-manifest repair are
 now accepted. The control panel blocked replacement with exit 31; corrupt and
 missing manifests were repaired exactly with user state preserved.
 
-**Active gate:** close successful uninstall with missing manifest, recognized
-legacy Phase1 migration and synthetic downgrade rejection. Treat real upgrade
-success/cross-version rollback as a successor-release gate, and do not damage
-vendor ASIO registrations merely to create a no-backend test environment.
+Successful uninstall with a missing manifest, controlled recognized-legacy
+Phase1 migration and synthetic downgrade rejection are now accepted. The
+v0.39-testable installer lifecycle is closed with exact user-state preservation,
+canonical registration audits and zero transaction residue.
+
+Two literal matrix rows are explicitly deferred: real upgrade success /
+cross-version rollback requires the first genuine successor release, and the
+no-third-party-ASIO warning path requires a clean environment/VM rather than
+altering vendor driver registrations.
+
+**Active gate:** complete the final source/evidence review, merge PR #1 into
+`main` if clean, verify the merged head, and delete the temporary installer
+acceptance branch.

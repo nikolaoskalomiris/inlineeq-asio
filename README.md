@@ -101,9 +101,11 @@ Publisher InlineEQ Audio
 signed NO
 ~~~
 
-The runtime and fresh-install paths have passed live acceptance. Installer
-repair/uninstall/rollback lifecycle testing is still being completed before
-this candidate is promoted as the final stable release.
+The runtime and all v0.39-testable installer lifecycle paths have passed live
+acceptance. Real cross-version upgrade/rollback remains a successor-release
+gate, and the zero-third-party-ASIO warning path remains a clean-environment
+gate. The current candidate is ready for final source/evidence review and merge
+to `main`; it is not promoted as stable merely by documentation status.
 
 ## Building from source
 

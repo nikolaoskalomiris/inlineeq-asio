@@ -221,14 +221,20 @@ Consult the end of `docs/continuity.md` and `docs/roadmap.md` every session.
 
 The current high-level sequence is:
 
-1. finish installer repair/uninstall/reinstall/rollback acceptance;
-2. merge the accepted release state into `main` and remove the temporary
-   branch/PR;
+1. perform the final source/evidence review for the accepted v0.39 installer;
+2. merge PR #1 into `main`, verify the merged head, and remove the temporary
+   `phase4-nsis-installer-v1` branch;
 3. consolidate the historical v0.39 production tree into a stable public source
    layout plus root build entrypoint;
 4. expand the preset catalog with reviewed provenance;
 5. prototype/document an optional Voicemeeter-free path without removing the
    existing Voicemeeter route.
+
+All first-release lifecycle rows that are meaningful on the current v0.39 owner
+machine are closed. Real upgrade-success/cross-version rollback is deferred to
+the first genuine successor release. The no-third-party-ASIO-backend warning
+row is deferred to a clean environment/VM and must not be manufactured by
+altering vendor driver registrations.
 
 ## Safety / owner interaction
 
