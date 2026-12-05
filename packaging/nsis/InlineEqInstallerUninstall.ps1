@@ -24,7 +24,9 @@ function Invoke-UninstallTransaction {
     $manifest = Read-ReleaseManifest -Root $installRoot
     $installedVersion = [string]$manifest.productVersion
     Assert-ManifestContract -Manifest $manifest -ExpectedVersion $installedVersion
-    Assert-ManifestPayload -Root $installRoot -Manifest $manifest -AllowGeneratedUninstaller
+    # The exact validated manifest is the uninstall ownership ledger. Corrupt
+    # or missing owned payload files do not prevent uninstall; unknown files are
+    # never moved/deleted by this transaction.
     Assert-InstalledUninstallerIdentity -Root $installRoot
 
     $tombstone = $installRoot + '.__uninstall'
