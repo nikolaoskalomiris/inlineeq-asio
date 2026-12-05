@@ -57,6 +57,14 @@ public:
             std::memory_order_acq_rel);
     }
 
+    void resetForStream() noexcept
+    {
+        clear();
+        invalidationCount_.store(
+            0u,
+            std::memory_order_relaxed);
+    }
+
     void invalidate() noexcept
     {
         const std::uint32_t wasValid =
