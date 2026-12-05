@@ -85,7 +85,8 @@ if ($errors.Count -ne 0)
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
 $audit = Get-Content -LiteralPath $RegistrationAudit -Raw
-$combined = $nsis + "`n" + $helper + "`n" + $audit
+$build = Get-Content -LiteralPath $BuildScript -Raw
+$combined = $nsis + "`n" + $helper + "`n" + $audit + "`n" + $build
 
 $requiredNsis = @(
     'RequestExecutionLevel admin',
@@ -163,7 +164,13 @@ $requiredHelper = @(
     'Installed release CLSID points outside its owned Program Files proxy path.',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS',
     'Program Files registration lacks coherent installer-owned uninstall metadata.',
-    'Software\InlineEQ ASIO'
+    'Software\InlineEQ ASIO',
+    'LICENSE.txt',
+    'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052',
+    'THIRD_PARTY_NOTICES.txt',
+    '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A',
+    'Release manifest contains an unreviewed payload path:',
+    'recommendationIsSeparateFromSourcePreamp'
 )
 
 foreach ($needle in $requiredHelper)
@@ -180,6 +187,30 @@ foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView
     {
         throw "Registration audit source contract is missing: $needle"
     }
+}
+
+$requiredBuild = @(
+    '977B4268BFE8446405C96238EC3C12ECC80F3BD6B091D7556C41EA7D81B268D6',
+    'PHASE4_RELEASE_STAGE_TOOL_IDENTITY=PASS',
+    'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052',
+    '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A',
+    'Release manifest contains an unreviewed payload path:',
+    'PHASE4_STAGE_MANIFEST_SHA256=',
+    'PHASE4_INSTALLER_SOURCE_TREE=CLEAN'
+)
+
+foreach ($needle in $requiredBuild)
+{
+    if (-not $build.Contains($needle))
+    {
+        throw "Installer build source contract is missing: $needle"
+    }
+}
+
+if ($build.Contains("throw 'Release stage manifest does not match the owner-validated 0.39.0 staging identity.'") -or
+    $helper.Contains("throw 'Release manifest does not match the owner-validated 0.39.0 staging identity.'"))
+{
+    throw 'Installer must not require a non-reproducible whole-manifest SHA; immutable files and semantics are pinned independently.'
 }
 
 if ($combined -match '(?i)regsvr32|DllRegisterServer|DllUnregisterServer')
@@ -209,4 +240,7 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
 'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
+'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
+'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
+'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
 'PHASE4_INSTALLER_SOURCE_GATES=PASS'
