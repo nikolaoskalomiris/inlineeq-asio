@@ -88,6 +88,8 @@ $requiredNsis = @(
     'InlineEQ-Neutral.json',
     'DT770-Oratory1990.json',
     'backend-warning.flag',
+    '$INSTDIR.__txn',
+    'protected transaction directory',
     'no third-party ASIO backend was detected'
 )
 
