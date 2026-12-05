@@ -222,7 +222,7 @@ read-only configured-backend capability probe. The capability probe must not
 call `setSampleRate()`, start the driver, allocate ASIO buffers, or open the
 vendor panel.
 
-After the clean build gate passes, close all ASIO/InlineEQ users and run the
+**Build gate passed.** Close all ASIO/InlineEQ users and run the
 capability probe once. Capture both `canSampleRate()` results and raw
 `getBufferSize()` constraints. Select only one backend-reported additional
 rate for the next runtime-support increment, while validating the required
