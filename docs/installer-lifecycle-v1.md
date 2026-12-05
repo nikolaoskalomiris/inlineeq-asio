@@ -183,6 +183,28 @@ It must include at least:
 The installer build fails before setup creation when staged bytes differ from
 the reviewed manifest.
 
+For project-authored release text, Git may materialize LF or CRLF line endings
+without reporting a dirty working tree. Release v0.39 therefore accepts only
+the two precomputed exact byte identities corresponding to the same pinned Git
+text blobs:
+
+~~~text
+LICENSE
+Git blob 53d1f3d01864c35841739c55aeba9700657627b7
+LF    35150 bytes  E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052
+CRLF  35825 bytes  BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB
+
+THIRD_PARTY_NOTICES.txt
+Git blob 95b2db32f970902ffc90d744989c1c6af9268c2a
+LF     2196 bytes  51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A
+CRLF   2258 bytes  140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11
+~~~
+
+No other text normalization or arbitrary alternate hash is accepted. The
+release manifest still records the exact bytes/hash actually staged and
+embedded, and runtime payload verification enforces that exact manifest entry
+plus one of the reviewed LF/CRLF identities above.
+
 The manifest is also installed for post-install integrity verification.
 
 The NSIS-generated `uninstall.exe` is created only after the immutable stage
