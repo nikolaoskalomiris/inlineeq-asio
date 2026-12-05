@@ -41,11 +41,12 @@ New-Item -ItemType Directory -Path $stageFull -Force | Out-Null
 $stagePresets = Join-Path $stageFull 'presets'
 New-Item -ItemType Directory -Path $stagePresets -Force | Out-Null
 
-$releaseRoot = Join-Path $repoRoot 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release'
-$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV038.dll'
+$releaseRoot = Join-Path $repoRoot 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release'
+$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV039.dll'
 $sourcePanel = Join-Path $releaseRoot 'InlineEqControlPanel.exe'
 $sourceLauncher = Join-Path $releaseRoot 'InlineEqBackendPanelLauncher.exe'
-$sourcePreset = Join-Path $repoRoot 'presets\DT770-Oratory1990-Source-2025-07-30.json'
+$sourceNeutralPreset = Join-Path $releaseRoot 'presets\InlineEQ-Neutral.json'
+$sourcePreset = Join-Path $releaseRoot 'presets\DT770-Oratory1990-Source-2025-07-30.json'
 $sourceLicense = Join-Path $repoRoot 'LICENSE'
 $sourceNotices = Join-Path $repoRoot 'THIRD_PARTY_NOTICES.txt'
 
@@ -83,6 +84,32 @@ function Assert-FileIdentity {
     }
 
     return $file
+}
+
+function Assert-NeutralPreset {
+    param(
+        [Parameter(Mandatory=$true)]
+        [string]$Path
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf))
+    {
+        throw "Neutral startup preset is missing: $Path"
+    }
+
+    $preset = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+
+    if ([int]$preset.schema -ne 1 -or
+        [double]$preset.preampDb -ne 0.0 -or
+        @($preset.channels).Count -ne 2 -or
+        [int]$preset.channels[0] -ne 0 -or
+        [int]$preset.channels[1] -ne 1 -or
+        @($preset.filters).Count -ne 0)
+    {
+        throw 'Neutral startup preset semantics do not match the accepted v0.39 fallback contract.'
+    }
+
+    'RELEASE_NEUTRAL_PRESET_SEMANTICS=PASS'
 }
 
 function Assert-SourcePreset {
@@ -149,14 +176,17 @@ function Assert-SourcePreset {
         }
     }
 
-    'PHASE4_SOURCE_PRESET_SEMANTICS=PASS'
+    'RELEASE_STAGE_SOURCE_PRESET_SEMANTICS=PASS'
 }
 
-$proxy = Assert-FileIdentity -Path $sourceProxy -ExpectedBytes 261120 -ExpectedSha256 '89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D' -Label 'accepted v0.38 proxy'
-$panel = Assert-FileIdentity -Path $sourcePanel -ExpectedBytes 349184 -ExpectedSha256 'EEC3DC7142EA3731BAD3C7B72BE0B4D5C2F231E50DB1CC065C178B52CCD01E5D' -Label 'accepted v0.38 control panel'
-$launcher = Assert-FileIdentity -Path $sourceLauncher -ExpectedBytes 28672 -ExpectedSha256 '1DEE09B04D513329830A5B58600C0709AB3C9FE17ECE9EFF4C1D8942772EE22E' -Label 'accepted v0.38 backend panel launcher'
+$proxy = Assert-FileIdentity -Path $sourceProxy -ExpectedBytes 273920 -ExpectedSha256 '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0' -Label 'accepted v0.39 proxy'
+$panel = Assert-FileIdentity -Path $sourcePanel -ExpectedBytes 475136 -ExpectedSha256 '24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41' -Label 'accepted v0.39 control panel'
+$launcher = Assert-FileIdentity -Path $sourceLauncher -ExpectedBytes 28672 -ExpectedSha256 'E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6' -Label 'accepted v0.39 backend panel launcher'
+$neutralPreset = Assert-FileIdentity -Path $sourceNeutralPreset -ExpectedBytes 197 -ExpectedSha256 '779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653' -Label 'accepted v0.39 neutral preset'
+$sourcePresetFile = Assert-FileIdentity -Path $sourcePreset -ExpectedBytes 1131 -ExpectedSha256 '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA' -Label 'accepted v0.39 source-faithful DT770 preset'
 
-Assert-SourcePreset -Path $sourcePreset
+Assert-NeutralPreset -Path $neutralPreset.FullName
+Assert-SourcePreset -Path $sourcePresetFile.FullName
 
 foreach ($required in @($sourceLicense, $sourceNotices))
 {
@@ -169,6 +199,7 @@ foreach ($required in @($sourceLicense, $sourceNotices))
 $destinationProxy = Join-Path $stageFull 'InlineEqAsioProxy.dll'
 $destinationPanel = Join-Path $stageFull 'InlineEqControlPanel.exe'
 $destinationLauncher = Join-Path $stageFull 'InlineEqBackendPanelLauncher.exe'
+$destinationNeutralPreset = Join-Path $stagePresets 'InlineEQ-Neutral.json'
 $destinationPreset = Join-Path $stagePresets 'DT770-Oratory1990.json'
 $destinationLicense = Join-Path $stageFull 'LICENSE.txt'
 $destinationNotices = Join-Path $stageFull 'THIRD_PARTY_NOTICES.txt'
@@ -176,7 +207,8 @@ $destinationNotices = Join-Path $stageFull 'THIRD_PARTY_NOTICES.txt'
 Copy-Item -LiteralPath $proxy.FullName -Destination $destinationProxy
 Copy-Item -LiteralPath $panel.FullName -Destination $destinationPanel
 Copy-Item -LiteralPath $launcher.FullName -Destination $destinationLauncher
-Copy-Item -LiteralPath $sourcePreset -Destination $destinationPreset
+Copy-Item -LiteralPath $neutralPreset.FullName -Destination $destinationNeutralPreset
+Copy-Item -LiteralPath $sourcePresetFile.FullName -Destination $destinationPreset
 Copy-Item -LiteralPath $sourceLicense -Destination $destinationLicense
 Copy-Item -LiteralPath $sourceNotices -Destination $destinationNotices
 
@@ -212,9 +244,9 @@ $manifest = [ordered]@{
     canonicalAsioName = 'InlineEQ ASIO'
     proxyClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
     releaseRuntime = [ordered]@{
-        version = 'v0.38'
-        sourceBuildCommit = 'a7dd14da8d53c428f0ed7011bafd83da5c59f4d5'
-        acceptedSourceSha256 = '89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D'
+        version = 'v0.39'
+        sourceBuildCommit = '87973f4b975cc03bb9bda67118e4128e04d6c94e'
+        acceptedSourceSha256 = '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0'
     }
     packagingRepositoryHead = $repositoryHead
     installer = [ordered]@{
@@ -223,16 +255,19 @@ $manifest = [ordered]@{
         signed = $false
     }
     presetSemantics = [ordered]@{
-        defaultFactoryPreset = 'presets/DT770-Oratory1990.json'
+        defaultFactoryPreset = 'presets/InlineEQ-Neutral.json'
+        sourceFaithfulExamplePreset = 'presets/DT770-Oratory1990.json'
         source = 'oratory1990 Calculator App v2.12 PDF dated 2025-07-30'
         sourcePreampDb = -3.3
         filterMode = 'EQUALIZER_APO_RBJ_Q'
         recommendationIsSeparateFromSourcePreamp = $true
+        durableCurrentPreset = '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json'
     }
     files = @(
         (Get-ManifestFile -Path $destinationProxy -RelativePath 'InlineEqAsioProxy.dll'),
         (Get-ManifestFile -Path $destinationPanel -RelativePath 'InlineEqControlPanel.exe'),
         (Get-ManifestFile -Path $destinationLauncher -RelativePath 'InlineEqBackendPanelLauncher.exe'),
+        (Get-ManifestFile -Path $destinationNeutralPreset -RelativePath 'presets/InlineEQ-Neutral.json'),
         (Get-ManifestFile -Path $destinationPreset -RelativePath 'presets/DT770-Oratory1990.json'),
         (Get-ManifestFile -Path $destinationLicense -RelativePath 'LICENSE.txt'),
         (Get-ManifestFile -Path $destinationNotices -RelativePath 'THIRD_PARTY_NOTICES.txt')
@@ -248,13 +283,13 @@ $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -En
 $manifestFile = Get-Item -LiteralPath $manifestPath
 $manifestSha256 = (Get-FileHash -LiteralPath $manifestFile.FullName -Algorithm SHA256).Hash
 
-"PHASE4_STAGE_DIRECTORY=$stageFull"
-"PHASE4_PRODUCT_VERSION=$Version"
-"PHASE4_ACCEPTED_PROXY_SHA256=$((Get-FileHash -LiteralPath $sourceProxy -Algorithm SHA256).Hash)"
-"PHASE4_ACCEPTED_CONTROL_PANEL_SHA256=$((Get-FileHash -LiteralPath $sourcePanel -Algorithm SHA256).Hash)"
-"PHASE4_ACCEPTED_BACKEND_LAUNCHER_SHA256=$((Get-FileHash -LiteralPath $sourceLauncher -Algorithm SHA256).Hash)"
-"PHASE4_RELEASE_MANIFEST=$manifestPath"
-"PHASE4_RELEASE_MANIFEST_SHA256=$manifestSha256"
-'PHASE4_PAYLOAD_HASHES=PASS'
-'PHASE4_SOURCE_PRESET=PASS'
-'PHASE4_RELEASE_STAGE=PASS'
+"RELEASE_STAGE_STAGE_DIRECTORY=$stageFull"
+"RELEASE_STAGE_PRODUCT_VERSION=$Version"
+"RELEASE_STAGE_ACCEPTED_PROXY_SHA256=$((Get-FileHash -LiteralPath $sourceProxy -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_ACCEPTED_CONTROL_PANEL_SHA256=$((Get-FileHash -LiteralPath $sourcePanel -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_ACCEPTED_BACKEND_LAUNCHER_SHA256=$((Get-FileHash -LiteralPath $sourceLauncher -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_RELEASE_MANIFEST=$manifestPath"
+"RELEASE_STAGE_RELEASE_MANIFEST_SHA256=$manifestSha256"
+'RELEASE_STAGE_PAYLOAD_HASHES=PASS'
+'RELEASE_STAGE_SOURCE_PRESET=PASS'
+'RELEASE_STAGE_RELEASE_STAGE=PASS'
