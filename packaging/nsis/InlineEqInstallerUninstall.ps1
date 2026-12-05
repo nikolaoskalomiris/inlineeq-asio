@@ -94,7 +94,7 @@ function Invoke-UninstallTransaction {
 
         if ((Get-UserStateFingerprint) -ne $userStateBefore)
         {
-            Throw-InstallerFailure -Code 80 -Message 'HKCU InlineEQ user state changed during uninstall transaction.'
+            Throw-InstallerFailure -Code 80 -Message 'InlineEQ user state changed during uninstall transaction.'
         }
 
         # Machine state is now clean and user state is preserved. Tombstone
@@ -156,7 +156,7 @@ function Invoke-UninstallTransaction {
 
             if ((Get-UserStateFingerprint) -ne $userStateBefore)
             {
-                throw 'HKCU InlineEQ user state changed during uninstall rollback.'
+                throw 'InlineEQ user state changed during uninstall rollback.'
             }
 
             Write-InstallerLog 'PHASE4_UNINSTALL_ROLLBACK=PASS'
