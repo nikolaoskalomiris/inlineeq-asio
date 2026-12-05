@@ -38,6 +38,12 @@ only as rollback/recovery evidence. Future runtime development must use a
 distinct successor artifact rather than overwrite the registered canonical DLL
 in place.
 
+The current unregistered successor is
+`production/phase5-sample-format-v0.36/`. It generalizes the selected output
+transport across the ASIO 2.3 PCM sample representations while keeping DSD
+explicitly fail-closed. v0.36 builds to a distinct `InlineEqAsioProxyV036.dll`
+and does not replace the accepted v0.35 artifact during its build/test gate.
+
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
