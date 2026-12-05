@@ -23,6 +23,11 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem)
 }
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
+
+if ($Version -ne '0.39.0')
+{
+    throw 'This reviewed installer source candidate is pinned to public product version 0.39.0.'
+}
 $nsisScript = Join-Path $repoRoot 'packaging\nsis\InlineEQ-ASIO.nsi'
 $transactionHelper = Join-Path $repoRoot 'packaging\nsis\InlineEqInstallerTransaction.ps1'
 $transactionSupportDir = Join-Path $repoRoot 'packaging\nsis'
@@ -100,6 +105,13 @@ if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf))
 
 $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $manifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+if (-not [string]::Equals(
+        $manifestSha256,
+        '859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34',
+        [System.StringComparison]::OrdinalIgnoreCase))
+{
+    throw 'Release stage manifest does not match the owner-validated 0.39.0 staging identity.'
+}
 if ([int]$manifest.schema -ne 1 -or
     [string]$manifest.productName -ne 'InlineEQ ASIO' -or
     [string]$manifest.productVersion -ne $Version -or
