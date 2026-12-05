@@ -134,6 +134,8 @@ $requiredHelper = @(
     'REGISTERED_PROXY_MODULE_SCAN=PASS',
     'Get-UninstallMetadataState',
     'Test-InstalledReleaseUninstallMetadata',
+    'INSTALLED_RELEASE_REGISTRATION_DRIFT=',
+    'Installed release CLSID points outside its owned Program Files proxy path.',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS',
     'Program Files registration lacks coherent installer-owned uninstall metadata.',
     'Software\InlineEQ ASIO'
