@@ -74,14 +74,28 @@ if (-not (Test-Path -LiteralPath $brandingIcon -PathType Leaf)) {
 $brandingIconFile =
     Get-Item -LiteralPath $brandingIcon
 
-if ($brandingIconFile.Length -le 0) {
-    throw "Release branding icon is empty: $brandingIcon"
+$expectedBrandingIconBytes = 113737
+$expectedBrandingIconSha256 =
+    '5F0BE466D25ABB56656CCC2277271FFF28D311B4C96F9966965A08D332A5B5CD'
+
+$brandingIconSha256 =
+    (Get-FileHash -LiteralPath $brandingIconFile.FullName -Algorithm SHA256).Hash
+
+if ($brandingIconFile.Length -ne $expectedBrandingIconBytes) {
+    throw "Release branding icon byte count mismatch. Expected $expectedBrandingIconBytes, got $($brandingIconFile.Length)."
+}
+
+if (-not [string]::Equals(
+        $brandingIconSha256,
+        $expectedBrandingIconSha256,
+        [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "Release branding icon SHA256 mismatch. Expected $expectedBrandingIconSha256, got $brandingIconSha256."
 }
 
 Write-Host ("BRANDING_ICON_PATH=" + $brandingIconFile.FullName)
 Write-Host ("BRANDING_ICON_BYTES=" + $brandingIconFile.Length)
-Write-Host ("BRANDING_ICON_SHA256=" +
-    (Get-FileHash -LiteralPath $brandingIconFile.FullName -Algorithm SHA256).Hash)
+Write-Host ("BRANDING_ICON_SHA256=" + $brandingIconSha256)
+Write-Host 'BRANDING_ICON_IDENTITY=PASS' -ForegroundColor Green
 Write-Host 'BRANDING_ICON_SOURCE=PASS' -ForegroundColor Green
 
 $backendMutexName = 'Local\InlineEQBackendInstanceOwner_v1'
