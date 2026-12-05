@@ -197,11 +197,11 @@ Required sequence:
    process a block with coefficients prepared for a stale sample rate. On
    buffer-size reset/recreate, resize shadow buffers and callback-deadline
    telemetry outside realtime before processing resumes.
-3. **Active:** Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
+3. **Complete:** Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
    an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
    if a de-cramped design is added, expose it as a distinct mode rather than
    silently changing imported Equalizer APO preset semantics.
-4. Define the clipping/headroom claim precisely: the current analysis models
+4. **Active:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
 5. Validate additional ASIO devices one at a time.
@@ -315,7 +315,13 @@ Dedicated `tools/Switch-InlineEqV037Candidate.ps1` pins accepted v0.36 as rollba
 
 **First v0.37 Status attempt exposed a PowerShell 5.1 parser-only defect before any registry mutation:** the switch tool interpolated `$hash:` inside a double-quoted error string, which PowerShell parsed as an invalid variable reference. The message now uses the format operator. A static audit found no other colon-suffixed ordinary variable references in the three v0.37 live tools; `$env:` references are valid. The v0.37 build parser gate now includes all three v0.37 live tools so future builds cannot pass with an unparseable lifecycle script. This is tooling-only; the pinned D34D43... DLL remains valid and v0.36 remains canonical. No rebuild is required.
 
-**Active bounded subtask:** pull the parser fix, keep all ASIO users closed, and rerun only v0.37 switch `Status`; require `ACCEPTED_V036`. If Status passes, proceed with the already-defined controlled v0.37 candidate substitution and Yamaha 96 kHz / 64 samples / sampleType 18 live-equivalence gate. Require clean audio, audible EQ, EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, nonzero callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge faults. Do not promote canonically until this gate passes.
+**v0.37 Yamaha live equivalence + canonical promotion — PASS:** owner verified the exact D34D43... / 261120-byte v0.37 artifact, substituted it from accepted v0.36 with pre/post cross-view registration audits, and changed only canonical x64 `InprocServer32`. At Yamaha 96 kHz / 64 samples, RuntimeStatus reported `sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, callbackCount=70268, maxCallbackUs=318.6, maxLoadPct=47.79, exact 666.667-us deadline and zero deadline misses. `V037_PREPARED_LOG_MATCH=PASS` and `V037_STREAM_CONFIG=PASS` both passed. Owner exercised the v0.37 control panel and reported the inherited controls good. After normal shutdown the validator reported callbackCount=198201, zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, zero callback-bridge faults and `V037_LIVE_REGRESSION_SHUTDOWN=PASS`.
+
+The 47.79% maximum observed callback load is lower than the v0.36 72.71% run and the v0.35 50.28% reference maximum. This closes the realtime-equivalence concern for the bounded gate; the values remain maximum observations rather than a CPU distribution.
+
+v0.37 is now the accepted canonical development runtime. v0.36 is the immediate rollback/recovery target. No Candidate action is required for normal startup or reboot. The historical v0.37 switch tool is retained for status/emergency rollback/restoration; `Candidate` is a compatibility alias for `Restore`.
+
+**Active bounded subtask (Phase 5 step 4):** make the clipping/headroom claim explicit in source-facing documentation and user-visible labeling. The existing `HeadroomAnalysis` computes the steady-state digital magnitude-response peak of the prepared biquad cascade, adds the preset preamp, and recommends attenuation from the filter peak plus a 0.3-dB safety margin rounded in 0.1-dB steps. It does not oversample the time-domain waveform and therefore does not guarantee intersample/true-peak safety. Do not rebuild/modify canonical v0.37 in place; any UI/source wording change must use a distinct successor artifact.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
