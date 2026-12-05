@@ -50,8 +50,22 @@ function Assert-ManifestContract {
         Throw-InstallerFailure -Code 50 -Message 'Release manifest does not require the reviewed unsigned NSIS 3.13 installer toolchain.'
     }
 
-    if ([string]$Manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}
+    if ([string]$Manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}\z')
+    {
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest packaging repository head is invalid.'
+    }
 
+    if ([string]$Manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ-Neutral.json' -or
+        [string]$Manifest.presetSemantics.sourceFaithfulExamplePreset -ne 'presets/DT770-Oratory1990.json' -or
+        [string]$Manifest.presetSemantics.source -ne 'oratory1990 Calculator App v2.12 PDF dated 2025-07-30' -or
+        [double]$Manifest.presetSemantics.sourcePreampDb -ne -3.3 -or
+        [string]$Manifest.presetSemantics.filterMode -ne 'EQUALIZER_APO_RBJ_Q' -or
+        [bool]$Manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
+        [string]$Manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
+    {
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest preset semantics do not match the accepted v0.39 release contract.'
+    }
+}
 function Assert-ManifestPayload {
     param(
         [Parameter(Mandatory=$true)][string]$Root,
