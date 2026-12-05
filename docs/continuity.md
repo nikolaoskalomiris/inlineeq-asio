@@ -15062,6 +15062,13 @@ RELEASE_STAGE_SOURCE_PRESET=PASS
 RELEASE_STAGE=PASS
 ~~~
 
+The recorded manifest SHA is evidence for that specific staging run, not a
+future build prerequisite: `generatedUtc` intentionally changes on a rerun.
+The installer build gate now pins the accepted
+`Stage-InlineEqRelease.ps1` identity plus all seven immutable staged-file
+hashes and the manifest semantics, so an equivalent regenerated stage remains
+buildable without weakening payload identity.
+
 That closes the previous single frontier. The accepted v0.39 runtime is still
 immutable and was not rebuilt.
 
