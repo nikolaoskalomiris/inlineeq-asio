@@ -204,12 +204,25 @@ Required sequence:
 4. **Complete:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
-5. **Active:** Validate additional ASIO devices one at a time.
-6. Add per-device presets/output-pair mappings.
-7. Document unsupported backend/rate/buffer-size behavior explicitly.
+5. **Active:** UR22mkII/Yamaha release-runtime hardening. Exercise the accepted
+   generic runtime across the backend's actually supported rate/buffer
+   combinations, repeated lifecycle/control operations and a bounded soak.
+   Additional real ASIO-device validation remains valuable but is deferred until
+   another device is physically available.
+6. Add/perfect per-device preset/output-pair persistence when multi-device
+   evidence makes the required semantics concrete; do not invent hardware
+   behavior from Yamaha alone.
+7. Document unsupported backend/rate/buffer-size/sample-format behavior
+   explicitly before packaging.
 
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
+
+Current release-hardening contract:
+`docs/ur22mkii-release-hardening-v1.md`.
+
+Optional de-cramped filter-design evaluation:
+`docs/decramped-filter-design-evaluation-v1.md`.
 
 #### v0.35 stream-configuration successor
 
