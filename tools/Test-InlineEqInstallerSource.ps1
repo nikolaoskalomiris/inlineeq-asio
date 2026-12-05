@@ -4,13 +4,14 @@ param(
     [string]$TransactionHelper = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis\InlineEqInstallerTransaction.ps1'),
     [string]$TransactionSupportDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) 'packaging\nsis'),
     [string]$RegistrationAudit = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Audit-InlineEqRegistration.ps1'),
-    [string]$BuildScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Build-InlineEqInstaller.ps1')
+    [string]$BuildScript = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Build-InlineEqInstaller.ps1'),
+    [string]$NsisBootstrap = (Join-Path (Split-Path -Parent $PSScriptRoot) 'tools\Bootstrap-Nsis.ps1')
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
-foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit, $BuildScript))
+foreach ($path in @($NsisScript, $TransactionHelper, $RegistrationAudit, $BuildScript, $NsisBootstrap))
 {
     if (-not (Test-Path -LiteralPath $path -PathType Leaf))
     {
@@ -82,11 +83,27 @@ if ($errors.Count -ne 0)
 
 'PHASE4_INSTALLER_BUILD_SCRIPT_PARSE=PASS'
 
+$tokens = $null
+$errors = $null
+[void][System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path $NsisBootstrap),
+    [ref]$tokens,
+    [ref]$errors)
+
+if ($errors.Count -ne 0)
+{
+    $errors | Format-List *
+    throw 'PowerShell parser rejected Bootstrap-Nsis.ps1.'
+}
+
+'PHASE4_NSIS_BOOTSTRAP_PARSE=PASS'
+
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
 $audit = Get-Content -LiteralPath $RegistrationAudit -Raw
 $build = Get-Content -LiteralPath $BuildScript -Raw
-$combined = $nsis + "`n" + $helper + "`n" + $audit + "`n" + $build
+$bootstrap = Get-Content -LiteralPath $NsisBootstrap -Raw
+$combined = $nsis + "`n" + $helper + "`n" + $audit + "`n" + $build + "`n" + $bootstrap
 
 $requiredNsis = @(
     'RequestExecutionLevel admin',
@@ -199,7 +216,10 @@ $requiredBuild = @(
     '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A',
     'Release manifest contains an unreviewed payload path:',
     'PHASE4_STAGE_MANIFEST_SHA256=',
-    'PHASE4_INSTALLER_SOURCE_TREE=CLEAN'
+    'PHASE4_INSTALLER_SOURCE_TREE=CLEAN',
+    'Bootstrap-Nsis.ps1',
+    '.tools\nsis\nsis-3.13\makensis.exe',
+    'PHASE4_INSTALLER_TOOL_SOURCE='
 )
 
 foreach ($needle in $requiredBuild)
@@ -207,6 +227,64 @@ foreach ($needle in $requiredBuild)
     if (-not $build.Contains($needle))
     {
         throw "Installer build source contract is missing: $needle"
+    }
+}
+
+$requiredBootstrap = @(
+    'https://sourceforge.net/projects/nsis/files/NSIS%203/3.13/nsis-3.13.zip/download',
+    'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8',
+    'Invoke-WebRequest',
+    'Get-FileHash',
+    'Expand-Archive',
+    'nsis-3.13',
+    'makensis.exe',
+    '^(?i:v?3\.13)("throw 'Release stage manifest does not match the owner-validated 0.39.0 staging identity.'") -or
+    $helper.Contains("throw 'Release manifest does not match the owner-validated 0.39.0 staging identity.'"))
+{
+    throw 'Installer must not require a non-reproducible whole-manifest SHA; immutable files and semantics are pinned independently.'
+}
+
+if ($combined -match '(?i)regsvr32|DllRegisterServer|DllUnregisterServer')
+{
+    throw 'Installer source must not use self-registration.'
+}
+
+if ($nsis.Contains('/REBOOTOK'))
+{
+    throw 'Installer source must not schedule normal payload replacement at reboot.'
+}
+
+if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
+{
+    throw 'Installer helper contains an HKCU removal path.'
+}
+
+'PHASE4_SELFREG_ABSENT=PASS'
+'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
+'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
+'PHASE4_REGISTRY_AUTHORING_SOURCE=PASS'
+'PHASE4_REGISTRY64_ONLY_SOURCE=PASS'
+'PHASE4_ACTIVE_RUNTIME_GUARD_SOURCE=PASS'
+'PHASE4_LEGACY_ACTIVE_MODULE_GUARD_SOURCE=PASS'
+'PHASE4_UPGRADE_ROLLBACK_SOURCE=PASS'
+'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
+'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
+'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
+'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
+'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
+'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
+'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
+'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'
+'PHASE4_INSTALLER_SOURCE_GATES=PASS'
+,
+    'NSIS_BOOTSTRAP=PASS'
+)
+
+foreach ($needle in $requiredBootstrap)
+{
+    if (-not $bootstrap.Contains($needle))
+    {
+        throw "NSIS bootstrap source contract is missing: $needle"
     }
 }
 
