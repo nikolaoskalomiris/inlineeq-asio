@@ -5,22 +5,25 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "FilterCapacity.h"
+
 namespace InlineEqPreviewControl
 {
 constexpr wchar_t kMappingName[] =
-    L"Local\\InlineEQPreviewControl_v1";
+    L"Local\\InlineEQPreviewControl_v2";
 constexpr wchar_t kRequestEventName[] =
-    L"Local\\InlineEQPreviewRequest_v1";
+    L"Local\\InlineEQPreviewRequest_v2";
 constexpr wchar_t kResponseEventName[] =
-    L"Local\\InlineEQPreviewResponse_v1";
+    L"Local\\InlineEQPreviewResponse_v2";
 constexpr wchar_t kClientMutexName[] =
-    L"Local\\InlineEQPreviewClient_v1";
+    L"Local\\InlineEQPreviewClient_v2";
 constexpr wchar_t kListenOwnerMutexName[] =
-    L"Local\\InlineEQPreviewListenOwner_v1";
+    L"Local\\InlineEQPreviewListenOwner_v2";
 
 constexpr std::uint32_t kMagic = 0x56504549u; // "IEPV"
-constexpr std::uint32_t kVersion = 1u;
-constexpr std::size_t kFilterCount = 10u;
+constexpr std::uint32_t kVersion = 2u;
+constexpr std::size_t kMaxFilterCount =
+    InlineEqFilterCapacity::kMaxFilterCount;
 constexpr std::size_t kMessageChars = 512u;
 constexpr DWORD kSynchronousTimeoutMs = 2000u;
 
@@ -61,7 +64,7 @@ struct PresetPayload
     LONG filterCount = 0;
     LONG reserved = 0;
     double preampDb = 0.0;
-    FilterPayload filters[kFilterCount]{};
+    FilterPayload filters[kMaxFilterCount]{};
 };
 
 struct alignas(64) ControlBlock
