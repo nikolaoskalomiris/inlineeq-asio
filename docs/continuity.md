@@ -12438,3 +12438,53 @@ checks at the same reference stream:
 2. Open/close Hardware Panel through InlineEQ and confirm the Yamaha panel opens
    without competing-backend ownership or audio corruption.
 Do not change sample rate or buffer size until those two checks pass.
+
+### v0.35 inherited 96/64 regression fully closed; six-rate sweep consolidated
+
+Owner additionally confirmed at the live v0.35 96 kHz / 64-sample reference
+stream:
+
+```text
+Apply = PASS
+Hardware Panel = PASS
+Audio remained clean = PASS
+```
+
+Together with the prior bypass, Listen preview/restore, dragging, Reset,
+update-control, numeric-normalization and runtime-status evidence, this closes
+the inherited 96/64 regression prerequisite.
+
+Stage 1 is now consolidated into one guided helper:
+
+```text
+tools/Run-InlineEqV035RateSweep.ps1
+```
+
+The helper keeps buffer size fixed at 64 and walks the complete product
+sample-rate set:
+
+```text
+44100,48000,88200,96000,176400,192000
+```
+
+For each rate it requires the owner to perform the normal Yamaha/host
+reset-recreate transition, then runs the stream validator, requires active
+callback evidence, zero deadline misses, a fresh rate-specific `EQ prepared`
+log line after that transition, and explicit clean-audio confirmation. It
+stops on first failure.
+
+Successful completion writes:
+
+```text
+%TEMP%\InlineEQ_v0_35_rate-sweep.txt
+```
+
+and prints its SHA256 plus `V035_RATE_SWEEP=PASS`.
+
+The underlying one-shot
+`tools/Validate-InlineEqV035StreamConfig.ps1` now also requires
+`callbackCount > 0` and reports callback maximum duration/load.
+
+**Current single frontier:** pull the post-build tooling/docs commits and run
+the complete guided six-rate sweep while the v0.35 candidate remains canonical
+and the Yamaha buffer remains 64 samples.
