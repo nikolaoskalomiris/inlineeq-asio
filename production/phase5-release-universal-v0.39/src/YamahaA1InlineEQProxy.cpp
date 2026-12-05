@@ -66,7 +66,7 @@ void appendLog(const char* fmt, ...)
     if (!GetTempPathA(MAX_PATH, tempPath))
         return;
 
-    std::string path = std::string(tempPath) + "InlineEQ_ASIO_Phase5_v0_39.log";
+    std::string path = std::string(tempPath) + "InlineEQ_ASIO_v1_0_0.log";
     HANDLE h = CreateFileA(path.c_str(), FILE_APPEND_DATA,
                            FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
                            OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -344,7 +344,7 @@ extern "C" HRESULT __stdcall DllCanUnloadNow()
 
 extern "C" HRESULT __stdcall DllRegisterServer()
 {
-    // Build-only v0.39 successor: registration requires a later reviewed
+    // Public v1.0.0 binary: registration requires the reviewed installer
     // controlled substitution procedure and cannot happen via regsvr32.
     return E_ACCESSDENIED;
 }

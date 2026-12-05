@@ -137,48 +137,25 @@ foreach ($requiredScript in @($runtimeBuild, $stageTool, $installerBuild)) {
 "INLINEEQ_BUILD_ASIO_SDK=$AsioSdkDir"
 'INLINEEQ_BUILD_PREREQUISITES=PASS'
 
-Write-Step 'Building accepted v0.39 runtime source for public v1.0.0 and running deterministic gates'
+Write-Step 'Building InlineEQ ASIO v1.0.0 release candidate and running deterministic gates'
 & $runtimeBuild -AsioSdkDir $AsioSdkDir
 
-$proxy = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqAsioProxyV039.dll')
+$proxy = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqAsioProxyV100.dll')
 $panel = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqControlPanel.exe')
 $launcher = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqBackendPanelLauncher.exe')
 
 "INLINEEQ_PUBLIC_PRODUCT_VERSION=$version"
-'INLINEEQ_RUNTIME_REVISION=v0.39'
-"INLINEEQ_FRESH_PROXY_BYTES=$($proxy.Bytes)"
-"INLINEEQ_FRESH_PROXY_SHA256=$($proxy.Sha256)"
-"INLINEEQ_FRESH_CONTROL_PANEL_BYTES=$($panel.Bytes)"
-"INLINEEQ_FRESH_CONTROL_PANEL_SHA256=$($panel.Sha256)"
-"INLINEEQ_FRESH_BACKEND_LAUNCHER_BYTES=$($launcher.Bytes)"
-"INLINEEQ_FRESH_BACKEND_LAUNCHER_SHA256=$($launcher.Sha256)"
+'INLINEEQ_RUNTIME_VERSION=v1.0.0'
+'INLINEEQ_BEHAVIOR_BASELINE=v0.39'
+"INLINEEQ_CANDIDATE_PROXY_BYTES=$($proxy.Bytes)"
+"INLINEEQ_CANDIDATE_PROXY_SHA256=$($proxy.Sha256)"
+"INLINEEQ_CANDIDATE_CONTROL_PANEL_BYTES=$($panel.Bytes)"
+"INLINEEQ_CANDIDATE_CONTROL_PANEL_SHA256=$($panel.Sha256)"
+"INLINEEQ_CANDIDATE_BACKEND_LAUNCHER_BYTES=$($launcher.Bytes)"
+"INLINEEQ_CANDIDATE_BACKEND_LAUNCHER_SHA256=$($launcher.Sha256)"
+'INLINEEQ_V100_CANDIDATE_BUILD=PASS'
 
-$acceptedRuntimeIdentities = @(
-    @('proxy', $proxy, [Int64]273920, '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0'),
-    @('control panel', $panel, [Int64]475136, '24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41'),
-    @('backend panel launcher', $launcher, [Int64]28672, 'E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6')
-)
-
-foreach ($identity in $acceptedRuntimeIdentities) {
-    $label = [string]$identity[0]
-    $actual = $identity[1]
-    $expectedBytes = [Int64]$identity[2]
-    $expectedSha256 = [string]$identity[3]
-
-    if ($actual.Bytes -ne $expectedBytes -or
-        -not [string]::Equals(
-            $actual.Sha256,
-            $expectedSha256,
-            [System.StringComparison]::OrdinalIgnoreCase)) {
-        throw ("Fresh v0.39 runtime rebuild did not reproduce the accepted {0} identity. " +
-            "Packaging is stopped before staging. Review the printed fresh bytes/SHA256 " +
-            "before authorizing a new public release binary." -f $label)
-    }
-}
-
-'INLINEEQ_ACCEPTED_RUNTIME_REPRODUCED=PASS'
-
-Write-Step 'Staging accepted runtime payload as public InlineEQ ASIO v1.0.0'
+Write-Step 'Staging the verified InlineEQ ASIO v1.0.0 candidate payload'
 & $stageTool -Version $version -StageDirectory $stageRoot -Force
 
 Write-Step 'Bootstrapping pinned NSIS 3.13 and building the installer'

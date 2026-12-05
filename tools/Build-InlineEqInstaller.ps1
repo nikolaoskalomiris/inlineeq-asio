@@ -159,7 +159,7 @@ if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ
     [bool]$manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
     [string]$manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
 {
-    throw 'Release manifest preset semantics do not match the accepted v0.39 release contract.'
+    throw 'Release manifest preset semantics do not match the v1.0.0 release contract.'
 }
 "PHASE4_STAGE_MANIFEST_SHA256=$manifestSha256"
 'PHASE4_PAYLOAD_MANIFEST=PASS'
@@ -213,7 +213,7 @@ foreach ($relative in $textSourceGitBlobs.Keys)
 $manifestFiles = @($manifest.files)
 if ($manifestFiles.Count -ne $expectedPaths.Count)
 {
-    throw "Release manifest file count mismatch. Expected $($expectedPinned.Count), got $($manifestFiles.Count)."
+    throw "Release manifest file count mismatch. Expected $($expectedPaths.Count), got $($manifestFiles.Count)."
 }
 
 $expectedPathSet = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)

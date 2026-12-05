@@ -22,11 +22,12 @@ function Invoke-UninstallTransaction {
     Assert-InstallerExecutablesClosed -Root $installRoot
 
     $installedVersion = Get-InstalledVersion -Root $installRoot
-    # v1 is pinned to one reviewed v0.39 payload set. Use that fixed ledger for
-    # destructive ownership decisions so a missing/corrupt installed manifest
-    # cannot prevent uninstall. Unknown paths are never moved or deleted.
+    # The generated uninstaller embeds the exact v1.0.0 payload ledger that its
+    # setup packaged. Use that immutable ledger for destructive ownership
+    # decisions so a missing/corrupt installed manifest cannot prevent
+    # uninstall. Unknown paths are never moved or deleted.
     Write-InstallerLog ('UNINSTALL_PRODUCT_VERSION=' + $installedVersion)
-    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=PINNED_V039'
+    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V100'
     Assert-InstalledUninstallerIdentity -Root $installRoot
 
     $tombstone = $installRoot + '.__uninstall'

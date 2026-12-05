@@ -91,13 +91,14 @@ function Invoke-InstallTransaction {
         $installedVersion = Get-InstalledVersion -Root $installRoot
 
         # A Program Files path alone is not sufficient proof of installer
-        # ownership. The staged manifest has already passed the fixed v0.39
-        # semantic/hash gates, so use that reviewed ledger to classify the old
-        # directory. This deliberately allows a missing/corrupt installed
-        # manifest to be repaired without authorizing unknown files/directories.
+        # ownership. The staged v1.0.0 manifest has already passed the reviewed
+        # semantic/path/hash gates. Use its fixed owned-path set to classify the
+        # old directory while recording payload drift separately. This
+        # deliberately allows a missing/corrupt installed manifest to be
+        # repaired without authorizing unknown files/directories.
         Assert-InstalledOwnershipLayout -Root $installRoot -Manifest $manifest
         Write-InstalledPayloadDriftEvidence -Root $installRoot -Manifest $manifest
-        Write-InstallerLog 'REPAIR_OWNERSHIP_LEDGER=STAGED_ACCEPTED_V039'
+        Write-InstallerLog 'REPAIR_OWNERSHIP_LEDGER=STAGED_V100'
         Write-InstallerLog 'EXISTING_INSTALLED_RELEASE_OWNERSHIP=VERIFIED'
 
         $comparison = Compare-SemVer -Left $installedVersion -Right $Version

@@ -9,21 +9,23 @@ function Read-ReleaseManifest {
 
     try
     {
-        $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
-        if (-not [string]::Equals(
-                $actualManifestSha256,
-                $payloadLedgerSha256,
-                [System.StringComparison]::OrdinalIgnoreCase))
-        {
-            Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the immutable manifest embedded in this v1.0.0 installer.'
-        }
-
-        return (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json)
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     }
     catch
     {
         Throw-InstallerFailure -Code 50 -Message ('Release manifest is invalid JSON: ' + $_.Exception.Message)
     }
+
+    $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+    if (-not [string]::Equals(
+            $actualManifestSha256,
+            $payloadLedgerSha256,
+            [System.StringComparison]::OrdinalIgnoreCase))
+    {
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the immutable manifest embedded in this v1.0.0 installer.'
+    }
+
+    return $manifest
 }
 
 function Assert-ManifestContract {

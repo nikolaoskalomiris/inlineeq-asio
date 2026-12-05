@@ -249,7 +249,7 @@ $requiredBuild = @(
     'PHASE4_TEXT_LINE_ENDING_VARIANT=',
     'acceptedTextLineEndingAlternates',
     'PHASE4_V100_SOURCE_COMMIT_MATCH=PASS',
-    'PHASE4_V100_BINARY_VERSION='
+    'PHASE4_V100_BINARY_VERSION=',
     'Bootstrap-Nsis.ps1',
     '.tools\nsis\nsis-3.13\makensis.exe',
     'PHASE4_INSTALLER_TOOL_SOURCE='
