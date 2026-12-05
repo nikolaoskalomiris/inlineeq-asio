@@ -117,7 +117,8 @@ FunctionEnd
 Section "InlineEQ ASIO" SEC_MAIN
     SectionIn RO
 
-    StrCpy $StageDir "$INSTDIR.__stage"
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    StrCpy $StageDir "$INSTDIR.__stage.$0"
 
     ; A stale stage contains no committed machine state. Remove it before
     ; extracting the immutable reviewed payload. The transaction helper refuses
@@ -148,7 +149,8 @@ Section "InlineEQ ASIO" SEC_MAIN
 
     ; Elevated transaction sources execute only from an installer-owned
     ; Program Files sibling, not from a per-user temp directory.
-    StrCpy $TxnDir "$INSTDIR.__txn"
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    StrCpy $TxnDir "$INSTDIR.__txn.$0"
     RMDir /r "$TxnDir"
     CreateDirectory "$TxnDir"
     IfErrors transaction_stage_failed
@@ -203,7 +205,8 @@ no_backend_warning:
 SectionEnd
 
 Section "Uninstall"
-    StrCpy $TxnDir "$INSTDIR.__txn"
+    System::Call 'kernel32::GetCurrentProcessId() i.r0'
+    StrCpy $TxnDir "$INSTDIR.__txn.$0"
     RMDir /r "$TxnDir"
     CreateDirectory "$TxnDir"
     IfErrors uninstall_transaction_stage_failed
