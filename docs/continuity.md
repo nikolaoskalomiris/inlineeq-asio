@@ -12754,3 +12754,80 @@ post-stop `callback publication telemetry` with
 Do not resume the six-rate sweep or buffer qualification until the A/B
 publication telemetry identifies where processed samples cease to reach the
 audible hardware path.
+
+### v0.35 publication A/B: 44.1-kHz commit sees zero shadow source; 48-kHz commit sees audio
+
+Owner substituted the pinned diagnostic candidate:
+
+```text
+bytes 255488
+SHA256 AFDEEBC41053F5F0DADB57F48C24D06FBC6B0EDAA6A1AF18A7BE06EE46B06118
+```
+
+Registration pre/post audits passed and only the canonical 64-bit
+`InprocServer32` value changed.
+
+Controlled A/B:
+
+```text
+44.1 kHz / 32 samples: audio clean, EQ not audible from stream start
+48   kHz / 32 samples: audio clean, EQ audible
+```
+
+Post-stop publication telemetry:
+
+```text
+44100/32:
+  eqProcessedBlocks=147595
+  eqChangedBlocks=0
+  sourceNonzeroBlocks=0
+  bufferSwitchCalls=0
+  timeInfoCalls=148477
+  directProcessTrue=148477
+  directProcessFalse=0
+  returnCommitNow=0
+  returnDeferred=0
+  returnAlreadyCommitted=148477
+  outputReadyActiveCommit=148477
+
+48000/32:
+  eqProcessedBlocks=33839
+  eqChangedBlocks=25317
+  sourceNonzeroBlocks=24931
+  bufferSwitchCalls=0
+  timeInfoCalls=34835
+  directProcessTrue=34835
+  directProcessFalse=0
+  returnCommitNow=17
+  returnDeferred=0
+  returnAlreadyCommitted=34818
+  outputReadyActiveCommit=34818
+```
+
+**Confirmed:** both rates use the same dominant callback shape:
+`bufferSwitchTimeInfo`, `directProcess=true`, and in-callback
+`outputReady()` causing ActiveCommit / AlreadyCommitted completion.
+
+**Confirmed:** the 44.1-kHz failure is upstream of the DSP arithmetic itself:
+the EQ commit function executes, but its selected-pair shadow source is zero for
+every counted processed block. At 48 kHz, the same source buffers contain
+program audio and the DSP produces changed samples.
+
+This exonerates:
+- coefficient preparation as the primary failure;
+- stale-rate dry bypass;
+- deadline pressure;
+- a gross change from directProcess=true to false;
+- deferred-outputReady behavior.
+
+**Strongly supported next hypothesis:** at 44.1 kHz, the host may signal
+`outputReady()` before its selected shadow output writes are complete. Because
+v0.34/v0.35 treats in-callback outputReady as completion, it may commit the
+selected pair too early. Another possibility is a rate-dependent host-buffer
+pointer handoff/routing mismatch.
+
+**Current single frontier:** add diagnostic-only relaxed-atomic evidence for
+selected shadow nonzero state after the forwarded host callback returns, plus
+backend-destination nonzero state at commit. Compare 44.1/32 vs 48/32 again.
+Do not change completion semantics until this ordering/pointer distinction is
+proven.
