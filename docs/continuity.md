@@ -13659,4 +13659,4 @@ to claim universal ASIO-device support.
     -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
 ```
 
-Do not alter the accepted v0.35 registration before this build.
+Close active Potato/DAW/ASIO hosts for deterministic-probe isolation, but do not alter the accepted v0.35 registration before this build. The build now emits `V036_BUILD_BACKEND_IDLE=PASS` before CMake.
