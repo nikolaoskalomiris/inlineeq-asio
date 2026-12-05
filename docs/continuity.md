@@ -15292,8 +15292,22 @@ transaction residue   0
 Evidence:
 `docs/evidence/2026-12-05-phase4-install-rollback-matrix.md`.
 
-**Current single frontier:** close recognized-manual migration while idle, then
-the bounded ambiguous/unknown ownership fail-closed cases. If those pass with
-the accepted setup candidate unchanged, review the complete acceptance matrix
-and merge PR #1 into `main`, delete the temporary branch, and proceed with
-stable source-layout/root-build consolidation.
+### Phase 4 authentic recognized-manual migration passed
+
+The original backed-up pre-installer v0.39 HKLM64 ASIO/COM registration was
+restored after a normal uninstall while the current Yamaha/Oratory user state
+was preserved. The accepted setup classified the state as
+`RecognizedManualCanonical`, migrated registration to the Program Files
+release, preserved the exact current user-state fingerprint, left the original
+development DLL byte-identical and present, and left zero transaction residue.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-recognized-manual-migration.md`.
+
+**Current single frontier:** run the final bounded fail-closed ownership matrix
+against the installed release: unexpected non-owned Program Files content,
+unexpected Registry32 InlineEQ registration, and incoherent/unknown canonical
+registration ownership. Require setup exit 40, no mutation of the accepted
+installed release or user state, canonical restoration after each synthetic
+case, and zero transaction residue. If those pass, perform the final release
+matrix review and merge PR #1 into `main`.
