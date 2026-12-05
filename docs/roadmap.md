@@ -303,7 +303,17 @@ v0.37 builds only to `build-filter-fidelity-x64/InlineEqAsioProxyV037.dll`, keep
 
 **First owner build exposed one probe-only Windows-header collision:** parser, backend-idle and canonical-path-isolation gates passed, and the proxy target itself linked. The required `InlineEqFilterFidelityProbe` failed to compile because its helper was named `near`; Windows `minwindef.h` defines legacy `near` as an empty macro. The helper is now `nearlyEqual`. No runtime/DSP/callback/registration source changed. The DLL emitted by that failed build is invalid as a candidate because the complete deterministic gate did not finish.
 
-**Active bounded subtask:** pull the corrected HEAD and clean-build v0.37 again with the established pinned ASIO SDK. Close Potato/DAW/other ASIO hosts for deterministic named-object isolation, but **do not** rollback, unregister or switch the accepted v0.36 runtime. Require `V037_BUILD_BACKEND_IDLE=PASS`, `V037_BUILD_CANONICAL_PATH_ISOLATION=PASS`, all inherited v0.36 gates, `FILTER_MODE_EQUALIZER_APO_RBJ_Q=PASS`, `FILTER_EQUALIZER_APO_COEFFICIENT_VECTORS=PASS`, `FILTER_DESIGN_FAIL_CLOSED=PASS`, `FILTER_RBJ_NYQUIST_CRAMPING_AUDIT=PASS`, `FILTER_FIDELITY_COMPATIBILITY_CONTRACT=PASS`, `FILTER_FIDELITY_PROBE_TESTS=PASS`, `FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS`, registration-disabled/distinct-DLL identity gates and final `Build succeeded.`. Only after the complete rebuild passes, capture exact v0.37 DLL bytes/SHA256 before any live substitution.
+**Corrected v0.37 owner build — PASS:** source HEAD `98522d404005ac7fc84bb3c44081614b3b62ba24` built successfully under MSVC x64. The fidelity probe compiled and passed the explicit Equalizer APO mode/coefficient/fail-closed/cramping gates, including the expected 20-kHz half-gain bandwidth measurements. All inherited v0.36 deterministic gates remained PASS. Pinned artifact:
+
+```text
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+Dedicated `tools/Switch-InlineEqV037Candidate.ps1` pins accepted v0.36 as rollback and this exact v0.37 identity as candidate. `Validate-InlineEqV037StreamConfig.ps1` additionally requires prepared `filterMode=EQUALIZER_APO_RBJ_Q`; `Validate-InlineEqV037Shutdown.ps1` closes the stop/dispose/bridge-fault gate.
+
+**Active bounded subtask:** with all ASIO users closed, run v0.37 switch `Status`; require `ACCEPTED_V036`; then substitute the pinned v0.37 candidate once. First and only live-equivalence gate is Yamaha at 96 kHz / 64 samples / sampleType 18. Require clean audio, audible EQ, EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, nonzero callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge faults. Do not promote canonically until this gate passes.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
