@@ -15255,10 +15255,24 @@ transaction residue none
 Evidence:
 `docs/evidence/2026-12-05-phase4-idle-repair.md`.
 
-**Current single frontier:** while the system remains idle, perform a normal
-successful silent uninstall. Require installer-owned machine state/files/
-shortcut to disappear while the exact Yamaha backend + durable Oratory user
-state remains unchanged. Run the absent-registration audit, then reinstall the
-same accepted setup and verify the preserved user state remains exact. After
-that continue to recognized-manual migration and deterministic rollback
-injection. Only then merge PR #1 into `main` and delete the temporary branch.
+### Phase 4 successful uninstall/reinstall preservation passed
+
+Normal silent uninstall removed the owned Program Files tree, Start Menu
+shortcut, ARP entry and canonical registration while preserving the exact
+Yamaha backend + durable Oratory CurrentPreset fingerprint. The absent audit
+passed with both registry views clean and no transaction residue.
+
+Reinstalling the same accepted setup returned 0, preserved that same user state,
+restored the exact accepted proxy and release manifest identities, regenerated
+an uninstaller matching ARP metadata, recreated the shortcut and left zero
+transaction residue.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-uninstall-reinstall-preservation.md`.
+
+**Current single frontier:** complete the remaining destructive lifecycle
+coverage: recognized-manual migration while idle, deterministic rollback
+injection at the reviewed failure points, and ambiguous/unknown ownership
+fail-closed cases. Only after these close should PR #1 be merged into `main`,
+the temporary branch deleted, and the repository stabilized around the public
+root build path.
