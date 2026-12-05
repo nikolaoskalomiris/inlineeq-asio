@@ -28,11 +28,18 @@ function Invoke-InstallTransaction {
 
     if (-not (Test-PathEqual -Left $stageParent -Right $installParent) -or
         -not $stageRoot.StartsWith($stagePrefix, [System.StringComparison]::OrdinalIgnoreCase) -or
-        $stageSuffix -notmatch '^\d+
+        $stageSuffix -notmatch '^\d+\z')
+    {
+        Throw-InstallerFailure -Code 50 -Message "Stage directory is not a reviewed process-unique same-parent transaction path: $stageRoot"
+    }
+
+    if (-not [string]::Equals(
+        [System.IO.Path]::GetPathRoot($stageRoot),
+        [System.IO.Path]::GetPathRoot($installRoot),
+        [System.StringComparison]::OrdinalIgnoreCase))
     {
         Throw-InstallerFailure -Code 50 -Message 'Stage and install directories are not on the same volume.'
     }
-
     if (Test-Path -LiteralPath $rollbackRoot)
     {
         Throw-InstallerFailure -Code 40 -Message "A previous rollback directory exists and requires manual inspection: $rollbackRoot"
