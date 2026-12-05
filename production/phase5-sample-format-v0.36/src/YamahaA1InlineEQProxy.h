@@ -23,6 +23,7 @@
 #include "PresetLoader.h"
 #include "RealtimeSampleRateGate.h"
 #include "SampleRatePolicy.h"
+#include "SampleFormatAdapter.h"
 
 // Minimal IASIO COM interface definition. This avoids requiring Steinberg's
 // driver-side helper sources and builds against the same host-only SDK subset
@@ -241,7 +242,6 @@ private:
     static double processBiquad(double sample,
                                 const BiquadCoefficients& coeffs,
                                 BiquadState& state);
-    static std::int32_t doubleToInt32(double sample);
 
     struct RuntimeStatusMetadata
     {
@@ -287,7 +287,8 @@ private:
 
     // The parsed schema can describe arbitrary stereo output pairs and filter
     // counts. Phase 2 step 3 resolves the requested output pair from the host
-    // buffer list; fixed 10-band/96-kHz/Int32 capability gates remain.
+    // buffer list. v0.36 keeps the 10-band realtime bank but generalizes the
+    // selected-pair transport across all ASIO 2.3 PCM sample representations.
     InlineEqPreset::PresetDefinition preset_{};
     bool presetLoaded_ = false;
 
@@ -353,6 +354,7 @@ private:
     long eqBufferSize_ = 0;
     long outputEntryL_ = -1;
     long outputEntryR_ = -1;
+    InlineEqSampleFormat::Format outputSampleFormat_{};
     bool eqReady_ = false;
     bool lastEqEnabled_ = true;
 
@@ -386,12 +388,13 @@ private:
     HANDLE runtimeStatusThread_ = nullptr;
     InlineEqRuntimeStatus::ControlBlock* runtimeStatusControl_ = nullptr;
 
-    // Fixed 64-byte-aligned storage is allocated before realtime processing.
-    // Only the selected output pair is shadowed; all other channels remain
-    // backend-direct.
-    std::array<std::int32_t*, 2> shadowOutputLeft_{{nullptr, nullptr}};
-    std::array<std::int32_t*, 2> shadowOutputRight_{{nullptr, nullptr}};
+    // Raw 64-byte-aligned storage is allocated before realtime processing.
+    // Its byte width follows the selected ASIO PCM format. Only the selected
+    // output pair is shadowed; all other channels remain backend-direct.
+    std::array<std::uint8_t*, 2> shadowOutputLeft_{{nullptr, nullptr}};
+    std::array<std::uint8_t*, 2> shadowOutputRight_{{nullptr, nullptr}};
     long shadowBufferFrames_ = 0;
+    std::size_t shadowBufferBytes_ = 0;
 
     InlineEqCallbackCompletion::State callbackCompletionState_{};
 
