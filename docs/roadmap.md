@@ -333,7 +333,9 @@ Dedicated `tools/Switch-InlineEqV038Candidate.ps1` now pins accepted v0.37 and t
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
-- `docs/sample-format-compatibility-v1.md`.
+- `docs/sample-format-compatibility-v1.md`
+- `docs/headroom-clipping-claim-v1.md`
+- `docs/v0.38-controlled-live-regression.md`.
 
 
 
