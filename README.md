@@ -22,42 +22,44 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The current accepted manually registered runtime is the v0.37 filter-fidelity
+The current accepted manually registered runtime is the v0.38 headroom-claim
 runtime:
 
 ```text
-source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
-InlineEqAsioProxyV037.dll
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+InlineEqAsioProxyV038.dll
 bytes 261120
-SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
 ```
 
 It is the canonical `InlineEQ ASIO` development runtime and remains registered
-across normal restart/reboot. v0.36 is the immediate rollback/recovery runtime.
+across normal restart/reboot. v0.37 is the immediate rollback/recovery runtime.
 
-The Yamaha 96 kHz / 64-sample equivalence gate passed with
-`sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, 198201
-post-stop callbacks, zero deadline misses, clean stop/dispose and zero
-callback-bridge faults. Peak callback load was 47.79%. The owner also confirmed
-that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel all behaved
-correctly during the same v0.37 live session.
+The Yamaha 96 kHz / 64-sample regression passed with `sampleType=18`,
+prepared `filterMode=EQUALIZER_APO_RBJ_Q`, 369608 callbacks at the live
+validation point, 536 us maximum callback time, 80.4% maximum observed callback
+load, exact 666.667-us deadline and zero deadline misses. After normal shutdown
+the session had 567762 callbacks, zero deadline misses, `stop rc=0`,
+`disposeBuffers rc=0`, and zero callback-bridge faults.
 
-v0.37 single-sources the Equalizer-APO-compatible Q/RBJ filter designer for
-runtime preparation and headroom/response analysis, preserving imported-preset
-semantics explicitly as `EQUALIZER_APO_RBJ_Q`. The documented high-frequency
-Nyquist cramping remains part of that compatibility mode.
+The owner also confirmed during the same v0.38 session that audio remained
+clean, `Modeled DSP headroom` was visible, and EQ OFF/ON, Listen
+preview/restore, Apply and Hardware Panel all behaved correctly.
+
+The headroom feature itself predates v0.38. This release does not add a new
+headroom algorithm. It formalizes the existing analysis as steady-state digital
+magnitude-response headroom, explicitly records that it is not a true-peak or
+intersample-peak guarantee, and changes the visible label from generic
+`Headroom` to `Modeled DSP headroom`. The filter coefficients, headroom
+math, recommended-preamp calculation and realtime callback behavior are
+unchanged.
+
+v0.37 remains the immediate rollback runtime and retains the accepted
+Equalizer-APO-compatible Q/RBJ filter-fidelity semantics
+`EQUALIZER_APO_RBJ_Q`.
 
 Future accepted-runtime development must use a distinct successor artifact
-rather than overwrite the registered canonical DLL in place.
-
-The active controlled successor is
-`production/phase5-headroom-claim-v0.38/`. Its deterministic build passed and
-the pinned candidate is `InlineEqAsioProxyV038.dll`, 261120 bytes, SHA256
-`89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D`.
-It changes claim semantics and user-visible wording only: the current analysis
-is explicitly modeled steady-state digital magnitude-response headroom and is
-not a true-peak or intersample-peak guarantee. Accepted v0.37 remains canonical
-until the bounded Yamaha 96/64 live regression passes.
+rather than overwrite the registered canonical v0.38 DLL in place.
 
 ## Repository layout
 
