@@ -12831,3 +12831,44 @@ selected shadow nonzero state after the forwarded host callback returns, plus
 backend-destination nonzero state at commit. Compare 44.1/32 vs 48/32 again.
 Do not change completion semantics until this ordering/pointer distinction is
 proven.
+
+### v0.35 second publication diagnostic staged: shadow-after-callback vs backend-before-commit
+
+The first publication A/B proved that at 44.1/32 the EQ commit sees a zero
+selected-pair shadow source for every processed block, while 48/32 sees nonzero
+program samples and produces changed output.
+
+A second diagnostic boundary is now in source without changing completion/DSP
+policy:
+
+```text
+backendPreCommitNonzeroBlocks
+shadowPostCallbackNonzeroBlocks
+shadowPostActiveCommitNonzeroBlocks
+```
+
+Semantics:
+
+- `backendPreCommitNonzeroBlocks`: after the proxy cleared the selected Yamaha
+  destination half before forwarding the host callback, count blocks where the
+  backend destination is nonzero again when EQ commit begins. Nonzero here
+  indicates data reached the backend buffer independently of the selected
+  shadow source during the forwarded host callback.
+- `shadowPostCallbackNonzeroBlocks`: count forwarded callbacks whose selected
+  shadow half is nonzero after the host callback returns.
+- `shadowPostActiveCommitNonzeroBlocks`: subset of the above where in-callback
+  `outputReady()` already marked the frame ActiveCommitted before host callback
+  return. At 44.1 kHz, nonzero here combined with commit-time
+  `sourceNonzeroBlocks=0` would prove a host write occurring after the proxy's
+  in-callback completion point.
+
+The scans are diagnostic-only, fixed-size, allocation-free and lock-free. No
+filesystem/logging/registry/IPC is performed from the callback. Aggregate
+formatting remains post-stop.
+
+The publication telemetry parser and build source gate were extended for these
+fields.
+
+**Current single frontier:** rollback the currently registered AFDEEBC4...
+diagnostic candidate, rebuild this second diagnostic source, pin the new exact
+DLL identity, then repeat only 44.1/32 FAIL versus 48/32 PASS.
