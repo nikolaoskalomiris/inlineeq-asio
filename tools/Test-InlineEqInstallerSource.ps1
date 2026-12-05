@@ -130,6 +130,8 @@ $requiredHelper = @(
     'PHASE4_BACKEND_SELECTION_REQUIRED=YES',
     'backend-warning.flag',
     'Registry32',
+    'Acquire-RegisteredProxyFileGuard',
+    'REGISTERED_PROXY_FILE_GUARD=ACQUIRED',
     'Assert-RegisteredProxyModuleNotLoaded',
     'REGISTERED_PROXY_MODULE_SCAN=PASS',
     'Get-UninstallMetadataState',
