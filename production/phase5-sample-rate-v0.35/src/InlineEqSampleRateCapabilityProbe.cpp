@@ -409,7 +409,7 @@ int wmain()
                    rc)
             << "\n"
             << "RATE_"
-            << candidate.hz
+            << candidate
             << "_SUPPORTED="
             << (ok(rc) ? 1 : 0)
             << "\n";
