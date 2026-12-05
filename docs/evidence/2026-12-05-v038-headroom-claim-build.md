@@ -1,6 +1,6 @@
 # v0.38 headroom-claim successor build evidence
 
-Status: **owner clean build PASS; controlled Yamaha 96/64 live regression pending**
+Status: **accepted canonical; build and Yamaha 96/64 live regression PASS**
 
 Date: 2026-12-05
 
@@ -187,42 +187,82 @@ INLINEEQ_V038_SWITCH_STATUS=PASS
 
 This closes the parser/status preflight. No registry mutation occurred.
 
-## Next gate
+## Controlled Yamaha live regression — PASS
 
-One bounded Yamaha 96 kHz / 64-sample regression is required because the proxy
-DLL identity changed.
+Owner pulled repository HEAD
+`457981353b32265d17ac3bb83f15fad004ca9f9d` before the live run.
 
-Require:
+Controlled substitution from accepted v0.37 passed both registration audits:
 
 ~~~text
-sampleRate=96000
-bufferSize=64
-sampleType=18
-filterMode=EQUALIZER_APO_RBJ_Q
-callbackDeadlineMisses=0
+V038_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V038_CANDIDATE_SUBSTITUTION=PASS
+~~~
+
+Registry64 pointed to the exact v0.38 candidate; Registry32 remained empty and
+`STALE_REGISTRATION_COUNT=0`.
+
+At Yamaha Steinberg USB ASIO 96 kHz / 64 samples:
+
+~~~text
+V038_RUNTIME_SAMPLE_RATE=96000
+V038_RUNTIME_BUFFER_SIZE=64
+V038_RUNTIME_SAMPLE_TYPE=18
+V038_RUNTIME_FILTER_MODE=EQUALIZER_APO_RBJ_Q
+V038_RUNTIME_CALLBACK_COUNT=369608
+V038_RUNTIME_CALLBACK_MAXIMUM_US=536
+V038_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=80.4
+V038_RUNTIME_DEADLINE_US=666.667
+V038_RUNTIME_DEADLINE_MISSES=0
 V038_PREPARED_LOG_MATCH=PASS
 V038_STREAM_CONFIG=PASS
 ~~~
 
-Manual control-panel checks:
+The maximum 536-us callback remained below the 666.667-us block deadline.
+The 80.4% maximum observed load is retained as a single-session maximum
+observation, not a CPU distribution.
+
+Owner manual confirmation during the same stream:
 
 ~~~text
-Modeled DSP headroom wording visible
-EQ OFF/ON
-Listen preview/restore
-Apply
-Hardware Panel
+Modeled DSP headroom visible: PASS
+audio clean: PASS
+EQ OFF/ON: PASS
+Listen preview/restore: PASS
+Apply: PASS
+Hardware Panel: PASS
 ~~~
 
-After normal host shutdown require:
+The owner explicitly noted that headroom analysis was already present in prior
+builds. v0.38 therefore changes claim precision and user-visible terminology,
+not the underlying headroom calculation.
+
+After normal host shutdown:
 
 ~~~text
-stop rc=0
-disposeBuffers rc=0
-bridgeFaultCode=0
-bridgeFaultCount=0
+V038_POST_STOP_CALLBACK_COUNT=567762
+V038_POST_STOP_MAXIMUM_LOAD_PERCENT=80.4
+V038_POST_STOP_DEADLINE_MISSES=0
+V038_STOP_RC=0
+V038_STOP_BRIDGE_FAULT_CODE=0
+V038_STOP_BRIDGE_FAULT_COUNT=0
+V038_DISPOSE_BUFFERS_RC=0
+V038_DISPOSE_BRIDGE_FAULT_CODE=0
+V038_DISPOSE_BRIDGE_FAULT_COUNT=0
 V038_CLEAN_STOP_DISPOSE=PASS
 V038_LIVE_REGRESSION_SHUTDOWN=PASS
 ~~~
 
-Do not promote v0.38 canonically before this live-equivalence gate passes.
+## Result
+
+Phase 5 step 4 is complete. The exact v0.38 artifact is accepted canonical:
+
+~~~text
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+~~~
+
+v0.37 is immediate rollback/recovery. Phase 5 step 5, additional real-ASIO
+device validation, is now active.
