@@ -284,6 +284,51 @@ function Assert-InstallerExecutablesClosed {
     }
 }
 
+function Acquire-RegisteredProxyFileGuard {
+    param([string]$DllPath)
+
+    if ([string]::IsNullOrWhiteSpace($DllPath))
+    {
+        return
+    }
+
+    $target = Normalize-FullPath $DllPath
+    if (-not (Test-Path -LiteralPath $target -PathType Leaf))
+    {
+        Throw-InstallerFailure -Code 30 -Message "Registered development proxy is missing before migration guard acquisition: $target"
+    }
+
+    try
+    {
+        $script:RegisteredProxyFileGuard = [System.IO.File]::Open(
+            $target,
+            [System.IO.FileMode]::Open,
+            [System.IO.FileAccess]::Read,
+            [System.IO.FileShare]::None)
+        Write-InstallerLog ('REGISTERED_PROXY_FILE_GUARD=ACQUIRED path=' + $target)
+    }
+    catch
+    {
+        Throw-InstallerFailure -Code 30 -Message ('Could not exclusively guard the registered development proxy before migration: ' + $target + '. ' + $_.Exception.Message)
+    }
+}
+
+function Release-RegisteredProxyFileGuard {
+    if ($null -eq $script:RegisteredProxyFileGuard)
+    {
+        return
+    }
+
+    try
+    {
+        $script:RegisteredProxyFileGuard.Dispose()
+    }
+    finally
+    {
+        $script:RegisteredProxyFileGuard = $null
+    }
+}
+
 function Assert-RegisteredProxyModuleNotLoaded {
     param([string]$DllPath)
 
