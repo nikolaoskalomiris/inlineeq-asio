@@ -22,17 +22,8 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The accepted canonical/rollback reference remains v0.36:
-
-```text
-source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
-InlineEqAsioProxyV036.dll
-bytes 261120
-SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
-```
-
-The exact v0.37 filter-fidelity successor is currently registered as the
-controlled candidate:
+The current accepted manually registered runtime is the v0.37 filter-fidelity
+runtime:
 
 ```text
 source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
@@ -41,23 +32,31 @@ bytes 261120
 SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ```
 
-Its automated Yamaha 96 kHz / 64-sample gate passed with
+It is the canonical `InlineEQ ASIO` development runtime and remains registered
+across normal restart/reboot. v0.36 is the immediate rollback/recovery runtime.
+
+The Yamaha 96 kHz / 64-sample equivalence gate passed with
 `sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, 198201
 post-stop callbacks, zero deadline misses, clean stop/dispose and zero
-callback-bridge faults. Peak callback load was 47.79%.
+callback-bridge faults. Peak callback load was 47.79%. The owner also confirmed
+that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel all behaved
+correctly during the same v0.37 live session.
 
-**Manual acceptance still pending:** the available owner transcript shows the
-v0.37 control panel executable was launched, but it does not explicitly confirm
-that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel were exercised
-successfully. Until that bounded owner observation is supplied, v0.37 remains a
-candidate and v0.36 remains the accepted rollback/canonical reference.
-
-A v0.38 headroom-claim successor has been pre-staged in the repository, but it
-is blocked and must not be built, registered or advanced until the v0.37 manual
-control gate closes.
+v0.37 single-sources the Equalizer-APO-compatible Q/RBJ filter designer for
+runtime preparation and headroom/response analysis, preserving imported-preset
+semantics explicitly as `EQUALIZER_APO_RBJ_Q`. The documented high-frequency
+Nyquist cramping remains part of that compatibility mode.
 
 Future accepted-runtime development must use a distinct successor artifact
 rather than overwrite the registered canonical DLL in place.
+
+The active build-only successor is
+`production/phase5-headroom-claim-v0.38/`. It changes claim semantics and
+user-visible wording only: the current analysis is explicitly modeled
+steady-state digital magnitude-response headroom and is not a true-peak or
+intersample-peak guarantee. Accepted v0.37 remains registered while v0.38 is
+built and validated.
+
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
