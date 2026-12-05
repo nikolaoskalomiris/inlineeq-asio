@@ -18,7 +18,8 @@ param(
 
     [string]$ExpectedFilterMode = 'EQUALIZER_APO_RBJ_Q',
 
-    [Nullable[int]]$ExpectedFilterCount = $null,
+    [ValidateRange(-1,64)]
+    [int]$ExpectedFilterCount = -1,
 
     [string]$RuntimeStatusExe = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.39\build-release-universal-x64\Release\InlineEqRuntimeStatus.exe'),
 
@@ -210,17 +211,13 @@ if ($preparedLine -match '\bfilters=([0-9]+)\b') {
     $preparedFilterCount = [int]$matches[1]
 }
 
-if ($null -ne $ExpectedFilterCount) {
-    if ($ExpectedFilterCount.Value -lt 0 -or $ExpectedFilterCount.Value -gt 64) {
-        throw "ExpectedFilterCount must be in range 0..64"
-    }
-
+if ($ExpectedFilterCount -ge 0) {
     if ($null -eq $preparedFilterCount) {
         throw 'Matching v0.39 EQ prepared log entry does not contain filters=<count>'
     }
 
-    if ($preparedFilterCount -ne $ExpectedFilterCount.Value) {
-        throw "Expected filters=$($ExpectedFilterCount.Value), got $preparedFilterCount"
+    if ($preparedFilterCount -ne $ExpectedFilterCount) {
+        throw "Expected filters=$ExpectedFilterCount, got $preparedFilterCount"
     }
 }
 
