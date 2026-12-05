@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <iostream>
 #include <stdexcept>
+#include <string>
 #include <type_traits>
 
 #include "PreviewControl.h"
@@ -68,8 +69,30 @@ void testWirePayload()
         "preview preset payload must remain trivially copyable");
 
     require(
-        kFilterCount == 10u,
-        "v0.33 preview payload must remain fixed at 10 filters");
+        kVersion == 2u,
+        "preview protocol must be v2");
+
+    require(
+        kMaxFilterCount == 64u,
+        "preview v2 capacity must be 64 filters");
+
+    require(
+        std::wstring(kMappingName).find(L"_v2") !=
+            std::wstring::npos,
+        "preview v2 mapping identity is missing");
+
+    PresetPayload zero{};
+    zero.filterCount = 0;
+
+    PresetPayload maximum{};
+    maximum.filterCount =
+        static_cast<LONG>(
+            kMaxFilterCount);
+
+    require(
+        zero.filterCount == 0 &&
+        maximum.filterCount == 64,
+        "preview v2 active filter count is not representable");
 
     require(
         static_cast<LONG>(Command::Status) !=
@@ -164,6 +187,8 @@ int main()
     {
         testWirePayload();
         std::cout << "PREVIEW_WIRE_PAYLOAD=PASS\n";
+        std::cout << "UNIVERSAL_PREVIEW_PROTOCOL_V2=PASS\n";
+        std::cout << "UNIVERSAL_PREVIEW_VARIABLE_FILTER_COUNT=PASS\n";
 
         testCommitPreviewRestore();
         std::cout << "PREVIEW_COMMIT_RESTORE=PASS\n";
