@@ -1,0 +1,7 @@
+LIBRARY InlineEqAsioProxyV036
+DESCRIPTION 'InlineEQ ASIO sample-format successor v0.36'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer
