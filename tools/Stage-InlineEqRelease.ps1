@@ -283,13 +283,13 @@ $manifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $manifestPath -En
 $manifestFile = Get-Item -LiteralPath $manifestPath
 $manifestSha256 = (Get-FileHash -LiteralPath $manifestFile.FullName -Algorithm SHA256).Hash
 
-"RELEASE_STAGE_STAGE_DIRECTORY=$stageFull"
+"RELEASE_STAGE_DIRECTORY=$stageFull"
 "RELEASE_STAGE_PRODUCT_VERSION=$Version"
 "RELEASE_STAGE_ACCEPTED_PROXY_SHA256=$((Get-FileHash -LiteralPath $sourceProxy -Algorithm SHA256).Hash)"
 "RELEASE_STAGE_ACCEPTED_CONTROL_PANEL_SHA256=$((Get-FileHash -LiteralPath $sourcePanel -Algorithm SHA256).Hash)"
 "RELEASE_STAGE_ACCEPTED_BACKEND_LAUNCHER_SHA256=$((Get-FileHash -LiteralPath $sourceLauncher -Algorithm SHA256).Hash)"
-"RELEASE_STAGE_RELEASE_MANIFEST=$manifestPath"
-"RELEASE_STAGE_RELEASE_MANIFEST_SHA256=$manifestSha256"
+"RELEASE_STAGE_MANIFEST=$manifestPath"
+"RELEASE_STAGE_MANIFEST_SHA256=$manifestSha256"
 'RELEASE_STAGE_PAYLOAD_HASHES=PASS'
 'RELEASE_STAGE_SOURCE_PRESET=PASS'
-'RELEASE_STAGE_RELEASE_STAGE=PASS'
+'RELEASE_STAGE=PASS'
