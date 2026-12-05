@@ -12872,3 +12872,54 @@ fields.
 **Current single frontier:** rollback the currently registered AFDEEBC4...
 diagnostic candidate, rebuild this second diagnostic source, pin the new exact
 DLL identity, then repeat only 44.1/32 FAIL versus 48/32 PASS.
+
+### v0.35 second shadow-order diagnostic build passed and candidate pinned
+
+Owner first rolled back the prior AFDEEBC4... diagnostic runtime to accepted
+v0.33. Both registry audits passed, Registry32 remained empty, stale registration
+count remained zero, and only the canonical 64-bit `InprocServer32` value
+changed.
+
+Second diagnostic source was built from:
+
+```text
+git HEAD 21725ce87f45ae29edc7c360fd8b4eb05142b00e
+```
+
+Relevant build gates passed:
+
+```text
+SAMPLE_RATE_TARGET_POLICY=PASS
+SAMPLE_RATE_REALTIME_GATE=PASS
+SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
+SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS
+SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
+CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+Build succeeded.
+```
+
+New second diagnostic candidate identity:
+
+```text
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 256000
+SHA256 9068E8BD610CA2A40EBA4C5A8D4186DFA819D22707E262192EBA368C6F3F3248
+```
+
+The controlled switch tool now pins this exact identity.
+
+**Current single frontier:** substitute this candidate and repeat only the known
+44.1 kHz / 32 FAIL versus 48 kHz / 32 PASS A/B. After both streams are closed,
+parse `callback publication telemetry` and inspect:
+
+```text
+backendPreCommitNonzeroBlocks
+shadowPostCallbackNonzeroBlocks
+shadowPostActiveCommitNonzeroBlocks
+```
+
+Do not resume broad rate/buffer qualification until this distinguishes a late
+host shadow write from backend-direct/pointer-handoff behavior.
