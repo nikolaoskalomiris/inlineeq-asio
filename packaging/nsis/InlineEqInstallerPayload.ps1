@@ -114,8 +114,19 @@ function Assert-ManifestPayload {
         }
 
         $expected = $expectedPinnedPayload[$relative]
-        if ($file.Length -ne [Int64]$expected[0] -or
-            -not [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
+        $matchesAcceptedIdentity = (
+            $file.Length -eq [Int64]$expected[0] -and
+            [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
+
+        if (-not $matchesAcceptedIdentity -and $acceptedTextLineEndingAlternates.ContainsKey($relative))
+        {
+            $alternate = $acceptedTextLineEndingAlternates[$relative]
+            $matchesAcceptedIdentity = (
+                $file.Length -eq [Int64]$alternate[0] -and
+                [string]::Equals($hash, [string]$alternate[1], [System.StringComparison]::OrdinalIgnoreCase))
+        }
+
+        if (-not $matchesAcceptedIdentity)
         {
             Throw-InstallerFailure -Code 50 -Message "Payload differs from accepted v0.39 identity: $relative"
         }
