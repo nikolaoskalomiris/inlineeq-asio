@@ -1,4 +1,5 @@
 #include "LivePresetValidation.h"
+#include "FilterCapacity.h"
 
 #include <array>
 #include <cstdio>
@@ -36,7 +37,7 @@ bool expect(
     const InlineEqPreset::PresetDefinition& preset,
     double sampleRate,
     const std::array<long, 2>& channels,
-    std::size_t expectedFilterCount,
+    std::size_t maximumFilterCount,
     bool expected)
 {
     std::string error;
@@ -45,7 +46,7 @@ bool expect(
             preset,
             sampleRate,
             channels,
-            expectedFilterCount,
+            maximumFilterCount,
             error);
 
     if (actual != expected)
@@ -66,32 +67,44 @@ bool expect(
 int main()
 {
     const std::array<long, 2> activeChannels{0, 1};
+    constexpr std::size_t capacity =
+        InlineEqFilterCapacity::kMaxFilterCount;
 
-    if (!expect(
-            makePreset(10, activeChannels),
-            96000.0,
-            activeChannels,
-            10,
-            true))
+    if (capacity != 64u)
+        return 9;
+
+    for (const std::size_t count : {
+             std::size_t{0},
+             std::size_t{1},
+             std::size_t{10},
+             capacity})
     {
-        return 10;
+        if (!expect(
+                makePreset(count, activeChannels),
+                96000.0,
+                activeChannels,
+                capacity,
+                true))
+        {
+            return 10;
+        }
     }
 
     if (!expect(
-            makePreset(10, {1, 0}),
+            makePreset(capacity + 1u, activeChannels),
             96000.0,
             activeChannels,
-            10,
+            capacity,
             false))
     {
         return 11;
     }
 
     if (!expect(
-            makePreset(9, activeChannels),
+            makePreset(10, {1, 0}),
             96000.0,
             activeChannels,
-            10,
+            capacity,
             false))
     {
         return 12;
@@ -99,11 +112,12 @@ int main()
 
     auto nyquistPreset = makePreset(10, activeChannels);
     nyquistPreset.filters[0].frequencyHz = 48000.0;
+
     if (!expect(
             nyquistPreset,
             96000.0,
             activeChannels,
-            10,
+            capacity,
             false))
     {
         return 13;
@@ -113,12 +127,15 @@ int main()
             makePreset(10, activeChannels),
             0.0,
             activeChannels,
-            10,
+            capacity,
             false))
     {
         return 14;
     }
 
+    std::printf("UNIVERSAL_FILTER_CAPACITY=%zu\n", capacity);
+    std::printf("UNIVERSAL_ZERO_FILTER_PRESET=PASS\n");
+    std::printf("UNIVERSAL_VARIABLE_FILTER_COUNT=PASS\n");
     std::printf("LIVE_PRESET_VALIDATION_TESTS=PASS\n");
     return 0;
 }
