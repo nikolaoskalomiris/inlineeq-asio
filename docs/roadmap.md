@@ -1684,9 +1684,12 @@ this closes.
 ## 2026-12-05 current authoritative Phase 4 frontier
 
 The accepted v0.39 release staging gate is closed on the owner Windows machine.
-The stage manifest SHA256 is
+The stage manifest SHA256 for the accepted owner run is
 `859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34`
-and all staged payload/source-preset gates passed.
+and all staged payload/source-preset gates passed. Because the manifest contains
+`generatedUtc`, that whole-manifest hash is evidence rather than a reproducible
+build prerequisite; the installer pins the accepted staging tool, all seven
+immutable staged files and release semantics independently.
 
 A first NSIS 3.13 installer source candidate has been implemented without
 changing the accepted realtime/DSP runtime. It includes immutable payload
