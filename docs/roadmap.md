@@ -197,11 +197,11 @@ Required sequence:
    process a block with coefficients prepared for a stale sample rate. On
    buffer-size reset/recreate, resize shadow buffers and callback-deadline
    telemetry outside realtime before processing resumes.
-3. **Active:** Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
+3. **Complete:** Preserve the existing Equalizer-APO-compatible RBJ/BLT filter semantics as
    an explicit compatibility mode. Audit high-frequency/Nyquist cramping and,
    if a de-cramped design is added, expose it as a distinct mode rather than
    silently changing imported Equalizer APO preset semantics.
-4. Define the clipping/headroom claim precisely: the current analysis models
+4. **Active:** Define the clipping/headroom claim precisely: the current analysis models
    steady-state digital frequency-response peaks plus a safety margin; it is
    not a true-peak/intersample guarantee.
 5. Validate additional ASIO devices one at a time.
@@ -315,15 +315,18 @@ Dedicated `tools/Switch-InlineEqV037Candidate.ps1` pins accepted v0.36 as rollba
 
 **First v0.37 Status attempt exposed a PowerShell 5.1 parser-only defect before any registry mutation:** the switch tool interpolated `$hash:` inside a double-quoted error string, which PowerShell parsed as an invalid variable reference. The message now uses the format operator. A static audit found no other colon-suffixed ordinary variable references in the three v0.37 live tools; `$env:` references are valid. The v0.37 build parser gate now includes all three v0.37 live tools so future builds cannot pass with an unparseable lifecycle script. This is tooling-only; the pinned D34D43... DLL remains valid and v0.36 remains canonical. No rebuild is required.
 
-**v0.37 automated Yamaha live-equivalence gates — PASS; manual control gate pending:** owner verified the exact D34D43... / 261120-byte v0.37 artifact, substituted it from accepted v0.36 with pre/post cross-view registration audits, and changed only canonical x64 `InprocServer32`. At Yamaha 96 kHz / 64 samples, RuntimeStatus reported `sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, callbackCount=70268, maxCallbackUs=318.6, maxLoadPct=47.79, exact 666.667-us deadline and zero deadline misses. `V037_PREPARED_LOG_MATCH=PASS` and `V037_STREAM_CONFIG=PASS` both passed. After normal shutdown the validator reported callbackCount=198201, zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, zero callback-bridge faults and `V037_LIVE_REGRESSION_SHUTDOWN=PASS`.
+**v0.37 Yamaha live equivalence + manual acceptance — PASS:** owner verified the exact D34D43... / 261120-byte v0.37 artifact, substituted it from accepted v0.36 with pre/post cross-view registration audits, and changed only canonical x64 `InprocServer32`. At Yamaha 96 kHz / 64 samples, RuntimeStatus reported `sampleType=18`, prepared `filterMode=EQUALIZER_APO_RBJ_Q`, callbackCount=70268, maxCallbackUs=318.6, maxLoadPct=47.79, exact 666.667-us deadline and zero deadline misses. `V037_PREPARED_LOG_MATCH=PASS` and `V037_STREAM_CONFIG=PASS` both passed. After normal shutdown the validator reported callbackCount=198201, zero deadline misses, `stop rc=0`, `disposeBuffers rc=0`, zero callback-bridge faults and `V037_LIVE_REGRESSION_SHUTDOWN=PASS`.
 
-The owner transcript also shows the v0.37 control panel executable was launched, but it does **not** explicitly state that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel all behaved correctly. That manual behavioral observation is an acceptance requirement and must not be inferred from process launch alone.
+The owner subsequently confirmed that EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel all behaved correctly during that same v0.37 session. This closes the missing manual behavioral observation without requiring a rebuild or repeat timing sweep.
 
-Therefore v0.37 remains the controlled candidate and v0.36 remains the accepted canonical/rollback reference until the owner explicitly confirms those four inherited control behaviors. The 47.79% maximum observed callback load is lower than the v0.36 72.71% run and the v0.35 50.28% reference maximum, so the automated timing/lifecycle part of the gate is closed.
+The 47.79% maximum observed callback load is lower than the v0.36 72.71% run and the v0.35 50.28% reference maximum. These remain maximum observations rather than a CPU distribution.
 
-**Active bounded subtask:** obtain one owner confirmation for the already-run v0.37 session: EQ OFF/ON worked, Listen preview/restore worked, Apply worked, and Hardware Panel worked. No rebuild or repeat runtime sweep is required. If the owner confirms all four, promote the currently registered exact D34D43... artifact to canonical. If any failed, keep v0.37 as candidate, close ASIO users and rollback to accepted v0.36 before debugging.
+v0.37 is now the accepted canonical development runtime. v0.36 is the immediate rollback/recovery target. No Candidate action is required for normal startup or reboot. `tools/Switch-InlineEqV037Candidate.ps1` now serves status/emergency rollback/restoration; `Candidate` is a compatibility alias for `Restore`.
 
-**Ordering guard:** Phase 5 step 4 is not active until this manual control gate closes. A v0.38 headroom-claim tree/doc draft has been pre-staged but is blocked: do not build, register, pin or advance it yet.
+**Phase 5 step 4 active:** the distinct v0.38 source successor at `production/phase5-headroom-claim-v0.38/` formalizes the existing headroom analysis as steady-state digital magnitude-response headroom, explicitly records that it is not a true-peak/intersample guarantee, and changes the control-panel label to `Modeled DSP headroom`. It does not change filter coefficients, headroom math, callback processing, sample-format transport, preset schema or control protocols.
+
+**Active bounded subtask:** close Potato/DAW/other ASIO hosts for deterministic named-object isolation, leave accepted v0.37 registered, and clean-build v0.38 with the established pinned ASIO SDK. Require all inherited v0.37 deterministic gates plus `V038_BUILD_BACKEND_IDLE=PASS`, `V038_BUILD_CANONICAL_PATH_ISOLATION=PASS`, all `HEADROOM_CLAIM_*=PASS` markers, registration-disabled/distinct-DLL identity gates and final `Build succeeded.`. Capture exact v0.38 DLL bytes/SHA256 before any live substitution.
+
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
 - `docs/sample-format-compatibility-v1.md`.
