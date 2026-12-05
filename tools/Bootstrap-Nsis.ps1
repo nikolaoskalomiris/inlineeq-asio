@@ -15,7 +15,8 @@ if ($env:OS -ne 'Windows_NT')
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $nsisVersion = '3.13'
 $archiveName = 'nsis-3.13.zip'
-$archiveUrl = 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip'
+$archiveUrl = 'https://github.com/tauri-apps/binary-releases/releases/download/nsis-3.13/nsis-3.13.zip'
+$archiveBytes = [Int64]2363925
 $archiveSha256 = 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'
 
 if ([string]::IsNullOrWhiteSpace($CacheRoot))
@@ -80,7 +81,8 @@ function Write-BootstrapResult {
     )
 
     "NSIS_BOOTSTRAP_VERSION=$nsisVersion"
-    "NSIS_BOOTSTRAP_SOURCE=SOURCEFORGE_OFFICIAL_ZIP"
+    "NSIS_BOOTSTRAP_SOURCE=TAURI_GITHUB_MIRROR_OF_OFFICIAL_SOURCEFORGE_ZIP"
+    "NSIS_BOOTSTRAP_ARCHIVE_PIN_BYTES=$archiveBytes"
     "NSIS_BOOTSTRAP_ARCHIVE_PIN_SHA256=$archiveSha256"
     "NSIS_BOOTSTRAP_CACHE=$CacheState"
     "NSIS_BOOTSTRAP_MAKENSIS=$makeNsis"
@@ -137,6 +139,11 @@ try
 
     $downloadFile = Get-Item -LiteralPath $archivePath
     "NSIS_BOOTSTRAP_DOWNLOAD_BYTES=$($downloadFile.Length)"
+    if ($downloadFile.Length -ne $archiveBytes)
+    {
+        throw "NSIS archive byte count mismatch. Expected $archiveBytes, got $($downloadFile.Length)."
+    }
+    'NSIS_BOOTSTRAP_ARCHIVE_BYTES=PASS'
     Assert-ZipSignature -Path $archivePath
     'NSIS_BOOTSTRAP_ZIP_SIGNATURE=PASS'
 
