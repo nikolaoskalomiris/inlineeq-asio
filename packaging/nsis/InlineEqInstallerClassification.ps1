@@ -328,6 +328,85 @@ function Get-RegistrationClassification {
         return [pscustomobject]@{ Classification = 'Ambiguous'; Reason = 'InlineEQ registration exists in Registry32.'; State64 = $state64; State32 = $state32 }
     }
 
+    $arpOwned =
+        Test-InstalledReleaseUninstallMetadata -State $arp -InstallRoot $InstallRoot
+
+    if ($arp.Exists -and -not $arpOwned)
+    {
+        return [pscustomobject]@{
+            Classification = 'Ambiguous'
+            Reason = 'InlineEQ uninstall metadata exists but does not coherently own the fixed Program Files release.'
+            State64 = $state64
+            State32 = $state32
+            Arp = $arp
+        }
+    }
+
+    if ($arpOwned)
+    {
+        $installedProxy = Join-Path $InstallRoot 'InlineEqAsioProxy.dll'
+
+        if (@($state64.Matches).Count -gt 1)
+        {
+            return [pscustomobject]@{
+                Classification = 'Ambiguous'
+                Reason = 'Installed release has duplicate InlineEQ ASIO registrations.'
+                State64 = $state64
+                State32 = $state32
+                Arp = $arp
+            }
+        }
+
+        if (@($state64.Matches).Count -eq 1)
+        {
+            $ownedMatch = $state64.Matches[0]
+            if ($ownedMatch.Name -ne $canonicalName -or
+                -not [string]::Equals($ownedMatch.CLSID, $targetClsid, [System.StringComparison]::OrdinalIgnoreCase))
+            {
+                return [pscustomobject]@{
+                    Classification = 'Ambiguous'
+                    Reason = 'Installed release conflicts with a non-canonical InlineEQ ASIO registration.'
+                    State64 = $state64
+                    State32 = $state32
+                    Arp = $arp
+                }
+            }
+        }
+
+        if ($state64.ClassPresent -and
+            -not [string]::IsNullOrWhiteSpace($state64.InprocServer32) -and
+            -not (Test-PathEqual -Left $state64.InprocServer32 -Right $installedProxy))
+        {
+            return [pscustomobject]@{
+                Classification = 'Ambiguous'
+                Reason = 'Installed release CLSID points outside its owned Program Files proxy path.'
+                State64 = $state64
+                State32 = $state32
+                Arp = $arp
+            }
+        }
+
+        $registrationDrift =
+            @($state64.Matches).Count -ne 1 -or
+            -not $state64.ClassPresent -or
+            $state64.Matches[0].Description -ne $canonicalName -or
+            $state64.ClassDescription -ne $canonicalName -or
+            [string]::IsNullOrWhiteSpace($state64.InprocServer32) -or
+            -not (Test-PathEqual -Left $state64.InprocServer32 -Right $installedProxy) -or
+            $state64.ThreadingModel -ne 'Apartment'
+
+        Write-InstallerLog ('INSTALLED_RELEASE_REGISTRATION_DRIFT=' + $registrationDrift)
+
+        return [pscustomobject]@{
+            Classification = 'InstalledRelease'
+            Reason = ''
+            State64 = $state64
+            State32 = $state32
+            Arp = $arp
+            RegistrationDrift = $registrationDrift
+        }
+    }
+
     if (@($state64.Matches).Count -eq 0 -and -not $state64.ClassPresent)
     {
         if ($arp.Exists)
