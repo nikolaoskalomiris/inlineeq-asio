@@ -12,7 +12,7 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or 
 }
 
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+$principal = New-Object -TypeName Security.Principal.WindowsPrincipal -ArgumentList $identity
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator))
 {
     throw 'Clean-baseline preparation requires an elevated Administrator PowerShell.'
@@ -103,7 +103,7 @@ try
     }
     finally { $asio.Dispose() }
 
-    if ($description -ne $canonicalName -or -not [string]::Equals($clsid, $targetClsid, [StringComparison]::OrdinalIgnoreCase))
+    if ($description -ne $canonicalName -or -not [string]::Equals($clsid, $targetClsid, [System.StringComparison]::OrdinalIgnoreCase))
     {
         throw 'Manual ASIO registration is not the reviewed canonical InlineEQ identity.'
     }
@@ -130,7 +130,7 @@ try
 
     $dll = [IO.Path]::GetFullPath($dll)
     $dllHash = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
-    if (-not [string]::Equals($dllHash, $expectedV039, [StringComparison]::OrdinalIgnoreCase))
+    if (-not [string]::Equals($dllHash, $expectedV039, [System.StringComparison]::OrdinalIgnoreCase))
     {
         throw "Registered proxy is not accepted v0.39: $dllHash"
     }
@@ -174,7 +174,7 @@ try
             $modulePath = ''
             try { $modulePath = [string]$module.FileName }
             catch { continue }
-            if (-not [string]::IsNullOrWhiteSpace($modulePath) -and [string]::Equals([IO.Path]::GetFullPath($modulePath), $dll, [StringComparison]::OrdinalIgnoreCase))
+            if (-not [string]::IsNullOrWhiteSpace($modulePath) -and [string]::Equals([IO.Path]::GetFullPath($modulePath), $dll, [System.StringComparison]::OrdinalIgnoreCase))
             {
                 throw ("Registered InlineEQ proxy is loaded by {0} PID {1}." -f $process.ProcessName, $process.Id)
             }
@@ -190,13 +190,12 @@ try
     Export-Key 'HKLM\SOFTWARE\ASIO\InlineEQ ASIO' 'HKLM64-ASIO-InlineEQ-ASIO.reg'
     Export-Key 'HKLM\SOFTWARE\Classes\CLSID\{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}' 'HKLM64-CLSID-InlineEQ-ASIO.reg'
 
-    $userPresent = $false
+    $cu64 = Open-Cu ([Microsoft.Win32.RegistryView]::Registry64)
+    $cu32 = Open-Cu ([Microsoft.Win32.RegistryView]::Registry32)
+    $userPresent = Test-Key $cu64 $userPath
     $localPresent = Test-Path -LiteralPath $localState -PathType Container
     if ($PristineUserState)
     {
-        $cu64 = Open-Cu ([Microsoft.Win32.RegistryView]::Registry64)
-        $cu32 = Open-Cu ([Microsoft.Win32.RegistryView]::Registry32)
-        $userPresent = Test-Key $cu64 $userPath
         if ($userPresent) { Export-Key 'HKCU\Software\InlineEQ ASIO' 'HKCU-InlineEQ-ASIO.reg' }
         if ($localPresent) { Copy-Item -LiteralPath $localState -Destination (Join-Path $backupDir 'LocalAppData-InlineEQ') -Recurse -Force }
     }
