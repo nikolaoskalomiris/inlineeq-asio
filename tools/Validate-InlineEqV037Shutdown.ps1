@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
+    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-filter-fidelity-v0.37\build-filter-fidelity-x64\Release\InlineEqAsioProxyV037.dll'),
 
     [string]$ExpectedSha256 = 'D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE',
 
@@ -15,23 +15,23 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $auditScript = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
 
-if (-not (Test-Path -LiteralPath $AcceptedDll -PathType Leaf)) {
-    throw "Accepted v0.37 DLL is missing: $AcceptedDll"
+if (-not (Test-Path -LiteralPath $CandidateDll -PathType Leaf)) {
+    throw "Pinned v0.37 candidate DLL is missing: $CandidateDll"
 }
 
-$file = Get-Item -LiteralPath $AcceptedDll
+$file = Get-Item -LiteralPath $CandidateDll
 $fullPath = [System.IO.Path]::GetFullPath($file.FullName)
 $sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash
 
 if ($file.Length -ne $ExpectedBytes) {
-    throw "Accepted v0.37 byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
+    throw "Pinned v0.37 candidate byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
 }
 
 if (-not [string]::Equals(
         $sha256,
         $ExpectedSha256,
         [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Accepted v0.37 SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
+    throw "Pinned v0.37 candidate SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
 }
 
 if (-not (Test-Path -LiteralPath $auditScript -PathType Leaf)) {
@@ -139,9 +139,9 @@ $deadlineMissClassification =
         'OBSERVED_NONBLOCKING'
     }
 
-"V037_ACCEPTED_DLL=$fullPath"
-"V037_ACCEPTED_BYTES=$($file.Length)"
-"V037_ACCEPTED_SHA256=$sha256"
+"V037_CANDIDATE_DLL=$fullPath"
+"V037_CANDIDATE_BYTES=$($file.Length)"
+"V037_CANDIDATE_SHA256=$sha256"
 "V037_POST_STOP_CALLBACK_COUNT=$callbackCount"
 "V037_POST_STOP_MAXIMUM_LOAD_PERCENT=$maximumLoadPercent"
 "V037_POST_STOP_DEADLINE_MISSES=$deadlineMisses"
