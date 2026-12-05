@@ -158,18 +158,21 @@ Section "InlineEQ ASIO" SEC_MAIN
     StrCmp $TransactionExit "0" install_success
 
     SetErrorLevel $TransactionExit
+    RMDir /r "$StageDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO installation failed. Machine state was left unchanged or rolled back. See the transaction log path in the installer details." /SD IDOK
     Quit
 
 stage_create_failed:
     SetErrorLevel 50
+    RMDir /r "$StageDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not create its same-volume staging directory." /SD IDOK
     Quit
 
 stage_uninstaller_failed:
     SetErrorLevel 50
+    RMDir /r "$StageDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not generate the staged uninstaller." /SD IDOK
     Quit
