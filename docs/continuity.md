@@ -15046,3 +15046,44 @@ example preset. A fresh install must never depend on a pre-existing
 **Current single frontier:** validate the updated PowerShell release-staging
 tool on the owner Windows environment, then implement/build the NSIS 3.13
 installer from that staged payload. Do not rebuild accepted v0.39.
+
+### Phase 4 release staging passed; NSIS source candidate is current frontier
+
+Owner Windows validation closed the release-staging gate from repository HEAD
+`7b92cb602380ed23ddbbd3326e648546571d9001`.
+
+~~~text
+RELEASE_STAGE_MANIFEST_SHA256=859F51AE301C8659E998606F05F61A626F0D71B8E30373400B608C4ED6F7FC34
+RELEASE_STAGE_ACCEPTED_PROXY_SHA256=123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
+RELEASE_STAGE_ACCEPTED_CONTROL_PANEL_SHA256=24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41
+RELEASE_STAGE_ACCEPTED_BACKEND_LAUNCHER_SHA256=E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6
+RELEASE_STAGE_PAYLOAD_HASHES=PASS
+RELEASE_STAGE_SOURCE_PRESET=PASS
+RELEASE_STAGE=PASS
+~~~
+
+That closes the previous single frontier. The accepted v0.39 runtime is still
+immutable and was not rebuilt.
+
+The first NSIS 3.13 source candidate now exists under `packaging/nsis/` with
+a Windows build/source gate under `tools/`. Its transaction layer:
+
+- classifies Clean / recognized manual / recognized legacy / installed /
+  ambiguous registration across both registry views;
+- holds the current backend ownership mutex and also scans the registered proxy
+  module path for early legacy builds that predate that mutex;
+- verifies the staged manifest plus independently pinned accepted v0.39 payload
+  identities before machine mutation;
+- commits by same-volume directory rename, snapshots/restores installer-owned
+  registration, and exposes deterministic failure injection for rollback tests;
+- directly authors only canonical Registry64 ASIO/COM state;
+- preserves `HKCU\Software\InlineEQ ASIO` and verifies its fingerprint before
+  and after install/uninstall/rollback;
+- pins the generated NSIS uninstaller identity in ARP metadata;
+- reuses `Audit-InlineEqRegistration.ps1` for canonical and absent postflight
+  truth.
+
+**Current single frontier:** owner PowerShell 5.1 parser/source gate and exact
+NSIS 3.13 build of the source candidate with the final Publisher string. Paste
+the full build transcript and setup EXE byte count/SHA256 before running the
+installer acceptance matrix. Do not rebuild accepted v0.39.
