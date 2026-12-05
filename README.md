@@ -22,7 +22,7 @@ See `docs/continuity.md` and `docs/evidence/2026-12-03-prototype-validation.md` 
 
 ## Current accepted production-development runtime
 
-The current accepted manually registered runtime remains v0.36:
+The accepted canonical/rollback reference remains v0.36:
 
 ```text
 source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
@@ -31,7 +31,7 @@ bytes 261120
 SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
 ```
 
-The exact v0.37 filter-fidelity successor is currently registered as a
+The exact v0.37 filter-fidelity successor is currently registered as the
 controlled candidate:
 
 ```text
