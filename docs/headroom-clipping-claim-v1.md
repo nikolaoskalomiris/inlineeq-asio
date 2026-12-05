@@ -1,12 +1,12 @@
 # Headroom / clipping claim contract v1
 
-Status: **v0.38 source staged; owner clean build pending**
+Status: **v0.38 deterministic build PASS; bounded Yamaha live regression pending**
 
 Date: 2026-12-05
 
-Phase 5 step 3 is closed and accepted v0.37 is canonical. v0.38 may now be
-clean-built, but it must remain unregistered until the complete deterministic
-build passes and its exact artifact identity is pinned.
+Phase 5 step 3 is closed and accepted v0.37 is canonical. The v0.38 clean
+build passed and the exact successor artifact is pinned. It remains a controlled
+candidate until the bounded Yamaha live regression closes.
 
 ## Purpose
 
@@ -23,12 +23,13 @@ bytes 261120
 SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ~~~
 
-v0.38 is isolated at:
+v0.38 is isolated and pinned at:
 
 ~~~text
-production/phase5-headroom-claim-v0.38/
-build-headroom-claim-x64/
-InlineEqAsioProxyV038.dll
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
+production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
 ~~~
 
 ## Claim scope
@@ -221,11 +222,14 @@ new successor rather than rebuild its registered output path.
 
 ## Acceptance boundary
 
-A clean v0.38 build proves the claim constants, probe markers and UI wording
-are coherent while inherited DSP behavior remains covered by the existing
+The clean v0.38 build proved the claim constants, probe markers and UI wording
+are coherent while inherited DSP behavior remained covered by the existing
 deterministic gates.
 
-Because the proxy artifact identity changes, one bounded Yamaha 96 kHz /
-64-sample regression remains required before canonical promotion.
+Because the proxy artifact identity changed, one bounded Yamaha 96 kHz /
+64-sample regression remains required before canonical promotion. The controlled
+live tools pin accepted v0.37 and candidate v0.38 by exact byte count/SHA-256,
+and registration remains limited to reviewed x64 `InprocServer32`
+substitution.
 
 No true-peak implementation is added in v0.38.
