@@ -66,19 +66,6 @@ constexpr std::array<ExpectedFormat, 18> kFormats{{
     {ASIOSTInt32LSB24, Encoding::SignedInteger, Endian::Little, 4, 24, true},
 }};
 
-bool sameBytes(
-    const std::uint8_t* actual,
-    std::initializer_list<std::uint8_t> expected)
-{
-    std::size_t i = 0;
-    for (const auto value : expected)
-    {
-        if (actual[i++] != value)
-            return false;
-    }
-    return true;
-}
-
 bool testDescriptorContract()
 {
     for (const auto& expected : kFormats)
