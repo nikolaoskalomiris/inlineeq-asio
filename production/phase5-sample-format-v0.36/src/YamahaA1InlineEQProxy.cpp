@@ -32,6 +32,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <cwchar>
 #include <new>
 #include <malloc.h>
@@ -3844,51 +3845,25 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         0x8040u);
 #endif
 
-    const std::size_t sampleBytes =
-        static_cast<std::size_t>(
-            outputSampleFormat_.bytesPerSample);
-
     bool sourceNonzero = false;
     bool outputDiffers = false;
 
-    for (long frame = 0;
-         frame < eqBufferSize_;
-         ++frame)
+    auto processFrame =
+        [&](double dryLeft,
+            double dryRight,
+            double& processedLeft,
+            double& processedRight) noexcept
     {
-        const std::size_t offset =
-            static_cast<std::size_t>(
-                frame) *
-            sampleBytes;
-
-        const auto* dryLeftBytes =
-            sourceLeft + offset;
-        const auto* dryRightBytes =
-            sourceRight + offset;
-
-        auto* processedLeftBytes =
-            destinationLeft + offset;
-        auto* processedRightBytes =
-            destinationRight + offset;
-
-        const double dryLeft =
-            InlineEqSampleFormat::decode(
-                outputSampleFormat_,
-                dryLeftBytes);
-        const double dryRight =
-            InlineEqSampleFormat::decode(
-                outputSampleFormat_,
-                dryRightBytes);
-
         sourceNonzero =
             sourceNonzero ||
             dryLeft != 0.0 ||
             dryRight != 0.0;
 
-        double left =
+        processedLeft =
             dryLeft *
             bank.preampLinear;
 
-        double right =
+        processedRight =
             dryRight *
             bank.preampLinear;
 
@@ -3896,42 +3871,204 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
              bandIndex < kEqBandCount;
              ++bandIndex)
         {
-            left =
+            processedLeft =
                 processBiquad(
-                    left,
+                    processedLeft,
                     bank.coefficients[
                         bandIndex],
                     eqState_[0][
                         bandIndex]);
 
-            right =
+            processedRight =
                 processBiquad(
-                    right,
+                    processedRight,
                     bank.coefficients[
                         bandIndex],
                     eqState_[1][
                         bandIndex]);
         }
+    };
 
-        InlineEqSampleFormat::encode(
-            outputSampleFormat_,
-            left,
-            processedLeftBytes);
-        InlineEqSampleFormat::encode(
-            outputSampleFormat_,
-            right,
-            processedRightBytes);
+    // Preserve the accepted Yamaha Int32LSB execution shape without making it
+    // a capability requirement. The descriptor test below identifies the
+    // representation structurally; every other supported PCM representation
+    // uses the generic byte adapter path.
+    const bool nativeInt32LittleFastPath =
+        outputSampleFormat_.encoding ==
+            InlineEqSampleFormat::Encoding::SignedInteger &&
+        outputSampleFormat_.endian ==
+            InlineEqSampleFormat::Endian::Little &&
+        outputSampleFormat_.bytesPerSample == 4u &&
+        outputSampleFormat_.validBits == 32u &&
+        !outputSampleFormat_.rightAligned;
 
-        outputDiffers =
-            outputDiffers ||
-            std::memcmp(
-                processedLeftBytes,
-                dryLeftBytes,
-                sampleBytes) != 0 ||
-            std::memcmp(
-                processedRightBytes,
-                dryRightBytes,
-                sampleBytes) != 0;
+    if (nativeInt32LittleFastPath)
+    {
+        const auto* intSourceLeft =
+            reinterpret_cast<const std::int32_t*>(
+                sourceLeft);
+        const auto* intSourceRight =
+            reinterpret_cast<const std::int32_t*>(
+                sourceRight);
+        auto* intDestinationLeft =
+            reinterpret_cast<std::int32_t*>(
+                destinationLeft);
+        auto* intDestinationRight =
+            reinterpret_cast<std::int32_t*>(
+                destinationRight);
+
+        constexpr double kInt32ToDouble =
+            1.0 /
+            2147483648.0;
+
+        const auto encodeInt32 =
+            [](double sample) noexcept -> std::int32_t
+        {
+            constexpr std::int32_t kMaximum =
+                std::numeric_limits<std::int32_t>::max();
+            constexpr std::int32_t kMinimum =
+                std::numeric_limits<std::int32_t>::min();
+
+            if (sample >= 1.0)
+                return kMaximum;
+            if (sample <= -1.0)
+                return kMinimum;
+
+            const double scaled =
+                sample *
+                2147483648.0;
+            const double rounded =
+                scaled >= 0.0
+                    ? scaled + 0.5
+                    : scaled - 0.5;
+            const long long value =
+                static_cast<long long>(
+                    rounded);
+
+            if (value >
+                static_cast<long long>(
+                    kMaximum))
+            {
+                return kMaximum;
+            }
+
+            if (value <
+                static_cast<long long>(
+                    kMinimum))
+            {
+                return kMinimum;
+            }
+
+            return
+                static_cast<std::int32_t>(
+                    value);
+        };
+
+        for (long frame = 0;
+             frame < eqBufferSize_;
+             ++frame)
+        {
+            const std::int32_t dryLeftInt =
+                intSourceLeft[frame];
+            const std::int32_t dryRightInt =
+                intSourceRight[frame];
+
+            double processedLeft = 0.0;
+            double processedRight = 0.0;
+
+            processFrame(
+                static_cast<double>(
+                    dryLeftInt) *
+                    kInt32ToDouble,
+                static_cast<double>(
+                    dryRightInt) *
+                    kInt32ToDouble,
+                processedLeft,
+                processedRight);
+
+            const std::int32_t processedLeftInt =
+                encodeInt32(
+                    processedLeft);
+            const std::int32_t processedRightInt =
+                encodeInt32(
+                    processedRight);
+
+            intDestinationLeft[frame] =
+                processedLeftInt;
+            intDestinationRight[frame] =
+                processedRightInt;
+
+            outputDiffers =
+                outputDiffers ||
+                processedLeftInt !=
+                    dryLeftInt ||
+                processedRightInt !=
+                    dryRightInt;
+        }
+    }
+    else
+    {
+        const std::size_t sampleBytes =
+            static_cast<std::size_t>(
+                outputSampleFormat_.bytesPerSample);
+
+        for (long frame = 0;
+             frame < eqBufferSize_;
+             ++frame)
+        {
+            const std::size_t offset =
+                static_cast<std::size_t>(
+                    frame) *
+                sampleBytes;
+
+            const auto* dryLeftBytes =
+                sourceLeft + offset;
+            const auto* dryRightBytes =
+                sourceRight + offset;
+
+            auto* processedLeftBytes =
+                destinationLeft + offset;
+            auto* processedRightBytes =
+                destinationRight + offset;
+
+            const double dryLeft =
+                InlineEqSampleFormat::decode(
+                    outputSampleFormat_,
+                    dryLeftBytes);
+            const double dryRight =
+                InlineEqSampleFormat::decode(
+                    outputSampleFormat_,
+                    dryRightBytes);
+
+            double processedLeft = 0.0;
+            double processedRight = 0.0;
+
+            processFrame(
+                dryLeft,
+                dryRight,
+                processedLeft,
+                processedRight);
+
+            InlineEqSampleFormat::encode(
+                outputSampleFormat_,
+                processedLeft,
+                processedLeftBytes);
+            InlineEqSampleFormat::encode(
+                outputSampleFormat_,
+                processedRight,
+                processedRightBytes);
+
+            outputDiffers =
+                outputDiffers ||
+                std::memcmp(
+                    processedLeftBytes,
+                    dryLeftBytes,
+                    sampleBytes) != 0 ||
+                std::memcmp(
+                    processedRightBytes,
+                    dryRightBytes,
+                    sampleBytes) != 0;
+        }
     }
 
 #if !defined(_M_ARM64)
