@@ -1,0 +1,62 @@
+InlineEQ ASIO - Third-Party Notices
+
+ASIO
+----
+
+InlineEQ ASIO interoperates with the ASIO interface technology from
+Steinberg Media Technologies GmbH.
+
+ASIO is a registered trademark of Steinberg Media Technologies GmbH.
+
+The InlineEQ project does not redistribute the Steinberg ASIO SDK or any
+Yamaha/Steinberg production driver binaries in the application installer.
+
+The release build is based on the ASIO SDK 2.3.4 interface files used during
+development. Steinberg announced a dual licensing model for ASIO in October
+2025, including a GPLv3 open-source option. InlineEQ project-authored source is
+distributed under GPL-3.0-or-later.
+
+For the authoritative current ASIO license and usage terms, consult the
+Steinberg developer materials supplied with the exact ASIO SDK used to build
+the release.
+
+Yamaha / Steinberg USB Driver
+-----------------------------
+
+The Yamaha Steinberg USB ASIO driver is an external user-installed dependency
+when selected as an InlineEQ backend. InlineEQ does not redistribute, modify or
+derive from Yamaha/Steinberg production driver binaries.
+
+NSIS
+----
+
+The Windows setup executable is built with NSIS. NSIS source, plug-ins,
+documentation, examples, headers and graphics are distributed under their
+respective NSIS licenses; the NSIS core uses the zlib/libpng license.
+
+No NSIS source bundle is redistributed as part of the installed InlineEQ
+application payload.
+
+Equalizer APO
+-------------
+
+Equalizer APO is not bundled with InlineEQ. Equalizer APO behavior/source has
+been used as a compatibility reference for the explicitly named
+EQUALIZER_APO_RBJ_Q filter-design mode.
+
+Oratory1990 Presets
+-------------------
+
+InlineEQ does not bundle or mirror the Oratory1990 PDF preset collection.
+Remote/source catalog entries are treated as external material and any
+user-requested downloads are stored as user-owned cache data.
+
+The project may include project-authored preset JSON files whose provenance and
+distribution basis have been separately reviewed.
+
+FabFilter
+---------
+
+FabFilter Pro-Q is not bundled with InlineEQ. FabFilter documentation and the
+owner-provided Q-conversion workflow have been used only as comparative
+technical reference material.
