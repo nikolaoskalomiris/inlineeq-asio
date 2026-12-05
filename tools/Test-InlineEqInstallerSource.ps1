@@ -295,10 +295,13 @@ if ($nsis.Contains('/REBOOTOK'))
 }
 
 $nsisCleanupPatterns = @(
+    'SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"\s*CreateDirectory "\$StageDir"',
     'SetErrorLevel \$TransactionExit\s*; NSIS cannot remove its current working directory\.[\s\S]*?SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"\s*RMDir /r "\$TxnDir"',
+    'stage_create_failed:\s*SetErrorLevel 50\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"',
     'stage_uninstaller_failed:\s*SetErrorLevel 50\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"',
     'transaction_stage_failed:\s*SetErrorLevel 50\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$StageDir"\s*RMDir /r "\$TxnDir"',
     'no_backend_warning:\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"\s*SetOutPath "\$INSTDIR"',
+    'SetErrorLevel \$TransactionExit\s*; The transaction source directory is the current working directory here\.[\s\S]*?SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"',
     'uninstall_transaction_stage_failed:\s*SetErrorLevel 80\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"',
     'uninstall_success:\s*SetOutPath "\$PROGRAMFILES64"\s*RMDir /r "\$TxnDir"'
 )
