@@ -94,18 +94,22 @@ if ($icon.Length -ne 113737 -or
 
 'PHASE4_INSTALLER_ICON=PASS'
 
-$releaseStageToolFile = Get-Item -LiteralPath $releaseStageTool
-$releaseStageToolHash = (Get-FileHash -LiteralPath $releaseStageToolFile.FullName -Algorithm SHA256).Hash
-if ($releaseStageToolFile.Length -ne 11139 -or
-    -not [string]::Equals(
-        $releaseStageToolHash,
-        '977B4268BFE8446405C96238EC3C12ECC80F3BD6B091D7556C41EA7D81B268D6',
-        [System.StringComparison]::OrdinalIgnoreCase))
+$releaseStageToolBlob = (& git -C $repoRoot rev-parse 'HEAD:tools/Stage-InlineEqRelease.ps1' 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0 -or -not ($releaseStageToolBlob -match '^[0-9a-fA-F]{40}$'))
 {
-    throw 'Release staging tool no longer matches the owner-validated v0.39 staging implementation.'
+    throw 'Could not resolve the tracked Git blob identity for Stage-InlineEqRelease.ps1.'
 }
 
-"PHASE4_RELEASE_STAGE_TOOL_SHA256=$releaseStageToolHash"
+if (-not [string]::Equals(
+        $releaseStageToolBlob,
+        'debb8cd262bee626c15f0c076dedb485eada0529',
+        [System.StringComparison]::OrdinalIgnoreCase))
+{
+    throw 'Release staging tool tracked source no longer matches the owner-validated v0.39 staging implementation.'
+}
+
+"PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=$releaseStageToolBlob"
+'PHASE4_RELEASE_STAGE_TOOL_IDENTITY_MODE=TRACKED_GIT_BLOB_PLUS_CLEAN_TREE'
 'PHASE4_RELEASE_STAGE_TOOL_IDENTITY=PASS'
 
 if (-not (Test-Path -LiteralPath $stageFull -PathType Container))
