@@ -14075,3 +14075,83 @@ and rerun only:
 
 Do not switch registration. If the clean rebuild fully passes, then pin exact
 v0.37 DLL bytes/SHA256 and author the bounded live-substitution gate.
+
+
+### v0.37 corrected owner build passed; controlled live-equivalence gate active
+
+Owner pulled and built:
+
+```text
+HEAD=98522d404005ac7fc84bb3c44081614b3b62ba24
+```
+
+Early gates:
+
+```text
+POWERSHELL_SCRIPT_PARSER_GATE=PASS
+V037_BUILD_BACKEND_IDLE=PASS
+V037_BUILD_CANONICAL_PATH_ISOLATION=PASS
+```
+
+The corrected fidelity probe compiled and passed:
+
+```text
+FILTER_MODE_EQUALIZER_APO_RBJ_Q=PASS
+FILTER_EQUALIZER_APO_COEFFICIENT_VECTORS=PASS
+FILTER_DESIGN_FAIL_CLOSED=PASS
+RBJ_Q_ALPHA_WARP_1K_48K=0.997146657
+RBJ_Q_ALPHA_WARP_10K_44K1=0.694402156
+RBJ_Q_ALPHA_WARP_20K_44K1=0.101048857
+RBJ_Q_ALPHA_WARP_20K_192K=0.930118950
+RBJ_PK_20K_44K1_HALF_GAIN_BANDWIDTH_HZ=2007.185
+RBJ_PK_20K_192K_HALF_GAIN_BANDWIDTH_HZ=18057.854
+FILTER_RBJ_NYQUIST_CRAMPING_AUDIT=PASS
+FILTER_FIDELITY_COMPATIBILITY_CONTRACT=PASS
+FILTER_FIDELITY_PROBE_TESTS=PASS
+FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS
+```
+
+All inherited v0.36 deterministic gates remained PASS and the script completed
+with `Build succeeded.`.
+
+Pinned candidate:
+
+```text
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+Accepted rollback target remains canonical v0.36:
+
+```text
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+New controlled tools:
+
+```text
+tools/Switch-InlineEqV037Candidate.ps1
+tools/Validate-InlineEqV037StreamConfig.ps1
+tools/Validate-InlineEqV037Shutdown.ps1
+```
+
+The active stream validator requires:
+
+- exact 96 kHz / 64 samples;
+- Yamaha backend;
+- sample type 18;
+- nonzero callbacks;
+- zero deadline misses;
+- matching v0.37 prepared log;
+- `filterMode=EQUALIZER_APO_RBJ_Q`.
+
+**Current single frontier:** close all ASIO users, run v0.37 switch `Status`
+and require `INLINEEQ_V037_STATE=ACCEPTED_V036`; then perform the single
+controlled candidate substitution. Start only Yamaha at 96 kHz / 64 samples,
+run the v0.37 stream validator, exercise inherited controls, then close the
+stream and run the v0.37 shutdown validator. If any primary gate fails, close
+ASIO users and rollback to accepted v0.36. Do not promote v0.37 before this
+equivalence gate passes.
