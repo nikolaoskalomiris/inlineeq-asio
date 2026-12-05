@@ -708,8 +708,37 @@ and Voicemeeter state are outside its deletion surface.
 If post-clean validation fails after mutation begins, the helper restores the
 backed-up registry/user state before surfacing failure.
 
-**Current single gate:** close Voicemeeter/ASIO hosts and the InlineEQ/Yamaha
-hardware panel, run the clean-baseline helper with `-PristineUserState`, require
-`CLEAN_BASELINE=PASS` plus `Audit-InlineEqRegistration.ps1 -ExpectAbsent`,
-then perform the first fresh installation of the exact accepted setup candidate.
+The pristine clean-baseline and first silent fresh-install gates are now closed.
+
+Fresh-install evidence:
+
+~~~text
+FRESH_INSTALL_EXIT=0
+FRESH_INSTALL_IMMUTABLE_PAYLOAD_PASS=True
+Registry64 canonical registration PASS
+Registry32 empty PASS
+UNINSTALLER_BYTES_MATCH=True
+UNINSTALLER_SHA256_MATCH=True
+FRESH_INSTALL_ROOT_PRESENT=True
+FRESH_INSTALL_SHORTCUT_PRESENT=True
+POST_HKCU_INLINEEQ=False
+POST_LOCALAPPDATA_INLINEEQ=False
+THIRD_PARTY_ASIO_BACKEND_COUNT=7 CORRUPT_COUNT=0
+REGISTRATION_CLASSIFICATION=Clean
+CANONICAL_REGISTRATION_AUDIT=PASS
+PHASE4_INSTALL_TRANSACTION=PASS
+transaction residue none
+~~~
+
+Canonical evidence:
+`docs/evidence/2026-12-05-phase4-fresh-install.md`.
+
+**Current single gate:** first launch from the installed Program Files control
+panel. From absent HKCU state, select Yamaha Steinberg USB ASIO and apply only
+the backend selection. Do not apply a preset yet. Verify the backend values are
+written under `HKCU\Software\InlineEQ ASIO` while
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` remains absent. Then start
+Voicemeeter through canonical `InlineEQ ASIO`, require runtime log
+`startup preset source=neutral`, confirm the installed proxy opens Yamaha,
+and validate clean playback/runtime status before any preset persistence.
 Do not rebuild accepted v0.39.
