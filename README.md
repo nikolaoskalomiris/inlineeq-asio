@@ -61,6 +61,17 @@ Equalizer-APO-compatible Q/RBJ filter-fidelity semantics
 Future accepted-runtime development must use a distinct successor artifact
 rather than overwrite the registered canonical v0.38 DLL in place.
 
+The active release successor is
+`production/phase5-release-universal-v0.39/`. It removes the remaining
+DT770-specific startup and exact-ten-band assumptions: fixed realtime capacity
+64 with variable active count, Preview protocol v2, durable
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, neutral zero-band fallback,
+and Add/Remove Band editor controls. Accepted filter math, callback completion,
+sample-format transport and backend-driven stream policy remain unchanged.
+
+v0.39 is build-only/unregistered until its complete deterministic owner build
+passes. No Candidate swap is required or permitted before that review.
+
 ## Repository layout
 
 - `prototype/yamaha-a1-inlineeq-v0.4/` - frozen evidence-backed prototype source.
