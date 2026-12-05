@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase5SampleFormat VERSION 0.36.0 LANGUAGES CXX)
+project(InlineEqAsioPhase5FilterFidelity VERSION 0.37.0 LANGUAGES CXX)
 
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
@@ -32,6 +32,8 @@ add_library(InlineEqControlServices STATIC
     src/EqApoText.h
     src/HeadroomAnalysis.cpp
     src/HeadroomAnalysis.h
+    src/FilterDesign.cpp
+    src/FilterDesign.h
     src/BackendCatalog.cpp
     src/BackendCatalog.h
 )
@@ -255,7 +257,7 @@ target_link_libraries(InlineEqAsioProxy PRIVATE
     user32
 )
 
-set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV036")
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV037")
 
 add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory
@@ -366,6 +368,23 @@ target_compile_definitions(InlineEqHeadroomProbe PRIVATE
 )
 if (MSVC)
     target_compile_options(InlineEqHeadroomProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
+add_executable(InlineEqFilterFidelityProbe
+    src/InlineEqFilterFidelityProbe.cpp
+)
+target_link_libraries(InlineEqFilterFidelityProbe PRIVATE InlineEqControlServices)
+target_include_directories(InlineEqFilterFidelityProbe PRIVATE src)
+target_compile_features(InlineEqFilterFidelityProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqFilterFidelityProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+    _WIN32_WINNT=0x0A00
+    WINVER=0x0A00
+)
+if (MSVC)
+    target_compile_options(InlineEqFilterFidelityProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 
