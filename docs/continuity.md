@@ -13617,6 +13617,7 @@ SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
 SAMPLE_FORMAT_PCM_ADAPTERS=PASS
 SAMPLE_FORMAT_ADAPTER_TESTS=PASS
 SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS
 ```
 
 The v0.36 proxy output and module-definition identity are
@@ -13633,10 +13634,13 @@ docs/sample-format-compatibility-v1.md
 
 **Confirmed source audit:** after the v0.36 transport patch,
 `YamahaA1InlineEQProxy.cpp` contains no remaining
-`ASIOSTInt32LSB` requirement, `std::int32_t*` selected-buffer cast,
-`sizeof(std::int32_t)` selected-buffer sizing or `doubleToInt32` transport
-helper. The selected path is driven by `outputSampleFormat_` and
-`shadowBufferBytes_`.
+`ASIOSTInt32LSB` capability requirement, `sizeof(std::int32_t)` generic
+selected-buffer sizing or `doubleToInt32` global transport helper. The
+general path is driven by `outputSampleFormat_` and `shadowBufferBytes_`.
+A structural signed-32-bit/little-endian fast path intentionally retains direct
+Int32 pointer access and the accepted v0.35 normalization/quantization shape to
+protect Yamaha realtime margin; it is an optimization, not a format
+restriction.
 
 **Unknown until owner build:** MSVC compilation and all deterministic probe
 results against the pinned local SDK.
