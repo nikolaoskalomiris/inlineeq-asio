@@ -15209,10 +15209,34 @@ installer work:
 The public README is user-facing; agent/developer continuity is maintained in
 `AGENTS.md` and the docs above.
 
-**Current single frontier:** finish the installer lifecycle matrix on the exact
-accepted setup candidate without rebuilding v0.39. Next bounded cases are
-installed-release repair, active installed-release install/uninstall rejection,
-successful idle uninstall, absent audit, reinstall, user-state preservation,
-recognized-manual migration while idle, and deterministic rollback injection.
-Only after those close should PR #1 be merged into `main` and the temporary
-branch deleted.
+### Phase 4 active installed-release guards passed
+
+With the installed proxy actively streaming and the persisted Yamaha/Oratory
+user state present, setup repair/install returned exit 30 and preserved the
+exact user-state fingerprint, registration and Program Files state.
+
+The normal NSIS uninstaller outer stub returned 0 because of standard NSIS
+self-copy semantics, while the actual transaction log recorded active-backend
+failure code 30. Repeating the rejection using
+`uninstall.exe /S _?=<install root>` exposed the real worker exit code:
+
+~~~text
+ACTIVE_UNINSTALL_WORKER_EXIT=30
+UNINSTALL_WORKER_REJECT_USER_STATE_UNCHANGED=True
+INSTALL_ROOT_STILL_PRESENT=True
+UNINSTALLER_STILL_PRESENT=True
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+transaction residue none
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-active-installed-guards.md`.
+
+**Current single frontier:** with all ASIO hosts/control panels closed, perform
+an idle repair test against deliberate installer-owned drift while preserving
+the exact Yamaha backend configuration and durable Oratory CurrentPreset.
+After repair closes, continue to successful uninstall/absence audit/reinstall,
+normal user-state preservation, recognized-manual migration while idle, and
+deterministic rollback injection. Only then merge PR #1 into `main` and delete
+the temporary branch.
