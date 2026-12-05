@@ -434,6 +434,31 @@ Delete transaction backup/staging only after all postflight gates pass.
 
 No reboot is required for a normal successful transaction.
 
+### NSIS uninstaller process/exit-code semantics
+
+A normal NSIS uninstaller copies itself to a temporary directory, launches that
+temporary worker and lets the originally invoked installed uninstaller exit.
+Therefore the exit code observed by a caller waiting on
+`$INSTDIR\uninstall.exe /S` is the outer self-copy stub result, not necessarily
+the transaction worker's `SetErrorLevel`.
+
+For normal successful uninstall, retain standard NSIS self-copy behavior so the
+installed `uninstall.exe` can be removed.
+
+For a deterministic **active-uninstall rejection test only**, invoke:
+
+~~~text
+uninstall.exe /S _?=<install directory>
+~~~
+
+with `_?=` last. This disables the self-copy and lets the caller observe the
+worker's transaction exit code directly. Because the active-runtime guard must
+fail before uninstall mutation/self-deletion, this form is safe for the
+rejection test.
+
+Do not use the outer stub exit code alone as evidence that uninstall succeeded
+or failed. Pair it with the transaction log and postflight machine-state audit.
+
 NSIS cleanup must first move its current working directory outside
 `$StageDir` / `$TxnDir` before removing either tree. `SetOutPath` changes
 NSIS's current working directory, and Windows will not remove that current
