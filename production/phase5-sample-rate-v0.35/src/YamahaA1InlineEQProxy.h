@@ -21,6 +21,8 @@
 #include "PreviewControl.h"
 #include "RuntimeStatusControl.h"
 #include "PresetLoader.h"
+#include "RealtimeSampleRateGate.h"
+#include "SampleRatePolicy.h"
 
 // Minimal IASIO COM interface definition. This avoids requiring Steinberg's
 // driver-side helper sources and builds against the same host-only SDK subset
@@ -320,10 +322,13 @@ private:
     std::atomic<std::uint64_t> callbackBypassTransitions_{0};
     std::atomic<std::uint64_t> callbackBypassedBlocks_{0};
     std::atomic<std::uint64_t> callbackStateResets_{0};
+    std::atomic<std::uint64_t> callbackStaleRateBypassedBlocks_{0};
 
     std::array<std::array<BiquadState, kEqBandCount>, 2> eqState_{};
     std::uint64_t lastAppliedParameterGeneration_ = 0;
     std::uint64_t lastAppliedFilterStateSignature_ = 0;
+    InlineEqSampleRate::RealtimeGate sampleRateGate_{};
+
     long eqBufferSize_ = 0;
     long outputEntryL_ = -1;
     long outputEntryR_ = -1;
