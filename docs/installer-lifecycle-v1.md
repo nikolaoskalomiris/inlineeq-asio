@@ -65,10 +65,12 @@ It is acceptable for the installer executable to be unsigned.
 The canonical release build does not require a machine-wide NSIS installation
 and does not commit third-party NSIS binaries into Git. When no explicit
 `-MakeNsisPath` is supplied, the build invokes `tools/Bootstrap-Nsis.ps1`,
-which downloads the official NSIS 3.13 portable ZIP from the NSIS SourceForge
-project, verifies archive SHA256
-`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`,
-and extracts it into ignored repo-local `.tools/nsis/nsis-3.13/` storage.
+which downloads the byte-identical NSIS 3.13 portable ZIP from Tauri's
+maintained GitHub binary mirror. That mirror identifies the original
+SourceForge archive; the release asset is pinned to 2,363,925 bytes and SHA256
+`BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8`.
+The verified archive is extracted into ignored repo-local
+`.tools/nsis/nsis-3.13/` storage.
 
 The bootstrap then verifies that `makensis.exe /VERSION` reports exactly 3.13.
 An explicit `-MakeNsisPath` remains a developer/offline override, but the
