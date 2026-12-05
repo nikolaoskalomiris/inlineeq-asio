@@ -1719,10 +1719,27 @@ Registry32 empty, the shortcut/ARP state correct, user state remained pristine,
 seven valid third-party ASIO backends were detected, and no transaction residue
 remained.
 
-**Active gate:** first installed control-panel/runtime launch. Select Yamaha
-Steinberg USB ASIO from absent HKCU state without applying a preset, verify
-backend persistence only, then start Voicemeeter through installed
-`InlineEQ ASIO`. Require neutral startup from the Program Files factory preset,
-clean playback and expected Yamaha runtime telemetry. After this closes,
-continue to persisted-preset behavior, repair, uninstall/reinstall and injected
-rollback cases.
+The installed Program Files runtime has now passed first-launch acceptance.
+
+Deterministic evidence closed neutral startup at Yamaha 96 kHz / 64 samples,
+sample type 18, zero filters, zero callback deadline misses and no persisted
+CurrentPreset before Apply. The owner then reported successful broad manual
+exercise across every exposed/tested sample rate, several buffer changes,
+Listen/Apply, editor dragging, bypass, dropdown preset loading and Hardware
+Panel invocation. Final state was 96 kHz / 64 samples with Oratory1990 selected.
+
+Future non-release work is now explicitly designed in:
+
+- `docs/repository-stabilization-v1.md` - one stable `main` branch and root
+  build entrypoint;
+- `docs/preset-library-roadmap-v1.md` - provenance-aware AutoEq/OPRA catalog
+  direction;
+- `docs/voicemeeter-free-audio-path-v1.md` - direct ASIO mode plus isolated
+  research toward an optional Windows system-audio host.
+
+**Active gate:** finish the installer lifecycle acceptance matrix on the exact
+accepted setup candidate: repair, active installed-release install/uninstall
+rejection, successful uninstall/absence audit/reinstall, normal user-state
+preservation, recognized-manual migration while idle and deterministic rollback
+injection. Do not merge the temporary branch or rebuild accepted v0.39 until
+these cases are dispositioned.
