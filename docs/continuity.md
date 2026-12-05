@@ -14465,3 +14465,64 @@ Do not build, pin, register or advance v0.38 before that confirmation.
 behaviors passed. If yes, promote the currently registered exact D34D43...
 artifact. If any failed, close ASIO users and rollback to accepted v0.36 before
 debugging.
+
+
+### v0.37 manual acceptance confirmed; canonical promotion restored
+
+The previously missing owner observation is now explicit for the same v0.37
+live session whose automated evidence is recorded above. The owner confirmed:
+
+```text
+EQ OFF/ON: PASS
+Listen preview/restore: PASS
+Apply: PASS
+Hardware Panel: PASS
+```
+
+No rebuild or repeat timing sweep was required. The confirmation applies to the
+already-pinned and currently registered artifact:
+
+```text
+source build commit 98522d404005ac7fc84bb3c44081614b3b62ba24
+production/phase5-filter-fidelity-v0.37/build-filter-fidelity-x64/Release/InlineEqAsioProxyV037.dll
+bytes 261120
+SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
+```
+
+Together with the automated Yamaha 96 kHz / 64-sample evidence
+(`filterMode=EQUALIZER_APO_RBJ_Q`, 198201 post-stop callbacks, 47.79% maximum
+observed callback load, zero deadline misses, clean stop/dispose and zero
+callback-bridge faults), this closes Phase 5 step 3.
+
+Lifecycle state:
+
+- v0.37 D34D43... is the accepted canonical development runtime and remains
+  registered across ordinary startup/reboot;
+- v0.36 C3A948... is immediate rollback/recovery;
+- `tools/Switch-InlineEqV037Candidate.ps1` now treats v0.37 as accepted,
+  supports `Restore`, and retains `Candidate` only as a compatibility alias
+  for `Restore`;
+- `tools/Validate-InlineEqV037Shutdown.ps1` identifies the pinned v0.37
+  artifact as accepted.
+
+Phase 5 step 4 is now active. The already-isolated v0.38 tree was audited from
+its fork commit forward. Subsequent v0.38 code changes are confined to the
+headroom claim constants/comments, deterministic claim probe, user-visible
+headroom label, build/DLL/log identity and fail-closed registration tooling.
+No filter coefficient, headroom calculation, callback-completion bridge,
+sample-format transport, preset schema, routing or IPC behavior change was
+found in that successor history.
+
+**Current single frontier:** close Potato/DAW/other ASIO hosts for deterministic
+named-object isolation, leave accepted v0.37 registered, and clean-build v0.38:
+
+```powershell
+.\production\phase5-headroom-claim-v0.38\build.ps1 `
+    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+```
+
+Require all inherited v0.37 deterministic gates, the v0.38 headroom-claim
+markers, registration-disabled/distinct-DLL identity gates and final
+`Build succeeded.`. If and only if the complete build passes, record exact
+`InlineEqAsioProxyV038.dll` bytes/SHA256 before authoring any live-substitution
+tool.
