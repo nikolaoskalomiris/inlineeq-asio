@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release\InlineEqAsioProxyV038.dll'),
+    [string]$AcceptedDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-headroom-claim-v0.38\build-headroom-claim-x64\Release\InlineEqAsioProxyV038.dll'),
 
     [string]$ExpectedSha256 = '89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D',
 
@@ -15,23 +15,23 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $auditScript = Join-Path $repoRoot 'tools\Audit-InlineEqRegistration.ps1'
 
-if (-not (Test-Path -LiteralPath $CandidateDll -PathType Leaf)) {
-    throw "Pinned v0.38 candidate DLL is missing: $CandidateDll"
+if (-not (Test-Path -LiteralPath $AcceptedDll -PathType Leaf)) {
+    throw "Accepted v0.38 DLL is missing: $AcceptedDll"
 }
 
-$file = Get-Item -LiteralPath $CandidateDll
+$file = Get-Item -LiteralPath $AcceptedDll
 $fullPath = [System.IO.Path]::GetFullPath($file.FullName)
 $sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash
 
 if ($file.Length -ne $ExpectedBytes) {
-    throw "Pinned v0.38 candidate byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
+    throw "Accepted v0.38 byte count mismatch. Expected $ExpectedBytes, got $($file.Length): $fullPath"
 }
 
 if (-not [string]::Equals(
         $sha256,
         $ExpectedSha256,
         [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Pinned v0.38 candidate SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
+    throw "Accepted v0.38 SHA256 mismatch. Expected $ExpectedSha256, got $sha256"
 }
 
 if (-not (Test-Path -LiteralPath $auditScript -PathType Leaf)) {
@@ -139,9 +139,9 @@ $deadlineMissClassification =
         'OBSERVED_NONBLOCKING'
     }
 
-"V038_CANDIDATE_DLL=$fullPath"
-"V038_CANDIDATE_BYTES=$($file.Length)"
-"V038_CANDIDATE_SHA256=$sha256"
+"V038_ACCEPTED_DLL=$fullPath"
+"V038_ACCEPTED_BYTES=$($file.Length)"
+"V038_ACCEPTED_SHA256=$sha256"
 "V038_POST_STOP_CALLBACK_COUNT=$callbackCount"
 "V038_POST_STOP_MAXIMUM_LOAD_PERCENT=$maximumLoadPercent"
 "V038_POST_STOP_DEADLINE_MISSES=$deadlineMisses"
