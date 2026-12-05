@@ -1,10 +1,10 @@
 # InlineEQ ASIO v0.38 headroom-claim successor
 
-Status: **build-only successor source; owner clean build pending**
+Status: **owner clean build PASS; controlled Yamaha 96/64 live regression pending**
 
-Phase 5 step 3 is closed. This successor is now unblocked for the deterministic
-owner build described below. Accepted v0.37 must remain registered during the
-build.
+Phase 5 step 3 is closed. The deterministic v0.38 build has passed and its
+exact candidate identity is pinned below. Accepted v0.37 remains canonical
+until the bounded Yamaha live regression passes.
 
 v0.38 is forked from accepted canonical v0.37. It changes claim semantics and
 user-visible wording only; it does not change EQ mathematics or callback
@@ -19,13 +19,14 @@ bytes 261120
 SHA256 D34D43D955FDDEC189DB6D21C447D47D286FEA3E8112AF3122439D2C32A8AEEE
 ~~~
 
-v0.38 output before owner build:
+Pinned owner-built v0.38 candidate:
 
 ~~~text
+source build commit a7dd14da8d53c428f0ed7011bafd83da5c59f4d5
 production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
-bytes UNKNOWN
-SHA256 UNKNOWN
-registration disabled
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+registration disabled except controlled InprocServer32 substitution
 ~~~
 
 ## Scope
@@ -104,22 +105,37 @@ Registration/unregistration scripts remain fail-closed.
 
 The build refuses to rebuild its own V038 path if that path is ever canonical.
 
-## Owner build
+## Owner build result
 
-Close Potato/DAWs/other ASIO hosts for deterministic named-object isolation.
-Leave accepted v0.37 registered.
+The clean owner build from
+`a7dd14da8d53c428f0ed7011bafd83da5c59f4d5` passed every inherited
+v0.37 deterministic gate plus all headroom-claim gates and completed with
+`Build succeeded.`.
 
-From repository root:
+Pinned identity:
 
-~~~powershell
-.\production\phase5-headroom-claim-v0.38\build.ps1 `
-    -AsioSdkDir "C:\Users\SoR\Downloads\UR22_ASIO_Native_StreamTrace_v1_src\sdk"
+~~~text
+InlineEqAsioProxyV038.dll
+bytes 261120
+SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
 ~~~
 
-Do not switch registration before a complete successful build.
+Detailed evidence:
 
-If the build passes, record exact V038 DLL bytes/SHA256 before authoring the
-single live-regression substitution.
+~~~text
+../../docs/evidence/2026-12-05-v038-headroom-claim-build.md
+~~~
+
+Controlled live tooling:
+
+~~~text
+../../tools/Switch-InlineEqV038Candidate.ps1
+../../tools/Validate-InlineEqV038StreamConfig.ps1
+../../tools/Validate-InlineEqV038Shutdown.ps1
+~~~
+
+Accepted v0.37 remains canonical. The v0.38 tools pin both binary identities
+and mutate only canonical x64 `InprocServer32` during controlled substitution.
 
 ## Acceptance boundary
 
