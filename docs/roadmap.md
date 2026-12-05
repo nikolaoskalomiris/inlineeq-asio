@@ -1743,8 +1743,14 @@ returned 30 when invoked with `_?=<install root>`. Both preserved the exact
 Yamaha backend / durable Oratory user state, canonical registration, installed
 payload and zero transaction residue.
 
-**Active gate:** close all ASIO hosts and control panels, introduce bounded
-installer-owned drift, and run an idle repair. Require the exact v0.39 payload,
-canonical registration/ARP/shortcut and generated uninstaller identity to be
-restored while the Yamaha backend and durable CurrentPreset fingerprint remain
-unchanged. Then continue to successful uninstall/reinstall and rollback cases.
+Idle installed-release repair is now accepted. A deliberately corrupted owned
+notice file and deleted Start Menu shortcut were restored exactly; canonical
+registration remained correct and the Yamaha backend + durable Oratory preset
+fingerprint remained unchanged.
+
+**Active gate:** perform successful idle silent uninstall, require complete
+removal of installer-owned Program Files/Registry64/ARP/shortcut state while
+preserving the exact HKCU backend and CurrentPreset fingerprint, run the absent
+audit, then reinstall the same accepted setup and verify that preserved user
+state remains intact. Continue to manual-migration and rollback cases after
+that.
