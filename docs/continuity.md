@@ -15320,8 +15320,21 @@ removed.
 Evidence:
 `docs/evidence/2026-12-05-phase4-ownership-fail-closed-matrix.md`.
 
-**Current single frontier:** perform the final release consistency review
-against `docs/installer-lifecycle-v1.md`, the complete evidence chain and the
-exact accepted setup/source identities. If no release-critical acceptance gap
-remains, mark Phase 4 accepted, merge PR #1 into `main`, verify `main`, then
-delete the temporary release branch.
+### Phase 4 running-executable and installed-manifest repair gates passed
+
+The installed control panel running from Program Files blocked setup replacement
+with exit 31 and no mutation/residue. Deliberately corrupt and completely
+missing installed release manifests were both repaired from the staged accepted
+v0.39 ownership ledger while preserving exact files, ARP, shortcut,
+registration and Yamaha/Oratory user state.
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-running-executable-and-manifest-repair.md`.
+
+**Current single frontier:** close the last feasible literal v0.39 lifecycle
+rows: successful uninstall with a missing installed manifest, recognized legacy
+Phase1 migration, and synthetic downgrade-policy rejection. True upgrade
+success/cross-version rollback is deferred to the first real post-v0.39
+release; the no-third-party-ASIO warning path requires a clean environment and
+must not be manufactured by deleting vendor registrations on the owner's
+machine.
