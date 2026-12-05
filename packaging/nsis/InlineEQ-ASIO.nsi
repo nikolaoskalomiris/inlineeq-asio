@@ -141,7 +141,9 @@ Section "InlineEQ ASIO" SEC_MAIN
 
     ; A stale stage contains no committed machine state. Remove it before
     ; extracting the immutable reviewed payload. The transaction helper refuses
-    ; to overwrite any stale rollback directory.
+    ; to overwrite any stale rollback directory. Keep NSIS's current working
+    ; directory outside any tree that cleanup may remove.
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     CreateDirectory "$StageDir"
     IfErrors stage_create_failed
@@ -185,6 +187,9 @@ Section "InlineEQ ASIO" SEC_MAIN
     StrCmp $TransactionExit "0" install_success
 
     SetErrorLevel $TransactionExit
+    ; NSIS cannot remove its current working directory. Transaction sources were
+    ; extracted with SetOutPath "$TxnDir", so escape before failure cleanup.
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     RMDir /r "$TxnDir"
     IfSilent +2 0
@@ -193,6 +198,7 @@ Section "InlineEQ ASIO" SEC_MAIN
 
 stage_create_failed:
     SetErrorLevel 50
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not create its same-volume staging directory." /SD IDOK
@@ -200,6 +206,7 @@ stage_create_failed:
 
 stage_uninstaller_failed:
     SetErrorLevel 50
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not generate the staged uninstaller." /SD IDOK
@@ -207,6 +214,7 @@ stage_uninstaller_failed:
 
 transaction_stage_failed:
     SetErrorLevel 50
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     RMDir /r "$TxnDir"
     IfSilent +2 0
@@ -219,7 +227,9 @@ install_success:
     IfSilent no_backend_warning 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "InlineEQ ASIO installed successfully, but no third-party ASIO backend was detected. Install an ASIO hardware driver and select it in InlineEQ Control Panel before streaming." /SD IDOK
 no_backend_warning:
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$TxnDir"
+    SetOutPath "$INSTDIR"
     DetailPrint "PHASE4_INSTALL_TRANSACTION=PASS"
 SectionEnd
 
@@ -241,6 +251,9 @@ Section "Uninstall"
     StrCmp $TransactionExit "0" uninstall_success
 
     SetErrorLevel $TransactionExit
+    ; The transaction source directory is the current working directory here.
+    ; Escape before removal so a blocked uninstall leaves no helper residue.
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$TxnDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO uninstall was blocked or failed. Installer-owned registration/files were preserved or rolled back. See the transaction log path in the uninstaller details." /SD IDOK
@@ -248,12 +261,14 @@ Section "Uninstall"
 
 uninstall_transaction_stage_failed:
     SetErrorLevel 80
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$TxnDir"
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO could not create its protected uninstall transaction directory." /SD IDOK
     Quit
 
 uninstall_success:
+    SetOutPath "$PROGRAMFILES64"
     RMDir /r "$TxnDir"
     ; The helper has already removed all manifest-owned files and machine
     ; registration. Remove only the generated uninstaller and now-empty owned
