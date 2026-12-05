@@ -13284,3 +13284,76 @@ candidate from the accepted v0.33 registration. Re-open the inherited Yamaha
 Panel behavior, exact RuntimeStatus values and zero deadline misses. If that
 baseline passes, continue representative backend-driven rate/buffer checks.
 Canonical promotion remains after live acceptance, not before.
+
+
+### ACB44E backend-driven candidate substituted; 96/64 runtime baseline passed
+
+Owner updated to and verified:
+
+```text
+git HEAD d818eb3ae3544d99a99d44cfa4eb4241c8ed8838
+```
+
+Read-only switch status before substitution:
+
+```text
+CANDIDATE_BYTES=255488
+CANDIDATE_SHA256=ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+CURRENT_INPROC_SERVER32=...\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll
+INLINEEQ_V035_SWITCH_STATUS=PASS
+```
+
+Controlled Candidate substitution passed both registration audits:
+
+```text
+Registry64: one canonical InlineEQ ASIO registration
+Registry32: no InlineEQ ASIO registration / CLSID
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+V035_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V035_SWITCH_CANDIDATE=PASS
+```
+
+The canonical 64-bit `InprocServer32` now points to the pinned ACB44E...
+v0.35 candidate.
+
+At Yamaha 96 kHz / 64 samples, the generalized stream validator returned:
+
+```text
+V035_SAMPLE_RATE_CLASSIFICATION=QUALIFICATION_REFERENCE
+V035_BUFFER_SIZE_CLASSIFICATION=QUALIFICATION_REFERENCE
+V035_RUNTIME_SAMPLE_RATE=96000
+V035_RUNTIME_BUFFER_SIZE=64
+V035_RUNTIME_CALLBACK_COUNT=22154
+V035_RUNTIME_CALLBACK_MAXIMUM_US=335.2
+V035_RUNTIME_CALLBACK_MAXIMUM_LOAD_PERCENT=50.28
+V035_RUNTIME_DEADLINE_US=666.667
+V035_RUNTIME_DEADLINE_MISSES=0
+V035_PREPARED_LOG_MATCH=PASS
+V035_STREAM_CONFIG=PASS
+```
+
+**Confirmed:** the backend-driven successor starts and processes the inherited
+96-kHz/64-sample topology with exact runtime configuration, matching prepared EQ
+state and zero deadline misses.
+
+**Evidence boundary:** the supplied log does not explicitly record fresh owner
+interaction with EQ OFF/ON, Listen preview/restore, Apply or Hardware Panel on
+this ACB44E... artifact. Those behavioral checks remain a small inherited
+regression gate rather than being inferred from earlier candidates.
+
+**Current single frontier:** keep the ACB44E... candidate registered. At 96/64,
+exercise EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel once. Then
+validate exactly three representative Yamaha low-buffer points:
+
+```text
+44100 / 32
+88200 / 64
+192000 / 128
+```
+
+This covers the three observed Yamaha rate families at their lowest exposed
+sizes and includes 32 samples as a backend-supported extension outside the
+historic qualification list. Require clean transport, audible EQ, exact
+runtime rate/block/deadline and zero deadline misses. If all pass, proceed to
+canonical-promotion preparation instead of another exhaustive Cartesian sweep.

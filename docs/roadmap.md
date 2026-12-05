@@ -261,7 +261,11 @@ source commit 838a0b3fad09a340d0c05c1ae7fbec5a3b656c48
 
 The controlled switch tool now pins this exact identity.
 
-**Active bounded subtask:** substitute the pinned backend-driven candidate from accepted v0.33 and run the inherited 96 kHz / 64-sample regression first. If clean, run representative backend-driven configuration checks using actual Yamaha-exposed sizes/rates, including at least one backend extension outside the historical reference lists. Do not promote canonical status until these live gates pass.
+**Backend-driven candidate substitution + 96/64 runtime baseline — PASS:** owner pulled `d818eb3ae3544d99a99d44cfa4eb4241c8ed8838`, verified the pinned ACB44E... / 255488-byte candidate while accepted v0.33 was registered, then performed the controlled Candidate substitution. Both pre/post registration audits passed; Registry32 remained empty; stale registration count remained zero; only canonical 64-bit `InprocServer32` changed. With the new candidate running at Yamaha 96 kHz / 64 samples, `Validate-InlineEqV035StreamConfig.ps1` returned exact runtime rate/block size, 666.667-us deadline, callbackCount=22154, maxCallbackUs=335.2, maxLoadPct=50.28, zero deadline misses, matching EQ-prepared log state and `V035_STREAM_CONFIG=PASS`.
+
+**Evidence boundary:** this log closes the new artifact's runtime/configuration baseline but does not explicitly record a fresh owner confirmation of EQ OFF/ON, Listen preview/restore, Apply and Hardware Panel on the ACB44E... build. Do not silently inherit those behavioral checks from the older 9068E8... candidate.
+
+**Active bounded subtask:** while the ACB44E... candidate remains registered, perform one bounded inherited control regression at 96/64 (EQ OFF/ON, Listen preview/restore, Apply, Hardware Panel), then validate three representative backend-driven Yamaha points: `44100/32`, `88200/64`, and `192000/128`. These cover all three observed Yamaha rate families at their lowest exposed sizes; 32 samples is a backend-supported extension outside the historical qualification list. Require audible EQ, clean transport, exact RuntimeStatus rate/size/deadline and zero deadline misses at each point. If all pass, the Phase 5 stream-configuration successor is eligible for canonical-promotion preparation.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
