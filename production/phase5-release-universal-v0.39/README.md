@@ -154,8 +154,7 @@ All inherited v0.38 deterministic probes remain required.
 With ASIO hosts closed, build from repository root:
 
 ~~~powershell
-.\production\phase5-release-universal-v0.39\build.ps1 ^
-    -AsioSdkDir "C:\path\to\ASIO-SDK"
+.\production\phase5-release-universal-v0.39\build.ps1 -AsioSdkDir "C:\path\to\ASIO-SDK"
 ~~~
 
 The resulting DLL remains unregistered until the full transcript and exact
