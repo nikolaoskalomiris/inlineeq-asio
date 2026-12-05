@@ -234,12 +234,7 @@ SHA256 B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
 Clean audio, bypass, Listen preview/restore, live editor interaction, Apply,
 Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
-**Active bounded subtask:** run the complete six-rate / 64-sample sweep with
-`tools/Run-InlineEqV035RateSweep.ps1`. The helper requires active callback
-evidence, zero misses, a fresh prepare event and owner clean-audio confirmation
-for 44.1/48/88.2/96/176.4/192 kHz. Do not begin the 13-size buffer sweep until
-all six rates pass. Do not broaden backend claims or start Lexicon validation
-until the Yamaha candidate gate and mandatory v0.33 rollback pass.
+**Active bounded subtask:** diagnose the v0.35 live sample-rate matrix before any further qualification. Owner evidence shows clean audio transport at all six rates but audible EQ only at 48/96 kHz. Yamaha buffer constraints are rate-dependent (44.1/48: down to 32; 88.2/96: down to 64; 176.4/192: down to 128), so the former common-64 sweep assumption is retired. First correlate per-stream `staleRateBypassedBlocks` / `rateInvalidations` telemetry using `tools/Summarize-InlineEqV035RateSweepLog.ps1`. Do not begin buffer qualification or broaden backend claims until the EQ-rate defect is explained and fixed.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
