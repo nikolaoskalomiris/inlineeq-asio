@@ -673,19 +673,43 @@ The owner-selected v0.39 Publisher value is `InlineEQ Audio`. It remains
 a required build argument so the release identity is explicit at build time
 rather than silently defaulted.
 
-**Current single gate:** on the owner Windows/PowerShell 5.1 environment, pull
-the installer source, rerun `tools/Test-InlineEqInstallerSource.ps1`, then use
-the default pinned NSIS bootstrap path by running:
+The owner Windows/PowerShell 5.1 build and active-runtime rejection gates are
+now closed for the first installer candidate.
 
-~~~powershell
-.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher 'InlineEQ Audio'
+Accepted candidate evidence:
+
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+InlineEQ-ASIO-Setup-0.39.0-x64.exe
+bytes 520389
+SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+temporary Program Files transaction residue = none
 ~~~
 
-No separate NSIS installation is required for this default path. The first
-build downloads and verifies NSIS 3.13 into ignored repo-local `.tools/`;
-subsequent builds reuse that verified cache.
+Canonical evidence:
+`docs/evidence/2026-12-05-phase4-installer-active-runtime-rejection.md`.
 
-Review the complete parser/source/build transcript plus the emitted setup
-SHA256 before executing the setup EXE. The acceptance matrix above remains the
-runtime installer gate after the binary build succeeds. Do not rebuild accepted
-v0.39 as part of this packaging step.
+For the first genuinely fresh-install gate, use
+`tools/Prepare-InlineEqInstallerCleanBaseline.ps1`. The helper is deliberately
+narrow: it only accepts the exact recognized manual v0.39 registration, refuses
+to run while the backend mutex is owned or the proxy is loaded, backs up the
+manual ASIO/COM state under ignored `.tools/installer-test-state/`, and then
+removes only InlineEQ-owned/manual registration. With `-PristineUserState`, it
+also backs up and temporarily removes `HKCU\Software\InlineEQ ASIO` and
+`%LOCALAPPDATA%\InlineEQ` for the first-install baseline. Yamaha/Steinberg
+and Voicemeeter state are outside its deletion surface.
+
+If post-clean validation fails after mutation begins, the helper restores the
+backed-up registry/user state before surfacing failure.
+
+**Current single gate:** close Voicemeeter/ASIO hosts and the InlineEQ/Yamaha
+hardware panel, run the clean-baseline helper with `-PristineUserState`, require
+`CLEAN_BASELINE=PASS` plus `Audit-InlineEqRegistration.ps1 -ExpectAbsent`,
+then perform the first fresh installation of the exact accepted setup candidate.
+Do not rebuild accepted v0.39.
