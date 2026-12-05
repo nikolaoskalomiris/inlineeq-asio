@@ -1790,22 +1790,39 @@ verification confirmed the final lifecycle evidence on `main`.
 
 Branch cleanup is now complete: `main` is the only repository branch.
 
-Root `build.ps1` / `build.cmd` source is implemented as a non-destructive
-orchestrator over the accepted v0.39 production build, deterministic gates,
+Root `build.ps1` / `build.cmd` is implemented as a non-destructive
+orchestrator over the validated v0.39 behavior baseline, deterministic gates,
 release staging, pinned NSIS 3.13 bootstrap and installer build. It does not
-register or install the freshly built artifacts.
+register or install freshly built artifacts.
 
-The first public-version promotion is now **v1.0.0**, while the already
-accepted runtime revision remains v0.39. The public-version change does not
-authorize a different runtime binary: the root build now performs a fresh
-compile and requires exact reproduction of the accepted proxy, control-panel
-and backend-panel-launcher byte counts/SHA256 identities before staging.
+The first public release candidate is now a genuine **v1.0.0 binary identity**,
+not a v1 wrapper around byte-identical v0.39 executables. CMake is version
+1.0.0; the proxy build artifact is `InlineEqAsioProxyV100.dll`; proxy,
+control-panel and backend-launcher Windows file/product metadata is 1.0.0.0.
+The v0.39 record remains the behavioral acceptance baseline only.
 
-**Active gate:** after the owner's clean uninstall and reboot, delete the old
-working copy, clone `main` fresh, verify InlineEQ registration is absent, and
-run the root build. If `INLINEEQ_ACCEPTED_RUNTIME_REPRODUCED=PASS` and
-`INLINEEQ_ROOT_BUILD=PASS` are both reached, record the new
-`InlineEQ-ASIO-Setup-1.0.0-x64.exe` identity, publish it as GitHub Release
-`v1.0.0`, install it, and run a bounded clean-install smoke check. If fresh
-runtime bytes differ, packaging must stop and the new hashes must be reviewed
-rather than weakening the accepted identity gate.
+Because the v1.0.0 binary hashes cannot be known before the first owner build,
+the installer no longer hard-codes the old runtime hashes. Instead, staging
+records the exact freshly built hashes in the release manifest, the installer
+requires that manifest to come from the same clean Git commit, and NSIS embeds
+the exact manifest into the generated installer/uninstaller as an immutable
+payload ownership ledger.
+
+The owner has completed the clean-machine prerequisite after reboot:
+
+~~~text
+Registry64 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry64 CLSID_PRESENT=False
+Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry32 CLSID_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+~~~
+
+**Active gate:** pull latest `main` in that fresh clone and run the root build.
+A successful candidate must reach `V100_BINARY_VERSION_GATE=PASS`,
+`INLINEEQ_V100_CANDIDATE_BUILD=PASS` and `INLINEEQ_ROOT_BUILD=PASS`.
+Then record the exact v1.0.0 binary/setup identities, publish/tag that exact
+candidate as GitHub Release `v1.0.0`, install the released setup and run the
+bounded clean-install smoke gate. Do not call v1.0.0 accepted before those
+steps close.

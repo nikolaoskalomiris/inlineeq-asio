@@ -110,8 +110,9 @@ Completed after merge:
 Remaining release housekeeping:
 
 8. publish/tag the first public release as `v1.0.0` only after the fresh-clone
-   root build reproduces the accepted runtime identities and the new setup
-   identity is frozen;
+   root build produces the coherently versioned v1.0.0 candidate, its exact
+   binary/setup identities are frozen, and the bounded clean-install smoke gate
+   passes;
 9. publish release artifacts separately from source history if/when desired.
 
 A release tag is not a competing source branch.
@@ -174,11 +175,9 @@ It must not bypass existing gates merely to be convenient.
 
 ### Root entrypoint implementation status
 
-Root `build.ps1` and `build.cmd` are now implemented as orchestration only. The
-public product version is promoted to `1.0.0` while the accepted runtime
-revision remains `v0.39`.
-They deliberately reuse the accepted v0.39 production build and packaging
-scripts rather than duplicating or weakening release logic.
+Root `build.ps1` and `build.cmd` are implemented as orchestration only.
+The public candidate is now genuinely versioned as `1.0.0` throughout its
+shipping binary metadata while retaining the accepted v0.39 behavior baseline.
 
 The wrapper:
 
@@ -186,20 +185,28 @@ The wrapper:
   x64 workload;
 - resolves the local Steinberg ASIO SDK from `-AsioSdkDir`,
   `ASIO_SDK_DIR`, or an interactive first-run prompt;
-- requires a clean Git checkout because the existing installer gates pin
-  tracked Git object identities;
-- invokes the accepted v0.39 production build and all inherited deterministic
-  gates;
-- stages through `tools/Stage-InlineEqRelease.ps1`;
-- builds through `tools/Build-InlineEqInstaller.ps1`, which bootstraps the
-  pinned NSIS 3.13 toolchain;
+- requires a clean Git checkout because release gates bind staging and packaging
+  to tracked Git object identities;
+- builds `InlineEqAsioProxyV100.dll` plus the v1.0.0 control panel and backend
+  launcher and runs the inherited deterministic runtime gates;
+- verifies Windows file/product version 1.0.0.0 on all three shipping binaries;
+- stages through `tools/Stage-InlineEqRelease.ps1`, which records their actual
+  fresh bytes/SHA256 values;
+- builds through `tools/Build-InlineEqInstaller.ps1`, which verifies the stage
+  came from the same clean Git commit and bootstraps pinned NSIS 3.13;
+- embeds the exact release manifest into the generated setup/uninstaller as the
+  immutable payload ownership ledger;
 - prints runtime/control-panel/launcher/setup byte counts and SHA256 hashes;
 - never registers or installs the freshly built artifacts.
 
-**Validation boundary:** source review is complete, but this new root wrapper
-has not yet been executed on the owner Windows machine. Repository
-stabilization therefore remains active until one idle clean-checkout run
-passes. The existing v0.39 installation is not a test target for this step.
+**Validation boundary:** source/static consistency review is complete, but this
+v1.0.0 root path has not yet been executed on the owner Windows machine. The
+owner has already completed clean uninstall, reboot, fresh clone and
+`Audit-InlineEqRegistration.ps1 -ExpectAbsent` with
+`INLINEEQ_REGISTRATION_AUDIT=PASS`. The current gate is therefore the first
+clean v1.0.0 owner build, followed by candidate identity capture and bounded
+install smoke validation.
+
 
 ### ASIO SDK bootstrap policy
 

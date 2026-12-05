@@ -55,12 +55,12 @@ Use these labels precisely:
 Do not convert owner observations such as "tested every sample rate" into an
 invented enumerated matrix unless the exact rates are recorded.
 
-## Current accepted release-cycle identities
+## Current release-cycle identities
 
-Before relying on these values, verify that `docs/continuity.md` has not
-promoted a newer successor.
+Before relying on these values, verify that the end of `docs/continuity.md`
+has not promoted a newer successor.
 
-Accepted v0.39 runtime:
+Historical accepted v0.39 behavior baseline:
 
 ~~~text
 source build commit 87973f4b975cc03bb9bda67118e4128e04d6c94e
@@ -70,7 +70,7 @@ control panel SHA256 24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751E
 backend launcher SHA256 E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6
 ~~~
 
-Current installer candidate for this acceptance cycle:
+Historical installer acceptance artifact:
 
 ~~~text
 InlineEQ-ASIO-Setup-0.39.0-x64.exe
@@ -80,8 +80,22 @@ Publisher InlineEQ Audio
 signed NO
 ~~~
 
-Never substitute a differently built binary merely because the semantic version
-is the same.
+Active public release candidate:
+
+~~~text
+product version 1.0.0
+proxy build artifact InlineEqAsioProxyV100.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.0.0
+behavior baseline v0.39
+candidate binary/setup hashes PENDING OWNER CLEAN BUILD
+~~~
+
+Do not call the v1.0.0 DLL or setup accepted until the owner clean build,
+candidate identity capture and bounded clean-install smoke gate pass. Never
+substitute a differently built binary merely because the semantic version is
+the same.
+
 
 ## Branch policy
 
@@ -221,31 +235,49 @@ Consult the end of `docs/continuity.md` and `docs/roadmap.md` every session.
 
 PR #1 was merged into `main` at
 `03fb9bf85e680757da5f761cb391fe7e63008dcb` after the final v0.39
-source/evidence review.
+source/evidence review. The temporary branch was subsequently deleted.
+
+The owner has now completed a clean uninstall, reboot, fresh clone and
+cross-view absence audit:
+
+~~~text
+Registry64 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry64 CLSID_PRESENT=False
+Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry32 CLSID_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+~~~
 
 The current high-level sequence is:
 
-1. **Complete:** remove the temporary `phase4-nsis-installer-v1` branch and
-   return the public repository to one branch, `main`;
-2. **Active:** public v1.0.0 promotion preserves accepted runtime revision
-   v0.39. From a fresh clone after the owner's clean uninstall/reboot, root
-   `build.ps1` must reproduce the accepted proxy/control-panel/launcher hashes
-   before it is allowed to stage/build `InlineEQ-ASIO-Setup-1.0.0-x64.exe`;
-3. after the fresh-clone v1.0.0 root build passes, record the setup identity,
-   publish the GitHub Release, install it, and perform a bounded clean-install
-   smoke gate before returning to stable-source-layout consolidation;
-4. **Source prototype complete / owner validation pending:** the isolated
-   OPRA JSONL catalog/import tool can refresh/search/import supported
-   parametric profiles with provenance sidecars and fail-closed unsupported
-   filters; validate it under Windows PowerShell 5.1 before native UI wiring;
-5. prototype/document an optional Voicemeeter-free path without removing the
-   existing Voicemeeter route.
+1. **Complete:** public source is back to one branch, `main`;
+2. **Complete:** v1.0.0 source identity is coherent across CMake, proxy DLL,
+   control panel, backend launcher, installer and ARP product version. The
+   v0.39 runtime is retained only as the validated behavior baseline;
+3. **Active:** owner pulls latest `main` in the already-clean fresh clone and
+   runs root `build.ps1`. Require the deterministic production gates,
+   `V100_BINARY_VERSION_GATE=PASS`, release-stage/installer source gates and
+   final `INLINEEQ_ROOT_BUILD=PASS`;
+4. if the build passes, record exact v1.0.0 proxy/control-panel/launcher/setup
+   bytes and SHA256 values, freeze the candidate evidence, publish/tag Release
+   `v1.0.0`, then install that exact released setup and perform the bounded
+   clean-install smoke gate;
+5. **Source prototype complete / owner validation pending:** validate the
+   isolated OPRA JSONL catalog/import tool under Windows PowerShell 5.1 before
+   native UI wiring;
+6. later prototype/document the optional Voicemeeter-free ordinary-Windows-
+   audio path without removing direct-ASIO or Voicemeeter support.
 
-All first-release lifecycle rows that are meaningful on the current v0.39 owner
-machine are closed. Real upgrade-success/cross-version rollback is deferred to
-the first genuine successor release. The no-third-party-ASIO-backend warning
-row is deferred to a clean environment/VM and must not be manufactured by
-altering vendor driver registrations.
+The v1.0.0 installer embeds the exact generated release manifest as a private
+transaction ownership ledger. Therefore missing/corrupt installed-manifest
+uninstall remains hash-bounded without requiring v1.0.0 hashes to be known
+before the first clean build.
+
+Real upgrade-success/cross-version rollback remains deferred to a genuine later
+release. The no-third-party-ASIO-backend warning row remains a clean-environment
+/ VM gate and must not be manufactured by altering vendor registrations.
+
 
 ## Safety / owner interaction
 

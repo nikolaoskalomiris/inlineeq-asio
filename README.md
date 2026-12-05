@@ -81,31 +81,29 @@ must retain source attribution and compatible licensing.
 
 ## Current release state
 
-The first public release is being promoted as **InlineEQ ASIO v1.0.0**. It
-packages the already accepted **runtime revision v0.39** without changing its
-DSP, ASIO callback, routing or persistence semantics.
+The first public release candidate is **InlineEQ ASIO v1.0.0**.
 
-Accepted runtime identity:
+The proxy, control panel, backend-panel launcher and setup are now versioned as
+v1.0.0 public binaries. The build-time proxy artifact is
+`InlineEqAsioProxyV100.dll`; release staging installs it under the stable
+canonical name `InlineEqAsioProxy.dll`. All three shipped runtime executables
+must carry Windows file/product version `1.0.0.0`.
 
-~~~text
-InlineEqAsioProxy.dll
-bytes 273920
-SHA256 123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0
-~~~
+The already validated v0.39 runtime remains the **behavior baseline** for this
+candidate: DSP, ASIO callback, sample-format, routing, preset-persistence and
+backend-selection semantics were not intentionally changed by the version
+promotion. The old v0.39 binary hashes remain historical acceptance evidence;
+they are not the v1.0.0 binary identities.
 
-The root build performs a fresh compile and will only proceed to the v1.0.0
-installer when the rebuilt proxy, control panel and backend-panel launcher
-exactly reproduce their accepted identities. This prevents a public-version
-rename from silently accepting a different runtime binary.
+The exact v1.0.0 proxy/control-panel/launcher/setup byte counts and SHA256
+values are intentionally **pending the clean owner build**. The root build runs
+the deterministic production gates, verifies v1.0.0 Windows version metadata,
+stages the exact candidate bytes, and embeds that generated manifest as an
+immutable install/uninstall ownership ledger.
 
-The previous `0.39.0` setup identity remains historical validation evidence;
-it is not the public v1.0.0 release artifact. The new
-`InlineEQ-ASIO-Setup-1.0.0-x64.exe` identity is established only after the
-fresh-clone root build passes.
+No GitHub v1.0.0 Release should be published until those candidate identities
+are captured and the bounded clean-install smoke gate passes.
 
-All runtime and v0.39-testable installer lifecycle paths passed live acceptance.
-Real cross-version upgrade/rollback remains a successor-release gate, and the
-zero-third-party-ASIO warning path remains a clean-environment gate.
 
 ## Building from source
 
@@ -134,14 +132,15 @@ On first use, the build asks for the local ASIO SDK path unless
 mirror.
 
 The root build verifies prerequisites and a clean Git checkout, builds the
-accepted v0.39 source, runs its deterministic production gates, stages the
+v1.0.0 release candidate from the validated v0.39 behavior baseline, runs the
+deterministic production gates, verifies v1.0.0 binary metadata, stages the
 release payload, bootstraps the pinned repo-local NSIS 3.13 toolchain, builds
 the x64 installer, and prints exact output paths, byte counts and SHA256 hashes.
 
 The build is deliberately non-destructive: it does not register the freshly
 built proxy and does not install the generated setup. If InlineEQ backend
-ownership is active, the existing v0.39 build gate fails closed rather than
-disturbing an active ASIO stream.
+ownership is active, the build fails closed rather than disturbing an active
+ASIO stream.
 
 The verified installer gates depend on tracked Git object identities, so use a
 Git clone rather than GitHub's source ZIP for a full installer build.

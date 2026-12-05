@@ -15458,3 +15458,57 @@ reach `INLINEEQ_ACCEPTED_RUNTIME_REPRODUCED=PASS` and
 and review the printed identities. If they reproduce, freeze the new
 `InlineEQ-ASIO-Setup-1.0.0-x64.exe` bytes/SHA256, publish Release `v1.0.0`,
 install, and perform a bounded clean-install smoke gate.
+
+### v1.0.0 identity corrected to genuine public binaries; clean baseline passed
+
+The owner agreed not to publish a v1.0.0 wrapper containing binaries whose
+embedded metadata still reported 0.39.0.
+
+The release source was therefore advanced so the next owner build produces a
+genuine v1.0.0 candidate:
+
+~~~text
+CMake project version 1.0.0
+proxy build artifact InlineEqAsioProxyV100.dll
+proxy/control-panel/backend-launcher file/product version 1.0.0.0
+setup/ARP product version 1.0.0
+behavior baseline v0.39
+~~~
+
+The v0.39 accepted hashes remain historical behavior/acceptance evidence only.
+They are no longer required to equal the v1.0.0 candidate bytes.
+
+To preserve strong installer ownership before the new hashes exist, release
+staging records the fresh candidate identities in the manifest and NSIS embeds
+that exact manifest into the setup/generated uninstaller as
+`InlineEqPayloadLedger.json`. Install/uninstall therefore retain an immutable
+hash ledger even when the installed manifest is missing/corrupt. Static preset,
+license/notices, stage-tool Git-blob, clean-tree and same-source-commit gates
+remain independently enforced.
+
+The owner completed the machine-state prerequisite after Revo uninstall,
+reboot and a fresh clone. The absence audit reported:
+
+~~~text
+REGISTRATION_AUDIT_EXPECTATION=ABSENT
+Registry64 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry64 CLSID_PRESENT=False
+Registry64 LEGACY_PHASE1_KEY_PRESENT=False
+Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
+Registry32 CLSID_PRESENT=False
+Registry32 LEGACY_PHASE1_KEY_PRESENT=False
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+~~~
+
+A static repository consistency pass after the packaging changes checked 31
+version/identity/ledger/source-binding conditions with no mismatch. This is
+source review only; Windows PowerShell 5.1 parsing/build execution remains the
+owner-machine gate.
+
+**Current single frontier:** in the already-clean fresh clone, pull latest
+`main`, then run root `build.ps1`. Do not call the v1.0.0 DLL accepted yet.
+A successful build must reach the v1.0.0 binary-version gate, candidate-build
+gate and `INLINEEQ_ROOT_BUILD=PASS`; then freeze the exact printed hashes,
+publish/tag that exact source/artifact as Release `v1.0.0`, install it and
+perform the bounded clean-install smoke gate.
