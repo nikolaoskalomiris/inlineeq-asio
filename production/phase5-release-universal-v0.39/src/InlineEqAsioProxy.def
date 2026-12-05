@@ -1,0 +1,7 @@
+LIBRARY InlineEqAsioProxyV038
+DESCRIPTION 'InlineEQ ASIO headroom-claim successor v0.38'
+EXPORTS
+    DllGetClassObject
+    DllCanUnloadNow
+    DllRegisterServer
+    DllUnregisterServer
