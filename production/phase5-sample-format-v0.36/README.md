@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.36 PCM sample-format successor
 
-Status: **build-only successor source; owner clean build pending**
+Status: **owner clean build PASS; controlled Yamaha live regression pending**
 
 v0.36 is forked from the accepted canonical v0.35 backend-driven runtime. It
 exists in a distinct tree and produces a distinct DLL so the registered v0.35
@@ -15,13 +15,14 @@ bytes 255488
 SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
 ~~~
 
-v0.36 output identity before the first owner build:
+Pinned owner-built v0.36 candidate:
 
 ~~~text
+source build commit 1885abfac136df09403f18881a45b7fb5d0fb05b
 production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
-bytes UNKNOWN
-SHA256 UNKNOWN
-registration disabled
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+registration disabled except controlled InprocServer32 substitution
 ~~~
 
 ## Scope
@@ -167,15 +168,14 @@ Close Potato/DAW/other ASIO hosts before the build so inherited named-object pro
 `DllRegisterServer` / `DllUnregisterServer` exports and local registration
 scripts remain fail-closed.
 
-After a successful build, capture the exact v0.36 DLL byte count and SHA256
-before any controlled live substitution is authored.
+The successful owner build identity above is pinned by `../../tools/Switch-InlineEqV036Candidate.ps1`. The matching runtime validator is `../../tools/Validate-InlineEqV036StreamConfig.ps1`.
 
 ## Acceptance boundary
 
 A clean v0.36 build plus deterministic adapter tests proves the conversion
 contract, but not hardware compatibility with every ASIO backend.
 
-The first live regression remains Yamaha at the accepted 96 kHz / 64-sample
+The first live regression is now active: Yamaha at the accepted 96 kHz / 64-sample
 topology. Yamaha currently reports sample type 18 (`ASIOSTInt32LSB`), so that
 gate proves the generalized transport did not regress the accepted Yamaha path.
 
