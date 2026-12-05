@@ -277,7 +277,17 @@ Normal use now leaves v0.35 registered. No Candidate switch is required on start
 
 The v0.36 build contains a deterministic `InlineEqSampleFormatProbe` with compile-time enum assertions against the owner's pinned local SDK plus byte-vector, round-trip, saturation/range, DSD-rejection and non-finite sanitization tests. The proxy source gate rejects reintroduction of the old Int32LSB-only transport assumptions. Registration/unregistration remains disabled.
 
-**Active bounded subtask:** owner clean-build v0.36 with the established pinned ASIO SDK. Close Potato/DAW/other ASIO hosts so inherited named-object probes run in isolation, but do not roll back, unregister or switch the accepted v0.35 runtime before this build: v0.36 uses a distinct tree, build directory and DLL identity. Require all inherited v0.35 gates plus `SAMPLE_FORMAT_PCM_ADAPTERS=PASS`, `SAMPLE_FORMAT_ADAPTER_TESTS=PASS`, `SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS`, and `SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS`. If the build passes, capture the exact v0.36 DLL byte count/SHA256 before authoring any live substitution.
+**Owner v0.36 build gate complete.** The clean MSVC x64 build from source HEAD `1885abfac136df09403f18881a45b7fb5d0fb05b` passed every inherited deterministic gate plus all sample-format adapter/runtime gates, including the accepted Int32LSB fast-path gate. Pinned successor artifact:
+
+```text
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+A dedicated `tools/Switch-InlineEqV036Candidate.ps1` now pins accepted v0.35 as the rollback target and v0.36 as the only candidate identity. `tools/Validate-InlineEqV036StreamConfig.ps1` validates the v0.36 log/runtime status including actual `sampleType`.
+
+**Active bounded subtask:** with all ASIO users closed, run v0.36 switch `Status`; require `ACCEPTED_V035`; then substitute the pinned v0.36 candidate once. First live gate is Yamaha at 96 kHz / 64 samples / sampleType 18. Require clean audio, audible EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel, nonzero callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge faults. Do not promote canonically and do not test another backend/sample representation until this inherited Yamaha regression passes.
 
 Detailed contracts:
 - `docs/sample-rate-reconfiguration-v1.md`
