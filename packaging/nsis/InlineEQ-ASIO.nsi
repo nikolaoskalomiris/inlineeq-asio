@@ -179,6 +179,10 @@ stage_uninstaller_failed:
 
 install_success:
     SetOutPath "$INSTDIR"
+    IfFileExists "$PLUGINSDIR\backend-warning.flag" 0 no_backend_warning
+    IfSilent no_backend_warning 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "InlineEQ ASIO installed successfully, but no third-party ASIO backend was detected. Install an ASIO hardware driver and select it in InlineEQ Control Panel before streaming." /SD IDOK
+no_backend_warning:
     DetailPrint "PHASE4_INSTALL_TRANSACTION=PASS"
 SectionEnd
 
