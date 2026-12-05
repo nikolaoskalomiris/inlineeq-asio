@@ -224,6 +224,7 @@ $requiredHelper = @(
     'Embedded payload ledger',
     'Get-DesktopShortcutPath',
     'CommonDesktopDirectory',
+    'Test-ControlPanelShortcutTarget',
     'Write-DesktopShortcut',
     'Remove-DesktopShortcut'
 )
