@@ -1155,9 +1155,18 @@ ASIOError YamahaA1InlineEQProxy::getBufferSize(
 ASIOError YamahaA1InlineEQProxy::canSampleRate(
     ASIOSampleRate sampleRate)
 {
-    return backend_
-        ? backend_->canSampleRate(sampleRate)
-        : ASE_NotPresent;
+    if (!backend_)
+        return ASE_NotPresent;
+
+    if (!InlineEqStreamConfig::isTargetSampleRate(
+            static_cast<double>(
+                sampleRate)))
+    {
+        return ASE_NoClock;
+    }
+
+    return backend_->canSampleRate(
+        sampleRate);
 }
 
 ASIOError YamahaA1InlineEQProxy::getSampleRate(
@@ -1171,9 +1180,31 @@ ASIOError YamahaA1InlineEQProxy::getSampleRate(
 ASIOError YamahaA1InlineEQProxy::setSampleRate(
     ASIOSampleRate sampleRate)
 {
-    return backend_
-        ? backend_->setSampleRate(sampleRate)
-        : ASE_NotPresent;
+    if (!backend_)
+        return ASE_NotPresent;
+
+    if (!InlineEqStreamConfig::isTargetSampleRate(
+            static_cast<double>(
+                sampleRate)))
+    {
+        return ASE_NoClock;
+    }
+
+    const ASIOError rc =
+        backend_->setSampleRate(
+            sampleRate);
+
+    if (rc == ASE_OK ||
+        rc == ASE_SUCCESS)
+    {
+        // Any successful backend rate change makes the currently prepared
+        // coefficient bank stale. createBuffers() is the non-realtime
+        // boundary that republishes coefficients/headroom/telemetry at the
+        // backend's new actual rate.
+        sampleRateGate_.invalidate();
+    }
+
+    return rc;
 }
 
 ASIOError YamahaA1InlineEQProxy::getClockSources(
@@ -2996,6 +3027,9 @@ void YamahaA1InlineEQProxy::resetCallbackTelemetry()
     callbackBypassTransitions_.store(0, std::memory_order_relaxed);
     callbackBypassedBlocks_.store(0, std::memory_order_relaxed);
     callbackStateResets_.store(0, std::memory_order_relaxed);
+    callbackStaleRateBypassedBlocks_.store(
+        0,
+        std::memory_order_relaxed);
 }
 
 void YamahaA1InlineEQProxy::recordCallbackDuration(std::uint64_t ticks)
@@ -3068,6 +3102,9 @@ void YamahaA1InlineEQProxy::logCallbackTelemetry()
         callbackBypassedBlocks_.load(std::memory_order_relaxed);
     const std::uint64_t stateResets =
         callbackStateResets_.load(std::memory_order_relaxed);
+    const std::uint64_t staleRateBypassedBlocks =
+        callbackStaleRateBypassedBlocks_.load(
+            std::memory_order_relaxed);
 
     const double tickToUs =
         1000000.0 / static_cast<double>(qpcFrequency_);
@@ -3085,7 +3122,8 @@ void YamahaA1InlineEQProxy::logCallbackTelemetry()
     appendLog(
         "callback telemetry count=%llu avgUs=%.3f maxUs=%.3f "
         "deadlineUs=%.3f misses=%llu maxLoadPct=%.2f bankSwitches=%llu "
-        "bypassTransitions=%llu bypassedBlocks=%llu stateResets=%llu",
+        "bypassTransitions=%llu bypassedBlocks=%llu stateResets=%llu "
+        "staleRateBypassedBlocks=%llu rateInvalidations=%llu",
         static_cast<unsigned long long>(count),
         avgUs,
         maxUs,
@@ -3095,7 +3133,11 @@ void YamahaA1InlineEQProxy::logCallbackTelemetry()
         static_cast<unsigned long long>(bankSwitches),
         static_cast<unsigned long long>(bypassTransitions),
         static_cast<unsigned long long>(bypassedBlocks),
-        static_cast<unsigned long long>(stateResets));
+        static_cast<unsigned long long>(stateResets),
+        static_cast<unsigned long long>(
+            staleRateBypassedBlocks),
+        static_cast<unsigned long long>(
+            sampleRateGate_.invalidationCount()));
 }
 
 bool YamahaA1InlineEQProxy::preparePresetEq(
@@ -3104,6 +3146,7 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
 {
     eqReady_ = false;
     callbackTelemetryReady_ = false;
+    sampleRateGate_.clear();
     outputEntryL_ = -1;
     outputEntryR_ = -1;
     eqBufferSize_ = 0;
@@ -3124,12 +3167,18 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
         return false;
     }
 
-    // Phase 2 step 3 generalizes only output-pair selection. Preserve the
-    // validated sample-rate and fixed-band runtime gates.
-    if (std::fabs(sampleRate - 96000.0) > 0.01)
+    // Phase 5 validates the six standard product target rates. The proxy
+    // still fails closed for all other rates even if a backend accepts them.
+    long normalizedSampleRateHz = 0;
+    if (!InlineEqStreamConfig::normalizeTargetSampleRate(
+            sampleRate,
+            normalizedSampleRateHz))
     {
-        setError("InlineEQ validated runtime requires exactly 96 kHz");
-        appendLog("EQ gate rejected sampleRate=%.6f", sampleRate);
+        setError(
+            "InlineEQ runtime sample rate is outside the validated target set");
+        appendLog(
+            "EQ gate rejected sampleRate=%.6f reason=unsupported-target-rate",
+            sampleRate);
         return false;
     }
 
@@ -3272,6 +3321,16 @@ bool YamahaA1InlineEQProxy::preparePresetEq(
     if (!configureCallbackTelemetry(sampleRate, bufferSize))
     {
         appendLog("EQ gate rejected: callback telemetry was not configured");
+        return false;
+    }
+
+    if (!sampleRateGate_.publishPrepared(
+            sampleRate))
+    {
+        setError(
+            "InlineEQ sample-rate validity gate could not publish prepared rate");
+        appendLog(
+            "EQ gate rejected: prepared sample rate could not be published");
         return false;
     }
 
@@ -3547,6 +3606,34 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         return true;
     }
 
+    std::uint64_t sampleRateToken = 0;
+    if (!sampleRateGate_.beginProcessing(
+            sampleRateToken))
+    {
+        const std::size_t bytes =
+            static_cast<std::size_t>(
+                eqBufferSize_) *
+            sizeof(std::int32_t);
+
+        std::memcpy(
+            destinationLeft,
+            sourceLeft,
+            bytes);
+        std::memcpy(
+            destinationRight,
+            sourceRight,
+            bytes);
+
+        if (recordCallbackCounters)
+        {
+            callbackStaleRateBypassedBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
+
+        return true;
+    }
+
     unsigned bankIndex = 0;
     for (;;)
     {
@@ -3682,6 +3769,36 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
     _mm_setcsr(
         oldMxcsr);
 #endif
+
+    if (!sampleRateGate_.processingTokenStillValid(
+            sampleRateToken))
+    {
+        const std::size_t bytes =
+            static_cast<std::size_t>(
+                eqBufferSize_) *
+            sizeof(std::int32_t);
+
+        std::memcpy(
+            destinationLeft,
+            sourceLeft,
+            bytes);
+        std::memcpy(
+            destinationRight,
+            sourceRight,
+            bytes);
+
+        resetEqState();
+
+        if (recordCallbackCounters)
+        {
+            callbackStaleRateBypassedBlocks_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+            callbackStateResets_.fetch_add(
+                1u,
+                std::memory_order_relaxed);
+        }
+    }
 
     parameterBankReaders_[
         bankIndex]
@@ -4112,6 +4229,7 @@ ASIOError YamahaA1InlineEQProxy::disposeBuffers()
     callbackCompletionState_.reset();
     eqReady_ =
         false;
+    sampleRateGate_.clear();
     outputEntryL_ =
         -1;
     outputEntryR_ =
@@ -4426,6 +4544,12 @@ long YamahaA1InlineEQProxy::forwardAsioMessage(
 void YamahaA1InlineEQProxy::forwardSampleRateDidChange(
     ASIOSampleRate sampleRate)
 {
+    // Atomic-only invalidation. No coefficient calculation, allocation,
+    // logging or lifecycle work is performed from the backend callback.
+    sampleRateGate_.observeSampleRateDidChange(
+        static_cast<double>(
+            sampleRate));
+
     ASIOCallbacks* callbacks = hostCallbacks_;
     if (callbacks && callbacks->sampleRateDidChange)
         callbacks->sampleRateDidChange(sampleRate);
