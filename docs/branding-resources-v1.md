@@ -1,6 +1,6 @@
 # InlineEQ branding/resources contract v1
 
-Status: **icon artwork pending; build integration complete**
+Status: **balanced icon artwork accepted and identity pinned; repository file pending owner copy**
 
 Date: 2026-12-05
 
@@ -13,10 +13,21 @@ Canonical source:
 
 ~~~text
 resources/InlineEQ.ico
+bytes 113737
+SHA256 5F0BE466D25ABB56656CCC2277271FFF28D311B4C96F9966965A08D332A5B5CD
 ~~~
 
-The first accepted v0.39 build must already contain this resource. The build
-fails before configuration when it is absent.
+Accepted balanced production master:
+
+~~~text
+InlineEQ-master-balanced.png
+bytes 1342256
+SHA256 995FE23A85F55783FB829FE8DCD82B77FB4B47F543781B2163263782362EC6DE
+~~~
+
+The first accepted v0.39 build must already contain this exact ICO. The build
+fails before configuration when it is absent or its byte count/SHA256 differs
+from the accepted identity above.
 
 ## Visual direction
 
@@ -103,8 +114,9 @@ The v0.39 build emits:
 
 ~~~text
 BRANDING_ICON_PATH=...
-BRANDING_ICON_BYTES=...
-BRANDING_ICON_SHA256=...
+BRANDING_ICON_BYTES=113737
+BRANDING_ICON_SHA256=5F0BE466D25ABB56656CCC2277271FFF28D311B4C96F9966965A08D332A5B5CD
+BRANDING_ICON_IDENTITY=PASS
 BRANDING_ICON_SOURCE=PASS
 ~~~
 
