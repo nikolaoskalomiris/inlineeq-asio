@@ -1788,8 +1788,14 @@ The final source/evidence review remained clean and PR #1 was merged into
 `main` at `03fb9bf85e680757da5f761cb391fe7e63008dcb`. Post-merge
 verification confirmed the final lifecycle evidence on `main`.
 
-**Active gate:** delete the now-merged `phase4-nsis-installer-v1` branch, then
-start repository stabilization: consolidate the accepted v0.39 production
-source into the stable public layout and root build entrypoint described in
-`docs/repository-stabilization-v1.md` without bypassing existing validation
-gates.
+Branch cleanup is now complete: `main` is the only repository branch.
+
+Root `build.ps1` / `build.cmd` source is implemented as a non-destructive
+orchestrator over the accepted v0.39 production build, deterministic gates,
+release staging, pinned NSIS 3.13 bootstrap and installer build. It does not
+register or install the freshly built artifacts.
+
+**Active gate:** run the new root build once from a clean, idle owner Windows
+checkout and retain its transcript. If that passes, continue repository
+stabilization by promoting the exact accepted v0.39 source into the stable
+public source layout without changing runtime/DSP semantics.

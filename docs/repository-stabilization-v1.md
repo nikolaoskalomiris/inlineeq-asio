@@ -26,10 +26,10 @@ Current default branch:
 main
 ~~~
 
-Merged temporary release/installer branch still awaiting branch cleanup:
+Branch cleanup is complete. The public repository now has one branch:
 
 ~~~text
-phase4-nsis-installer-v1
+main
 ~~~
 
 Merged PR:
@@ -102,10 +102,13 @@ Completed:
 4. `main` was verified to contain the exact accepted source/evidence;
 5. the GitHub default branch remains `main`.
 
-Remaining cleanup:
+Completed after merge:
 
-6. delete `phase4-nsis-installer-v1`;
-7. verify no other development branches remain;
+6. deleted `phase4-nsis-installer-v1`;
+7. verified no other development branches remain.
+
+Remaining release housekeeping:
+
 8. optionally tag the accepted release (for example `v0.39.0`) after the
    source/installer identity is frozen;
 9. publish release artifacts separately from source history if/when desired.
@@ -167,6 +170,33 @@ It should:
 10. print exact paths, byte counts and SHA256 hashes.
 
 It must not bypass existing gates merely to be convenient.
+
+### Root entrypoint implementation status
+
+Root `build.ps1` and `build.cmd` are now implemented as orchestration only.
+They deliberately reuse the accepted v0.39 production build and packaging
+scripts rather than duplicating or weakening release logic.
+
+The wrapper:
+
+- verifies Windows x64, PowerShell, Git, CMake and the Visual Studio 2022 MSVC
+  x64 workload;
+- resolves the local Steinberg ASIO SDK from `-AsioSdkDir`,
+  `ASIO_SDK_DIR`, or an interactive first-run prompt;
+- requires a clean Git checkout because the existing installer gates pin
+  tracked Git object identities;
+- invokes the accepted v0.39 production build and all inherited deterministic
+  gates;
+- stages through `tools/Stage-InlineEqRelease.ps1`;
+- builds through `tools/Build-InlineEqInstaller.ps1`, which bootstraps the
+  pinned NSIS 3.13 toolchain;
+- prints runtime/control-panel/launcher/setup byte counts and SHA256 hashes;
+- never registers or installs the freshly built artifacts.
+
+**Validation boundary:** source review is complete, but this new root wrapper
+has not yet been executed on the owner Windows machine. Repository
+stabilization therefore remains active until one idle clean-checkout run
+passes. The existing v0.39 installation is not a test target for this step.
 
 ### ASIO SDK bootstrap policy
 

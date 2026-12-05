@@ -225,12 +225,17 @@ source/evidence review.
 
 The current high-level sequence is:
 
-1. remove the temporary `phase4-nsis-installer-v1` branch after verifying no
-   unique work remains there;
-2. consolidate the historical v0.39 production tree into a stable public source
-   layout plus root build entrypoint;
-3. expand the preset catalog with reviewed provenance;
-4. prototype/document an optional Voicemeeter-free path without removing the
+1. **Complete:** remove the temporary `phase4-nsis-installer-v1` branch and
+   return the public repository to one branch, `main`;
+2. **Source complete / owner validation pending:** root `build.ps1` and
+   `build.cmd` orchestrate the accepted v0.39 build, deterministic gates,
+   release staging, pinned NSIS bootstrap and installer build without
+   registering/installing the result;
+3. after the root entrypoint passes on an idle owner Windows checkout, promote
+   the exact accepted v0.39 source into the stable public source layout without
+   changing runtime semantics;
+4. expand the preset catalog with reviewed provenance;
+5. prototype/document an optional Voicemeeter-free path without removing the
    existing Voicemeeter route.
 
 All first-release lifecycle rows that are meaningful on the current v0.39 owner

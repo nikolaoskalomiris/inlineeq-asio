@@ -15383,3 +15383,26 @@ deferred to a clean environment/VM.
 repository-stabilization work in `docs/repository-stabilization-v1.md`: expose
 the accepted v0.39 source through a stable public layout and root build
 entrypoint without weakening existing deterministic validation gates.
+
+
+### Repository branch cleanup complete; root one-command build source staged
+
+The merged `phase4-nsis-installer-v1` branch has been deleted and GitHub now
+reports only `main`.
+
+A root PowerShell 5.1-compatible `build.ps1` plus `build.cmd` entrypoint is
+now staged on `main`. This is orchestration only: it reuses the accepted v0.39
+production build and deterministic gates, then the existing release-stage and
+NSIS installer builders. It does not register or install generated artifacts.
+
+The wrapper verifies Windows x64, Git, CMake, Visual Studio 2022/MSVC x64, a
+clean Git checkout and the local Steinberg ASIO SDK. The SDK remains explicitly
+local/reviewed; the wrapper does not download an arbitrary mirror. Installer
+construction still uses the already pinned NSIS 3.13 bootstrap.
+
+**Current single frontier:** execute the root build once on an idle owner
+Windows checkout and preserve the transcript. This validation is intentionally
+deferred while the owner needs the accepted installed v0.39 runtime for live
+use; the build gate is expected to fail closed rather than disturb an active
+backend. After the root wrapper passes, promote the exact accepted v0.39 source
+into the stable public source layout.

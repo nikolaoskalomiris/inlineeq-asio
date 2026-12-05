@@ -108,27 +108,42 @@ zero-third-party-ASIO warning path remains a clean-environment gate.
 
 ## Building from source
 
-Current source builds require:
+Requirements:
 
 - Windows x64;
-- Windows PowerShell 5.1;
-- Visual Studio 2022 Build Tools with MSVC x64;
-- CMake;
+- Windows PowerShell 5.1 or later;
+- Visual Studio 2022 / Build Tools with the MSVC x64 C++ workload;
+- CMake and Git on PATH;
 - the Steinberg ASIO SDK available locally.
 
-The current production runtime build is under:
+Clone the default `main` branch, then run either:
 
-~~~text
-production/phase5-release-universal-v0.39/
+~~~powershell
+.\build.ps1
 ~~~
 
-The repository is being consolidated toward a root-level one-command build so a
-user will not need to understand the historical development tree. Until that
-consolidation is complete, the production build scripts remain the authoritative
-path.
+or from Command Prompt / by double-clicking:
 
-The release installer itself uses a pinned repo-local NSIS 3.13 bootstrap and
-does not require a machine-wide NSIS installation.
+~~~text
+build.cmd
+~~~
+
+On first use, the build asks for the local ASIO SDK path unless
+`ASIO_SDK_DIR` is already set. The SDK is never downloaded from an unreviewed
+mirror.
+
+The root build verifies prerequisites and a clean Git checkout, builds the
+accepted v0.39 source, runs its deterministic production gates, stages the
+release payload, bootstraps the pinned repo-local NSIS 3.13 toolchain, builds
+the x64 installer, and prints exact output paths, byte counts and SHA256 hashes.
+
+The build is deliberately non-destructive: it does not register the freshly
+built proxy and does not install the generated setup. If InlineEQ backend
+ownership is active, the existing v0.39 build gate fails closed rather than
+disturbing an active ASIO stream.
+
+The verified installer gates depend on tracked Git object identities, so use a
+Git clone rather than GitHub's source ZIP for a full installer build.
 
 ## Repository policy
 
