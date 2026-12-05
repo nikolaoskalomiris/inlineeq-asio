@@ -211,26 +211,31 @@ Required sequence:
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
 
-#### v0.35 stream-configuration discovery successor
+#### v0.35 stream-configuration successor
 
-**Active bounded subtask:** build the unregistered
-`production/phase5-sample-rate-v0.35/` successor. It inherits the accepted
-v0.34 callback-completion bridge, keeps the realtime DSP gate at exactly 96 kHz,
-adds deterministic sample-rate reconfiguration-state tests, pins the required
-13-size buffer contract and 78-combination target matrix, and builds a manual
-read-only configured-backend capability probe. The capability probe must not
-call `setSampleRate()`, start the driver, allocate ASIO buffers, or open the
-vendor panel.
-
-**Capability discovery passed.** Yamaha reports all six product target rates
+**Capability discovery complete.** Yamaha reports all six product target rates
 through `canSampleRate()`. Its current-mode `getBufferSize()` result is a fixed
 64-sample configuration, while owner evidence confirms the Yamaha panel exposes
 the full required 13-size menu.
 
-**Active bounded subtask:** clean-build the new v0.35 multi-rate runtime source.
-Require the shared six-rate policy, lock-free stale-rate invalidation/dry-bypass
-gate, all-rate headroom/response tests, inherited callback-completion gates and
-runtime-variable buffer-size gates to pass before any live substitution.
+**Multi-rate build gate complete.** Owner build at commit
+`5b864caee24bc381839f439c416be1314b60c8fb` passed the shared target-rate
+policy, lock-free stale-rate gate, all-rate headroom/response tests, inherited
+callback-completion bridge, complete 13-size buffer contract and runtime-variable
+buffer source gates. Candidate identity is:
+
+```text
+InlineEqAsioProxyV035.dll
+bytes 253952
+SHA256 B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
+```
+
+**Active bounded subtask:** execute
+`docs/v0.35-controlled-multirate-live-validation.md` using the pinned
+`tools/Switch-InlineEqV035Candidate.ps1` substitution tool and read-only
+`tools/Validate-InlineEqV035StreamConfig.ps1` per-configuration validator.
+Do not broaden backend claims or start Lexicon validation until the Yamaha
+candidate gate and mandatory v0.33 rollback pass.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
