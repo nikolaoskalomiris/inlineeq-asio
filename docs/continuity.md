@@ -15270,9 +15270,30 @@ transaction residue.
 Evidence:
 `docs/evidence/2026-12-05-phase4-uninstall-reinstall-preservation.md`.
 
-**Current single frontier:** complete the remaining destructive lifecycle
-coverage: recognized-manual migration while idle, deterministic rollback
-injection at the reviewed failure points, and ambiguous/unknown ownership
-fail-closed cases. Only after these close should PR #1 be merged into `main`,
-the temporary branch deleted, and the repository stabilized around the public
-root build path.
+### Phase 4 deterministic install rollback matrix passed
+
+The developer-only transaction-helper failure injection was exercised without
+modifying or rebuilding the accepted public setup. All reviewed failure points
+returned the expected exit 62 and restored the exact prior state:
+
+~~~text
+AfterPayloadMove  PASS
+AfterRegistry     PASS
+AfterShortcut     PASS
+
+user state restored   True
+installed files       exact
+ARP state             exact
+shortcut semantics    exact
+registration audit    PASS
+transaction residue   0
+~~~
+
+Evidence:
+`docs/evidence/2026-12-05-phase4-install-rollback-matrix.md`.
+
+**Current single frontier:** close recognized-manual migration while idle, then
+the bounded ambiguous/unknown ownership fail-closed cases. If those pass with
+the accepted setup candidate unchanged, review the complete acceptance matrix
+and merge PR #1 into `main`, delete the temporary branch, and proceed with
+stable source-layout/root-build consolidation.
