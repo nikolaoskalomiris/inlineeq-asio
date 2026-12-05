@@ -5086,6 +5086,10 @@ void refreshPresetAnalysis(
         status += formatDouble(
             app.headroom.modeledHeadroomDb,
             2);
+        status += L" dB   Recommended preamp: ";
+        status += formatDouble(
+            app.headroom.recommendedPreampDb,
+            1);
         status += L" dB";
     }
     else
