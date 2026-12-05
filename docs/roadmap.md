@@ -131,7 +131,7 @@ contract gate is closed.
 
 ## Phase 4 - Installer / lifecycle
 
-Status: **NSIS design complete; implementation follows final release-runtime acceptance**
+Status: **Active: accepted v0.39 payload frozen; release-stage validation then NSIS implementation**
 
 The lifecycle/ownership contract is defined in
 `docs/installer-lifecycle-v1.md`.
@@ -139,9 +139,10 @@ The lifecycle/ownership contract is defined in
 Release-facing icon/resource contract:
 `docs/branding-resources-v1.md`.
 
-Do not pin the final installer payload until the active v0.39 universality
-successor is either accepted or rejected. The callback-completion, sample-rate,
-sample-format, filter-fidelity and headroom gates are already complete.
+The final installer payload is pinned to accepted v0.39. The
+callback-completion, sample-rate, sample-format, filter-fidelity, headroom and
+v0.39 universality gates are complete. Validate release staging before the
+first NSIS build.
 
 Release v1 uses NSIS 3.13 + Modern UI 2 as an unsigned standalone x64 setup EXE,
 with direct 64-bit ASIO/COM registry authoring and explicit staged rollback.
@@ -215,17 +216,17 @@ Required sequence:
    complete forwarded host callback interval rather than EQ-only CPU time;
    v0.37/v0.38 callback source is unchanged and v0.38 observed zero deadline
    misses through 567762 callbacks. No repeated broad qualification is required.
-6. **Active:** remove remaining product-specific preset assumptions before
-   packaging. The isolated v0.39 successor now implements variable 0..64 active
-   filters with fixed realtime capacity, Preview protocol v2, durable
-   committed-preset persistence, neutral zero-band startup fallback,
-   source-faithful Oratory preset availability and Add/Remove Band editor
-   controls. Runtime source review is complete; original InlineEQ icon/version
-   resources must be integrated before the first owner build so accepted binary
-   identities are not immediately invalidated by branding.
-7. **Pending after v0.39 acceptance:** document unsupported
-   backend/rate/buffer-size/sample-format/filter-capacity behavior explicitly,
-   freeze the final payload, then implement/test the NSIS installer.
+6. **Complete:** remove remaining product-specific preset assumptions before
+   packaging. Accepted v0.39 implements variable 0..64 active filters with
+   fixed realtime capacity, Preview protocol v2, durable committed-preset
+   persistence, neutral zero-band startup fallback, source-faithful Oratory
+   preset availability, Add/Remove Band editor controls and accepted project
+   branding. The bounded Yamaha live/restart/shutdown regression passed.
+7. **Active:** validate the pinned v0.39 release staging payload, document any
+   remaining unsupported backend/rate/buffer-size/sample-format/filter-capacity
+   boundaries explicitly, then implement/test the NSIS installer. The staging
+   payload must include InlineEQ-Neutral.json because a fresh install has no
+   CurrentPreset.json.
 
 Canonical capability/fidelity contract:
 `docs/sample-rate-filter-fidelity-v1.md`.
@@ -1494,15 +1495,15 @@ remain user-owned and are preserved.
 Equalizer APO / Voicemeeter state is not modified automatically in installer
 v1.
 
-**Deferred:** final payload identity capture and installer implementation wait
-for the active v0.39 release-universality successor to pass its build and
-bounded live acceptance gate.
+**Current:** v0.39 passed build and bounded live acceptance. Final payload
+identities are pinned; validate release staging and proceed to installer
+implementation.
 
 
 #### Generic callback-completion bridge v1 model gate active
 
-Installer implementation is deliberately deferred until the release runtime is
-final.
+The release runtime is final for this packaging cycle: accepted v0.39.
+Installer implementation may proceed after release-stage validation.
 
 Canonical bridge design:
 `docs/callback-completion-bridge-v1.md`.
