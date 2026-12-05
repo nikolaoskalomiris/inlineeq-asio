@@ -12324,3 +12324,42 @@ mutation has occurred yet.
 **Current single frontier:** with all ASIO/InlineEQ users still closed, run the
 elevated v0.35 Candidate switch. Do not start Potato unless the switch finishes
 with the expected registration-audit and v0.35 Candidate PASS markers.
+
+### v0.35 Candidate substitution passed
+
+Owner ran the elevated controlled Candidate switch after the read-only Status
+preflight.
+
+Pinned identities remained exact:
+
+```text
+ACCEPTED_V033_BYTES=252928
+ACCEPTED_V033_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+CANDIDATE_V035_BYTES=253952
+CANDIDATE_V035_SHA256=B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
+```
+
+Pre-mutation audit showed the canonical 64-bit registration on accepted v0.33.
+Post-mutation audit showed:
+
+```text
+INPROC_SERVER32=...\phase5-sample-rate-v0.35\build-sample-rate-x64\Release\InlineEqAsioProxyV035.dll
+THREADING_MODEL=Apartment
+ASIO_DESCRIPTION=InlineEQ ASIO
+ASIO_CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+Registry32 InlineEQ match count=0
+legacy Phase1 key absent
+stale registration count=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+V035_SWITCH_REGISTRY_MUTATION=INPROC_SERVER32_ONLY
+V035_SWITCH_CANDIDATE=PASS
+```
+
+**Confirmed:** the stable ASIO identity and metadata were preserved, the 32-bit
+view remained empty, and only the canonical 64-bit `InprocServer32\(Default)`
+value changed.
+
+**Current single frontier:** start the unchanged reference topology at
+96 kHz / 64 samples (Potato A1 -> InlineEQ ASIO -> Yamaha Steinberg USB ASIO)
+and confirm clean continuous audio before any control interaction or new
+rate/buffer test. Then capture v0.35 RuntimeStatus.
