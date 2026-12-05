@@ -12582,3 +12582,53 @@ set.
 and explicitly selecting a 64-sample Yamaha mode if available. After stream
 recreation, require RuntimeStatus=44100/64 and test audible EQ OFF/ON. Do not
 continue the broader rate sweep until this A/B isolation is resolved.
+
+### v0.35 owner rate sweep: audio transport clean, EQ audible only at 48/96 kHz
+
+Owner performed an exploratory live sweep through all six target rates and
+reported the Yamaha hardware-panel buffer families:
+
+```text
+44.1 / 48 kHz:      2048 .. 32 samples
+88.2 / 96 kHz:      4096 .. 64 samples
+176.4 / 192 kHz:    8192 .. 128 samples
+```
+
+At the lowest exposed buffer size for each family, audio transport remained
+clean and artifact-free through the InlineEQ ASIO proxy.
+
+Audible EQ result:
+
+```text
+44100  = FAIL (audio present, EQ not audible)
+48000  = PASS
+88200  = FAIL (audio present, EQ not audible)
+96000  = PASS
+176400 = FAIL (audio present, EQ not audible)
+192000 = FAIL (audio present, EQ not audible)
+```
+
+**Confirmed:** this is not a general audio-transport failure and is not isolated
+to the unexpected 44.1-kHz / 32-frame stream.
+
+**Confirmed diagnostic gap:** RuntimeStatus currently exposes normal bypass
+counters but not `callbackStaleRateBypassedBlocks_` or the sample-rate gate's
+`invalidationCount()`. Therefore `requestedEnabled=1`,
+`appliedEnabled=1`, and `callbackBypassedBlocks=0` do not rule out
+stale-rate dry-copy processing.
+
+The per-stream shutdown telemetry already logs:
+
+```text
+staleRateBypassedBlocks=<n> rateInvalidations=<n>
+```
+
+**Current single frontier:** correlate those telemetry counters against the
+six-rate audible matrix before modifying the proxy. If failed rates show
+stale-rate bypass/invalidation while 48/96 do not, the defect is in the
+post-prepare rate-validity lifecycle. If all failed rates show zero stale-rate
+bypass, investigate callback commit/output publication next.
+
+The original fixed 13-buffer target plan also needs revision: Yamaha exposes
+rate-dependent buffer families, including 32 samples at 44.1/48 kHz and 8192
+samples at 176.4/192 kHz.
