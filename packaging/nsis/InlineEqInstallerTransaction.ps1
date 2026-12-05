@@ -65,6 +65,13 @@ $expectedPinnedPayload = @{
     'THIRD_PARTY_NOTICES.txt' = @([Int64]2196, '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A')
 }
 
+# Text payloads may use only the exact LF form above or the exact CRLF form
+# below. The release manifest pins whichever representation the setup embeds.
+$acceptedTextLineEndingAlternates = @{
+    'LICENSE.txt' = @([Int64]35825, 'BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB')
+    'THIRD_PARTY_NOTICES.txt' = @([Int64]2258, '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11')
+}
+
 if ([string]::IsNullOrWhiteSpace($LogPath))
 {
     $LogPath = Join-Path $env:TEMP ('InlineEQ-ASIO-Installer-' + $Mode + '.log')
