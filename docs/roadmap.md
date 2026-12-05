@@ -234,7 +234,7 @@ SHA256 B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
 Clean audio, bypass, Listen preview/restore, live editor interaction, Apply,
 Hardware Panel and zero-deadline-miss runtime validation are confirmed.
 
-**Active bounded subtask:** diagnose the v0.35 live sample-rate matrix before any further qualification. Owner evidence shows clean audio transport at all six rates but audible EQ only at 48/96 kHz. Yamaha buffer constraints are rate-dependent (44.1/48: down to 32; 88.2/96: down to 64; 176.4/192: down to 128), so the former common-64 sweep assumption is retired. First correlate per-stream `staleRateBypassedBlocks` / `rateInvalidations` telemetry using `tools/Summarize-InlineEqV035RateSweepLog.ps1`. Do not begin buffer qualification or broaden backend claims until the EQ-rate defect is explained and fixed.
+**Active bounded subtask:** diagnose the v0.35 publication/completion boundary. Live telemetry has exonerated the stale-rate gate: all sampled PASS/FAIL streams show `staleRateBypassedBlocks=0`, zero deadline misses and clean bridge stop/dispose. Instrumented source now counts whether EQ actually changes samples and which callback-completion/outputReady path publishes them. Roll back the old B3E639... candidate, rebuild the instrumented v0.35 binary, pin its new identity, then compare one known FAIL rate (44.1 kHz / 32) against one known PASS rate (48 kHz / 32). Do not resume broad rate/buffer qualification until that comparison identifies the boundary.
 
 Detailed contract: `docs/sample-rate-reconfiguration-v1.md`.
 
