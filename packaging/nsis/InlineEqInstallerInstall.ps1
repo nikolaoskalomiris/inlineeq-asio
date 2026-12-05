@@ -169,10 +169,10 @@ function Invoke-InstallTransaction {
         $userStateAfter = Get-UserStateFingerprint
         if ($userStateBefore -ne $userStateAfter)
         {
-            Throw-InstallerFailure -Code 60 -Message 'HKCU InlineEQ user state changed during install transaction.'
+            Throw-InstallerFailure -Code 60 -Message 'InlineEQ user state changed during install transaction.'
         }
 
-        # At this point the new payload, registration and HKCU preservation gates
+        # At this point the new payload, registration and user-state preservation gates
         # have all passed. Rollback-directory deletion is post-commit cleanup; a
         # deletion failure must never trigger a destructive attempt to roll back
         # from a directory that may already be partly removed.
@@ -237,7 +237,7 @@ function Invoke-InstallTransaction {
 
                 if ((Get-UserStateFingerprint) -ne $userStateBefore)
                 {
-                    throw 'HKCU InlineEQ user state changed during rollback.'
+                    throw 'InlineEQ user state changed during rollback.'
                 }
 
                 Write-InstallerLog 'PHASE4_INSTALL_ROLLBACK=PASS'
