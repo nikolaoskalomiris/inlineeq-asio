@@ -17,7 +17,8 @@ $scriptGate = @(
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Measure-Phase3ListenRate.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Audit-InlineEqRegistration.ps1'),
     (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV035StreamConfig.ps1'),
-    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Run-InlineEqV035RateSweep.ps1')
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Run-InlineEqV035RateSweep.ps1'),
+    (Join-Path (Split-Path -Parent (Split-Path -Parent $root)) 'tools\Validate-InlineEqV035PromotionReady.ps1')
 )
 
 Write-Host ''
