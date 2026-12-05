@@ -1697,16 +1697,24 @@ re-verification, direct 64-bit registration authoring, migration
 classification, active-runtime exclusion, same-volume rollback, HKCU
 preservation, uninstall identity pinning and canonical audit reuse.
 
-**Active gate:** pull the latest installer branch, rerun owner Windows
-PowerShell 5.1 source/parser validation, then build through the default pinned
-repo-local NSIS 3.13 bootstrap. No machine-wide NSIS installation is required:
+The first installer candidate has now built and passed active-runtime rejection
+on the owner Windows machine:
 
-~~~powershell
-.\tools\Bootstrap-Nsis.ps1
-.\tools\Build-InlineEqInstaller.ps1 -Version 0.39.0 -Publisher '<final publisher>'
+~~~text
+source HEAD 05ca3c6b4d448b6a7ad1fcddbc1b0bf5283c0da1
+setup bytes 520389
+setup SHA256 A7E5BE92E6F12F5537616C51DED2E7AB05A81F90057930E92CC84BA5281CFFDF
+Publisher InlineEQ Audio
+NSIS 3.13
+signed NO
+ACTIVE_RUNTIME_INSTALL_EXIT=30
+post-test canonical registration audit PASS
+temporary transaction residue none
 ~~~
 
-Do not execute the generated setup until its build transcript, byte count and
-SHA256 are reviewed. After that review, run the installer acceptance matrix in
-`docs/installer-lifecycle-v1.md`, including injected rollback and uninstall /
-reinstall cases.
+**Active gate:** prepare a backed-up pristine InlineEQ-only baseline with
+`tools/Prepare-InlineEqInstallerCleanBaseline.ps1 -PristineUserState`, require
+the absent-registration audit to pass, then run the first fresh installation.
+Yamaha/Steinberg and Voicemeeter must remain installed and untouched. Continue
+through repair, uninstall/reinstall, preserved-user-state and injected rollback
+cases only after the fresh-install gate closes.
