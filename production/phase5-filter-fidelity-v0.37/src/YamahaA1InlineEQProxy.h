@@ -25,6 +25,7 @@
 #include "RealtimeSampleRateGate.h"
 #include "SampleRatePolicy.h"
 #include "SampleFormatAdapter.h"
+#include "FilterDesign.h"
 
 // Minimal IASIO COM interface definition. This avoids requiring Steinberg's
 // driver-side helper sources and builds against the same host-only SDK subset
@@ -126,14 +127,11 @@ private:
     long forwardAsioMessage(long selector, long value, void* message, double* opt);
     void forwardSampleRateDidChange(ASIOSampleRate sampleRate);
 
-    struct BiquadCoefficients
-    {
-        double b0 = 1.0;
-        double b1 = 0.0;
-        double b2 = 0.0;
-        double a1 = 0.0;
-        double a2 = 0.0;
-    };
+    using BiquadCoefficients =
+        InlineEqFilterDesign::Coefficients;
+
+    static constexpr InlineEqFilterDesign::Mode kFilterDesignMode =
+        InlineEqFilterDesign::kCompatibilityMode;
 
     struct BiquadState
     {
@@ -151,6 +149,7 @@ private:
     struct PreparedParameterBank
     {
         double preampLinear = 1.0;
+        InlineEqFilterDesign::Mode filterDesignMode = kFilterDesignMode;
         std::array<BiquadCoefficients, kEqBandCount> coefficients{};
         std::uint64_t sourceFnv1a64 = 0;
         std::uint64_t filterStateSignature = 0;
@@ -237,9 +236,6 @@ private:
     bool initializeEqControl();
     void closeEqControl();
     bool isEqEnabled() const;
-    static BiquadCoefficients makeBiquad(InlineEqPreset::FilterType type,
-                                         double gainDb, double freqHz,
-                                         double sampleRate, double q);
     static double processBiquad(double sample,
                                 const BiquadCoefficients& coeffs,
                                 BiquadState& state);
