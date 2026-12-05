@@ -600,7 +600,7 @@ tools/Audit-InlineEqRegistration.ps1
 ~~~
 
 The candidate preserves the accepted v0.39 runtime bytes. It implements
-same-volume stage/rollback, protected Program Files transaction-source staging,
+same-volume process-unique stage/rollback, protected process-unique Program Files transaction-source staging,
 recognized-registration classification, direct Registry64 authoring,
 active-runtime exclusion, generated-uninstaller identity pinning, repairable
 owned-payload/registration drift, HKCU preservation checks, deterministic
