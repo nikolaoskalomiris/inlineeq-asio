@@ -74,6 +74,7 @@ overwrite the accepted v0.39 output path.
 - `docs/roadmap.md` - development order and acceptance gates.
 - `docs/continuity.md` - current state and closed work.
 - `docs/evidence/` - reproducible measurements and binary hashes.
+- `packaging/nsis/` - reviewed NSIS installer source; generated `packaging/stage/` and `packaging/out/` trees are local-only.
 - `third_party/README.md` - external dependency policy.
 
 ## Production direction
