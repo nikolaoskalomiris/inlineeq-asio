@@ -12218,3 +12218,78 @@ v0.35 source now advances from discovery to runtime implementation:
 **Current single frontier:** owner clean-build the updated v0.35 source. Do not
 register it yet. The build must pass the new multi-rate policy, realtime gate,
 multi-rate headroom and stale-bank source gates before live rate/buffer testing.
+
+### v0.35 multi-rate runtime owner build passed; controlled live gate prepared
+
+Owner pulled commit
+`5b864caee24bc381839f439c416be1314b60c8fb` and completed the clean Windows
+x64 build.
+
+New multi-rate and buffer gates passed:
+
+```text
+MULTIRATE_HEADROOM_TESTS=PASS
+SAMPLE_RATE_TARGET_POLICY=PASS
+SAMPLE_RATE_REALTIME_GATE=PASS
+SAMPLE_RATE_RECONFIGURATION_MODEL=PASS
+BUFFER_SIZE_TARGETS=4096,3072,2048,1536,1024,768,512,384,256,192,128,96,64
+BUFFER_SIZE_TARGET_POLICY=PASS
+BUFFER_SIZE_CONSTRAINT_CLASSIFIER=PASS
+STREAM_CONFIGURATION_TARGET_MATRIX=PASS
+BUFFER_SIZE_CONTRACT_TESTS=PASS
+SAMPLE_RATE_RUNTIME_TARGET_SET_ENABLED=PASS
+SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS
+BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS
+SUCCESSOR_REGISTRATION_DISABLED=PASS
+SUCCESSOR_DISTINCT_DLL_NAME=PASS
+CANONICAL_ASIO_IDENTITY_BUILD=PASS
+```
+
+All inherited v0.34 callback-completion model/state tests also passed.
+
+Pinned v0.35 candidate:
+
+```text
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 253952
+SHA256 B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
+```
+
+The accepted rollback runtime remains v0.33
+(`83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59`).
+
+A dedicated controlled substitution tool now pins both identities:
+
+```text
+tools/Switch-InlineEqV035Candidate.ps1
+```
+
+It mutates only the canonical 64-bit `InprocServer32\(Default)` value and
+retains the same idle-backend/elevation/registration-audit/automatic-rollback
+safety boundary as the accepted v0.34 switch drill.
+
+A read-only per-configuration validator is also available:
+
+```text
+tools/Validate-InlineEqV035StreamConfig.ps1
+```
+
+It checks exact RuntimeStatus sample rate and buffer size, computes the expected
+callback deadline, requires zero deadline misses and requires a matching
+v0.35 `EQ prepared` log entry.
+
+Canonical live gate:
+
+```text
+docs/v0.35-controlled-multirate-live-validation.md
+```
+
+The first live gate covers all six sample-rate values at 64 samples, all
+thirteen required buffer sizes at 96 kHz, and mandatory cross-dimension stress
+points including 192 kHz / 64 samples. Exhaustive 78-combination qualification
+remains a later release-level matrix.
+
+**Current single frontier:** run read-only v0.35 switch Status with all ASIO
+users closed. If the pinned identities and accepted-v0.33 registration are
+correct, proceed to elevated Candidate substitution and the 96 kHz / 64-sample
+inherited baseline stage. Mandatory v0.33 rollback remains part of acceptance.
