@@ -136,6 +136,9 @@ Status: **NSIS design complete; implementation follows final release-runtime acc
 The lifecycle/ownership contract is defined in
 `docs/installer-lifecycle-v1.md`.
 
+Release-facing icon/resource contract:
+`docs/branding-resources-v1.md`.
+
 Do not pin the final installer payload until the active v0.39 universality
 successor is either accepted or rejected. The callback-completion, sample-rate,
 sample-format, filter-fidelity and headroom gates are already complete.
