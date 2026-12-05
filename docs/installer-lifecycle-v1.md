@@ -30,6 +30,8 @@ standalone setup EXE
 per-machine installation
 RequestExecutionLevel admin
 SetRegView 64
+native AMD64/x64 OS gate
+WOW64-aware launch of 64-bit Windows PowerShell 5.1
 unsigned release allowed
 ~~~
 
