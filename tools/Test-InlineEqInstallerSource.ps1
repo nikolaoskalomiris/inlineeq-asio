@@ -104,7 +104,9 @@ $requiredNsis = @(
     'InlineEQ-Neutral.json',
     'DT770-Oratory1990.json',
     'backend-warning.flag',
-    '$INSTDIR.__txn',
+    'GetCurrentProcessId',
+    '$INSTDIR.__stage.$0',
+    '$INSTDIR.__txn.$0',
     'protected transaction directory',
     'no third-party ASIO backend was detected'
 )
@@ -123,7 +125,8 @@ $requiredHelper = @(
     'RegistryView]::Registry32',
     'Get-FileHash',
     'InlineEqReleaseManifest.json',
-    '.__stage',
+    '.__stage.',
+    'process-unique same-parent transaction path',
     '.__rollback',
     'RecognizedManualCanonical',
     'RecognizedLegacy',
