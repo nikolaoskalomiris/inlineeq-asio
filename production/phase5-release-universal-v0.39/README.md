@@ -1,6 +1,6 @@
 # InlineEQ ASIO v0.39 release-universality successor
 
-Status: **source implementation ready for owner build; accepted v0.38 remains canonical**
+Status: **runtime source ready; branding/icon resource integration pending before owner build; v0.38 remains canonical**
 
 v0.39 is a distinct, unregistered successor of the accepted v0.38 runtime.
 It removes the remaining DT770/ten-band product assumptions without changing
@@ -151,11 +151,12 @@ All inherited v0.38 deterministic probes remain required.
 
 ## Build gate
 
-With ASIO hosts closed, build from repository root:
+Do not run the owner build yet. First integrate the original InlineEQ
+application/control-panel icon and Windows version resources so the first
+reviewed v0.39 binary identities are also the intended packaging identities.
 
-~~~powershell
-.\production\phase5-release-universal-v0.39\build.ps1 -AsioSdkDir "C:\path\to\ASIO-SDK"
-~~~
+After those resources are committed, the owner build uses
+`build.ps1` from this successor with the pinned local ASIO SDK path.
 
 The resulting DLL remains unregistered until the full transcript and exact
 binary identity are reviewed.
