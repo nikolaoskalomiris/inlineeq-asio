@@ -1,4 +1,6 @@
 #include "SampleRateReconfigurationState.h"
+#include "SampleRatePolicy.h"
+#include "RealtimeSampleRateGate.h"
 
 #include <cstdlib>
 #include <iostream>
@@ -23,6 +25,84 @@ void require(
 int main()
 {
     using namespace InlineEqSampleRate;
+
+    for (const long rate :
+         InlineEqStreamConfig::kTargetSampleRatesHz)
+    {
+        long normalized = 0;
+        require(
+            InlineEqStreamConfig::normalizeTargetSampleRate(
+                static_cast<double>(rate),
+                normalized) &&
+            normalized == rate,
+            "declared target sample rate rejected");
+    }
+
+    long normalized = 0;
+    require(
+        InlineEqStreamConfig::normalizeTargetSampleRate(
+            96000.005,
+            normalized) &&
+        normalized == 96000,
+        "sample-rate tolerance normalization failed");
+
+    for (const double invalid :
+         {0.0, -1.0, 32000.0, 50000.0, 384000.0})
+    {
+        require(
+            !InlineEqStreamConfig::isTargetSampleRate(
+                invalid),
+            "non-target sample rate accepted");
+    }
+
+    std::cout
+        << "SAMPLE_RATE_TARGET_POLICY=PASS\n";
+
+    RealtimeGate gate;
+    std::uint64_t token = 0;
+
+    require(
+        !gate.beginProcessing(token) &&
+        !gate.valid(),
+        "realtime rate gate must start closed");
+
+    require(
+        gate.publishPrepared(96000.0) &&
+        gate.valid() &&
+        gate.preparedRateHz() == 96000u &&
+        gate.beginProcessing(token) &&
+        gate.processingTokenStillValid(token),
+        "realtime rate gate prepare failed");
+
+    require(
+        gate.observeSampleRateDidChange(96000.0) &&
+        gate.processingTokenStillValid(token),
+        "same-rate notification invalidated realtime gate");
+
+    require(
+        !gate.observeSampleRateDidChange(48000.0) &&
+        !gate.valid() &&
+        !gate.processingTokenStillValid(token) &&
+        gate.invalidationCount() == 1u,
+        "changed-rate notification did not invalidate realtime gate");
+
+    require(
+        gate.publishPrepared(48000.0) &&
+        gate.valid() &&
+        gate.preparedRateHz() == 48000u &&
+        gate.beginProcessing(token) &&
+        gate.processingTokenStillValid(token),
+        "realtime rate gate reprepare failed");
+
+    gate.invalidate();
+    require(
+        !gate.valid() &&
+        !gate.processingTokenStillValid(token) &&
+        gate.invalidationCount() == 2u,
+        "explicit realtime gate invalidation failed");
+
+    std::cout
+        << "SAMPLE_RATE_REALTIME_GATE=PASS\n";
 
     Model model;
 
