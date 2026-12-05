@@ -1748,9 +1748,15 @@ notice file and deleted Start Menu shortcut were restored exactly; canonical
 registration remained correct and the Yamaha backend + durable Oratory preset
 fingerprint remained unchanged.
 
-**Active gate:** perform successful idle silent uninstall, require complete
-removal of installer-owned Program Files/Registry64/ARP/shortcut state while
-preserving the exact HKCU backend and CurrentPreset fingerprint, run the absent
-audit, then reinstall the same accepted setup and verify that preserved user
-state remains intact. Continue to manual-migration and rollback cases after
-that.
+Successful idle uninstall and reinstall are now accepted. Uninstall removed
+all installer-owned machine state and left both registry views absent while
+preserving the exact Yamaha backend + durable Oratory user fingerprint.
+Reinstalling the exact accepted setup restored canonical machine state and exact
+release identities without altering that user state.
+
+**Active gate:** finish the remaining destructive lifecycle cases:
+recognized-manual migration while idle, deterministic rollback injection at the
+reviewed transaction failure points, and ambiguous/unknown ownership
+fail-closed behavior. After those pass, merge the release branch to `main`,
+delete the temporary branch, and proceed with repository/source-layout
+stabilization.
