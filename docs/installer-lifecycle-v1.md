@@ -168,9 +168,12 @@ The manifest is also installed for post-install integrity verification.
 
 The NSIS-generated `uninstall.exe` is created only after the immutable stage
 has been embedded/extracted and therefore is not part of the pre-build manifest
-hash set. The installer records its generated SHA256 and byte count in the
-installer-owned uninstall metadata and verifies that identity before repair,
-upgrade and uninstall. The setup EXE hash is published after the NSIS build.
+hash set. The installer records its generated SHA256 and byte count in
+installer-owned uninstall metadata. Same-version repair treats a missing or
+mismatched generated uninstaller as owned payload drift and replaces it from
+the new setup; uninstall itself verifies the generated-uninstaller identity
+before destructive removal. The setup EXE hash is published after the NSIS
+build.
 
 ## Machine-owned registry state
 
@@ -597,10 +600,11 @@ tools/Audit-InlineEqRegistration.ps1
 ~~~
 
 The candidate preserves the accepted v0.39 runtime bytes. It implements
-same-volume stage/rollback, recognized-registration classification, direct
-Registry64 authoring, active-runtime exclusion, generated-uninstaller identity
-pinning, HKCU preservation checks, deterministic failure injection and reuse of
-the canonical registration audit.
+same-volume stage/rollback, protected Program Files transaction-source staging,
+recognized-registration classification, direct Registry64 authoring,
+active-runtime exclusion, generated-uninstaller identity pinning, repairable
+owned-payload/registration drift, HKCU preservation checks, deterministic
+failure injection and reuse of the canonical registration audit.
 
 The Publisher value remains an owner release-identity choice and is therefore a
 required build argument rather than an invented default.
