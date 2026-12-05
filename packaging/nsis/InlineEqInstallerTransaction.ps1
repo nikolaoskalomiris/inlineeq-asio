@@ -52,24 +52,84 @@ $reviewedLegacyProxyHashes = @(
 )
 
 
-# Immutable accepted v0.39 payload identities. The setup embeds only a stage
-# that passed the same checks in Build-InlineEqInstaller.ps1; the runtime helper
-# re-pins them independently before any live machine mutation.
-$expectedPinnedPayload = @{
-    'InlineEqAsioProxy.dll' = @([Int64]273920, '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0')
-    'InlineEqControlPanel.exe' = @([Int64]475136, '24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41')
-    'InlineEqBackendPanelLauncher.exe' = @([Int64]28672, 'E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6')
-    'presets\InlineEQ-Neutral.json' = @([Int64]197, '779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653')
-    'presets\DT770-Oratory1990.json' = @([Int64]1131, '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA')
-    'LICENSE.txt' = @([Int64]35150, 'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052')
-    'THIRD_PARTY_NOTICES.txt' = @([Int64]2196, '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A')
+# The setup and generated uninstaller embed the exact v1.0.0 release manifest
+# as a private transaction ledger. This keeps destructive ownership decisions
+# hash-pinned even when the installed manifest is missing or corrupt.
+$payloadLedgerPath = Join-Path $PSScriptRoot 'InlineEqPayloadLedger.json'
+if (-not (Test-Path -LiteralPath $payloadLedgerPath -PathType Leaf))
+{
+    throw "Embedded v1.0.0 payload ledger is missing: $payloadLedgerPath"
 }
 
-# Text payloads may use only the exact LF form above or the exact CRLF form
-# below. The release manifest pins whichever representation the setup embeds.
-$acceptedTextLineEndingAlternates = @{
-    'LICENSE.txt' = @([Int64]35825, 'BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB')
-    'THIRD_PARTY_NOTICES.txt' = @([Int64]2258, '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11')
+try
+{
+    $payloadLedger = Get-Content -LiteralPath $payloadLedgerPath -Raw | ConvertFrom-Json
+}
+catch
+{
+    throw ('Embedded v1.0.0 payload ledger is invalid JSON: ' + $_.Exception.Message)
+}
+
+if ([int]$payloadLedger.schema -ne 1 -or
+    [string]$payloadLedger.productName -ne $canonicalName -or
+    [string]$payloadLedger.productVersion -ne '1.0.0' -or
+    [string]$payloadLedger.releaseRuntime.version -ne 'v1.0.0' -or
+    [string]$payloadLedger.releaseRuntime.behaviorBaseline -ne 'v0.39' -or
+    [string]$payloadLedger.releaseRuntime.behaviorBaselineCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e')
+{
+    throw 'Embedded payload ledger does not identify the reviewed InlineEQ ASIO v1.0.0 release contract.'
+}
+
+$payloadLedgerSha256 = (Get-FileHash -LiteralPath $payloadLedgerPath -Algorithm SHA256).Hash
+$expectedPayloadPaths = @(
+    'InlineEqAsioProxy.dll',
+    'InlineEqControlPanel.exe',
+    'InlineEqBackendPanelLauncher.exe',
+    'presets\InlineEQ-Neutral.json',
+    'presets\DT770-Oratory1990.json',
+    'LICENSE.txt',
+    'THIRD_PARTY_NOTICES.txt'
+)
+$expectedPayloadPathSet = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($relative in $expectedPayloadPaths)
+{
+    [void]$expectedPayloadPathSet.Add($relative)
+}
+
+$expectedPinnedPayload = @{}
+foreach ($entry in @($payloadLedger.files))
+{
+    $relative = ([string]$entry.path).Replace('/', '\')
+    if (-not $expectedPayloadPathSet.Contains($relative))
+    {
+        throw "Embedded payload ledger contains an unreviewed path: $relative"
+    }
+    if ($expectedPinnedPayload.ContainsKey($relative))
+    {
+        throw "Embedded payload ledger contains a duplicate path: $relative"
+    }
+
+    [Int64]$bytes = [Int64]$entry.bytes
+    $sha256 = ([string]$entry.sha256).ToUpperInvariant()
+    if ($bytes -le 0 -or $sha256 -notmatch '^[0-9A-F]{64}$')
+    {
+        throw "Embedded payload ledger contains an invalid identity: $relative"
+    }
+
+    $expectedPinnedPayload[$relative] = @($bytes, $sha256)
+}
+
+if ($expectedPinnedPayload.Count -ne $expectedPayloadPaths.Count)
+{
+    throw "Embedded payload ledger file count mismatch. Expected $($expectedPayloadPaths.Count), got $($expectedPinnedPayload.Count)."
+}
+
+foreach ($relative in $expectedPayloadPaths)
+{
+    if (-not $expectedPinnedPayload.ContainsKey($relative))
+    {
+        throw "Embedded payload ledger omits required path: $relative"
+    }
 }
 
 if ([string]::IsNullOrWhiteSpace($LogPath))

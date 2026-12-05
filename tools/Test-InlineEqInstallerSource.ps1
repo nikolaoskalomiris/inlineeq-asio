@@ -128,6 +128,7 @@ $requiredNsis = @(
     'SetShellVarContext all',
     '$PROGRAMFILES64\InlineEQ ASIO',
     'InlineEqInstallerTransaction.ps1',
+    'InlineEqPayloadLedger.json',
     'Audit-InlineEqRegistration.ps1',
     'REGISTRATION_AUDIT',
     'TRANSACTION_SUPPORT_DIR',
@@ -179,7 +180,7 @@ $requiredHelper = @(
     'PHASE4_UNINSTALL_ROLLBACK=PASS',
     'TestFailPoint',
     'AfterPayloadMove',
-    'REPAIR_OWNERSHIP_LEDGER=STAGED_ACCEPTED_V039',
+    'REPAIR_OWNERSHIP_LEDGER=STAGED_V100',
     'EXISTING_INSTALLED_RELEASE_OWNERSHIP=VERIFIED',
     'INSTALLED_OWNERSHIP_LAYOUT=PASS',
     'INSTALLED_PAYLOAD_DRIFT_COUNT=',
@@ -199,20 +200,18 @@ $requiredHelper = @(
     'Test-InstalledReleaseUninstallMetadata',
     'INSTALLED_RELEASE_REGISTRATION_DRIFT=',
     'Installed release CLSID points outside its owned Program Files proxy path.',
-    'UNINSTALL_OWNERSHIP_LEDGER=PINNED_V039',
+    'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V100',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE',
     'Program Files registration lacks coherent installer-owned uninstall metadata.',
     'Software\InlineEQ ASIO',
     'LICENSE.txt',
-    'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052',
-    'BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB',
     'THIRD_PARTY_NOTICES.txt',
-    '51133C3413A9D1CD65E54728695789ADD0BD2542971BA0D051AF09649119A09A',
-    '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11',
-    'acceptedTextLineEndingAlternates',
     'Release manifest contains an unreviewed payload path:',
-    'recommendationIsSeparateFromSourcePreamp'
+    'recommendationIsSeparateFromSourcePreamp',
+    'payloadLedgerSha256',
+    'expectedPinnedPayload',
+    'Embedded payload ledger'
 )
 
 foreach ($needle in $requiredHelper)
@@ -232,7 +231,7 @@ foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView
 }
 
 $requiredBuild = @(
-    'debb8cd262bee626c15f0c076dedb485eada0529',
+    'a880112aad5eed246af1c870ea6e175162c21992',
     'HEAD:tools/Stage-InlineEqRelease.ps1',
     'PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=',
     'PHASE4_RELEASE_STAGE_TOOL_IDENTITY_MODE=TRACKED_GIT_BLOB_PLUS_CLEAN_TREE',
@@ -248,6 +247,9 @@ $requiredBuild = @(
     'BFDE1FD94C3B17B89FBBFA6321660C8284F631BF126DB1E0A32C897944A842DB',
     '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11',
     'PHASE4_TEXT_LINE_ENDING_VARIANT=',
+    'acceptedTextLineEndingAlternates',
+    'PHASE4_V100_SOURCE_COMMIT_MATCH=PASS',
+    'PHASE4_V100_BINARY_VERSION='
     'Bootstrap-Nsis.ps1',
     '.tools\nsis\nsis-3.13\makensis.exe',
     'PHASE4_INSTALLER_TOOL_SOURCE='
@@ -378,6 +380,7 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
 'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
 'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
+'PHASE4_EMBEDDED_V100_PAYLOAD_LEDGER_SOURCE=PASS'
 'PHASE4_TEXT_LINE_ENDING_PIN_SOURCE=PASS'
 'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
 'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'

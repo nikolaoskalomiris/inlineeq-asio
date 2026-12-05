@@ -74,6 +74,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 !insertmacro MUI_LANGUAGE "English"
 
 !macro EmbedTransactionSources
+    File /oname=InlineEqPayloadLedger.json "${STAGE_DIR}\InlineEqReleaseManifest.json"
     File /oname=InlineEqInstallerTransaction.ps1 "${TRANSACTION_HELPER}"
     File /oname=InlineEqInstallerCommon.ps1 "${TRANSACTION_SUPPORT_DIR}\InlineEqInstallerCommon.ps1"
     File /oname=InlineEqInstallerRegistry.ps1 "${TRANSACTION_SUPPORT_DIR}\InlineEqInstallerRegistry.ps1"

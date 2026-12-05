@@ -102,10 +102,10 @@ if ($LASTEXITCODE -ne 0 -or -not ($releaseStageToolBlob -match '^[0-9a-fA-F]{40}
 
 if (-not [string]::Equals(
         $releaseStageToolBlob,
-        'debb8cd262bee626c15f0c076dedb485eada0529',
+        'a880112aad5eed246af1c870ea6e175162c21992',
         [System.StringComparison]::OrdinalIgnoreCase))
 {
-    throw 'Release staging tool tracked source no longer matches the owner-validated v0.39 staging implementation.'
+    throw 'Release staging tool tracked source no longer matches the reviewed v1.0.0 staging implementation.'
 }
 
 "PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=$releaseStageToolBlob"
@@ -138,18 +138,17 @@ if ([int]$manifest.schema -ne 1 -or
     throw 'Release manifest identity does not match the requested installer build.'
 }
 
-if ([string]$manifest.releaseRuntime.version -ne 'v0.39' -or
-    [string]$manifest.releaseRuntime.sourceBuildCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e' -or
-    -not [string]::Equals(
-        [string]$manifest.releaseRuntime.acceptedSourceSha256,
-        '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0',
-        [System.StringComparison]::OrdinalIgnoreCase) -or
+if ([string]$manifest.releaseRuntime.version -ne 'v1.0.0' -or
+    [string]$manifest.releaseRuntime.behaviorBaseline -ne 'v0.39' -or
+    [string]$manifest.releaseRuntime.behaviorBaselineCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e' -or
+    [string]$manifest.releaseRuntime.sourceBuildCommit -notmatch '^[0-9a-fA-F]{40}\z' -or
+    [string]$manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV100.dll' -or
     [string]$manifest.installer.technology -ne 'NSIS' -or
     [string]$manifest.installer.requiredVersion -ne '3.13' -or
     [bool]$manifest.installer.signed -ne $false -or
     [string]$manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}\z')
 {
-    throw 'Release manifest does not identify the reviewed public v1.0.0 / accepted-runtime-v0.39 / unsigned NSIS 3.13 packaging contract.'
+    throw 'Release manifest does not identify the reviewed public v1.0.0 candidate / v0.39 behavior baseline / unsigned NSIS 3.13 packaging contract.'
 }
 
 if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ-Neutral.json' -or
@@ -165,10 +164,17 @@ if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ
 "PHASE4_STAGE_MANIFEST_SHA256=$manifestSha256"
 'PHASE4_PAYLOAD_MANIFEST=PASS'
 
-$expectedPinned = @{
-    'InlineEqAsioProxy.dll' = @([Int64]273920, '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0')
-    'InlineEqControlPanel.exe' = @([Int64]475136, '24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41')
-    'InlineEqBackendPanelLauncher.exe' = @([Int64]28672, 'E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6')
+$expectedPaths = @(
+    'InlineEqAsioProxy.dll',
+    'InlineEqControlPanel.exe',
+    'InlineEqBackendPanelLauncher.exe',
+    'presets\InlineEQ-Neutral.json',
+    'presets\DT770-Oratory1990.json',
+    'LICENSE.txt',
+    'THIRD_PARTY_NOTICES.txt'
+)
+
+$expectedStatic = @{
     'presets\InlineEQ-Neutral.json' = @([Int64]197, '779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653')
     'presets\DT770-Oratory1990.json' = @([Int64]1131, '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA')
     'LICENSE.txt' = @([Int64]35150, 'E57F1C320B8CF8798A7D2FF83A6F9E06A33A03585F6E065FEA97F1D86DB84052')
@@ -205,16 +211,50 @@ foreach ($relative in $textSourceGitBlobs.Keys)
 'PHASE4_RELEASE_TEXT_GIT_BLOBS=PASS'
 
 $manifestFiles = @($manifest.files)
-if ($manifestFiles.Count -ne $expectedPinned.Count)
+if ($manifestFiles.Count -ne $expectedPaths.Count)
 {
     throw "Release manifest file count mismatch. Expected $($expectedPinned.Count), got $($manifestFiles.Count)."
+}
+
+$expectedPathSet = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($relative in $expectedPaths)
+{
+    [void]$expectedPathSet.Add($relative)
+}
+
+$releaseBinaryPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+foreach ($relative in @('InlineEqAsioProxy.dll', 'InlineEqControlPanel.exe', 'InlineEqBackendPanelLauncher.exe'))
+{
+    [void]$releaseBinaryPaths.Add($relative)
+}
+
+function Assert-StagedBinaryVersion {
+    param(
+        [Parameter(Mandatory=$true)][string]$Path,
+        [Parameter(Mandatory=$true)][string]$RelativePath
+    )
+
+    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
+    if ($info.FileMajorPart -ne 1 -or
+        $info.FileMinorPart -ne 0 -or
+        $info.FileBuildPart -ne 0 -or
+        $info.FilePrivatePart -ne 0 -or
+        $info.ProductMajorPart -ne 1 -or
+        $info.ProductMinorPart -ne 0 -or
+        $info.ProductBuildPart -ne 0 -or
+        $info.ProductPrivatePart -ne 0)
+    {
+        throw "Staged v1.0.0 binary has inconsistent Windows version metadata: $RelativePath"
+    }
+
+    "PHASE4_V100_BINARY_VERSION=$RelativePath:file=$($info.FileVersion):product=$($info.ProductVersion)"
 }
 
 $manifestPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($entry in $manifestFiles)
 {
     $relative = ([string]$entry.path).Replace('/', '\')
-    if (-not $expectedPinned.ContainsKey($relative))
+    if (-not $expectedPathSet.Contains($relative))
     {
         throw "Release manifest contains an unreviewed payload path: $relative"
     }
@@ -241,31 +281,39 @@ foreach ($entry in $manifestFiles)
         throw "Staged file does not match release manifest: $relative"
     }
 
-    $expected = $expectedPinned[$relative]
-    $matchesAcceptedIdentity = (
-        $file.Length -eq [Int64]$expected[0] -and
-        [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
-
-    if (-not $matchesAcceptedIdentity -and $acceptedTextLineEndingAlternates.ContainsKey($relative))
+    if ($expectedStatic.ContainsKey($relative))
     {
-        $alternate = $acceptedTextLineEndingAlternates[$relative]
+        $expected = $expectedStatic[$relative]
         $matchesAcceptedIdentity = (
-            $file.Length -eq [Int64]$alternate[0] -and
-            [string]::Equals($hash, [string]$alternate[1], [System.StringComparison]::OrdinalIgnoreCase))
+            $file.Length -eq [Int64]$expected[0] -and
+            [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
 
-        if ($matchesAcceptedIdentity)
+        if (-not $matchesAcceptedIdentity -and $acceptedTextLineEndingAlternates.ContainsKey($relative))
         {
-            "PHASE4_TEXT_LINE_ENDING_VARIANT=${relative}:CRLF"
+            $alternate = $acceptedTextLineEndingAlternates[$relative]
+            $matchesAcceptedIdentity = (
+                $file.Length -eq [Int64]$alternate[0] -and
+                [string]::Equals($hash, [string]$alternate[1], [System.StringComparison]::OrdinalIgnoreCase))
+
+            if ($matchesAcceptedIdentity)
+            {
+                "PHASE4_TEXT_LINE_ENDING_VARIANT=${relative}:CRLF"
+            }
+        }
+
+        if (-not $matchesAcceptedIdentity)
+        {
+            throw "Staged static release file does not match the reviewed v1.0.0 source identity: $relative"
         }
     }
 
-    if (-not $matchesAcceptedIdentity)
+    if ($releaseBinaryPaths.Contains($relative))
     {
-        throw "Staged file does not match accepted v0.39 identity: $relative"
+        Assert-StagedBinaryVersion -Path $path -RelativePath $relative
     }
 }
 
-foreach ($relative in $expectedPinned.Keys)
+foreach ($relative in $expectedPaths)
 {
     if (-not $manifestPaths.Contains($relative))
     {
@@ -333,9 +381,22 @@ if (@($gitStatus).Count -ne 0)
     throw ("Installer build requires a clean Git working tree. Dirty entries: " + (($gitStatus | ForEach-Object { [string]$_ }) -join '; '))
 }
 
+if (-not [string]::Equals(
+        [string]$manifest.packagingRepositoryHead,
+        $sourceHead,
+        [System.StringComparison]::OrdinalIgnoreCase) -or
+    -not [string]::Equals(
+        [string]$manifest.releaseRuntime.sourceBuildCommit,
+        $sourceHead,
+        [System.StringComparison]::OrdinalIgnoreCase))
+{
+    throw 'Release stage was not produced from the same clean Git commit as the installer build.'
+}
+
 "PHASE4_INSTALLER_SOURCE_TREE=CLEAN"
 "PHASE4_INSTALLER_SOURCE_HEAD=$sourceHead"
 "PHASE4_STAGE_PACKAGING_HEAD=$([string]$manifest.packagingRepositoryHead)"
+'PHASE4_V100_SOURCE_COMMIT_MATCH=PASS'
 
 $versionMatch = [regex]::Match($Version, '^(\d+)\.(\d+)\.(\d+)')
 if (-not $versionMatch.Success)

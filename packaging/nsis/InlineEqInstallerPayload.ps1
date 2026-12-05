@@ -9,6 +9,15 @@ function Read-ReleaseManifest {
 
     try
     {
+        $actualManifestSha256 = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
+        if (-not [string]::Equals(
+                $actualManifestSha256,
+                $payloadLedgerSha256,
+                [System.StringComparison]::OrdinalIgnoreCase))
+        {
+            Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the immutable manifest embedded in this v1.0.0 installer.'
+        }
+
         return (Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json)
     }
     catch
@@ -33,14 +42,13 @@ function Assert-ManifestContract {
         Throw-InstallerFailure -Code 50 -Message 'Release manifest identity does not match the requested InlineEQ release.'
     }
 
-    if ([string]$Manifest.releaseRuntime.version -ne 'v0.39' -or
-        [string]$Manifest.releaseRuntime.sourceBuildCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e' -or
-        -not [string]::Equals(
-            [string]$Manifest.releaseRuntime.acceptedSourceSha256,
-            '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0',
-            [System.StringComparison]::OrdinalIgnoreCase))
+    if ([string]$Manifest.releaseRuntime.version -ne 'v1.0.0' -or
+        [string]$Manifest.releaseRuntime.behaviorBaseline -ne 'v0.39' -or
+        [string]$Manifest.releaseRuntime.behaviorBaselineCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e' -or
+        [string]$Manifest.releaseRuntime.sourceBuildCommit -ne [string]$payloadLedger.releaseRuntime.sourceBuildCommit -or
+        [string]$Manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV100.dll')
     {
-        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not identify the accepted v0.39 runtime.'
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not identify the embedded v1.0.0 runtime candidate and accepted v0.39 behavior baseline.'
     }
 
     if ([string]$Manifest.installer.technology -ne 'NSIS' -or
@@ -63,7 +71,7 @@ function Assert-ManifestContract {
         [bool]$Manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
         [string]$Manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
     {
-        Throw-InstallerFailure -Code 50 -Message 'Release manifest preset semantics do not match the accepted v0.39 release contract.'
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest preset semantics do not match the v1.0.0 release contract.'
     }
 }
 function Assert-ManifestPayload {
@@ -114,21 +122,10 @@ function Assert-ManifestPayload {
         }
 
         $expected = $expectedPinnedPayload[$relative]
-        $matchesAcceptedIdentity = (
-            $file.Length -eq [Int64]$expected[0] -and
-            [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
-
-        if (-not $matchesAcceptedIdentity -and $acceptedTextLineEndingAlternates.ContainsKey($relative))
+        if ($file.Length -ne [Int64]$expected[0] -or
+            -not [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
         {
-            $alternate = $acceptedTextLineEndingAlternates[$relative]
-            $matchesAcceptedIdentity = (
-                $file.Length -eq [Int64]$alternate[0] -and
-                [string]::Equals($hash, [string]$alternate[1], [System.StringComparison]::OrdinalIgnoreCase))
-        }
-
-        if (-not $matchesAcceptedIdentity)
-        {
-            Throw-InstallerFailure -Code 50 -Message "Payload differs from accepted v0.39 identity: $relative"
+            Throw-InstallerFailure -Code 50 -Message "Payload differs from this installer's embedded v1.0.0 ownership ledger: $relative"
         }
 
         if (-not $allowed.Add($relative))
@@ -141,7 +138,7 @@ function Assert-ManifestPayload {
     {
         if (-not $allowed.Contains($relative))
         {
-            Throw-InstallerFailure -Code 50 -Message "Release manifest omits required accepted v0.39 payload: $relative"
+            Throw-InstallerFailure -Code 50 -Message "Release manifest omits required embedded v1.0.0 payload: $relative"
         }
     }
 

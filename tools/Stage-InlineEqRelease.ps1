@@ -12,6 +12,11 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
+if ($Version -ne '1.0.0')
+{
+    throw 'This release staging source is pinned to public product version 1.0.0.'
+}
+
 if ([string]::IsNullOrWhiteSpace($StageDirectory))
 {
     $StageDirectory = Join-Path $repoRoot ("packaging\stage\" + $Version)
@@ -42,7 +47,7 @@ $stagePresets = Join-Path $stageFull 'presets'
 New-Item -ItemType Directory -Path $stagePresets -Force | Out-Null
 
 $releaseRoot = Join-Path $repoRoot 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release'
-$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV039.dll'
+$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV100.dll'
 $sourcePanel = Join-Path $releaseRoot 'InlineEqControlPanel.exe'
 $sourceLauncher = Join-Path $releaseRoot 'InlineEqBackendPanelLauncher.exe'
 $sourceNeutralPreset = Join-Path $releaseRoot 'presets\InlineEQ-Neutral.json'
@@ -86,6 +91,42 @@ function Assert-FileIdentity {
     return $file
 }
 
+function Get-ReleaseBinary {
+    param(
+        [Parameter(Mandatory=$true)][string]$Path,
+        [Parameter(Mandatory=$true)][string]$Label
+    )
+
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf))
+    {
+        throw "$Label is missing: $Path"
+    }
+
+    return (Get-Item -LiteralPath $Path)
+}
+
+function Assert-ReleaseBinaryVersion {
+    param(
+        [Parameter(Mandatory=$true)][string]$Path,
+        [Parameter(Mandatory=$true)][string]$Label
+    )
+
+    $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
+    if ($info.FileMajorPart -ne 1 -or
+        $info.FileMinorPart -ne 0 -or
+        $info.FileBuildPart -ne 0 -or
+        $info.FilePrivatePart -ne 0 -or
+        $info.ProductMajorPart -ne 1 -or
+        $info.ProductMinorPart -ne 0 -or
+        $info.ProductBuildPart -ne 0 -or
+        $info.ProductPrivatePart -ne 0)
+    {
+        throw "$Label does not carry Windows file/product version 1.0.0.0: $Path"
+    }
+
+    "RELEASE_STAGE_BINARY_VERSION=$Label:file=$($info.FileVersion):product=$($info.ProductVersion)"
+}
+
 function Assert-NeutralPreset {
     param(
         [Parameter(Mandatory=$true)]
@@ -106,7 +147,7 @@ function Assert-NeutralPreset {
         [int]$preset.channels[1] -ne 1 -or
         @($preset.filters).Count -ne 0)
     {
-        throw 'Neutral startup preset semantics do not match the accepted v0.39 fallback contract.'
+        throw 'Neutral startup preset semantics do not match the v1.0.0 fallback contract.'
     }
 
     'RELEASE_STAGE_NEUTRAL_PRESET_SEMANTICS=PASS'
@@ -179,11 +220,16 @@ function Assert-SourcePreset {
     'RELEASE_STAGE_SOURCE_PRESET_SEMANTICS=PASS'
 }
 
-$proxy = Assert-FileIdentity -Path $sourceProxy -ExpectedBytes 273920 -ExpectedSha256 '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0' -Label 'accepted v0.39 proxy'
-$panel = Assert-FileIdentity -Path $sourcePanel -ExpectedBytes 475136 -ExpectedSha256 '24FE23AA96115A08A548946B467C93F6DDFDE7AE2B3E55845CF6BC6751EBFD41' -Label 'accepted v0.39 control panel'
-$launcher = Assert-FileIdentity -Path $sourceLauncher -ExpectedBytes 28672 -ExpectedSha256 'E390A10A23A0D479C6A70BFE035650B0770BAC8B737FDEF0F950FE625F927EB6' -Label 'accepted v0.39 backend panel launcher'
+$proxy = Get-ReleaseBinary -Path $sourceProxy -Label 'v1.0.0 proxy'
+$panel = Get-ReleaseBinary -Path $sourcePanel -Label 'v1.0.0 control panel'
+$launcher = Get-ReleaseBinary -Path $sourceLauncher -Label 'v1.0.0 backend panel launcher'
+
+Assert-ReleaseBinaryVersion -Path $proxy.FullName -Label 'proxy'
+Assert-ReleaseBinaryVersion -Path $panel.FullName -Label 'control-panel'
+Assert-ReleaseBinaryVersion -Path $launcher.FullName -Label 'backend-panel-launcher'
+'RELEASE_STAGE_V100_BINARY_VERSION_GATE=PASS'
 $neutralPreset = Assert-FileIdentity -Path $sourceNeutralPreset -ExpectedBytes 197 -ExpectedSha256 '779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653' -Label 'accepted v0.39 neutral preset'
-$sourcePresetFile = Assert-FileIdentity -Path $sourcePreset -ExpectedBytes 1131 -ExpectedSha256 '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA' -Label 'accepted v0.39 source-faithful DT770 preset'
+$sourcePresetFile = Assert-FileIdentity -Path $sourcePreset -ExpectedBytes 1131 -ExpectedSha256 '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA' -Label 'v1.0.0 source-faithful DT770 preset'
 
 Assert-NeutralPreset -Path $neutralPreset.FullName
 Assert-SourcePreset -Path $sourcePresetFile.FullName
@@ -244,9 +290,11 @@ $manifest = [ordered]@{
     canonicalAsioName = 'InlineEQ ASIO'
     proxyClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
     releaseRuntime = [ordered]@{
-        version = 'v0.39'
-        sourceBuildCommit = '87973f4b975cc03bb9bda67118e4128e04d6c94e'
-        acceptedSourceSha256 = '123C7D5AED33BC51C5A497AD3A108D28E0FF5D6FF236AD56947696E6AF0362F0'
+        version = 'v1.0.0'
+        behaviorBaseline = 'v0.39'
+        behaviorBaselineCommit = '87973f4b975cc03bb9bda67118e4128e04d6c94e'
+        sourceBuildCommit = $repositoryHead
+        buildArtifact = 'InlineEqAsioProxyV100.dll'
     }
     packagingRepositoryHead = $repositoryHead
     installer = [ordered]@{
@@ -285,9 +333,9 @@ $manifestSha256 = (Get-FileHash -LiteralPath $manifestFile.FullName -Algorithm S
 
 "RELEASE_STAGE_DIRECTORY=$stageFull"
 "RELEASE_STAGE_PRODUCT_VERSION=$Version"
-"RELEASE_STAGE_ACCEPTED_PROXY_SHA256=$((Get-FileHash -LiteralPath $sourceProxy -Algorithm SHA256).Hash)"
-"RELEASE_STAGE_ACCEPTED_CONTROL_PANEL_SHA256=$((Get-FileHash -LiteralPath $sourcePanel -Algorithm SHA256).Hash)"
-"RELEASE_STAGE_ACCEPTED_BACKEND_LAUNCHER_SHA256=$((Get-FileHash -LiteralPath $sourceLauncher -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_PROXY_SHA256=$((Get-FileHash -LiteralPath $sourceProxy -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_CONTROL_PANEL_SHA256=$((Get-FileHash -LiteralPath $sourcePanel -Algorithm SHA256).Hash)"
+"RELEASE_STAGE_BACKEND_LAUNCHER_SHA256=$((Get-FileHash -LiteralPath $sourceLauncher -Algorithm SHA256).Hash)"
 "RELEASE_STAGE_MANIFEST=$manifestPath"
 "RELEASE_STAGE_MANIFEST_SHA256=$manifestSha256"
 'RELEASE_STAGE_PAYLOAD_HASHES=PASS'
