@@ -13660,3 +13660,94 @@ to claim universal ASIO-device support.
 ```
 
 Close active Potato/DAW/ASIO hosts for deterministic-probe isolation, but do not alter the accepted v0.35 registration before this build. The build now emits `V036_BUILD_BACKEND_IDLE=PASS` before CMake.
+
+
+### v0.36 owner build passed; controlled Yamaha regression active
+
+Owner clean-built v0.36 from repository HEAD:
+
+```text
+1885abfac136df09403f18881a45b7fb5d0fb05b
+```
+
+The build-side backend-idle gate passed before CMake:
+
+```text
+V036_BUILD_BACKEND_IDLE=PASS
+```
+
+Environment:
+
+```text
+Windows SDK 10.0.26100.0
+MSVC 19.44.35230.0
+x64 Release
+build-sample-format-x64
+```
+
+Every new deterministic sample-format gate passed:
+
+```text
+SAMPLE_FORMAT_ENUM_CONTRACT=PASS
+SAMPLE_FORMAT_PCM_DESCRIPTOR_TESTS=PASS
+SAMPLE_FORMAT_PCM_ROUNDTRIP_TESTS=PASS
+SAMPLE_FORMAT_ENDIAN_LAYOUT_TESTS=PASS
+SAMPLE_FORMAT_RANGE_POLICY_TESTS=PASS
+SAMPLE_FORMAT_DSD_FAIL_CLOSED=PASS
+SAMPLE_FORMAT_NONFINITE_SANITIZE=PASS
+SAMPLE_FORMAT_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ADAPTER_TESTS=PASS
+SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS
+SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS
+```
+
+All inherited deterministic callback-completion, sample-rate, buffer-size,
+preset/headroom, control-panel, bypass, preview and registration-disable gates
+also remained PASS.
+
+Pinned candidate:
+
+```text
+production/phase5-sample-format-v0.36/build-sample-format-x64/Release/InlineEqAsioProxyV036.dll
+bytes 261120
+SHA256 C3A9483149CD7313B4672F31FDE7FBF630185070517B0C60B56BEC2375DA88D0
+```
+
+Canonical accepted rollback target remains v0.35:
+
+```text
+production/phase5-sample-rate-v0.35/build-sample-rate-x64/Release/InlineEqAsioProxyV035.dll
+bytes 255488
+SHA256 ACB44EDB80345DEC107918304B2AC4A3C9BB8BF732EA59907A2202348DE1479C
+```
+
+New controlled tools:
+
+```text
+tools/Switch-InlineEqV036Candidate.ps1
+tools/Validate-InlineEqV036StreamConfig.ps1
+```
+
+The v0.36 switch mutates only canonical 64-bit `InprocServer32`, verifies both
+artifact identities, requires the accepted v0.35 path before Candidate, and
+automatically restores/audits v0.35 if candidate substitution fails.
+
+The v0.36 stream validator reads the v0.36 runtime-status executable and
+`InlineEQ_ASIO_Phase5_v0_36.log`; it additionally requires actual
+`sampleType` to match the expected value. Yamaha regression default is
+sample type 18 (`ASIOSTInt32LSB`).
+
+Evidence record:
+
+```text
+docs/evidence/2026-12-05-v036-sample-format-build.md
+```
+
+**Current single frontier:** close all ASIO users, run v0.36 switch `Status`
+and require `INLINEEQ_V036_STATE=ACCEPTED_V035`; then perform the single
+controlled candidate substitution. Start only the accepted Yamaha topology at
+96 kHz / 64 samples and run the v0.36 validator. Require clean audio, audible
+EQ, bypass OFF/ON, Listen preview/restore, Apply, Hardware Panel, nonzero
+callbacks, zero deadline misses, clean stop/dispose and zero callback-bridge
+faults. Do not promote canonically and do not test another backend/sample
+representation before this gate closes.
