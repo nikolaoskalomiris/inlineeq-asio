@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "name": "Beyerdynamic DT770 250 Ohm - Oratory1990 2025-07-30",
+  "description": "Source-faithful transcription of the owner-provided oratory1990 Calculator App v2.12 PDF dated 2025-07-30. Preamp -3.3 dB is the source value; InlineEQ may separately display a more conservative modeled-headroom recommendation.",
+  "channels": [0, 1],
+  "preampDb": -3.3,
+  "filters": [
+    {"type": "PK",  "frequencyHz": 47.0,    "gainDb": -9.9, "q": 0.29},
+    {"type": "LSC", "frequencyHz": 105.0,   "gainDb":  5.5, "q": 0.71},
+    {"type": "PK",  "frequencyHz": 207.0,   "gainDb":  7.0, "q": 1.50},
+    {"type": "PK",  "frequencyHz": 970.0,   "gainDb": -0.7, "q": 2.00},
+    {"type": "PK",  "frequencyHz": 2600.0,  "gainDb": -2.6, "q": 1.70},
+    {"type": "HSC", "frequencyHz": 3000.0,  "gainDb":  1.0, "q": 0.35},
+    {"type": "PK",  "frequencyHz": 3650.0,  "gainDb":  5.0, "q": 1.50},
+    {"type": "PK",  "frequencyHz": 6000.0,  "gainDb": -4.5, "q": 1.40},
+    {"type": "PK",  "frequencyHz": 10000.0, "gainDb": -6.0, "q": 1.70},
+    {"type": "HSC", "frequencyHz": 10000.0, "gainDb": -4.0, "q": 0.71}
+  ]
+}
