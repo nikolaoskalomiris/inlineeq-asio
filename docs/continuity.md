@@ -12293,3 +12293,34 @@ remains a later release-level matrix.
 users closed. If the pinned identities and accepted-v0.33 registration are
 correct, proceed to elevated Candidate substitution and the 96 kHz / 64-sample
 inherited baseline stage. Mandatory v0.33 rollback remains part of acceptance.
+
+### v0.35 controlled live substitution Status preflight passed
+
+Owner ran the read-only v0.35 switch status check with the accepted v0.33
+runtime still canonical.
+
+Exact identities:
+
+```text
+ACCEPTED_BYTES=252928
+ACCEPTED_SHA256=83EC24F5F305C797D78D7DC9144E7E1DC26E734AFE6348259E833B1F90FF7E59
+CANDIDATE_BYTES=253952
+CANDIDATE_SHA256=B3E63926A6F09C0DF320847665043C0170442BE426FFAE08BC66987574B59123
+```
+
+Canonical registration remained:
+
+```text
+CURRENT_INPROC_SERVER32=...\phase3-listen-bypass-v0.33\build-x64\Release\InlineEqAsioProxy.dll
+CURRENT_THREADING_MODEL=Apartment
+CURRENT_ASIO_DESCRIPTION=InlineEQ ASIO
+CURRENT_ASIO_CLSID={2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}
+INLINEEQ_V035_SWITCH_STATUS=PASS
+```
+
+**Confirmed:** the v0.35 substitution preflight passed and no registration
+mutation has occurred yet.
+
+**Current single frontier:** with all ASIO/InlineEQ users still closed, run the
+elevated v0.35 Candidate switch. Do not start Potato unless the switch finishes
+with the expected registration-audit and v0.35 Candidate PASS markers.
