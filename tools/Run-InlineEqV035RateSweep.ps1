@@ -22,7 +22,7 @@ $rates = @(
     192000
 )
 
-$bufferSize = 64
+$bufferSize = $null
 
 if (-not (Test-Path -LiteralPath $ValidatorPath -PathType Leaf)) {
     throw "Stream validator is missing: $ValidatorPath"
@@ -47,8 +47,7 @@ if (Test-Path -LiteralPath $EvidencePath) {
     Remove-Item -LiteralPath $EvidencePath -Force
 }
 
-Write-Evidence 'V035_RATE_SWEEP_MODE=GUIDED_MANUAL_RATE_CHANGE'
-Write-Evidence 'V035_RATE_SWEEP_BUFFER_SIZE=64'
+Write-Evidence 'V035_RATE_SWEEP_MODE=GUIDED_BACKEND_DRIVEN'
 Write-Evidence 'V035_RATE_SWEEP_RATES=44100,48000,88200,96000,176400,192000'
 Write-Evidence ('V035_RATE_SWEEP_STARTED_UTC=' + [DateTime]::UtcNow.ToString('o'))
 
@@ -56,14 +55,26 @@ $passed = @()
 
 foreach ($rate in $rates) {
     Write-Host ''
-    Write-Host ('=== V035 RATE SWEEP: {0} Hz / {1} samples ===' -f $rate,$bufferSize) -ForegroundColor Cyan
-    Write-Host ('Set the Yamaha/host stream to {0} Hz while keeping the buffer at {1}.' -f $rate,$bufferSize)
+    Write-Host ('=== V035 RATE SWEEP: {0} Hz ===' -f $rate) -ForegroundColor Cyan
+    Write-Host ('Set the Yamaha/host stream to {0} Hz using any buffer size the backend exposes.' -f $rate)
     Write-Host 'Use the normal Yamaha/host reset-recreate path. Wait until audio is running steadily.'
     Write-Host 'Do not continue if the host is silent, hung, or has not recreated the InlineEQ stream.'
 
-    $beforeLines = @(Get-ProxyLogLines).Count
-
     [void](Read-Host 'Press Enter only after the requested rate is active and audio has resumed')
+
+    $bufferSize = 0
+    while ($bufferSize -le 0) {
+        $bufferText = Read-Host 'Enter the active backend buffer size reported/selected for this stream'
+        $parsedBuffer = 0
+        if ([int]::TryParse($bufferText, [ref]$parsedBuffer) -and $parsedBuffer -gt 0) {
+            $bufferSize = $parsedBuffer
+        }
+        else {
+            Write-Host 'Enter a positive integer buffer size.' -ForegroundColor Yellow
+        }
+    }
+
+    $beforeLines = @(Get-ProxyLogLines).Count
     Start-Sleep -Seconds 2
 
     $validationOutput = & $ValidatorPath -ExpectedSampleRate $rate -ExpectedBufferSize $bufferSize
@@ -111,11 +122,21 @@ foreach ($rate in $rates) {
         throw "Owner audio confirmation failed at $rate Hz / $bufferSize samples"
     }
 
-    $passed += $rate
-    Write-Evidence ('V035_RATE_SWEEP_RATE_{0}=PASS' -f $rate)
+    $eq = Read-Host ('InlineEQ EQ OFF/ON or Listen change audible at {0} Hz / {1} samples? Type PASS' -f $rate,$bufferSize)
+
+    if (-not [string]::Equals(
+            $eq.Trim(),
+            'PASS',
+            [System.StringComparison]::OrdinalIgnoreCase)) {
+        Write-Evidence ('V035_RATE_SWEEP_RATE_{0}=FAIL_EQ' -f $rate)
+        throw "Owner EQ confirmation failed at $rate Hz / $bufferSize samples"
+    }
+
+    $passed += ('{0}/{1}' -f $rate,$bufferSize)
+    Write-Evidence ('V035_RATE_SWEEP_POINT_{0}_{1}=PASS' -f $rate,$bufferSize)
 }
 
-Write-Evidence ('V035_RATE_SWEEP_PASSED_RATES=' + (($passed | ForEach-Object { [string]$_ }) -join ','))
+Write-Evidence ('V035_RATE_SWEEP_PASSED_POINTS=' + (($passed | ForEach-Object { [string]$_ }) -join ','))
 Write-Evidence 'V035_RATE_SWEEP=PASS'
 Write-Evidence ('V035_RATE_SWEEP_FINISHED_UTC=' + [DateTime]::UtcNow.ToString('o'))
 
