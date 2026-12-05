@@ -176,3 +176,97 @@ For InlineEQ monitoring, the current recommendation is:
 - do not add true-peak limiting/protection to the monitoring path;
 - if true-peak metering is added later, run it as a side-channel telemetry
   feature whose display may lag without delaying audio.
+
+
+## First offline peaking-filter probe
+
+A standard-library-only reference tool now exists:
+
+~~~text
+tools/Analyze-Decramping-Orfanidis.py
+~~~
+
+It does not build or modify an ASIO proxy.
+
+For each peaking filter it:
+
+- converts RBJ Q to the corresponding analog/log-symmetric octave width;
+- uses geometric-mean bandwidth gain (halfway in dB);
+- evaluates Orfanidis Eq. (21) for prescribed Nyquist gain;
+- uses Eq. (40) for the physical octave bandwidth;
+- uses Eq. (41) for the prewarped octave-bandwidth approximation;
+- evaluates the direct-form coefficients from Eqs. (16-20);
+- checks requested center gain and digital pole stability.
+
+The shelving filters remain explicitly out of scope.
+
+### DT770 10 kHz case
+
+For the source:
+
+~~~text
+PK 10000 Hz -6.0 dB Q 1.7
+~~~
+
+the analog/log-symmetric Q bandwidth is:
+
+~~~text
+target = 0.836862 octaves
+~~~
+
+Measured at the geometric-mean gain level (-3 dB):
+
+| sample rate | current RBJ bandwidth | Orfanidis bandwidth |
+| ---: | ---: | ---: |
+| 44.1 kHz | 0.578756 oct | 0.794155 oct |
+| 48 kHz | 0.614566 oct | 0.803043 oct |
+| 96 kHz | 0.775928 oct | 0.830013 oct |
+| 192 kHz | 0.821219 oct | 0.835223 oct |
+
+The prescribed Orfanidis Nyquist gains for this -6 dB filter are approximately:
+
+~~~text
+44.1 kHz  -0.642733 dB
+48 kHz    -0.514910 dB
+96 kHz    -0.104360 dB
+192 kHz   -0.024781 dB
+~~~
+
+The accepted RBJ peaking design returns to 0 dB at Nyquist.
+
+Probe invariants over all seven DT770 peaking bands and the four rates above:
+
+~~~text
+ORFANIDIS_MAX_CENTER_GAIN_ERROR_DB < 1e-8
+ORFANIDIS_MAX_POLE_MAGNITUDE < 1
+ORFANIDIS_CENTER_GAIN=PASS
+ORFANIDIS_STABILITY=PASS
+ORFANIDIS_PEAK_PROBE=PASS
+~~~
+
+### Interpretation
+
+**Confirmed:** prescribed-Nyquist de-cramping substantially preserves the
+intended 10-kHz bandwidth better at 44.1/48 kHz.
+
+**Confirmed:** at 96/192 kHz the accepted RBJ design is already much closer to
+the analog/log-symmetric target.
+
+**Confirmed:** adopting this design would intentionally change the response of
+an Oratory/Equalizer-APO compatibility preset. It is not a bug fix for
+\`EQUALIZER_APO_RBJ_Q\`.
+
+**Unknown:** the correct product shelf design remains unresolved. Do not ship a
+mode described as fully de-cramped while the high/low shelves still use an
+unreviewed or inconsistent strategy.
+
+## Release recommendation
+
+Do not block release v1 on de-cramping.
+
+Release v1 should preserve exact source-compatible RBJ semantics.
+
+Continue the Orfanidis work as an explicit optional mode after a shelf design
+and preset-mode/schema semantics are specified. The peaking-filter results are
+strong enough to justify the future mode, but not strong enough to silently
+change existing Oratory presets.
