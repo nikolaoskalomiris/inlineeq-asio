@@ -52,13 +52,13 @@ $reviewedLegacyProxyHashes = @(
 )
 
 
-# The setup and generated uninstaller embed the exact v1.0.0 release manifest
+# The setup and generated uninstaller embed the exact v1.0.1 release manifest
 # as a private transaction ledger. This keeps destructive ownership decisions
 # hash-pinned even when the installed manifest is missing or corrupt.
 $payloadLedgerPath = Join-Path $PSScriptRoot 'InlineEqPayloadLedger.json'
 if (-not (Test-Path -LiteralPath $payloadLedgerPath -PathType Leaf))
 {
-    throw "Embedded v1.0.0 payload ledger is missing: $payloadLedgerPath"
+    throw "Embedded v1.0.1 payload ledger is missing: $payloadLedgerPath"
 }
 
 try
@@ -67,17 +67,17 @@ try
 }
 catch
 {
-    throw ('Embedded v1.0.0 payload ledger is invalid JSON: ' + $_.Exception.Message)
+    throw ('Embedded v1.0.1 payload ledger is invalid JSON: ' + $_.Exception.Message)
 }
 
 if ([int]$payloadLedger.schema -ne 1 -or
     [string]$payloadLedger.productName -ne $canonicalName -or
-    [string]$payloadLedger.productVersion -ne '1.0.0' -or
-    [string]$payloadLedger.releaseRuntime.version -ne 'v1.0.0' -or
+    [string]$payloadLedger.productVersion -ne '1.0.1' -or
+    [string]$payloadLedger.releaseRuntime.version -ne 'v1.0.1' -or
     [string]$payloadLedger.releaseRuntime.behaviorBaseline -ne 'v0.39' -or
     [string]$payloadLedger.releaseRuntime.behaviorBaselineCommit -ne '87973f4b975cc03bb9bda67118e4128e04d6c94e')
 {
-    throw 'Embedded payload ledger does not identify the reviewed InlineEQ ASIO v1.0.0 release contract.'
+    throw 'Embedded payload ledger does not identify the reviewed InlineEQ ASIO v1.0.1 release contract.'
 }
 
 $payloadLedgerSha256 = (Get-FileHash -LiteralPath $payloadLedgerPath -Algorithm SHA256).Hash
