@@ -518,7 +518,7 @@ the verified SDK enum used by this build; do not guess from memory.
 | 48 kHz / 512 through Voicemeeter -> InlineEQ -> Alpha | PASS |
 | 48 kHz / 64 through Voicemeeter -> InlineEQ -> Alpha | PASS |
 | InlineEQ Hardware Panel while Voicemeeter/Alpha stream active | CRASH observed twice |
-| Voicemeeter direct -> Alpha ASIO live vendor panel, without InlineEQ | NOT YET TESTED |
+| Voicemeeter direct -> Alpha ASIO live vendor panel, without InlineEQ | CRASH on Cancel |
 | x86 Alpha ASIO | NOT YET TESTED |
 | MI_04 / DFU installation | NOT REQUIRED / NOT TESTED |
 
@@ -551,6 +551,9 @@ unproven.
 - Host ASIO block size and Alpha internal Latency preference are separate.
 - Live Hardware Panel through the active Voicemeeter/InlineEQ graph has crashed
   Voicemeeter twice.
+- Voicemeeter direct -> Alpha ASIO, with InlineEQ removed from the graph, also
+  crashes when the Alpha vendor panel is opened through Voicemeeter and Cancel
+  is pressed.
 - The Windows crash records are 0xc0000005 access violations with unknown
   faulting module and null fault offset.
 - The failing InlineEQ log contains live panel request begin with streamActive=1
@@ -562,6 +565,12 @@ unproven.
   streaming.
 - The live-panel failure is a lifecycle/re-entrancy problem rather than an
   invalid 5.6 ms setting.
+- InlineEQ is not required for the Alpha control-panel crash; the failure
+  reproduces in direct Voicemeeter -> Alpha ASIO operation.
+- Given that a newer Yamaha Steinberg USB ASIO / UR22mkII control panel opens
+  normally in Voicemeeter on the same host, the legacy AlphaAsio.dll control-
+  panel implementation is the stronger component-specific suspect. This does
+  not prove Voicemeeter is uninvolved.
 - Calling the legacy Alpha control panel while an active host graph is allowed
   to reconfigure/reset is the relevant failure boundary.
 
@@ -577,8 +586,6 @@ the faulting module.
 
 ### Unknown
 
-- Whether the crash reproduces when Voicemeeter hosts Alpha ASIO directly with
-  InlineEQ removed from the graph.
 - Which component executes the faulting instruction.
 - Which exact ASIO notification, if any, Alpha emits on panel change/close.
 - Whether live panel operation is safe when the stream is stopped first.
@@ -643,20 +650,24 @@ API documentation review.
 
 Do not repeat the crashing live-panel path until evidence collection is ready.
 
-After a clean reboot, the highest-value discriminator is:
+The direct Voicemeeter -> Alpha discriminator is complete and reproduced the
+crash without InlineEQ.
 
-1. validate steady-state Voicemeeter -> InlineEQ -> Alpha at 48 kHz / 64 without
-   opening the vendor panel;
-2. separately test Voicemeeter -> Alpha ASIO directly, without InlineEQ, then
-   open/change/cancel the Alpha panel;
-3. if direct-host panel operation is stable, instrument InlineEQ's forwarded
-   asioMessage selectors and backend lifecycle around controlPanel();
-4. if direct-host panel operation also crashes, keep the fault scoped to the
-   Alpha/Voicemeeter interaction until stronger evidence exists.
+The next highest-value discriminator is a second ASIO host:
 
-A future defensive InlineEQ design may need to reject or serialize live
-controlPanel() for legacy backends, but do not implement that from hypothesis
-alone.
+1. use a DAW or small controlled ASIO host to open Alpha ASIO directly;
+2. establish normal streaming;
+3. invoke Alpha controlPanel();
+4. first test open -> Cancel without changing anything;
+5. only if stable, test a latency change.
+
+If Alpha also crashes in a second host, the failure becomes strongly driver-
+local. If it is stable elsewhere but crashes in Voicemeeter, keep the boundary
+classified as a Voicemeeter/Alpha compatibility problem rather than assigning
+sole fault without a call stack.
+
+InlineEQ does not currently need a defensive change for this specific crash
+because it is not part of the minimum reproducer.
 
 ## Practical deployment direction
 
