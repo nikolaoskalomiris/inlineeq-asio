@@ -404,8 +404,10 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
     throw 'Installer helper contains an HKCU removal path.'
 }
 
+# nsDialogs is also used by the legitimate install-time shortcut-options page.
+# Reject only the obsolete uninstall user-state choice itself, not the dialog
+# framework used elsewhere by setup.
 if ($nsis.Contains('UninstallRemoveUserState') -or
-    $nsis.Contains('nsDialogs.nsh') -or
     $nsis.Contains('Remove my InlineEQ settings and local state'))
 {
     throw 'Managed InlineEQ current-user state must be removed automatically; the obsolete uninstall checkbox must remain absent.'
