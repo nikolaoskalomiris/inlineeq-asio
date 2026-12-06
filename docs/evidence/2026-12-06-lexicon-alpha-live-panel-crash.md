@@ -225,3 +225,29 @@ Voicemeeter/Alpha until stronger evidence exists.
 
 If it is stable, instrument InlineEQ's forwarded ASIO messages and live backend
 lifecycle around controlPanel() before another proxied test.
+
+## Direct-host discriminator completed
+
+After reboot, the owner removed InlineEQ from the minimum reproducer:
+
+~~~text
+Voicemeeter Potato x64
+  -> A1 = Alpha ASIO directly
+  -> 48 kHz / 64 samples
+  -> open Alpha ASIO control panel through Voicemeeter
+  -> press Cancel
+~~~
+
+Result: Voicemeeter crashed again.
+
+**Confirmed:** InlineEQ is not required for the Alpha vendor-panel crash.
+
+**Strongly supported:** the relevant compatibility boundary is now
+Voicemeeter <-> legacy AlphaAsio.dll control-panel lifecycle. The owner also
+reports that the newer Yamaha Steinberg USB ASIO / UR22mkII vendor panel opens
+normally in Voicemeeter on the same system, which makes the Alpha driver's old
+control-panel implementation the stronger component-specific suspect.
+
+**Unknown:** this still does not prove Voicemeeter is completely uninvolved;
+a second independent ASIO host has not yet been used to determine whether the
+Alpha panel crashes outside Voicemeeter.
