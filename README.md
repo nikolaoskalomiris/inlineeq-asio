@@ -8,11 +8,6 @@ stereo output pair in the existing callback path. The design intentionally
 avoids an extra audio FIFO, worker-audio transport thread, or deliberate block
 of added latency.
 
-**Latest release:** [InlineEQ ASIO v1.0.1](https://github.com/nikolaoskalomiris/inlineeq-asio/releases/tag/v1.0.1)
-
-The current Windows release is unsigned, so Windows may display an
-unknown-publisher or security warning.
-
 ## When to use it
 
 - **ASIO-capable applications:** select **InlineEQ ASIO** directly as the ASIO
