@@ -62,6 +62,8 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 !define MUI_UNICON "${ICON_FILE}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\InlineEqControlPanel.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open InlineEQ Control Panel"
+!define MUI_WELCOMEPAGE_TEXT "Setup installs InlineEQ ASIO ${PRODUCT_VERSION}.$\r$\n$\r$\nBefore continuing, close Voicemeeter, DAWs, media players, and any application currently using ASIO. Existing InlineEQ user settings, including the last applied preset, are preserved during install/upgrade.$\r$\n$\r$\nAfter changing the selected ASIO backend in InlineEQ Control Panel, fully close and restart the ASIO host before streaming."
+!define MUI_FINISHPAGE_TEXT "InlineEQ ASIO ${PRODUCT_VERSION} is installed.$\r$\n$\r$\nExisting InlineEQ user settings and the last applied preset were preserved. If you change the selected ASIO backend, fully close and restart the ASIO host before streaming."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE_DIR}\LICENSE.txt"
@@ -193,6 +195,15 @@ Section "InlineEQ ASIO" SEC_MAIN
     SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     RMDir /r "$TxnDir"
+
+    StrCmp $TransactionExit "30" install_active_asio_blocked install_generic_failure
+
+install_active_asio_blocked:
+    IfSilent +2 0
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO setup detected a registered ASIO driver already loaded by a running application.$\r$\n$\r$\nClose Voicemeeter, DAWs, media players and any other application using ASIO, then run setup again." /SD IDOK
+    Quit
+
+install_generic_failure:
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO installation failed. Machine state was left unchanged or rolled back. See the transaction log path in the installer details." /SD IDOK
     Quit
@@ -273,9 +284,21 @@ uninstall_success:
     RMDir /r "$TxnDir"
     ; The helper has already removed all manifest-owned files and machine
     ; registration. Remove only the generated uninstaller and now-empty owned
-    ; directories; unknown files are deliberately preserved.
+    ; directories; unknown Program Files content is deliberately preserved.
     Delete "$INSTDIR\uninstall.exe"
     RMDir "$INSTDIR\presets"
     RMDir "$INSTDIR"
+
+    ; Remove only InlineEQ-owned current-user state. User-exported/imported
+    ; preset files live at user-selected paths and are not owned by this cleanup.
+    ; Unknown files under %LOCALAPPDATA%\InlineEQ are deliberately preserved.
+    SetShellVarContext current
+    DeleteRegKey HKCU "Software\InlineEQ ASIO"
+    Delete "$LOCALAPPDATA\InlineEQ\CurrentPreset.json"
+    RMDir /r "$LOCALAPPDATA\InlineEQ\Staging"
+    RMDir "$LOCALAPPDATA\InlineEQ"
+    DetailPrint "INLINEEQ_UNINSTALL_MANAGED_USER_STATE=REMOVED"
+    SetShellVarContext all
+
     DetailPrint "PHASE4_UNINSTALL_TRANSACTION=PASS"
 SectionEnd

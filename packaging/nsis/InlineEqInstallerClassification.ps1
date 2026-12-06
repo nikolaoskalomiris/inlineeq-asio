@@ -49,6 +49,196 @@ function Get-AsioMatches {
     return $matches
 }
 
+function Get-ThirdPartyAsioBackends {
+    $backends = @()
+    $lm = Open-LocalMachineBase -View ([Microsoft.Win32.RegistryView]::Registry64)
+
+    try
+    {
+        $asio = $lm.OpenSubKey('SOFTWARE\ASIO', $false)
+        if ($null -eq $asio)
+        {
+            return $backends
+        }
+
+        try
+        {
+            foreach ($name in $asio.GetSubKeyNames())
+            {
+                $key = $asio.OpenSubKey($name, $false)
+                if ($null -eq $key)
+                {
+                    continue
+                }
+
+                try
+                {
+                    $description = [string]$key.GetValue('Description', '')
+                    $clsid = [string]$key.GetValue('CLSID', '')
+                    $isInlineEq =
+                        $name.StartsWith('InlineEQ', [System.StringComparison]::OrdinalIgnoreCase) -or
+                        $description.StartsWith('InlineEQ', [System.StringComparison]::OrdinalIgnoreCase) -or
+                        [string]::Equals($clsid, $targetClsid, [System.StringComparison]::OrdinalIgnoreCase)
+
+                    if ($isInlineEq)
+                    {
+                        continue
+                    }
+
+                    $guid = [Guid]::Empty
+                    if ([string]::IsNullOrWhiteSpace($clsid) -or
+                        -not [Guid]::TryParse($clsid, [ref]$guid))
+                    {
+                        continue
+                    }
+
+                    $backendInproc = $lm.OpenSubKey(('SOFTWARE\Classes\CLSID\' + $clsid + '\InprocServer32'), $false)
+                    if ($null -eq $backendInproc)
+                    {
+                        continue
+                    }
+
+                    try
+                    {
+                        $backendPath = [string]$backendInproc.GetValue('', '')
+                        if ([string]::IsNullOrWhiteSpace($backendPath))
+                        {
+                            continue
+                        }
+
+                        $expandedPath = [Environment]::ExpandEnvironmentVariables($backendPath.Trim('"'))
+                        if (-not [System.IO.Path]::IsPathRooted($expandedPath))
+                        {
+                            continue
+                        }
+
+                        $backends += [pscustomobject]@{
+                            Name = [string]$name
+                            Description = $description
+                            CLSID = $clsid
+                            InprocServer32 = (Normalize-FullPath $expandedPath)
+                        }
+                    }
+                    finally
+                    {
+                        $backendInproc.Dispose()
+                    }
+                }
+                finally
+                {
+                    $key.Dispose()
+                }
+            }
+        }
+        finally
+        {
+            $asio.Dispose()
+        }
+    }
+    finally
+    {
+        $lm.Dispose()
+    }
+
+    return $backends
+}
+
+function Assert-ThirdPartyAsioBackendsNotLoaded {
+    $backends = @(Get-ThirdPartyAsioBackends)
+    if ($backends.Count -eq 0)
+    {
+        Write-InstallerLog 'THIRD_PARTY_ASIO_ACTIVE_MODULE_SCAN=PASS backendCount=0 inaccessibleProcessCount=0'
+        return
+    }
+
+    # Keep these collections as native PowerShell arrays. Windows PowerShell
+    # 5.1 can throw "Argument types do not match" when an array-expression
+    # wraps a Generic.List[object] fetched from a hashtable.
+    $paths = @{}
+    foreach ($backend in $backends)
+    {
+        $key = $backend.InprocServer32.ToUpperInvariant()
+        if (-not $paths.ContainsKey($key))
+        {
+            $paths[$key] = @()
+        }
+        $paths[$key] += $backend
+    }
+
+    $active = @()
+    $inaccessibleProcessCount = 0
+
+    foreach ($process in (Get-Process -ErrorAction SilentlyContinue))
+    {
+        $modules = $null
+        try
+        {
+            $modules = $process.Modules
+        }
+        catch
+        {
+            ++$inaccessibleProcessCount
+            continue
+        }
+
+        foreach ($module in $modules)
+        {
+            $modulePath = ''
+            try
+            {
+                $modulePath = [string]$module.FileName
+            }
+            catch
+            {
+                continue
+            }
+
+            if ([string]::IsNullOrWhiteSpace($modulePath))
+            {
+                continue
+            }
+
+            $normalized = ''
+            try
+            {
+                $normalized = (Normalize-FullPath $modulePath).ToUpperInvariant()
+            }
+            catch
+            {
+                continue
+            }
+
+            if (-not $paths.ContainsKey($normalized))
+            {
+                continue
+            }
+
+            foreach ($backend in $paths[$normalized])
+            {
+                $active += [pscustomobject]@{
+                    ProcessName = [string]$process.ProcessName
+                    ProcessId = [int]$process.Id
+                    BackendName = [string]$backend.Name
+                    BackendDescription = [string]$backend.Description
+                    BackendPath = [string]$backend.InprocServer32
+                }
+            }
+        }
+    }
+
+    if ($active.Count -ne 0)
+    {
+        foreach ($entry in $active)
+        {
+            Write-InstallerLog ("THIRD_PARTY_ASIO_ACTIVE_MODULE process={0} pid={1} backend={2} description={3} path={4}" -f $entry.ProcessName, $entry.ProcessId, $entry.BackendName, $entry.BackendDescription, $entry.BackendPath)
+        }
+
+        $first = $active[0]
+        Throw-InstallerFailure -Code 30 -Message ("A registered ASIO backend is currently loaded by {0} (PID {1}): {2}. Close Voicemeeter, DAWs, media players and any application using ASIO, then run setup again." -f $first.ProcessName, $first.ProcessId, $first.BackendName)
+    }
+
+    Write-InstallerLog ("THIRD_PARTY_ASIO_ACTIVE_MODULE_SCAN=PASS backendCount={0} inaccessibleProcessCount={1}" -f $backends.Count, $inaccessibleProcessCount)
+}
 function Write-BackendDetectionEvidence {
     $lm = Open-LocalMachineBase -View ([Microsoft.Win32.RegistryView]::Registry64)
     $backendCount = 0

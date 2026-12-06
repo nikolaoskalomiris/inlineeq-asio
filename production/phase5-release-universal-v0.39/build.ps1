@@ -119,7 +119,7 @@ try {
         }
 
         if (-not $backendMutexAcquired) {
-            throw 'InlineEQ backend ownership is active. Close Potato/DAW/ASIO hosts before the v1.0.0 build. Leave accepted v0.38 registered unchanged.'
+            throw 'InlineEQ backend ownership is active. Close Potato/DAW/ASIO hosts before the v1.0.1 build. Close every ASIO host before building.'
         }
     }
 }
@@ -133,10 +133,10 @@ finally {
     }
 }
 
-Write-Host 'V100_BUILD_BACKEND_IDLE=PASS' -ForegroundColor Green
+Write-Host 'V101_BUILD_BACKEND_IDLE=PASS' -ForegroundColor Green
 
 $targetDllPath = [System.IO.Path]::GetFullPath(
-    (Join-Path $build 'Release\InlineEqAsioProxyV100.dll'))
+    (Join-Path $build 'Release\InlineEqAsioProxyV101.dll'))
 
 $canonicalClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
 $lm = [Microsoft.Win32.RegistryKey]::OpenBaseKey(
@@ -162,7 +162,7 @@ try {
                         $registeredFull,
                         $targetDllPath,
                         [System.StringComparison]::OrdinalIgnoreCase)) {
-                    throw 'Refusing to rebuild the v1.0.0 successor path while it is registered. Leave accepted v0.38 registered during this build.'
+                    throw 'Refusing to rebuild the v1.0.1 successor path while it is registered. Do not rebuild a registered successor path.'
                 }
             }
         }
@@ -175,7 +175,7 @@ finally {
     $lm.Dispose()
 }
 
-Write-Host 'V100_BUILD_CANONICAL_PATH_ISOLATION=PASS' -ForegroundColor Green
+Write-Host 'V101_BUILD_CANONICAL_PATH_ISOLATION=PASS' -ForegroundColor Green
 
 if (Test-Path -LiteralPath $build) {
     Remove-Item -LiteralPath $build -Recurse -Force
@@ -191,7 +191,7 @@ if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXI
 if ($LASTEXITCODE -ne 0) { throw "CMake build failed with exit code $LASTEXITCODE" }
 
 $release = Join-Path $build 'Release'
-$dll = Join-Path $release 'InlineEqAsioProxyV100.dll'
+$dll = Join-Path $release 'InlineEqAsioProxyV101.dll'
 $control = Join-Path $release 'YamahaInlineEQControl.exe'
 $probe = Join-Path $release 'InlineEqPresetProbe.exe'
 $persistenceProbe = Join-Path $release 'InlineEqPresetPersistenceProbe.exe'
@@ -252,22 +252,22 @@ function Assert-ReleaseBinaryVersion {
     $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
     if ($info.FileMajorPart -ne 1 -or
         $info.FileMinorPart -ne 0 -or
-        $info.FileBuildPart -ne 0 -or
+        $info.FileBuildPart -ne 1 -or
         $info.FilePrivatePart -ne 0 -or
         $info.ProductMajorPart -ne 1 -or
         $info.ProductMinorPart -ne 0 -or
-        $info.ProductBuildPart -ne 0 -or
+        $info.ProductBuildPart -ne 1 -or
         $info.ProductPrivatePart -ne 0) {
-        throw "$Label does not carry Windows file/product version 1.0.0.0: $Path"
+        throw "$Label does not carry Windows file/product version 1.0.1.0: $Path"
     }
 
-    Write-Host ("V100_BINARY_VERSION={0}:file={1}:product={2}" -f $Label, $info.FileVersion, $info.ProductVersion)
+    Write-Host ("V101_BINARY_VERSION={0}:file={1}:product={2}" -f $Label, $info.FileVersion, $info.ProductVersion)
 }
 
 Assert-ReleaseBinaryVersion -Path $dll -Label 'proxy'
 Assert-ReleaseBinaryVersion -Path $controlPanel -Label 'control-panel'
 Assert-ReleaseBinaryVersion -Path $backendPanelLauncher -Label 'backend-panel-launcher'
-Write-Host 'V100_BINARY_VERSION_GATE=PASS' -ForegroundColor Green
+Write-Host 'V101_BINARY_VERSION_GATE=PASS' -ForegroundColor Green
 
 Write-Host ''
 Write-Host 'Running external preset semantic gate...' -ForegroundColor Cyan
@@ -548,7 +548,7 @@ $registerStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllRegis
 $unregisterStart = $proxySourceText.IndexOf('extern "C" HRESULT __stdcall DllUnregisterServer()')
 
 if ($registerStart -lt 0 -or $unregisterStart -le $registerStart) {
-    throw 'v1.0.0 successor registration exports are missing from source.'
+    throw 'v1.0.1 successor registration exports are missing from source.'
 }
 
 $registerBlock = $proxySourceText.Substring(
@@ -558,18 +558,18 @@ $registerBlock = $proxySourceText.Substring(
 $unregisterTail = $proxySourceText.Substring($unregisterStart)
 $nextFunction = $unregisterTail.IndexOf('YamahaA1InlineEQProxy::YamahaA1InlineEQProxy()')
 if ($nextFunction -lt 0) {
-    throw 'v1.0.0 successor unregister source boundary is missing.'
+    throw 'v1.0.1 successor unregister source boundary is missing.'
 }
 $unregisterBlock = $unregisterTail.Substring(0,$nextFunction)
 
 if (-not $registerBlock.Contains('return E_ACCESSDENIED;') -or
     -not $unregisterBlock.Contains('return E_ACCESSDENIED;')) {
-    throw 'v1.0.0 successor registration-disable source gate failed.'
+    throw 'v1.0.1 successor registration-disable source gate failed.'
 }
 
 foreach ($forbiddenBridgeSymbol in @('insideHostCallback_','pendingOutputReady_')) {
     if ($proxySourceText.Contains($forbiddenBridgeSymbol)) {
-        throw "Legacy callback bridge symbol remains in v1.0.0 source: $forbiddenBridgeSymbol"
+        throw "Legacy callback bridge symbol remains in v1.0.1 source: $forbiddenBridgeSymbol"
     }
 }
 
@@ -579,19 +579,19 @@ if ($proxySourceText.Contains('InlineEQ validated runtime requires exactly 96 kH
     $proxySourceText.Contains('normalizeTargetSampleRate') -or
     $proxySourceText.Contains('isTargetSampleRate') -or
     $proxySourceText.Contains('unsupported-target-rate')) {
-    throw 'v1.0.0 runtime still contains a fixed sample-rate whitelist.'
+    throw 'v1.0.1 runtime still contains a fixed sample-rate whitelist.'
 }
 if (-not $proxySourceText.Contains('isUsableSampleRate') -or
     -not $proxySourceText.Contains('backend_->canSampleRate') -or
     -not $proxySourceText.Contains('backend_->setSampleRate')) {
-    throw 'v1.0.0 backend-driven sample-rate capability gate is incomplete.'
+    throw 'v1.0.1 backend-driven sample-rate capability gate is incomplete.'
 }
 Write-Host 'SAMPLE_RATE_RUNTIME_BACKEND_DRIVEN=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('sampleRateGate_.observeSampleRateDidChange') -or
     -not $proxySourceText.Contains('callbackStaleRateBypassedBlocks_') -or
     -not $proxySourceText.Contains('processingTokenStillValid')) {
-    throw 'v1.0.0 stale-rate fail-safe source gate failed.'
+    throw 'v1.0.1 stale-rate fail-safe source gate failed.'
 }
 Write-Host 'SAMPLE_RATE_STALE_BANK_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
@@ -601,35 +601,35 @@ if (-not $proxySourceText.Contains('callback publication telemetry') -or
     -not $proxySourceText.Contains('callbackOutputReadyDeferredCommit_') -or
     -not $proxySourceText.Contains('callbackBackendPreCommitNonzeroBlocks_') -or
     -not $proxySourceText.Contains('callbackShadowPostActiveCommitNonzeroBlocks_')) {
-    throw 'v1.0.0 callback publication diagnostic source gate failed.'
+    throw 'v1.0.1 callback publication diagnostic source gate failed.'
 }
 Write-Host 'CALLBACK_PUBLICATION_DIAGNOSTICS_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText -match 'bufferSize\s*(==|!=|<=|>=|<|>)\s*64') {
-    throw 'v1.0.0 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
+    throw 'v1.0.1 source contains a 64-frame runtime comparison; buffer length must remain runtime-variable.'
 }
 if (-not $proxySourceText.Contains('eqBufferSize_ = bufferSize;')) {
-    throw 'v1.0.0 variable buffer-size preparation assignment is missing.'
+    throw 'v1.0.1 variable buffer-size preparation assignment is missing.'
 }
 Write-Host 'BUFFER_SIZE_RUNTIME_VARIABLE_SOURCE=PASS' -ForegroundColor Green
 
 if ($proxySourceText.Contains('requires ASIOSTInt32LSB') -or
     $proxySourceText -match 'type\s*!=\s*ASIOSTInt32LSB' -or
     $proxySourceText -match 'sizeof\s*\(\s*std::int32_t\s*\)') {
-    throw 'v1.0.0 runtime still contains an Int32LSB-only selected-output transport gate.'
+    throw 'v1.0.1 runtime still contains an Int32LSB-only selected-output transport gate.'
 }
 if (-not $proxySourceText.Contains('InlineEqSampleFormat::describe') -or
     -not $proxySourceText.Contains('InlineEqSampleFormat::decode') -or
     -not $proxySourceText.Contains('InlineEqSampleFormat::encode') -or
     -not $proxySourceText.Contains('outputSampleFormat_.bytesPerSample') -or
     -not $proxySourceText.Contains('shadowBufferBytes_')) {
-    throw 'v1.0.0 PCM sample-format runtime integration gate is incomplete.'
+    throw 'v1.0.1 PCM sample-format runtime integration gate is incomplete.'
 }
 Write-Host 'SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('nativeInt32LittleFastPath') -or
     -not $proxySourceText.Contains('kInt32ToDouble')) {
-    throw 'v1.0.0 inherited Int32LSB realtime fast path is missing.'
+    throw 'v1.0.1 inherited Int32LSB realtime fast path is missing.'
 }
 Write-Host 'SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS' -ForegroundColor Green
 
@@ -640,7 +640,7 @@ $filterDesignSourceText = Get-Content -LiteralPath $filterDesignSource -Raw
 
 if ($proxySourceText.Contains('makeBiquad(') -or
     $headroomSourceText.Contains('designBiquad(')) {
-    throw 'v1.0.0 still contains a duplicated legacy coefficient designer.'
+    throw 'v1.0.1 still contains a duplicated legacy coefficient designer.'
 }
 
 if (-not $proxySourceText.Contains('InlineEqFilterDesign::design') -or
@@ -650,7 +650,7 @@ if (-not $proxySourceText.Contains('InlineEqFilterDesign::design') -or
     -not $filterDesignSourceText.Contains('d8acbd795cc7792161653c4be437439c9a6c7562') -or
     -not $filterDesignSourceText.Contains('alpha =') -or
     -not $filterDesignSourceText.Contains('filter.q')) {
-    throw 'v1.0.0 shared Equalizer APO compatibility-mode source gate is incomplete.'
+    throw 'v1.0.1 shared Equalizer APO compatibility-mode source gate is incomplete.'
 }
 Write-Host 'FILTER_FIDELITY_SHARED_DESIGN_SOURCE=PASS' -ForegroundColor Green
 
@@ -665,13 +665,13 @@ $presetPersistenceSource = Join-Path $PSScriptRoot 'src\PresetPersistence.cpp'
 $presetPersistenceText = Get-Content -LiteralPath $presetPersistenceSource -Raw
 
 if (-not $filterCapacityText.Contains('kMaxFilterCount = 64u')) {
-    throw 'v1.0.0 universal filter capacity is not pinned to 64.'
+    throw 'v1.0.1 universal filter capacity is not pinned to 64.'
 }
 Write-Host 'UNIVERSAL_FILTER_CAPACITY=64' -ForegroundColor Green
 
 if ($proxySourceText.Contains('DT770-Oratory1990.json') -or
     $controlPanelSourceText.Contains('DT770-Oratory1990.json')) {
-    throw 'v1.0.0 still hard-codes DT770 as startup preset.'
+    throw 'v1.0.1 still hard-codes DT770 as startup preset.'
 }
 Write-Host 'UNIVERSAL_STARTUP_DT770_HARDCODE_ABSENT=PASS' -ForegroundColor Green
 
@@ -679,7 +679,7 @@ if (-not $proxySourceText.Contains('InlineEQ-Neutral.json') -or
     -not $proxySourceText.Contains('InlineEqPresetPersistence::loadCurrentPreset') -or
     -not $controlPanelSourceText.Contains('InlineEqPresetPersistence::saveCurrentPreset') -or
     -not $presetPersistenceText.Contains('CurrentPreset.json')) {
-    throw 'v1.0.0 neutral fallback/current-preset persistence source contract is incomplete.'
+    throw 'v1.0.1 neutral fallback/current-preset persistence source contract is incomplete.'
 }
 Write-Host 'UNIVERSAL_NEUTRAL_FALLBACK=PASS' -ForegroundColor Green
 Write-Host 'UNIVERSAL_COMMITTED_PRESET_PERSISTENCE=PASS' -ForegroundColor Green
@@ -688,7 +688,7 @@ if (-not $proxySourceText.Contains('bank.filterCount') -or
     -not $proxySourceText.Contains('prepared.filterCount') -or
     -not $proxySourceText.Contains('filterCount)') -or
     $proxySourceText.Contains('supports exactly 10 filters')) {
-    throw 'v1.0.0 active filter-count realtime contract is incomplete.'
+    throw 'v1.0.1 active filter-count realtime contract is incomplete.'
 }
 Write-Host 'UNIVERSAL_FILTER_STATE_SIGNATURE=PASS' -ForegroundColor Green
 
@@ -696,14 +696,14 @@ if (-not $controlPanelSourceText.Contains('kButtonAddBand') -or
     -not $controlPanelSourceText.Contains('kButtonRemoveBand') -or
     -not $controlPanelSourceText.Contains('presetModel.addFilter') -or
     -not $controlPanelSourceText.Contains('presetModel.removeSelectedFilter')) {
-    throw 'v1.0.0 variable-band editor controls are incomplete.'
+    throw 'v1.0.1 variable-band editor controls are incomplete.'
 }
 Write-Host 'UNIVERSAL_EDITOR_BAND_CONTROLS=PASS' -ForegroundColor Green
 
 if (-not $previewControlText.Contains('kVersion = 2u') -or
     -not $previewControlText.Contains('kMaxFilterCount') -or
     -not $previewControlText.Contains('InlineEQPreviewControl_v2')) {
-    throw 'v1.0.0 preview v2 source contract is incomplete.'
+    throw 'v1.0.1 preview v2 source contract is incomplete.'
 }
 Write-Host 'UNIVERSAL_PREVIEW_PROTOCOL_V2=PASS' -ForegroundColor Green
 
@@ -717,19 +717,19 @@ if (-not $headroomHeaderText.Contains('SteadyStateDigitalMagnitudeResponse') -or
     -not $headroomHeaderText.Contains('kProvidesIntersamplePeakGuarantee = false') -or
     -not $headroomHeaderText.Contains('kRecommendedSafetyMarginDb = 0.3') -or
     -not $headroomHeaderText.Contains('kRecommendedPreampStepDb = 0.1')) {
-    throw 'v1.0.0 headroom claim scope source contract is incomplete.'
+    throw 'v1.0.1 headroom claim scope source contract is incomplete.'
 }
 Write-Host 'HEADROOM_CLAIM_SOURCE_CONTRACT=PASS' -ForegroundColor Green
 
 if (-not $controlPanelSourceText.Contains('Modeled DSP headroom:') -or
     $controlPanelSourceText.Contains('   Headroom: ')) {
-    throw 'v1.0.0 user-visible headroom wording does not match the modeled-DSP claim.'
+    throw 'v1.0.1 user-visible headroom wording does not match the modeled-DSP claim.'
 }
 Write-Host 'HEADROOM_CLAIM_UI_LABEL=PASS' -ForegroundColor Green
 Write-Host 'HEADROOM_CLAIM_CONTRACT=PASS' -ForegroundColor Green
 
-if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV100')) {
-    throw 'v1.0.0 distinct DLL module identity gate failed.'
+if (-not (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src\InlineEqAsioProxy.def') -Raw).Contains('LIBRARY InlineEqAsioProxyV101')) {
+    throw 'v1.0.1 distinct DLL module identity gate failed.'
 }
 
 Write-Host ''
@@ -738,7 +738,7 @@ Write-Host 'CANONICAL_ASIO_IDENTITY_SOURCE=PASS'
 Write-Host 'SUCCESSOR_REGISTRATION_DISABLED=PASS'
 Write-Host 'SUCCESSOR_DISTINCT_DLL_NAME=PASS'
 
-$buildIdentity = Join-Path $release 'InlineEqV100BuildIdentity.txt'
+$buildIdentity = Join-Path $release 'InlineEqV101BuildIdentity.txt'
 $proxyHash = (Get-FileHash -LiteralPath $dll -Algorithm SHA256).Hash
 
 @(

@@ -57,15 +57,35 @@ not part of the stable v0.39 runtime yet.
 The project currently ships as a public **unsigned** x64 installer.
 
 1. Install the ASIO driver for your audio interface.
-2. Install InlineEQ ASIO.
-3. Open **InlineEQ Control Panel**.
-4. Choose the real ASIO backend and click the backend **Apply** button.
-5. In your ASIO host, choose **InlineEQ ASIO** as the output driver.
-6. Load or edit an EQ preset.
-7. Use **Listen** to audition changes and **Apply** to commit them.
+2. **Close Voicemeeter, DAWs and any other application currently using ASIO.**
+   The next-patch installer source actively checks registered 64-bit ASIO driver
+   DLLs and blocks installation if one is already loaded by a running process.
+3. Install InlineEQ ASIO. Setup creates Start Menu and Desktop shortcuts for
+   **InlineEQ Control Panel**.
+4. Open **InlineEQ Control Panel**.
+5. Choose the real ASIO backend and click the backend **Apply** button.
+6. Fully close/restart the ASIO host after changing the backend, then choose
+   **InlineEQ ASIO** as the host's output driver.
+7. Load or edit an EQ preset.
+8. Use **Listen** to audition changes and **Apply** to commit them.
+
+Install/upgrade intentionally preserves existing InlineEQ user state. In
+particular, the last applied preset in
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` is loaded on startup and can
+override the factory Neutral preset. To start clean, choose
+`InlineEQ-Neutral.json` and Apply it, or remove that user-state file while
+all InlineEQ/ASIO hosts are closed.
 
 If no backend has been configured yet, InlineEQ fails closed instead of silently
 choosing a driver.
+
+The next-patch uninstaller removes InlineEQ-owned current-user state
+automatically: `HKCU\Software\InlineEQ ASIO`,
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, and the internal
+`%LOCALAPPDATA%\InlineEQ\Staging` directory. It does **not** recursively
+delete the entire LocalAppData root, so unknown/user-added files there remain
+outside installer ownership. Presets explicitly saved or downloaded to other
+user-selected paths are not removed.
 
 ## Presets
 
@@ -81,7 +101,11 @@ must retain source attribution and compatible licensing.
 
 ## Current release state
 
-The first public release candidate is **InlineEQ ASIO v1.0.0**.
+The current published release is **InlineEQ ASIO v1.0.0**. The
+`installer-ux-v1.0.1` branch is now a genuine **v1.0.1 development
+candidate**: runtime file/product metadata, proxy module identity, release
+manifest, installer/ARP version and embedded ownership ledger all advance
+together to 1.0.1. The published v1.0.0 tag/artifact remain immutable.
 
 The proxy, control panel, backend-panel launcher and setup are now versioned as
 v1.0.0 public binaries. The build-time proxy artifact is
@@ -124,9 +148,10 @@ version metadata on all three shipping runtime binaries, staged the exact
 candidate bytes, embedded that generated manifest as the immutable
 install/uninstall ownership ledger, and built the pinned NSIS 3.13 setup.
 
-The candidate is **built but not yet release-accepted**. Publish/tag exactly the
-source commit above and attach exactly the setup identity above, then install
-that released artifact and complete the bounded clean-install smoke gate.
+The v1.0.0 artifact above was published and installed successfully, and
+canonical registration plus live audio were observed. Post-release use also
+exposed installer UX/cleanup gaps now being addressed on
+`installer-ux-v1.0.1`; the published v1.0.0 tag/artifact remain immutable.
 
 
 ## Building from source
@@ -155,11 +180,12 @@ On first use, the build asks for the local ASIO SDK path unless
 `ASIO_SDK_DIR` is already set. The SDK is never downloaded from an unreviewed
 mirror.
 
-The root build verifies prerequisites and a clean Git checkout, builds the
-v1.0.0 release candidate from the validated v0.39 behavior baseline, runs the
-deterministic production gates, verifies v1.0.0 binary metadata, stages the
-release payload, bootstraps the pinned repo-local NSIS 3.13 toolchain, builds
-the x64 installer, and prints exact output paths, byte counts and SHA256 hashes.
+On the v1.0.1 development branch, the root build verifies prerequisites and a
+clean Git checkout, builds the v1.0.1 candidate from the validated v0.39
+behavior baseline, runs the deterministic production gates, verifies v1.0.1
+binary metadata, stages the release payload, bootstraps the pinned repo-local
+NSIS 3.13 toolchain, builds the x64 installer, and prints exact output paths,
+byte counts and SHA256 hashes.
 
 The build is deliberately non-destructive: it does not register the freshly
 built proxy and does not install the generated setup. If InlineEQ backend

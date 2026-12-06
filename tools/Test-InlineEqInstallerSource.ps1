@@ -116,6 +116,7 @@ if ($errors.Count -ne 0)
 
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
+$activeAsioClassificationSource = Get-Content -LiteralPath (Join-Path $TransactionSupportDirectory 'InlineEqInstallerClassification.ps1') -Raw
 $audit = Get-Content -LiteralPath $RegistrationAudit -Raw
 $build = Get-Content -LiteralPath $BuildScript -Raw
 $bootstrap = Get-Content -LiteralPath $NsisBootstrap -Raw
@@ -150,7 +151,16 @@ $requiredNsis = @(
     'protected transaction directory',
     'NSIS cannot remove its current working directory',
     'SetOutPath "$PROGRAMFILES64"',
-    'no third-party ASIO backend was detected'
+    'no third-party ASIO backend was detected',
+    'DeleteRegKey HKCU "Software\InlineEQ ASIO"',
+    'Delete "$LOCALAPPDATA\InlineEQ\CurrentPreset.json"',
+    'RMDir /r "$LOCALAPPDATA\InlineEQ\Staging"',
+    'RMDir "$LOCALAPPDATA\InlineEQ"',
+    'INLINEEQ_UNINSTALL_MANAGED_USER_STATE=REMOVED',
+    'install_active_asio_blocked:',
+    'setup detected a registered ASIO driver already loaded by a running application',
+    'close Voicemeeter',
+    'restart the ASIO host'
 )
 
 foreach ($needle in $requiredNsis)
@@ -180,7 +190,7 @@ $requiredHelper = @(
     'PHASE4_UNINSTALL_ROLLBACK=PASS',
     'TestFailPoint',
     'AfterPayloadMove',
-    'REPAIR_OWNERSHIP_LEDGER=STAGED_V100',
+    'REPAIR_OWNERSHIP_LEDGER=STAGED_V101',
     'EXISTING_INSTALLED_RELEASE_OWNERSHIP=VERIFIED',
     'INSTALLED_OWNERSHIP_LAYOUT=PASS',
     'INSTALLED_PAYLOAD_DRIFT_COUNT=',
@@ -196,22 +206,37 @@ $requiredHelper = @(
     'REGISTERED_PROXY_FILE_GUARD=ACQUIRED',
     'Assert-RegisteredProxyModuleNotLoaded',
     'REGISTERED_PROXY_MODULE_SCAN=PASS',
+    'Get-ThirdPartyAsioBackends',
+    'Assert-ThirdPartyAsioBackendsNotLoaded',
+    'THIRD_PARTY_ASIO_ACTIVE_MODULE',
+    'A registered ASIO backend is currently loaded by',
     'Get-UninstallMetadataState',
     'Test-InstalledReleaseUninstallMetadata',
     'INSTALLED_RELEASE_REGISTRATION_DRIFT=',
     'Installed release CLSID points outside its owned Program Files proxy path.',
-    'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V100',
+    'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V101',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=PASS',
     'UNINSTALL_MANIFEST_OWNERSHIP_MOVE=MISSING_REPAIRABLE',
     'Program Files registration lacks coherent installer-owned uninstall metadata.',
     'Software\InlineEQ ASIO',
+    'LocalApplicationData',
+    'InlineEQ\CurrentPreset.json',
+    'CurrentPreset = $currentPreset',
     'LICENSE.txt',
     'THIRD_PARTY_NOTICES.txt',
     'Release manifest contains an unreviewed payload path:',
     'recommendationIsSeparateFromSourcePreamp',
     'payloadLedgerSha256',
     'expectedPinnedPayload',
-    'Embedded payload ledger'
+    'Embedded payload ledger',
+    'Get-DesktopShortcutPath',
+    'CommonDesktopDirectory',
+    'Test-ControlPanelShortcutTarget',
+    'Write-DesktopShortcut',
+    'Remove-DesktopShortcut',
+    'FINAL_FAILURE_TYPE=',
+    'FINAL_FAILURE_POSITION=',
+    'FINAL_FAILURE_SCRIPT_STACK='
 )
 
 foreach ($needle in $requiredHelper)
@@ -231,7 +256,7 @@ foreach ($needle in @('ExpectAbsent', 'RegistryView]::Registry64', 'RegistryView
 }
 
 $requiredBuild = @(
-    '0451ea880e5c30c39529b00089a4d8c49b99dba5',
+    '758ad8b3edf820b0874daee91135e353d40ee203',
     'HEAD:tools/Stage-InlineEqRelease.ps1',
     'PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=',
     'PHASE4_RELEASE_STAGE_TOOL_IDENTITY_MODE=TRACKED_GIT_BLOB_PLUS_CLEAN_TREE',
@@ -248,8 +273,8 @@ $requiredBuild = @(
     '140546CB3F046B7817E9D1279103B4D693A657FB904E207480A47CB77BC3DC11',
     'PHASE4_TEXT_LINE_ENDING_VARIANT=',
     'acceptedTextLineEndingAlternates',
-    'PHASE4_V100_SOURCE_COMMIT_MATCH=PASS',
-    'PHASE4_V100_BINARY_VERSION=',
+    'PHASE4_V101_SOURCE_COMMIT_MATCH=PASS',
+    'PHASE4_V101_BINARY_VERSION=',
     'Bootstrap-Nsis.ps1',
     '.tools\nsis\nsis-3.13\makensis.exe',
     'PHASE4_INSTALLER_TOOL_SOURCE='
@@ -365,6 +390,64 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
     throw 'Installer helper contains an HKCU removal path.'
 }
 
+if ($nsis.Contains('UninstallRemoveUserState') -or
+    $nsis.Contains('nsDialogs.nsh') -or
+    $nsis.Contains('Remove my InlineEQ settings and local state'))
+{
+    throw 'Managed InlineEQ current-user state must be removed automatically; the obsolete uninstall checkbox must remain absent.'
+}
+
+if ($nsis -match 'RMDir /r "\$LOCALAPPDATA\\InlineEQ"')
+{
+    throw 'Uninstall must not recursively delete the whole InlineEQ LocalAppData root; unknown/user-added files must remain outside installer ownership.'
+}
+
+if ($nsis -notmatch 'uninstall_success:[\s\S]*?DeleteRegKey HKCU "Software\\InlineEQ ASIO"[\s\S]*?Delete "\$LOCALAPPDATA\\InlineEQ\\CurrentPreset\.json"[\s\S]*?RMDir /r "\$LOCALAPPDATA\\InlineEQ\\Staging"[\s\S]*?RMDir "\$LOCALAPPDATA\\InlineEQ"')
+{
+    throw 'Managed current-user state cleanup must occur only after a successful machine uninstall transaction.'
+}
+
+if ($helper -notmatch 'Write-BackendDetectionEvidence\s+Assert-ThirdPartyAsioBackendsNotLoaded\s+\$manifest = Read-ReleaseManifest')
+{
+    throw 'Install must run the third-party ASIO active-module preflight before staged-payload mutation/classification work.'
+}
+
+# This ban is intentionally scoped to the active-ASIO classifier. Other
+# transaction code may safely use Generic.List for unrelated rollback journals;
+# the PS5.1 defect requires the binder-sensitive collection/array-expression
+# pattern in the active backend matcher itself.
+if ($activeAsioClassificationSource.Contains("New-Object 'System.Collections.Generic.List[object]'") -or
+    $activeAsioClassificationSource.Contains('@($paths[$normalized])'))
+{
+    throw 'Active-ASIO source reintroduced the Windows PowerShell 5.1 Generic.List array-expression binder hazard.'
+}
+
+# Execute the replacement collection pattern in the same Windows PowerShell 5.1
+# process that runs this source gate. This is intentionally synthetic: it
+# proves the hashtable-of-native-arrays enumeration semantics without requiring
+# a live ASIO driver during build.
+$asioGuardRegressionPaths = @{}
+$asioGuardRegressionBackend = [pscustomobject]@{
+    Name = 'Synthetic ASIO'
+    InprocServer32 = 'C:\Synthetic\asio64.dll'
+}
+$asioGuardRegressionKey = $asioGuardRegressionBackend.InprocServer32.ToUpperInvariant()
+$asioGuardRegressionPaths[$asioGuardRegressionKey] = @()
+$asioGuardRegressionPaths[$asioGuardRegressionKey] += $asioGuardRegressionBackend
+
+$asioGuardRegressionMatches = @()
+foreach ($asioGuardRegressionMatch in $asioGuardRegressionPaths[$asioGuardRegressionKey])
+{
+    $asioGuardRegressionMatches += $asioGuardRegressionMatch
+}
+
+if ($asioGuardRegressionMatches.Count -ne 1 -or
+    $asioGuardRegressionMatches[0].Name -ne 'Synthetic ASIO')
+{
+    throw 'Active-ASIO native-array PowerShell 5.1 regression probe failed.'
+}
+
+'PHASE4_THIRD_PARTY_ASIO_PS51_COLLECTION_REGRESSION=PASS'
 'PHASE4_SELFREG_ABSENT=PASS'
 'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
 'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
@@ -377,10 +460,15 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
 'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
 'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
 'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
+'PHASE4_THIRD_PARTY_ASIO_ACTIVE_GUARD_SOURCE=PASS'
+'PHASE4_THIRD_PARTY_ASIO_PS51_COLLECTION_SOURCE=PASS'
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
+'PHASE4_MANAGED_USER_STATE_CLEANUP_SOURCE=PASS'
+'PHASE4_DESKTOP_SHORTCUT_SOURCE=PASS'
+'PHASE4_ASIO_HOST_GUIDANCE_SOURCE=PASS'
 'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
 'PHASE4_FULL_PAYLOAD_PIN_SOURCE=PASS'
-'PHASE4_EMBEDDED_V100_PAYLOAD_LEDGER_SOURCE=PASS'
+'PHASE4_EMBEDDED_V101_PAYLOAD_LEDGER_SOURCE=PASS'
 'PHASE4_TEXT_LINE_ENDING_PIN_SOURCE=PASS'
 'PHASE4_REPRODUCIBLE_MANIFEST_POLICY_SOURCE=PASS'
 'PHASE4_NSIS_BOOTSTRAP_PIN_SOURCE=PASS'

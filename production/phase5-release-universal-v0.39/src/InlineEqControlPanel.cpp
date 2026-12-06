@@ -5312,10 +5312,86 @@ void refreshPresetFiles(App& app)
                 currentPresetPath,
                 false))
         {
+            // CurrentPreset.json is a durable copy, so its source path no longer
+            // identifies the packaged preset that produced it. Reflect a
+            // packaged preset in the combo only when its canonical serialized
+            // semantics exactly match the durable current preset. This avoids
+            // both the blank selector for an unchanged packaged preset and a
+            // false name/path match for an edited or external preset.
+            int currentSelection = -1;
+            std::string currentSerialized;
+            std::string serializationError;
+
+            if (InlineEqPreset::serializePresetJson(
+                    currentPreset,
+                    currentSerialized,
+                    serializationError))
+            {
+                for (std::size_t i = 0;
+                     i < app.presetFiles.size();
+                     ++i)
+                {
+                    InlineEqPreset::PresetDefinition packagedPreset;
+                    std::string packagedError;
+
+                    if (!InlineEqPreset::loadPresetFile(
+                            app.presetFiles[i].path,
+                            packagedPreset,
+                            packagedError))
+                    {
+                        continue;
+                    }
+
+                    std::string packagedSerialized;
+                    if (!InlineEqPreset::serializePresetJson(
+                            packagedPreset,
+                            packagedSerialized,
+                            packagedError) ||
+                        packagedSerialized != currentSerialized)
+                    {
+                        continue;
+                    }
+
+                    const int itemCount =
+                        static_cast<int>(
+                            SendMessageW(
+                                app.presetCombo,
+                                CB_GETCOUNT,
+                                0,
+                                0));
+
+                    for (int item = 0;
+                         item < itemCount;
+                         ++item)
+                    {
+                        const LRESULT dataIndex =
+                            SendMessageW(
+                                app.presetCombo,
+                                CB_GETITEMDATA,
+                                static_cast<WPARAM>(
+                                    item),
+                                0);
+
+                        if (dataIndex != CB_ERR &&
+                            static_cast<std::size_t>(
+                                dataIndex) == i)
+                        {
+                            currentSelection = item;
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+            }
+
             SendMessageW(
                 app.presetCombo,
                 CB_SETCURSEL,
-                static_cast<WPARAM>(-1),
+                currentSelection >= 0
+                    ? static_cast<WPARAM>(
+                          currentSelection)
+                    : static_cast<WPARAM>(-1),
                 0);
         }
     }

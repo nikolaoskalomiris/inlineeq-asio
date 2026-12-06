@@ -22,12 +22,12 @@ function Invoke-UninstallTransaction {
     Assert-InstallerExecutablesClosed -Root $installRoot
 
     $installedVersion = Get-InstalledVersion -Root $installRoot
-    # The generated uninstaller embeds the exact v1.0.0 payload ledger that its
+    # The generated uninstaller embeds the exact v1.0.1 payload ledger that its
     # setup packaged. Use that immutable ledger for destructive ownership
     # decisions so a missing/corrupt installed manifest cannot prevent
     # uninstall. Unknown paths are never moved or deleted.
     Write-InstallerLog ('UNINSTALL_PRODUCT_VERSION=' + $installedVersion)
-    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V100'
+    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V101'
     Assert-InstalledUninstallerIdentity -Root $installRoot
 
     $tombstone = $installRoot + '.__uninstall'
@@ -39,7 +39,9 @@ function Invoke-UninstallTransaction {
     $userStateBefore = Get-UserStateFingerprint
     $registrySnapshots = Get-RegistrySnapshots
     $shortcutPath = Get-ShortcutPath
+    $desktopShortcutPath = Get-DesktopShortcutPath
     $shortcutExistedBefore = Test-Path -LiteralPath $shortcutPath -PathType Leaf
+    $desktopShortcutExistedBefore = Test-Path -LiteralPath $desktopShortcutPath -PathType Leaf
     $moved = New-Object 'System.Collections.Generic.List[object]'
     $machineMutationStarted = $false
 
@@ -92,7 +94,7 @@ function Invoke-UninstallTransaction {
 
         if ((Get-UserStateFingerprint) -ne $userStateBefore)
         {
-            Throw-InstallerFailure -Code 80 -Message 'HKCU InlineEQ user state changed during uninstall transaction.'
+            Throw-InstallerFailure -Code 80 -Message 'InlineEQ user state changed during uninstall transaction.'
         }
 
         # Machine state is now clean and user state is preserved. Tombstone
@@ -140,14 +142,21 @@ function Invoke-UninstallTransaction {
             }
 
             Remove-ControlPanelShortcut
-            if ($shortcutExistedBefore -and (Test-Path -LiteralPath $installRoot -PathType Container))
+            if (Test-Path -LiteralPath $installRoot -PathType Container)
             {
-                Write-ControlPanelShortcut -Root $installRoot
+                if ($shortcutExistedBefore)
+                {
+                    Write-StartMenuShortcut -Root $installRoot
+                }
+                if ($desktopShortcutExistedBefore)
+                {
+                    Write-DesktopShortcut -Root $installRoot
+                }
             }
 
             if ((Get-UserStateFingerprint) -ne $userStateBefore)
             {
-                throw 'HKCU InlineEQ user state changed during uninstall rollback.'
+                throw 'InlineEQ user state changed during uninstall rollback.'
             }
 
             Write-InstallerLog 'PHASE4_UNINSTALL_ROLLBACK=PASS'

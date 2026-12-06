@@ -15571,3 +15571,167 @@ truthful.
 commit `43d8a9c690e750cb6df39a804ffded7a4a036b1e` with the exact frozen setup,
 then install that released artifact and run the bounded clean-install smoke
 gate. Do not perform another local rebuild for the smoke test.
+
+
+### Post-release v1.0.0 owner use exposed installer UX gaps
+
+The owner installed the exact frozen v1.0.0 setup, and canonical registration
+passed:
+
+~~~text
+Registry64 ASIO_INLINEEQ_MATCH_COUNT=1
+INPROC_SERVER32=C:\Program Files\InlineEQ ASIO\InlineEqAsioProxy.dll
+Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
+STALE_REGISTRATION_COUNT=0
+INLINEEQ_REGISTRATION_AUDIT=PASS
+~~~
+
+During livestream preparation, the control panel initially reopened with a
+persisted DT770 preset. The owner closed Voicemeeter and removed
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`; the clean startup path then
+returned to Neutral and working live audio was obtained. A later successful
+DT770 Apply recreated `CurrentPreset.json`, confirming it is internal durable
+runtime state rather than a user preset library.
+
+After the livestream the Hardware Panel symptom was bounded. Voicemeeter had
+already opened **Yamaha Steinberg USB ASIO** directly as A1. v1.0.0 setup did
+not detect that third-party ASIO backend was active and completed installation.
+Opening InlineEQ Control Panel and invoking Hardware Panel then produced the
+vendor-init error:
+
+~~~text
+The selected ASIO backend could not initialize for its hardware panel.
+Device could not be opened.
+~~~
+
+Applying/reopening InlineEQ while Voicemeeter retained Yamaha produced the same
+failure. Closing Voicemeeter released the Yamaha backend and the InlineEQ
+Hardware Panel then opened. This is **Confirmed** as an installer-preflight
+gap on the owner configuration; it is no longer treated as an unexplained
+Hardware Panel implementation defect.
+
+Revo inspection after uninstall also found app-owned state left behind:
+
+~~~text
+HKCU\Software\InlineEQ ASIO
+  BackendCLSID
+  BackendName
+
+%LOCALAPPDATA%\InlineEQ\CurrentPreset.json
+%LOCALAPPDATA%\InlineEQ\Staging\
+~~~
+
+The next-patch ownership model therefore removes those app-managed items
+automatically after successful machine uninstall. It does not recursively
+delete the entire InlineEQ LocalAppData root, so unknown/user-created files
+remain outside installer ownership.
+
+Revo additionally surfaced Windows-maintained
+`AppCompatFlags\Compatibility Assistant\Store` and
+`Software\Microsoft\Windows\CurrentVersion\UFH\SHC` entries referring to
+InlineEQ paths/shortcuts. These are treated as OS execution/shortcut history,
+not InlineEQ-owned product state, and are deliberately not scrubbed.
+
+The dedicated `installer-ux-v1.0.1` branch now carries: active third-party
+ASIO module preflight, explicit host-close/restart guidance, transactional
+Desktop shortcut ownership, automatic managed user-state cleanup, and a source
+gate that forbids broad recursive deletion of unknown LocalAppData content.
+
+**Current frontier:** Windows PowerShell 5.1/NSIS parser/build validation, then
+the bounded active-Yamaha rejection and uninstall-cleanup matrix before version
+promotion/merge.
+
+
+### v1.0.1 source contract is coherent; Windows validation pending
+
+The installer UX branch has now been promoted from a modified v1.0.0 source
+tree to a genuine v1.0.1 candidate.
+
+Current source contract:
+
+~~~text
+product/runtime version 1.0.1
+CMake project version 1.0.1
+proxy artifact InlineEqAsioProxyV101.dll
+proxy DEF LIBRARY InlineEqAsioProxyV101
+proxy/control-panel/backend-launcher Windows version 1.0.1.0
+root candidate gate INLINEEQ_V101_CANDIDATE_BUILD=PASS
+stage gate RELEASE_STAGE_V101_BINARY_VERSION_GATE=PASS
+installer source gate PHASE4_V101_SOURCE_COMMIT_MATCH=PASS
+repair ledger STAGED_V101
+uninstall ledger EMBEDDED_V101
+stage-tool blob 758ad8b3edf820b0874daee91135e353d40ee203
+~~~
+
+The active packaging/runtime source sweep passed 58/58 static checks and found
+no stale V100 artifact name or 1.0.0 release contract in the active build,
+staging, payload or transaction modules.
+
+The new installer source also:
+
+- enumerates registered 64-bit third-party ASIO backends and scans running
+  process modules before install mutation;
+- returns exit 30 when a registered backend DLL is already loaded and NSIS shows
+  a direct close-ASIO-host message;
+- creates/removes the all-users Desktop shortcut transactionally;
+- automatically deletes app-owned HKCU backend configuration,
+  `CurrentPreset.json` and internal `Staging` after successful uninstall;
+- deliberately preserves unknown files under the InlineEQ LocalAppData root
+  and Windows-owned AppCompat/PCA + UFH/SHC history.
+
+**Evidence boundary:** this is source/static review only. The exact v1.0.1
+binaries/setup hashes are unknown until the owner Windows build. The current
+single frontier is that build, followed by the active-Voicemeeter/Yamaha
+rejection and real v1.0.0 -> v1.0.1 upgrade/uninstall matrix.
+
+
+### v1.0.1 owner build passed; exact artifact frozen
+
+The owner completed the first Windows build of the genuine v1.0.1 successor
+from exact clean source commit:
+
+~~~text
+7b02f6b311f27df4c95c157d7c580541d37d30fe
+~~~
+
+PowerShell 5.1 parser gates, deterministic runtime probes, binary-version gates,
+release staging, embedded-ledger/source gates and pinned NSIS 3.13 packaging
+all passed. The root build explicitly proved that it did not alter existing
+registration or installation state.
+
+Frozen identities:
+
+~~~text
+InlineEqAsioProxyV101.dll
+bytes 274944
+SHA256 A7CC0A73A9C30A318AE2E21B409315E87B9B6D84237D2B574970A4E33A6DBE3B
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 188BFF2463D0C75506DBDAAEA41AFDCE9B3ED18454BB3CB8449116B7A5191B2B
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 C0CB4DB8C90F5C2C628B9B30C2C169A629E3326E937073BB60411276351CA890
+
+InlineEqReleaseManifest.json
+SHA256 01734E323FDAC801453AA1D2A5FD7CD6087D9AA38358DF281E1A966193026DE0
+
+InlineEQ-ASIO-Setup-1.0.1-x64.exe
+bytes 523846
+SHA256 B81309EAE293D84B317BCCDE907285977BE097B62EF1934103F7A076C7877D56
+~~~
+
+Evidence:
+`docs/evidence/2026-12-06-v101-owner-build.md`.
+
+**Evidence boundary:** build acceptance is PASS, lifecycle acceptance is not.
+The currently installed public v1.0.0 remains the intentional pre-test
+baseline. Do not rebuild the v1.0.1 setup unless source changes become
+necessary.
+
+**Current single frontier:** start Voicemeeter with Yamaha Steinberg USB ASIO
+already active and run the exact frozen v1.0.1 setup. Verify exit 30 / explicit
+guidance and exact non-mutation of v1.0.0 files, ARP, registration and user
+state. Then close Voicemeeter and use the exact same setup for the first real
+v1.0.0 -> v1.0.1 upgrade row.

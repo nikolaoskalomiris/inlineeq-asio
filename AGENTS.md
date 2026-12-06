@@ -114,6 +114,23 @@ installed, and the bounded clean-install smoke gate passes. Never substitute a
 different rebuild merely because the semantic version is the same.
 
 
+Active feature-branch successor:
+
+~~~text
+branch installer-ux-v1.0.1
+product/runtime version 1.0.1
+proxy build artifact InlineEqAsioProxyV101.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.1.0
+behavior baseline v0.39
+candidate binary/setup hashes PENDING OWNER WINDOWS BUILD
+~~~
+
+The v1.0.1 source advances installer preflight/cleanup/shortcut behavior and
+public binary metadata together. Do not publish or merge it until the Windows
+PowerShell 5.1 build and bounded upgrade/install/uninstall matrix pass.
+
+
 ## Branch policy
 
 The long-term public contract is:
@@ -182,14 +199,28 @@ architecture and requires a separate design/evidence path.
 
 ## User-state rules
 
-Normal install/repair/upgrade/uninstall preserve:
+Install/repair/upgrade preserve InlineEQ current-user state so an existing
+backend selection and last applied preset survive an in-place update.
+
+A successful uninstall removes application-owned current-user state:
 
 - `HKCU\Software\InlineEQ ASIO`;
 - `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`;
-- user-created presets outside Program Files.
+- the internal `%LOCALAPPDATA%\InlineEQ\Staging` directory.
 
-The deliberately pristine first-install acceptance test is an exception: it
-backs up and temporarily removes InlineEQ user state first.
+Do not recursively delete the entire `%LOCALAPPDATA%\InlineEQ` root: unknown
+or user-added files there are outside installer ownership. Presets explicitly
+saved/imported/downloaded to user-selected paths are also outside installer
+ownership and must survive uninstall.
+
+Windows-maintained history such as Program Compatibility Assistant
+`AppCompatFlags\Compatibility Assistant\Store` and
+`Software\Microsoft\Windows\CurrentVersion\UFH\SHC` is not InlineEQ
+product state. Do not scrub those OS-owned history/cache locations merely to
+make third-party residue scanners show zero.
+
+The deliberately pristine first-install acceptance test removes InlineEQ-owned
+state before installation and proves the expected neutral startup boundary.
 
 ## Preset rules
 
@@ -277,15 +308,18 @@ The current high-level sequence is:
    runtime gates, `V100_BINARY_VERSION_GATE=PASS`, staging/installer gates,
    pinned NSIS 3.13 and `INLINEEQ_ROOT_BUILD=PASS`; exact candidate identities
    are frozen in `docs/evidence/2026-12-05-v100-clean-build.md`;
-4. **Active:** create GitHub Release/tag `v1.0.0` targeting exact source commit
-   `43d8a9c690e750cb6df39a804ffded7a4a036b1e`, attach the exact frozen setup,
-   then install that released artifact and perform the bounded clean-install
-   smoke gate;
-5. **Source prototype complete / owner validation pending:** validate the
+4. **Complete:** GitHub Release/tag `v1.0.0` was published from the exact
+   frozen source/artifact; canonical registration and live owner audio passed.
+   Post-release use then exposed the active-third-party-ASIO install gap and
+   app-owned user-state uninstall residue;
+5. **Active:** validate draft PR #2 / `installer-ux-v1.0.1`: Windows
+   PowerShell 5.1 parser/root build, Voicemeeter+Yamaha active-install rejection,
+   v1.0.0 -> v1.0.1 upgrade, Desktop shortcut lifecycle, and automatic
+   HKCU/CurrentPreset/Staging cleanup. Freeze hashes only after those rows pass;
+6. **Source prototype complete / owner validation pending:** validate the
    isolated OPRA JSONL catalog/import tool under Windows PowerShell 5.1 before
-   native UI wiring;
-6. later prototype/document the optional Voicemeeter-free ordinary-Windows-
-   audio path without removing direct-ASIO or Voicemeeter support.
+   native UI wiring, then continue the optional Voicemeeter-free ordinary-
+   Windows-audio path without removing direct-ASIO or Voicemeeter support.
 
 The v1.0.0 installer embeds the exact generated release manifest as a private
 transaction ownership ledger. Therefore missing/corrupt installed-manifest
@@ -311,3 +345,30 @@ When a test fails:
 - do not broaden the test until that gate closes.
 
 Do not claim work is accepted merely because source compiles.
+
+
+## Post-v1.0.0 installer UX findings
+
+The published v1.0.0 artifact remains immutable. Owner post-release use exposed
+three installer UX/ownership requirements for the next patch revision:
+
+- setup must actively fail closed when a registered 64-bit third-party ASIO
+  backend DLL is already loaded by a running process, with guidance to close
+  Voicemeeter/DAWs/media players/other ASIO hosts before retrying;
+- successful uninstall must automatically remove InlineEQ-owned current-user
+  backend configuration, `CurrentPreset.json`, and internal `Staging`
+  state while preserving unknown/user-created preset files;
+- setup must create an all-users Desktop shortcut in addition to the Start Menu
+  shortcut, with both shortcuts participating in transaction rollback.
+
+The first v1.0.0 post-install registration audit passed. A prior
+`CurrentPreset.json` surviving uninstall/reinstall was the reason the control
+panel reopened with DT770 rather than Neutral. The owner later established the
+Hardware Panel symptom's causal boundary: Voicemeeter had already loaded Yamaha
+Steinberg USB ASIO directly, so the Yamaha driver rejected a second hardware
+panel/backend initialization until Voicemeeter was closed. Treat this as an
+installer preflight defect, not as evidence of a broken InlineEQ hardware-panel
+implementation.
+
+Do not classify Windows PCA/AppCompat or UFH/SHC execution/shortcut history as
+InlineEQ-owned uninstall residue.
