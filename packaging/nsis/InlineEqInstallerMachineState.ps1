@@ -311,6 +311,32 @@ function Remove-ControlPanelShortcut {
     Remove-DesktopShortcut
 }
 
+function Set-ControlPanelShortcutState {
+    param(
+        [Parameter(Mandatory=$true)][string]$Root,
+        [Parameter(Mandatory=$true)][ValidateRange(0, 1)][int]$CreateStartMenuShortcut,
+        [Parameter(Mandatory=$true)][ValidateRange(0, 1)][int]$CreateDesktopShortcut
+    )
+
+    if ($CreateStartMenuShortcut -eq 1)
+    {
+        Write-StartMenuShortcut -Root $Root
+    }
+    else
+    {
+        Remove-StartMenuShortcut
+    }
+
+    if ($CreateDesktopShortcut -eq 1)
+    {
+        Write-DesktopShortcut -Root $Root
+    }
+    else
+    {
+        Remove-DesktopShortcut
+    }
+}
+
 function Invoke-CanonicalRegistrationAudit {
     param(
         [string]$ExpectedDll = '',
