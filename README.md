@@ -58,6 +58,8 @@ The project currently ships as a public **unsigned** x64 installer.
 
 1. Install the ASIO driver for your audio interface.
 2. **Close Voicemeeter, DAWs and any other application currently using ASIO.**
+   The next-patch installer source actively checks registered 64-bit ASIO driver
+   DLLs and blocks installation if one is already loaded by a running process.
 3. Install InlineEQ ASIO. Setup creates Start Menu and Desktop shortcuts for
    **InlineEQ Control Panel**.
 4. Open **InlineEQ Control Panel**.
@@ -77,10 +79,13 @@ all InlineEQ/ASIO hosts are closed.
 If no backend has been configured yet, InlineEQ fails closed instead of silently
 choosing a driver.
 
-On uninstall, the normal/default choice preserves the current user's InlineEQ
-settings for reinstall. The next installer revision adds an explicit checkbox
-to remove `HKCU\Software\InlineEQ ASIO` and
-`%LOCALAPPDATA%\InlineEQ` as part of a user-requested clean uninstall.
+The next-patch uninstaller removes InlineEQ-owned current-user state
+automatically: `HKCU\Software\InlineEQ ASIO`,
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, and the internal
+`%LOCALAPPDATA%\InlineEQ\Staging` directory. It does **not** recursively
+delete the entire LocalAppData root, so unknown/user-added files there remain
+outside installer ownership. Presets explicitly saved or downloaded to other
+user-selected paths are not removed.
 
 ## Presets
 
@@ -141,9 +146,10 @@ version metadata on all three shipping runtime binaries, staged the exact
 candidate bytes, embedded that generated manifest as the immutable
 install/uninstall ownership ledger, and built the pinned NSIS 3.13 setup.
 
-The candidate is **built but not yet release-accepted**. Publish/tag exactly the
-source commit above and attach exactly the setup identity above, then install
-that released artifact and complete the bounded clean-install smoke gate.
+The v1.0.0 artifact above was published and installed successfully, and
+canonical registration plus live audio were observed. Post-release use also
+exposed installer UX/cleanup gaps now being addressed on
+`installer-ux-v1.0.1`; the published v1.0.0 tag/artifact remain immutable.
 
 
 ## Building from source
