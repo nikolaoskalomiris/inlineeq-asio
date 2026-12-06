@@ -503,8 +503,10 @@ Therefore do not classify the Alpha as unable to stream at 48 kHz / 64 merely
 because the live control panel crashes.
 
 Several teardown sequences later record stop rc=-997 followed by successful
-disposeBuffers. Preserve the numeric result until its exact meaning is tied to
-the verified SDK enum used by this build; do not guess from memory.
+disposeBuffers. Standard ASIO error enumeration assigns -997 to
+ASE_InvalidMode (hardware in a bad mode or used in a bad mode). This is
+consistent with teardown/reconfiguration timing but does not identify which
+component caused the bad lifecycle state.
 
 ## Current test matrix
 
