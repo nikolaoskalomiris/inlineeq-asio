@@ -15683,3 +15683,55 @@ The new installer source also:
 binaries/setup hashes are unknown until the owner Windows build. The current
 single frontier is that build, followed by the active-Voicemeeter/Yamaha
 rejection and real v1.0.0 -> v1.0.1 upgrade/uninstall matrix.
+
+
+### v1.0.1 owner build passed; exact artifact frozen
+
+The owner completed the first Windows build of the genuine v1.0.1 successor
+from exact clean source commit:
+
+~~~text
+7b02f6b311f27df4c95c157d7c580541d37d30fe
+~~~
+
+PowerShell 5.1 parser gates, deterministic runtime probes, binary-version gates,
+release staging, embedded-ledger/source gates and pinned NSIS 3.13 packaging
+all passed. The root build explicitly proved that it did not alter existing
+registration or installation state.
+
+Frozen identities:
+
+~~~text
+InlineEqAsioProxyV101.dll
+bytes 274944
+SHA256 A7CC0A73A9C30A318AE2E21B409315E87B9B6D84237D2B574970A4E33A6DBE3B
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 188BFF2463D0C75506DBDAAEA41AFDCE9B3ED18454BB3CB8449116B7A5191B2B
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 C0CB4DB8C90F5C2C628B9B30C2C169A629E3326E937073BB60411276351CA890
+
+InlineEqReleaseManifest.json
+SHA256 01734E323FDAC801453AA1D2A5FD7CD6087D9AA38358DF281E1A966193026DE0
+
+InlineEQ-ASIO-Setup-1.0.1-x64.exe
+bytes 523846
+SHA256 B81309EAE293D84B317BCCDE907285977BE097B62EF1934103F7A076C7877D56
+~~~
+
+Evidence:
+`docs/evidence/2026-12-06-v101-owner-build.md`.
+
+**Evidence boundary:** build acceptance is PASS, lifecycle acceptance is not.
+The currently installed public v1.0.0 remains the intentional pre-test
+baseline. Do not rebuild the v1.0.1 setup unless source changes become
+necessary.
+
+**Current single frontier:** start Voicemeeter with Yamaha Steinberg USB ASIO
+already active and run the exact frozen v1.0.1 setup. Verify exit 30 / explicit
+guidance and exact non-mutation of v1.0.0 files, ARP, registration and user
+state. Then close Voicemeeter and use the exact same setup for the first real
+v1.0.0 -> v1.0.1 upgrade row.
