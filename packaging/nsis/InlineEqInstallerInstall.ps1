@@ -159,7 +159,9 @@ function Invoke-InstallTransaction {
 
         Write-CanonicalMachineState -Root $installRoot -ProductVersion $Version -PublisherName $Publisher
         Invoke-TestFailurePoint -Point 'AfterRegistry'
-        Write-ControlPanelShortcut -Root $installRoot
+
+        Write-InstallerLog ('SHORTCUT_SELECTION startMenu=' + $CreateStartMenuShortcut + ' desktop=' + $CreateDesktopShortcut)
+        Set-ControlPanelShortcutState -Root $installRoot -CreateStartMenuShortcut $CreateStartMenuShortcut -CreateDesktopShortcut $CreateDesktopShortcut
         Invoke-TestFailurePoint -Point 'AfterShortcut'
 
         $liveManifest = Read-ReleaseManifest -Root $installRoot
