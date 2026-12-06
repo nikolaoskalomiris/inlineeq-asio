@@ -1869,8 +1869,9 @@ check. Do not rebuild between publication and smoke validation.
 
 ### Post-v1.0.0 installer UX patch
 
-Status: **Source implementation in progress on `installer-ux-v1.0.1`; Windows
-validation pending.**
+Status: **v1.0.1 source identity and installer behavior are staged on
+`installer-ux-v1.0.1`; 58/58 static coherence checks passed; Windows
+PowerShell 5.1 build/lifecycle validation pending.**
 
 Owner post-release use established two concrete v1.0.0 installer gaps despite
 canonical registration and working live audio:
@@ -1905,3 +1906,31 @@ Required patch acceptance:
 7. owner Windows PowerShell 5.1/NSIS build, active-Yamaha/Voicemeeter install
    rejection, idle install, automatic managed-state uninstall cleanup, shortcut
    lifecycle, and v1.0.0 repair/upgrade tests pass before merge/release.
+
+
+### v1.0.1 source identity staged
+
+The next-patch branch now advances the public version coherently instead of
+building a second, different 1.0.0 artifact:
+
+~~~text
+product/runtime version 1.0.1
+proxy build artifact InlineEqAsioProxyV101.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.1.0
+installer/ARP version 1.0.1
+releaseRuntime.version v1.0.1
+stage-tool Git blob 758ad8b3edf820b0874daee91135e353d40ee203
+behavior baseline v0.39
+~~~
+
+A branch-head static audit passed 58/58 checks covering root/CMake/runtime
+version identity, V101 proxy naming, binary-version gates, stage manifest,
+installer source-commit binding, embedded payload ledger, active third-party
+ASIO preflight, explicit NSIS rejection messaging, automatic managed
+current-user cleanup, Desktop shortcut ownership and absence of stale V100 /
+1.0.0 active contracts.
+
+**Next gate:** owner Windows root build from the exact branch head after all
+ASIO hosts are closed. Do not publish/freeze hashes until the subsequent
+active-Yamaha rejection and v1.0.0 -> v1.0.1 lifecycle rows pass.
