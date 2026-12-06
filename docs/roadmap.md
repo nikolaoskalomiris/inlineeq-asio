@@ -1872,23 +1872,36 @@ check. Do not rebuild between publication and smoke validation.
 Status: **Source implementation in progress on `installer-ux-v1.0.1`; Windows
 validation pending.**
 
-Owner livestream preparation exposed ambiguity in the public install/uninstall
-experience even though canonical registration and live audio passed.
+Owner post-release use established two concrete v1.0.0 installer gaps despite
+canonical registration and working live audio:
+
+- setup allowed installation while Voicemeeter already had Yamaha Steinberg USB
+  ASIO loaded directly; the subsequent InlineEQ Hardware Panel/backend
+  initialization was rejected by the vendor driver until Voicemeeter was
+  closed;
+- uninstall removed machine-owned InlineEQ state but left the app-owned
+  `HKCU\Software\InlineEQ ASIO`, `CurrentPreset.json`, and internal
+  `Staging` state.
 
 Required patch acceptance:
 
-1. setup text explicitly instructs users to close Voicemeeter/DAWs/ASIO hosts
-   before installation and restart the ASIO host after backend changes;
-2. Start Menu and all-users Desktop shortcuts are created transactionally and
+1. before install mutation, enumerate registered 64-bit third-party ASIO
+   backends, resolve their `InprocServer32` DLLs, scan running process modules,
+   and fail closed with exit 30 if a registered backend DLL is already loaded;
+2. setup text also explicitly instructs users to close
+   Voicemeeter/DAWs/media players/other ASIO hosts and restart the host after
+   backend changes;
+3. Start Menu and all-users Desktop shortcuts are created transactionally and
    removed/restored correctly by uninstall/rollback;
-3. default and silent uninstall preserve user state;
-4. interactive uninstall exposes an unchecked opt-in checkbox that removes only
-   the current user's `HKCU\Software\InlineEQ ASIO` and
-   `%LOCALAPPDATA%\InlineEQ` after the machine uninstall transaction succeeds;
-5. the source gate proves the purge cannot run on install failure or blocked
-   uninstall;
-6. owner Windows PowerShell 5.1/NSIS build and bounded install/uninstall tests
-   pass before merge/release.
-
-The Hardware Panel issue observed while Voicemeeter was active is a separate
-runtime/control-path investigation and is not yet attributed to the installer.
+4. successful uninstall automatically removes the app-owned current user's
+   `HKCU\Software\InlineEQ ASIO`,
+   `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, and internal
+   `%LOCALAPPDATA%\InlineEQ\Staging`;
+5. uninstall must not recursively remove the entire InlineEQ LocalAppData root:
+   unknown/user-added files and presets saved to user-selected locations remain
+   outside installer ownership;
+6. Windows-managed PCA/AppCompat and UFH/SHC execution/shortcut history is not
+   product-owned state and must not be scrubbed by InlineEQ;
+7. owner Windows PowerShell 5.1/NSIS build, active-Yamaha/Voicemeeter install
+   rejection, idle install, automatic managed-state uninstall cleanup, shortcut
+   lifecycle, and v1.0.0 repair/upgrade tests pass before merge/release.
