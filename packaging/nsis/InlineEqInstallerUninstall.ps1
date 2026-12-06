@@ -22,7 +22,7 @@ function Invoke-UninstallTransaction {
     Assert-InstallerExecutablesClosed -Root $installRoot
 
     $installedVersion = Get-InstalledVersion -Root $installRoot
-    # The generated uninstaller embeds the exact v1.0.0 payload ledger that its
+    # The generated uninstaller embeds the exact v1.0.1 payload ledger that its
     # setup packaged. Use that immutable ledger for destructive ownership
     # decisions so a missing/corrupt installed manifest cannot prevent
     # uninstall. Unknown paths are never moved or deleted.
