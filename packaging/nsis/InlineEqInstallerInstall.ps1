@@ -99,7 +99,7 @@ function Invoke-InstallTransaction {
         # repaired without authorizing unknown files/directories.
         Assert-InstalledOwnershipLayout -Root $installRoot -Manifest $manifest
         Write-InstalledPayloadDriftEvidence -Root $installRoot -Manifest $manifest
-        Write-InstallerLog 'REPAIR_OWNERSHIP_LEDGER=STAGED_V100'
+        Write-InstallerLog 'REPAIR_OWNERSHIP_LEDGER=STAGED_V101'
         Write-InstallerLog 'EXISTING_INSTALLED_RELEASE_OWNERSHIP=VERIFIED'
 
         $comparison = Compare-SemVer -Left $installedVersion -Right $Version
