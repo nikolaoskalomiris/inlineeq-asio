@@ -685,6 +685,7 @@ Write-Host 'UNIVERSAL_NEUTRAL_FALLBACK=PASS' -ForegroundColor Green
 Write-Host 'UNIVERSAL_COMMITTED_PRESET_PERSISTENCE=PASS' -ForegroundColor Green
 
 if (-not $controlPanelSourceText.Contains('Runtime allocation can become visible before its live-preset') -or
+    -not $controlPanelSourceText.Contains('const bool liveControlsNeedRetry =') -or
     -not $controlPanelSourceText.Contains('refreshLivePublicationCapability(*app);') -or
     -not $controlPanelSourceText.Contains('refreshPreviewStatus(*app);') -or
     -not $controlPanelSourceText.Contains('refreshBypassStatus(*app);') -or
