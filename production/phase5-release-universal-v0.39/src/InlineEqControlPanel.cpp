@@ -8740,18 +8740,22 @@ LRESULT CALLBACK windowProc(
                     app->runtimeSampleRate) >
                     0.5;
 
-            if (runtimeChanged)
-            {
-                refreshLivePublicationCapability(*app);
-                refreshPreviewStatus(*app);
-                refreshBypassStatus(*app);
+            // Runtime allocation can become visible before its live-preset,
+            // preview and bypass control endpoints finish coming online. Retry
+            // these inexpensive UI-thread capability probes on every runtime
+            // poll so Apply/Listen become available without reopening the
+            // Control Panel. The controls remain fail-closed until each probe
+            // actually succeeds.
+            refreshLivePublicationCapability(*app);
+            refreshPreviewStatus(*app);
+            refreshBypassStatus(*app);
 
-                if (app->presetModel.loaded())
-                {
-                    refreshPresetAnalysis(
-                        *app,
-                        true);
-                }
+            if (runtimeChanged &&
+                app->presetModel.loaded())
+            {
+                refreshPresetAnalysis(
+                    *app,
+                    true);
             }
 
             return 0;
