@@ -32,6 +32,7 @@ Unicode true
 
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "nsDialogs.nsh"
 !include "x64.nsh"
 
 !define PRODUCT_NAME "InlineEQ ASIO"
@@ -67,6 +68,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE_DIR}\LICENSE.txt"
+Page custom ShortcutOptionsCreate ShortcutOptionsLeave
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 
@@ -94,6 +96,57 @@ Var TxnDir
 Var TransactionExit
 Var TransactionOutput
 Var PowerShellExe
+Var StartMenuShortcutCheckbox
+Var DesktopShortcutCheckbox
+Var CreateStartMenuShortcut
+Var CreateDesktopShortcut
+
+Function ShortcutOptionsCreate
+    !insertmacro MUI_HEADER_TEXT "Control Panel shortcuts" "Choose where setup should create InlineEQ Control Panel shortcuts."
+
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+        Abort
+    ${EndIf}
+
+    ${NSD_CreateLabel} 0 0 100% 24u "Both shortcuts are selected by default. Clear either option if you do not want that shortcut."
+    Pop $0
+
+    ${NSD_CreateCheckbox} 0 34u 100% 12u "Create Start Menu shortcut for InlineEQ Control Panel"
+    Pop $StartMenuShortcutCheckbox
+    ${If} $CreateStartMenuShortcut == "1"
+        ${NSD_SetState} $StartMenuShortcutCheckbox ${BST_CHECKED}
+    ${Else}
+        ${NSD_SetState} $StartMenuShortcutCheckbox ${BST_UNCHECKED}
+    ${EndIf}
+
+    ${NSD_CreateCheckbox} 0 56u 100% 12u "Create Desktop shortcut for InlineEQ Control Panel"
+    Pop $DesktopShortcutCheckbox
+    ${If} $CreateDesktopShortcut == "1"
+        ${NSD_SetState} $DesktopShortcutCheckbox ${BST_CHECKED}
+    ${Else}
+        ${NSD_SetState} $DesktopShortcutCheckbox ${BST_UNCHECKED}
+    ${EndIf}
+
+    nsDialogs::Show
+FunctionEnd
+
+Function ShortcutOptionsLeave
+    ${NSD_GetState} $StartMenuShortcutCheckbox $0
+    ${If} $0 == ${BST_CHECKED}
+        StrCpy $CreateStartMenuShortcut "1"
+    ${Else}
+        StrCpy $CreateStartMenuShortcut "0"
+    ${EndIf}
+
+    ${NSD_GetState} $DesktopShortcutCheckbox $0
+    ${If} $0 == ${BST_CHECKED}
+        StrCpy $CreateDesktopShortcut "1"
+    ${Else}
+        StrCpy $CreateDesktopShortcut "0"
+    ${EndIf}
+FunctionEnd
 
 Function .onInit
     ${IfNot} ${IsNativeAMD64}
@@ -112,6 +165,8 @@ Function .onInit
         Quit
 
     StrCpy $INSTDIR "${INSTALL_DIR}"
+    StrCpy $CreateStartMenuShortcut "1"
+    StrCpy $CreateDesktopShortcut "1"
     SetRegView 64
     SetShellVarContext all
 FunctionEnd
@@ -182,7 +237,8 @@ Section "InlineEQ ASIO" SEC_MAIN
     !insertmacro EmbedTransactionSources
 
     DetailPrint "Verifying staged payload and committing bounded installer transaction..."
-    nsExec::ExecToStack '"$PowerShellExe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1"'
+    DetailPrint "Shortcut choices: Start Menu=$CreateStartMenuShortcut Desktop=$CreateDesktopShortcut"
+    nsExec::ExecToStack '"$PowerShellExe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$TxnDir\InlineEqInstallerTransaction.ps1" -Mode Install -InstallDirectory "$INSTDIR" -StageDirectory "$StageDir" -Version "${PRODUCT_VERSION}" -Publisher "${PUBLISHER}" -RegistrationAuditScript "$TxnDir\Audit-InlineEqRegistration.ps1" -CreateStartMenuShortcut "$CreateStartMenuShortcut" -CreateDesktopShortcut "$CreateDesktopShortcut"'
     Pop $TransactionExit
     Pop $TransactionOutput
     DetailPrint "$TransactionOutput"

@@ -684,6 +684,16 @@ if (-not $proxySourceText.Contains('InlineEQ-Neutral.json') -or
 Write-Host 'UNIVERSAL_NEUTRAL_FALLBACK=PASS' -ForegroundColor Green
 Write-Host 'UNIVERSAL_COMMITTED_PRESET_PERSISTENCE=PASS' -ForegroundColor Green
 
+if (-not $controlPanelSourceText.Contains('Runtime allocation can become visible before its live-preset') -or
+    -not $controlPanelSourceText.Contains('const bool liveControlsNeedRetry =') -or
+    -not $controlPanelSourceText.Contains('refreshLivePublicationCapability(*app);') -or
+    -not $controlPanelSourceText.Contains('refreshPreviewStatus(*app);') -or
+    -not $controlPanelSourceText.Contains('refreshBypassStatus(*app);') -or
+    -not $controlPanelSourceText.Contains('if (runtimeChanged &&')) {
+    throw 'v1.0.1 Control Panel runtime-capability retry source contract is incomplete.'
+}
+Write-Host 'CONTROL_PANEL_RUNTIME_CAPABILITY_RETRY_SOURCE=PASS' -ForegroundColor Green
+
 if (-not $proxySourceText.Contains('bank.filterCount') -or
     -not $proxySourceText.Contains('prepared.filterCount') -or
     -not $proxySourceText.Contains('filterCount)') -or

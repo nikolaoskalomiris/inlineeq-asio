@@ -160,7 +160,17 @@ $requiredNsis = @(
     'install_active_asio_blocked:',
     'setup detected a registered ASIO driver already loaded by a running application',
     'close Voicemeeter',
-    'restart the ASIO host'
+    'restart the ASIO host',
+    'nsDialogs.nsh',
+    'Page custom ShortcutOptionsCreate ShortcutOptionsLeave',
+    'Create Start Menu shortcut for InlineEQ Control Panel',
+    'Create Desktop shortcut for InlineEQ Control Panel',
+    'StrCpy $CreateStartMenuShortcut "1"',
+    'StrCpy $CreateDesktopShortcut "1"',
+    '${NSD_SetState} $StartMenuShortcutCheckbox ${BST_CHECKED}',
+    '${NSD_SetState} $DesktopShortcutCheckbox ${BST_CHECKED}',
+    '-CreateStartMenuShortcut "$CreateStartMenuShortcut"',
+    '-CreateDesktopShortcut "$CreateDesktopShortcut"'
 )
 
 foreach ($needle in $requiredNsis)
@@ -234,6 +244,10 @@ $requiredHelper = @(
     'Test-ControlPanelShortcutTarget',
     'Write-DesktopShortcut',
     'Remove-DesktopShortcut',
+    'Set-ControlPanelShortcutState',
+    'CreateStartMenuShortcut = 1',
+    'CreateDesktopShortcut = 1',
+    'SHORTCUT_SELECTION startMenu=',
     'FINAL_FAILURE_TYPE=',
     'FINAL_FAILURE_POSITION=',
     'FINAL_FAILURE_SCRIPT_STACK='

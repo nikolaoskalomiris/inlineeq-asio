@@ -8740,18 +8740,33 @@ LRESULT CALLBACK windowProc(
                     app->runtimeSampleRate) >
                     0.5;
 
-            if (runtimeChanged)
+            // Runtime allocation can become visible before its live-preset
+            // and preview control endpoints finish coming online. Retry only
+            // while an active stream is still missing either capability, so
+            // Apply/Listen become available without reopening the Control
+            // Panel while successful steady-state behavior remains unchanged.
+            const bool liveControlsNeedRetry =
+                app->runtimeAvailability ==
+                    InlineEqControlPanelState::RuntimeAvailability::Available &&
+                app->runtimeStreamActive &&
+                (!app->livePublication.serverAvailable ||
+                 app->previewResult !=
+                     InlineEqPreviewClient::RequestResult::Success);
+
+            if (runtimeChanged ||
+                liveControlsNeedRetry)
             {
                 refreshLivePublicationCapability(*app);
                 refreshPreviewStatus(*app);
                 refreshBypassStatus(*app);
+            }
 
-                if (app->presetModel.loaded())
-                {
-                    refreshPresetAnalysis(
-                        *app,
-                        true);
-                }
+            if (runtimeChanged &&
+                app->presetModel.loaded())
+            {
+                refreshPresetAnalysis(
+                    *app,
+                    true);
             }
 
             return 0;
