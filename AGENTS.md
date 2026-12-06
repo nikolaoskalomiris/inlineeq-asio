@@ -182,14 +182,28 @@ architecture and requires a separate design/evidence path.
 
 ## User-state rules
 
-Normal install/repair/upgrade/uninstall preserve:
+Install/repair/upgrade preserve InlineEQ current-user state so an existing
+backend selection and last applied preset survive an in-place update.
+
+A successful uninstall removes application-owned current-user state:
 
 - `HKCU\Software\InlineEQ ASIO`;
 - `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`;
-- user-created presets outside Program Files.
+- the internal `%LOCALAPPDATA%\InlineEQ\Staging` directory.
 
-The deliberately pristine first-install acceptance test is an exception: it
-backs up and temporarily removes InlineEQ user state first.
+Do not recursively delete the entire `%LOCALAPPDATA%\InlineEQ` root: unknown
+or user-added files there are outside installer ownership. Presets explicitly
+saved/imported/downloaded to user-selected paths are also outside installer
+ownership and must survive uninstall.
+
+Windows-maintained history such as Program Compatibility Assistant
+`AppCompatFlags\Compatibility Assistant\Store` and
+`Software\Microsoft\Windows\CurrentVersion\UFH\SHC` is not InlineEQ
+product state. Do not scrub those OS-owned history/cache locations merely to
+make third-party residue scanners show zero.
+
+The deliberately pristine first-install acceptance test removes InlineEQ-owned
+state before installation and proves the expected neutral startup boundary.
 
 ## Preset rules
 
@@ -316,21 +330,25 @@ Do not claim work is accepted merely because source compiles.
 ## Post-v1.0.0 installer UX findings
 
 The published v1.0.0 artifact remains immutable. Owner post-release use exposed
-three installer UX requirements for the next patch revision:
+three installer UX/ownership requirements for the next patch revision:
 
-- setup must explicitly tell users to close Voicemeeter/DAWs/other ASIO hosts
-  before installation and to fully restart the ASIO host after changing the
-  configured backend;
-- normal uninstall continues to preserve user state by default, but interactive
-  uninstall must offer an explicit opt-in checkbox to remove the current
-  user's `HKCU\Software\InlineEQ ASIO` and
-  `%LOCALAPPDATA%\InlineEQ` state;
+- setup must actively fail closed when a registered 64-bit third-party ASIO
+  backend DLL is already loaded by a running process, with guidance to close
+  Voicemeeter/DAWs/media players/other ASIO hosts before retrying;
+- successful uninstall must automatically remove InlineEQ-owned current-user
+  backend configuration, `CurrentPreset.json`, and internal `Staging`
+  state while preserving unknown/user-created preset files;
 - setup must create an all-users Desktop shortcut in addition to the Start Menu
   shortcut, with both shortcuts participating in transaction rollback.
 
 The first v1.0.0 post-install registration audit passed. A prior
 `CurrentPreset.json` surviving uninstall/reinstall was the reason the control
-panel reopened with DT770 rather than Neutral; that is preservation semantics,
-not factory-default selection. Do not describe a registration-clean uninstall
-as a pristine user-state uninstall unless both HKCU and LocalAppData state are
-also proven absent.
+panel reopened with DT770 rather than Neutral. The owner later established the
+Hardware Panel symptom's causal boundary: Voicemeeter had already loaded Yamaha
+Steinberg USB ASIO directly, so the Yamaha driver rejected a second hardware
+panel/backend initialization until Voicemeeter was closed. Treat this as an
+installer preflight defect, not as evidence of a broken InlineEQ hardware-panel
+implementation.
+
+Do not classify Windows PCA/AppCompat or UFH/SHC execution/shortcut history as
+InlineEQ-owned uninstall residue.
