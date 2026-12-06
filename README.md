@@ -101,9 +101,11 @@ must retain source attribution and compatible licensing.
 
 ## Current release state
 
-The first public release is **InlineEQ ASIO v1.0.0**. Post-release installer
-UX improvements are being prepared for the next patch revision without changing
-the published v1.0.0 tag or artifact.
+The current published release is **InlineEQ ASIO v1.0.0**. The
+`installer-ux-v1.0.1` branch is now a genuine **v1.0.1 development
+candidate**: runtime file/product metadata, proxy module identity, release
+manifest, installer/ARP version and embedded ownership ledger all advance
+together to 1.0.1. The published v1.0.0 tag/artifact remain immutable.
 
 The proxy, control panel, backend-panel launcher and setup are now versioned as
 v1.0.0 public binaries. The build-time proxy artifact is
@@ -178,11 +180,12 @@ On first use, the build asks for the local ASIO SDK path unless
 `ASIO_SDK_DIR` is already set. The SDK is never downloaded from an unreviewed
 mirror.
 
-The root build verifies prerequisites and a clean Git checkout, builds the
-v1.0.0 release candidate from the validated v0.39 behavior baseline, runs the
-deterministic production gates, verifies v1.0.0 binary metadata, stages the
-release payload, bootstraps the pinned repo-local NSIS 3.13 toolchain, builds
-the x64 installer, and prints exact output paths, byte counts and SHA256 hashes.
+On the v1.0.1 development branch, the root build verifies prerequisites and a
+clean Git checkout, builds the v1.0.1 candidate from the validated v0.39
+behavior baseline, runs the deterministic production gates, verifies v1.0.1
+binary metadata, stages the release payload, bootstraps the pinned repo-local
+NSIS 3.13 toolchain, builds the x64 installer, and prints exact output paths,
+byte counts and SHA256 hashes.
 
 The build is deliberately non-destructive: it does not register the freshly
 built proxy and does not install the generated setup. If InlineEQ backend
