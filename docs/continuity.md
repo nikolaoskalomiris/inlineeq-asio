@@ -15640,3 +15640,46 @@ gate that forbids broad recursive deletion of unknown LocalAppData content.
 **Current frontier:** Windows PowerShell 5.1/NSIS parser/build validation, then
 the bounded active-Yamaha rejection and uninstall-cleanup matrix before version
 promotion/merge.
+
+
+### v1.0.1 source contract is coherent; Windows validation pending
+
+The installer UX branch has now been promoted from a modified v1.0.0 source
+tree to a genuine v1.0.1 candidate.
+
+Current source contract:
+
+~~~text
+product/runtime version 1.0.1
+CMake project version 1.0.1
+proxy artifact InlineEqAsioProxyV101.dll
+proxy DEF LIBRARY InlineEqAsioProxyV101
+proxy/control-panel/backend-launcher Windows version 1.0.1.0
+root candidate gate INLINEEQ_V101_CANDIDATE_BUILD=PASS
+stage gate RELEASE_STAGE_V101_BINARY_VERSION_GATE=PASS
+installer source gate PHASE4_V101_SOURCE_COMMIT_MATCH=PASS
+repair ledger STAGED_V101
+uninstall ledger EMBEDDED_V101
+stage-tool blob 758ad8b3edf820b0874daee91135e353d40ee203
+~~~
+
+The active packaging/runtime source sweep passed 58/58 static checks and found
+no stale V100 artifact name or 1.0.0 release contract in the active build,
+staging, payload or transaction modules.
+
+The new installer source also:
+
+- enumerates registered 64-bit third-party ASIO backends and scans running
+  process modules before install mutation;
+- returns exit 30 when a registered backend DLL is already loaded and NSIS shows
+  a direct close-ASIO-host message;
+- creates/removes the all-users Desktop shortcut transactionally;
+- automatically deletes app-owned HKCU backend configuration,
+  `CurrentPreset.json` and internal `Staging` after successful uninstall;
+- deliberately preserves unknown files under the InlineEQ LocalAppData root
+  and Windows-owned AppCompat/PCA + UFH/SHC history.
+
+**Evidence boundary:** this is source/static review only. The exact v1.0.1
+binaries/setup hashes are unknown until the owner Windows build. The current
+single frontier is that build, followed by the active-Voicemeeter/Yamaha
+rejection and real v1.0.0 -> v1.0.1 upgrade/uninstall matrix.
