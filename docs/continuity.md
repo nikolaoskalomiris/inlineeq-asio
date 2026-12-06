@@ -15586,25 +15586,57 @@ STALE_REGISTRATION_COUNT=0
 INLINEEQ_REGISTRATION_AUDIT=PASS
 ~~~
 
-During livestream preparation, the control panel opened with the DT770 preset
-rather than factory Neutral. The relevant persistence model is now explicit:
-installation preserves user state, and the control panel loads
-`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json` after the factory preset list.
-The owner closed Voicemeeter, removed the persisted current preset, restarted
-the path and obtained working livestream audio. A subsequently applied DT770
-preset recreated `CurrentPreset.json` as expected.
+During livestream preparation, the control panel initially reopened with a
+persisted DT770 preset. The owner closed Voicemeeter and removed
+`%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`; the clean startup path then
+returned to Neutral and working live audio was obtained. A later successful
+DT770 Apply recreated `CurrentPreset.json`, confirming it is internal durable
+runtime state rather than a user preset library.
 
-This does not invalidate the v1.0.0 release identity or registration. It shows
-that the earlier registration-clean baseline was not a pristine user-state
-baseline and that the install UX did not make preservation/restart semantics
-clear enough.
+After the livestream the Hardware Panel symptom was bounded. Voicemeeter had
+already opened **Yamaha Steinberg USB ASIO** directly as A1. v1.0.0 setup did
+not detect that third-party ASIO backend was active and completed installation.
+Opening InlineEQ Control Panel and invoking Hardware Panel then produced the
+vendor-init error:
 
-A dedicated `installer-ux-v1.0.1` branch now carries the next-patch source
-work: explicit ASIO-host close/restart guidance, a transaction-owned Desktop
-shortcut, and an unchecked interactive-uninstall option to purge the current
-user's InlineEQ HKCU/LocalAppData state after successful machine uninstall.
-Default/silent uninstall remains preserving.
+~~~text
+The selected ASIO backend could not initialize for its hardware panel.
+Device could not be opened.
+~~~
 
-The Hardware Panel not opening while Voicemeeter was active remains
-**Unknown** at this frontier and must be isolated separately after the
-livestream; do not infer an installer cause from it.
+Applying/reopening InlineEQ while Voicemeeter retained Yamaha produced the same
+failure. Closing Voicemeeter released the Yamaha backend and the InlineEQ
+Hardware Panel then opened. This is **Confirmed** as an installer-preflight
+gap on the owner configuration; it is no longer treated as an unexplained
+Hardware Panel implementation defect.
+
+Revo inspection after uninstall also found app-owned state left behind:
+
+~~~text
+HKCU\Software\InlineEQ ASIO
+  BackendCLSID
+  BackendName
+
+%LOCALAPPDATA%\InlineEQ\CurrentPreset.json
+%LOCALAPPDATA%\InlineEQ\Staging\
+~~~
+
+The next-patch ownership model therefore removes those app-managed items
+automatically after successful machine uninstall. It does not recursively
+delete the entire InlineEQ LocalAppData root, so unknown/user-created files
+remain outside installer ownership.
+
+Revo additionally surfaced Windows-maintained
+`AppCompatFlags\Compatibility Assistant\Store` and
+`Software\Microsoft\Windows\CurrentVersion\UFH\SHC` entries referring to
+InlineEQ paths/shortcuts. These are treated as OS execution/shortcut history,
+not InlineEQ-owned product state, and are deliberately not scrubbed.
+
+The dedicated `installer-ux-v1.0.1` branch now carries: active third-party
+ASIO module preflight, explicit host-close/restart guidance, transactional
+Desktop shortcut ownership, automatic managed user-state cleanup, and a source
+gate that forbids broad recursive deletion of unknown LocalAppData content.
+
+**Current frontier:** Windows PowerShell 5.1/NSIS parser/build validation, then
+the bounded active-Yamaha rejection and uninstall-cleanup matrix before version
+promotion/merge.
