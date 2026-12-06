@@ -92,7 +92,7 @@ function Invoke-InstallTransaction {
         $installedVersion = Get-InstalledVersion -Root $installRoot
 
         # A Program Files path alone is not sufficient proof of installer
-        # ownership. The staged v1.0.0 manifest has already passed the reviewed
+        # ownership. The staged v1.0.1 manifest has already passed the reviewed
         # semantic/path/hash gates. Use its fixed owned-path set to classify the
         # old directory while recording payload drift separately. This
         # deliberately allows a missing/corrupt installed manifest to be
