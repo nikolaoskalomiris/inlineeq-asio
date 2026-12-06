@@ -1,6 +1,6 @@
 # Lexicon Alpha USB device dossier
 
-Status: active characterization  
+Status: characterization closed; usable with documented Voicemeeter panel caveat  
 Opened: 2026-12-06  
 Purpose: preserve the complete Alpha investigation so future contributors can
 continue without repeating package inspection or owner tests.
@@ -26,6 +26,56 @@ repeat that live-panel test casually. The crash mechanism is not yet proven.
 The preferred practical direction remains a minimal local x64 ASIO
 registration helper, not a replacement Lexicon control panel or a custom
 kernel driver.
+
+### Closure decision - 2026-12-06
+
+The Alpha investigation is closed as a device-support characterization task.
+
+Accepted practical state:
+
+- normal Windows class-compliant audio works;
+- minimal x64 Alpha ASIO registration works;
+- 44.1/48 kHz ASIO streaming works;
+- 48 kHz / 64-sample host operation through InlineEQ works;
+- DT770 EQ through InlineEQ works;
+- the Alpha vendor panel works correctly in Cubase 14;
+- the Alpha vendor panel crashes Voicemeeter on close/Cancel even without
+  InlineEQ, so that panel path is documented as a Voicemeeter/legacy-driver
+  compatibility caveat rather than an InlineEQ defect.
+
+No further Alpha-specific development is currently justified. The device can
+remain in service as-is. Reopen this dossier only if a concrete Alpha use case,
+new runtime evidence, or a regression in InlineEQ requires it.
+
+### Buffering lesson for future devices
+
+Do not generalize the Alpha's two independent controls into a universal ASIO
+rule.
+
+For Alpha, owner evidence proves:
+
+~~~text
+host createBuffers() block size
+    !=
+Alpha Audio Buffering / getLatencies() driver-side latency setting
+~~~
+
+Other ASIO drivers may expose a vendor "Buffer Size" control that directly
+selects the ASIO block size accepted/reported to the host, while still others
+may add separate USB safety buffers, streaming buffers, latency modes, or
+firmware/DSP queues.
+
+Future device characterization must therefore identify each layer empirically:
+
+1. ASIO createBuffers() block size;
+2. getBufferSize() constraints/preferred value;
+3. getLatencies() input/output values;
+4. vendor-panel controls and whether they alter 1, 2, 3, or an additional
+   internal transport queue;
+5. host-side resampling or virtual-I/O buffering.
+
+The reusable lesson is "multiple latency/buffering layers may exist", not
+"host buffer and vendor buffer are always different".
 
 ## Hardware / clean Windows baseline
 
