@@ -353,9 +353,9 @@ controls and must not be conflated.
 
 Relevant production source:
 
-- ../production/phase5-release-universal-v0.39/src/BackendPanelClient.cpp
-- ../production/phase5-release-universal-v0.39/src/BackendPanelControl.h
-- ../production/phase5-release-universal-v0.39/src/YamahaA1InlineEQProxy.cpp
+- ../../production/phase5-release-universal-v0.39/src/BackendPanelClient.cpp
+- ../../production/phase5-release-universal-v0.39/src/BackendPanelControl.h
+- ../../production/phase5-release-universal-v0.39/src/YamahaA1InlineEQProxy.cpp
 
 When a live InlineEQ backend exists, the Control Panel requests the vendor panel
 through the live backend dispatcher in the ASIO host process.
