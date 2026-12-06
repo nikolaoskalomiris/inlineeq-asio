@@ -48,10 +48,9 @@ licensing review.
 
 ## Current dossiers
 
-- [Lexicon Alpha USB](lexicon-alpha.md) - active characterization; minimal
-  x64 ASIO registration works on current Windows, steady-state 44.1/48 kHz
-  streaming works, live vendor-panel lifecycle through Voicemeeter + InlineEQ
-  has a reproducible crash boundary.
+- [Lexicon Alpha USB](lexicon-alpha.md) - characterization closed; minimal x64
+  ASIO registration and 44.1/48 kHz streaming work. The vendor panel is stable
+  in Cubase 14 but incompatible with Voicemeeter's panel lifecycle.
 
 ## Relationship to the main project
 
@@ -62,3 +61,27 @@ design/evidence document instead of leaving it device-specific.
 The existing intermittent Voicemeeter/InlineEQ stream-loss investigation is an
 example: do not classify it as a Lexicon defect merely because the Alpha also
 exposes a stop/restart symptom.
+
+
+## Device prioritization
+
+Do not turn this workspace into an unbounded compatibility catalog.
+
+Prefer hands-on work in this order:
+
+1. devices physically available for repeatable testing;
+2. devices for which a user can supply bounded runtime evidence;
+3. devices whose driver architecture exposes a concrete InlineEQ compatibility
+   gap or useful new capability;
+4. public-spec research only as a candidate inventory, clearly marked
+   unvalidated.
+
+Do not prioritize by connector label alone. USB 2.0, USB 3.x, USB-C and
+Thunderbolt describe transport/connector choices, not the ASIO buffering,
+clocking or DSP contract by themselves. FireWire is a distinct legacy transport
+but still requires device/driver-specific characterization.
+
+The current reference-development priority remains the known-good
+UR22mkII/Yamaha Steinberg USB ASIO path and preservation of correct low-latency
+InlineEQ behavior. Future device ports should be opened only when there is
+hardware or owner-supplied evidence to close the test loop.
