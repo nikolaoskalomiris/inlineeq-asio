@@ -52,6 +52,7 @@ function Invoke-InstallTransaction {
     }
 
     Write-BackendDetectionEvidence
+    Assert-ThirdPartyAsioBackendsNotLoaded
 
     $manifest = Read-ReleaseManifest -Root $stageRoot
     Assert-ManifestContract -Manifest $manifest -ExpectedVersion $Version
