@@ -156,6 +156,8 @@ $requiredNsis = @(
     'RMDir /r "$LOCALAPPDATA\InlineEQ\Staging"',
     'RMDir "$LOCALAPPDATA\InlineEQ"',
     'INLINEEQ_UNINSTALL_MANAGED_USER_STATE=REMOVED',
+    'install_active_asio_blocked:',
+    'setup detected a registered ASIO driver already loaded by a running application',
     'close Voicemeeter',
     'restart the ASIO host'
 )
