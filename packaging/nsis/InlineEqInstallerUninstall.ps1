@@ -27,7 +27,7 @@ function Invoke-UninstallTransaction {
     # decisions so a missing/corrupt installed manifest cannot prevent
     # uninstall. Unknown paths are never moved or deleted.
     Write-InstallerLog ('UNINSTALL_PRODUCT_VERSION=' + $installedVersion)
-    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V100'
+    Write-InstallerLog 'UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V101'
     Assert-InstalledUninstallerIdentity -Root $installRoot
 
     $tombstone = $installRoot + '.__uninstall'
