@@ -251,3 +251,39 @@ control-panel implementation the stronger component-specific suspect.
 **Unknown:** this still does not prove Voicemeeter is completely uninvolved;
 a second independent ASIO host has not yet been used to determine whether the
 Alpha panel crashes outside Voicemeeter.
+
+
+## Cubase 14 control condition
+
+The owner then tested the same Alpha ASIO driver directly in Cubase 14.
+
+~~~text
+Cubase 14
+  -> Alpha ASIO directly
+  -> open Lexicon Alpha control panel
+  -> move Audio Buffering slider
+  -> observe input/output latency
+  -> OK / Cancel
+~~~
+
+Result:
+
+- panel opened normally;
+- slider changes applied normally;
+- Cubase input/output latency changed with the slider;
+- Cubase latency timing matched the Lexicon panel millisecond steps;
+- OK was stable;
+- Cancel was stable;
+- no crash occurred.
+
+**Confirmed:** AlphaAsio.dll controlPanel() is functional in another active ASIO
+host.
+
+**Confirmed:** InlineEQ is not required for the Voicemeeter crash.
+
+**Strongly supported:** the failure is a Voicemeeter <-> AlphaAsio.dll
+compatibility/lifecycle problem rather than a general Alpha control-panel
+failure.
+
+**Unknown:** without a call stack or lifecycle trace, sole fault cannot be
+assigned to Voicemeeter or AlphaAsio.dll.
