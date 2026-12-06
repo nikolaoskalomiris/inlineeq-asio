@@ -195,6 +195,15 @@ Section "InlineEQ ASIO" SEC_MAIN
     SetOutPath "$PROGRAMFILES64"
     RMDir /r "$StageDir"
     RMDir /r "$TxnDir"
+
+    StrCmp $TransactionExit "30" install_active_asio_blocked install_generic_failure
+
+install_active_asio_blocked:
+    IfSilent +2 0
+        MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO setup detected a registered ASIO driver already loaded by a running application.$\r$\n$\r$\nClose Voicemeeter, DAWs, media players and any other application using ASIO, then run setup again." /SD IDOK
+    Quit
+
+install_generic_failure:
     IfSilent +2 0
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO installation failed. Machine state was left unchanged or rolled back. See the transaction log path in the installer details." /SD IDOK
     Quit
