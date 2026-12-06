@@ -588,6 +588,57 @@ the faulting module.
 - Whether Lexicon permits redistribution of AlphaAsio.dll outside its original
   installer.
 
+## Post-reboot aligned-rate baseline - 2026-12-06
+
+The owner rebooted and deliberately removed the previous UR22mkII-era virtual
+I/O rate mismatch before continuing Alpha tests.
+
+Current Windows / Voicemeeter setup:
+
+- Voicemeeter Preferred Main SampleRate: 48 kHz;
+- Alpha ASIO A1 accepted 48 kHz / 64 samples directly;
+- the Windows Lexicon Alpha playback endpoint was disabled in Windows audio
+  settings so ordinary Windows applications cannot bypass Voicemeeter through
+  that endpoint;
+- Voicemeeter Input is the Windows default playback endpoint;
+- Voicemeeter AUX and VAIO3 remain application-specific routes;
+- the Voicemeeter virtual Windows endpoints used for this test were changed
+  from the previous 96 kHz UR22mkII-era configuration to 48 kHz.
+
+**Confirmed owner runtime evidence:** after switching A1 back to InlineEQ ASIO
+with Alpha ASIO as backend, DT770 EQ processing works and the InlineEQ control
+panel works while a YouTube radio stream is playing. The vendor Hardware Panel
+was deliberately not opened.
+
+**Strongly supported:** disabling the Lexicon endpoint in Windows Sound settings
+did not disable the physical Alpha ASIO path. Alpha ASIO remains functional,
+so the change is scoped to the Windows/MMDevice endpoint rather than removing
+the underlying device from the ASIO/KS path.
+
+### Voicemeeter native Alpha control-panel path
+
+The current Voicemeeter Potato 3.1.2.2 user manual documents that when an ASIO
+device is selected as output A1, its ASIO control panel can be opened from
+System Settings / Options by clicking the A1 main device name.
+
+Therefore the next direct-host discriminator does not require a custom helper:
+
+~~~text
+Voicemeeter A1 = Alpha ASIO
+-> System Settings / Options
+-> click the OUT A1 ASIO device name
+-> Alpha controlPanel()
+~~~
+
+This is preferable to launching a second Alpha COM/ASIO instance from an
+external helper because it exercises Voicemeeter's own active-A1 control-panel
+path.
+
+The Voicemeeter Remote API documentation exposes A1 ASIO device selection,
+preferred sample rate and ASIO buffer parameters, but no documented remote
+parameter for opening the A1 vendor control panel was identified in the current
+API documentation review.
+
 ## Next bounded tests
 
 Do not repeat the crashing live-panel path until evidence collection is ready.
