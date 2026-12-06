@@ -151,26 +151,29 @@ function Assert-ThirdPartyAsioBackendsNotLoaded {
         return
     }
 
+    # Keep these collections as native PowerShell arrays. Windows PowerShell
+    # 5.1 can throw "Argument types do not match" when an array-expression
+    # wraps a Generic.List[object] fetched from a hashtable.
     $paths = @{}
     foreach ($backend in $backends)
     {
         $key = $backend.InprocServer32.ToUpperInvariant()
         if (-not $paths.ContainsKey($key))
         {
-            $paths[$key] = New-Object 'System.Collections.Generic.List[object]'
+            $paths[$key] = @()
         }
-        $paths[$key].Add($backend)
+        $paths[$key] += $backend
     }
 
-    $active = New-Object 'System.Collections.Generic.List[object]'
+    $active = @()
     $inaccessibleProcessCount = 0
 
-    foreach ($process in @(Get-Process -ErrorAction SilentlyContinue))
+    foreach ($process in (Get-Process -ErrorAction SilentlyContinue))
     {
         $modules = $null
         try
         {
-            $modules = @($process.Modules)
+            $modules = $process.Modules
         }
         catch
         {
@@ -210,15 +213,15 @@ function Assert-ThirdPartyAsioBackendsNotLoaded {
                 continue
             }
 
-            foreach ($backend in @($paths[$normalized]))
+            foreach ($backend in $paths[$normalized])
             {
-                $active.Add([pscustomobject]@{
+                $active += [pscustomobject]@{
                     ProcessName = [string]$process.ProcessName
                     ProcessId = [int]$process.Id
                     BackendName = [string]$backend.Name
                     BackendDescription = [string]$backend.Description
                     BackendPath = [string]$backend.InprocServer32
-                })
+                }
             }
         }
     }
