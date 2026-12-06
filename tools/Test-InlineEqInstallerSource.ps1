@@ -151,14 +151,11 @@ $requiredNsis = @(
     'NSIS cannot remove its current working directory',
     'SetOutPath "$PROGRAMFILES64"',
     'no third-party ASIO backend was detected',
-    'nsDialogs.nsh',
-    'UninstPage custom un.UserDataPage un.UserDataPageLeave',
-    'Remove my InlineEQ settings and local state',
-    '${NSD_Uncheck} $UninstallRemoveUserStateCheckbox',
     'DeleteRegKey HKCU "Software\InlineEQ ASIO"',
-    'RMDir /r "$LOCALAPPDATA\InlineEQ"',
-    'INLINEEQ_UNINSTALL_USER_STATE=REMOVED_CURRENT_USER',
-    'INLINEEQ_UNINSTALL_USER_STATE=PRESERVED',
+    'Delete "$LOCALAPPDATA\InlineEQ\CurrentPreset.json"',
+    'RMDir /r "$LOCALAPPDATA\InlineEQ\Staging"',
+    'RMDir "$LOCALAPPDATA\InlineEQ"',
+    'INLINEEQ_UNINSTALL_MANAGED_USER_STATE=REMOVED',
     'close Voicemeeter',
     'restart the ASIO host'
 )
@@ -206,6 +203,10 @@ $requiredHelper = @(
     'REGISTERED_PROXY_FILE_GUARD=ACQUIRED',
     'Assert-RegisteredProxyModuleNotLoaded',
     'REGISTERED_PROXY_MODULE_SCAN=PASS',
+    'Get-ThirdPartyAsioBackends',
+    'Assert-ThirdPartyAsioBackendsNotLoaded',
+    'THIRD_PARTY_ASIO_ACTIVE_MODULE',
+    'A registered ASIO backend is currently loaded by',
     'Get-UninstallMetadataState',
     'Test-InstalledReleaseUninstallMetadata',
     'INSTALLED_RELEASE_REGISTRATION_DRIFT=',
@@ -383,15 +384,26 @@ if ($helper -match 'Remove-Item\s+[^\r\n]*HKCU')
     throw 'Installer helper contains an HKCU removal path.'
 }
 
-if ($nsis -notmatch 'Function un\.onInit[\s\S]*?StrCpy \$UninstallRemoveUserState "0"' -or
-    $nsis -notmatch '\$\{NSD_Uncheck\} \$UninstallRemoveUserStateCheckbox')
+if ($nsis.Contains('UninstallRemoveUserState') -or
+    $nsis.Contains('nsDialogs.nsh') -or
+    $nsis.Contains('Remove my InlineEQ settings and local state'))
 {
-    throw 'Uninstall user-state removal must remain explicit opt-in; default/silent uninstall must preserve user state.'
+    throw 'Managed InlineEQ current-user state must be removed automatically; the obsolete uninstall checkbox must remain absent.'
 }
 
-if ($nsis -notmatch 'uninstall_success:[\s\S]*?DeleteRegKey HKCU "Software\\InlineEQ ASIO"[\s\S]*?RMDir /r "\$LOCALAPPDATA\\InlineEQ"')
+if ($nsis -match 'RMDir /r "\$LOCALAPPDATA\\InlineEQ"')
 {
-    throw 'Optional user-state purge must occur only after a successful machine uninstall transaction.'
+    throw 'Uninstall must not recursively delete the whole InlineEQ LocalAppData root; unknown/user-added files must remain outside installer ownership.'
+}
+
+if ($nsis -notmatch 'uninstall_success:[\s\S]*?DeleteRegKey HKCU "Software\\InlineEQ ASIO"[\s\S]*?Delete "\$LOCALAPPDATA\\InlineEQ\\CurrentPreset\.json"[\s\S]*?RMDir /r "\$LOCALAPPDATA\\InlineEQ\\Staging"[\s\S]*?RMDir "\$LOCALAPPDATA\\InlineEQ"')
+{
+    throw 'Managed current-user state cleanup must occur only after a successful machine uninstall transaction.'
+}
+
+if ($helper -notmatch 'Write-BackendDetectionEvidence\s+Assert-ThirdPartyAsioBackendsNotLoaded\s+\$manifest = Read-ReleaseManifest')
+{
+    throw 'Install must run the third-party ASIO active-module preflight before staged-payload mutation/classification work.'
 }
 
 'PHASE4_SELFREG_ABSENT=PASS'
@@ -406,8 +418,9 @@ if ($nsis -notmatch 'uninstall_success:[\s\S]*?DeleteRegKey HKCU "Software\\Inli
 'PHASE4_INJECTED_FAILURE_HOOK_SOURCE=PASS'
 'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
 'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
+'PHASE4_THIRD_PARTY_ASIO_ACTIVE_GUARD_SOURCE=PASS'
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
-'PHASE4_OPTIONAL_USER_STATE_PURGE_SOURCE=PASS'
+'PHASE4_MANAGED_USER_STATE_CLEANUP_SOURCE=PASS'
 'PHASE4_DESKTOP_SHORTCUT_SOURCE=PASS'
 'PHASE4_ASIO_HOST_GUIDANCE_SOURCE=PASS'
 'PHASE4_RELEASE_STAGE_TOOL_PIN_SOURCE=PASS'
