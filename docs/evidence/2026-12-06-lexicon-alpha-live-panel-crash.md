@@ -161,9 +161,9 @@ SDK enum used for the build.
 
 The production live backend panel path is implemented in:
 
-- ../production/phase5-release-universal-v0.39/src/BackendPanelClient.cpp
-- ../production/phase5-release-universal-v0.39/src/BackendPanelControl.h
-- ../production/phase5-release-universal-v0.39/src/YamahaA1InlineEQProxy.cpp
+- ../../production/phase5-release-universal-v0.39/src/BackendPanelClient.cpp
+- ../../production/phase5-release-universal-v0.39/src/BackendPanelControl.h
+- ../../production/phase5-release-universal-v0.39/src/YamahaA1InlineEQProxy.cpp
 
 The live proxy handler invokes backend_->controlPanel() directly. It does not
 first stop/dispose the active backend stream.
