@@ -377,6 +377,8 @@ the stack.
 
 ## Live-panel crash evidence - 2026-12-06
 
+Immutable evidence record: [2026-12-06-lexicon-alpha-live-panel-crash.md](../evidence/2026-12-06-lexicon-alpha-live-panel-crash.md)
+
 ### Owner observation
 
 With Voicemeeter Potato x64 using A1 = InlineEQ ASIO and Alpha ASIO selected as
