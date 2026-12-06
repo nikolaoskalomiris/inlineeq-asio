@@ -33,7 +33,6 @@ Unicode true
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
-!include "nsDialogs.nsh"
 
 !define PRODUCT_NAME "InlineEQ ASIO"
 !define INSTALL_DIR "$PROGRAMFILES64\InlineEQ ASIO"
@@ -72,7 +71,6 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "GPL-3.0-or-later project distributi
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
-UninstPage custom un.UserDataPage un.UserDataPageLeave
 !insertmacro MUI_UNPAGE_INSTFILES
 
 !insertmacro MUI_LANGUAGE "English"
@@ -96,8 +94,6 @@ Var TxnDir
 Var TransactionExit
 Var TransactionOutput
 Var PowerShellExe
-Var UninstallRemoveUserState
-Var UninstallRemoveUserStateCheckbox
 
 Function .onInit
     ${IfNot} ${IsNativeAMD64}
@@ -121,8 +117,6 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
-    StrCpy $UninstallRemoveUserState "0"
-
     ${IfNot} ${IsNativeAMD64}
         MessageBox MB_OK|MB_ICONSTOP "InlineEQ ASIO ${PRODUCT_VERSION} requires native AMD64/x64 Windows." /SD IDOK
         SetErrorLevel 10
@@ -140,34 +134,6 @@ Function un.onInit
 
     SetRegView 64
     SetShellVarContext all
-FunctionEnd
-
-Function un.UserDataPage
-    nsDialogs::Create 1018
-    Pop $0
-    ${If} $0 == error
-        Abort
-    ${EndIf}
-
-    ${NSD_CreateLabel} 0 0 100% 36u "InlineEQ normally preserves the current user's backend selection and last applied preset so they survive reinstall/upgrade."
-    Pop $0
-
-    ${NSD_CreateCheckbox} 0 46u 100% 14u "Remove my InlineEQ settings and local state (including the last applied preset)."
-    Pop $UninstallRemoveUserStateCheckbox
-    ${NSD_Uncheck} $UninstallRemoveUserStateCheckbox
-
-    ${NSD_CreateLabel} 0 68u 100% 44u "This deletes HKCU\Software\InlineEQ ASIO and the current user's %LOCALAPPDATA%\InlineEQ folder. Leave unchecked to preserve them for reinstall."
-    Pop $0
-
-    nsDialogs::Show
-FunctionEnd
-
-Function un.UserDataPageLeave
-    ${NSD_GetState} $UninstallRemoveUserStateCheckbox $0
-    StrCpy $UninstallRemoveUserState "0"
-    ${If} $0 == ${BST_CHECKED}
-        StrCpy $UninstallRemoveUserState "1"
-    ${EndIf}
 FunctionEnd
 
 Section "InlineEQ ASIO" SEC_MAIN
@@ -314,17 +280,16 @@ uninstall_success:
     RMDir "$INSTDIR\presets"
     RMDir "$INSTDIR"
 
-    ; User state is a separate, explicit opt-in destructive action. Silent
-    ; uninstall and the default interactive path preserve it.
-    ${If} $UninstallRemoveUserState == "1"
-        SetShellVarContext current
-        DeleteRegKey HKCU "Software\InlineEQ ASIO"
-        RMDir /r "$LOCALAPPDATA\InlineEQ"
-        DetailPrint "INLINEEQ_UNINSTALL_USER_STATE=REMOVED_CURRENT_USER"
-        SetShellVarContext all
-    ${Else}
-        DetailPrint "INLINEEQ_UNINSTALL_USER_STATE=PRESERVED"
-    ${EndIf}
+    ; Remove only InlineEQ-owned current-user state. User-exported/imported
+    ; preset files live at user-selected paths and are not owned by this cleanup.
+    ; Unknown files under %LOCALAPPDATA%\InlineEQ are deliberately preserved.
+    SetShellVarContext current
+    DeleteRegKey HKCU "Software\InlineEQ ASIO"
+    Delete "$LOCALAPPDATA\InlineEQ\CurrentPreset.json"
+    RMDir /r "$LOCALAPPDATA\InlineEQ\Staging"
+    RMDir "$LOCALAPPDATA\InlineEQ"
+    DetailPrint "INLINEEQ_UNINSTALL_MANAGED_USER_STATE=REMOVED"
+    SetShellVarContext all
 
     DetailPrint "PHASE4_UNINSTALL_TRANSACTION=PASS"
 SectionEnd
