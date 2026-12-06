@@ -13,6 +13,12 @@ param(
     [string]$RegistrationAuditScript = '',
     [string]$LogPath = '',
 
+    [ValidateRange(0, 1)]
+    [int]$CreateStartMenuShortcut = 1,
+
+    [ValidateRange(0, 1)]
+    [int]$CreateDesktopShortcut = 1,
+
     # Developer-only deterministic rollback injection. NSIS never supplies this
     # parameter; acceptance tests may invoke the helper directly.
     [ValidateSet('', 'AfterPayloadMove', 'AfterRegistry', 'AfterShortcut')]
