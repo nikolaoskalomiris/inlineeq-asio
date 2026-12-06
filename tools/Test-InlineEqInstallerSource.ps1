@@ -116,6 +116,7 @@ if ($errors.Count -ne 0)
 
 $nsis = Get-Content -LiteralPath $NsisScript -Raw
 $helper = ($transactionSources | ForEach-Object { Get-Content -LiteralPath $_ -Raw }) -join "`n"
+$activeAsioClassificationSource = Get-Content -LiteralPath (Join-Path $TransactionSupportDirectory 'InlineEqInstallerClassification.ps1') -Raw
 $audit = Get-Content -LiteralPath $RegistrationAudit -Raw
 $build = Get-Content -LiteralPath $BuildScript -Raw
 $bootstrap = Get-Content -LiteralPath $NsisBootstrap -Raw
@@ -411,8 +412,12 @@ if ($helper -notmatch 'Write-BackendDetectionEvidence\s+Assert-ThirdPartyAsioBac
     throw 'Install must run the third-party ASIO active-module preflight before staged-payload mutation/classification work.'
 }
 
-if ($helper.Contains("New-Object 'System.Collections.Generic.List[object]'") -or
-    $helper.Contains('@($paths[$normalized])'))
+# This ban is intentionally scoped to the active-ASIO classifier. Other
+# transaction code may safely use Generic.List for unrelated rollback journals;
+# the PS5.1 defect requires the binder-sensitive collection/array-expression
+# pattern in the active backend matcher itself.
+if ($activeAsioClassificationSource.Contains("New-Object 'System.Collections.Generic.List[object]'") -or
+    $activeAsioClassificationSource.Contains('@($paths[$normalized])'))
 {
     throw 'Active-ASIO source reintroduced the Windows PowerShell 5.1 Generic.List array-expression binder hazard.'
 }
