@@ -186,6 +186,9 @@ catch
     }
 
     Write-InstallerLog ('FINAL_FAILURE=' + $_.Exception.Message)
+    Write-InstallerLog ('FINAL_FAILURE_TYPE=' + $_.Exception.GetType().FullName)
+    Write-InstallerLog ('FINAL_FAILURE_POSITION=' + [string]$_.InvocationInfo.PositionMessage)
+    Write-InstallerLog ('FINAL_FAILURE_SCRIPT_STACK=' + [string]$_.ScriptStackTrace)
     Write-Output ('PHASE4_' + $Mode.ToUpperInvariant() + '_TRANSACTION=FAIL')
     Write-Output ('DETAIL_LOG=' + $LogPath)
 }
