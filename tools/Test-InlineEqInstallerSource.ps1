@@ -165,6 +165,10 @@ $requiredNsis = @(
     'Page custom ShortcutOptionsCreate ShortcutOptionsLeave',
     'Create Start Menu shortcut for InlineEQ Control Panel',
     'Create Desktop shortcut for InlineEQ Control Panel',
+    'StrCpy $CreateStartMenuShortcut "1"',
+    'StrCpy $CreateDesktopShortcut "1"',
+    '${NSD_SetState} $StartMenuShortcutCheckbox ${BST_CHECKED}',
+    '${NSD_SetState} $DesktopShortcutCheckbox ${BST_CHECKED}',
     '-CreateStartMenuShortcut "$CreateStartMenuShortcut"',
     '-CreateDesktopShortcut "$CreateDesktopShortcut"'
 )
