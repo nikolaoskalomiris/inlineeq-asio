@@ -1869,9 +1869,9 @@ check. Do not rebuild between publication and smoke validation.
 
 ### Post-v1.0.0 installer UX patch
 
-Status: **v1.0.1 source identity and installer behavior are staged on
-`installer-ux-v1.0.1`; 58/58 static coherence checks passed; Windows
-PowerShell 5.1 build/lifecycle validation pending.**
+Status: **v1.0.1 owner Windows build passed from exact source commit
+`7b02f6b311f27df4c95c157d7c580541d37d30fe`; lifecycle validation is now
+the active gate.**
 
 Owner post-release use established two concrete v1.0.0 installer gaps despite
 canonical registration and working live audio:
@@ -1934,3 +1934,60 @@ current-user cleanup, Desktop shortcut ownership and absence of stale V100 /
 **Next gate:** owner Windows root build from the exact branch head after all
 ASIO hosts are closed. Do not publish/freeze hashes until the subsequent
 active-Yamaha rejection and v1.0.0 -> v1.0.1 lifecycle rows pass.
+
+
+### v1.0.1 owner build passed; active-ASIO rejection is current gate
+
+The owner built the exact candidate from:
+
+~~~text
+7b02f6b311f27df4c95c157d7c580541d37d30fe
+~~~
+
+Observed root result:
+
+~~~text
+V101_BINARY_VERSION_GATE=PASS
+INLINEEQ_V101_CANDIDATE_BUILD=PASS
+RELEASE_STAGE_V101_BINARY_VERSION_GATE=PASS
+PHASE4_THIRD_PARTY_ASIO_ACTIVE_GUARD_SOURCE=PASS
+PHASE4_MANAGED_USER_STATE_CLEANUP_SOURCE=PASS
+PHASE4_INSTALLER_SOURCE_GATES=PASS
+NSIS_BOOTSTRAP=PASS
+PHASE4_V101_SOURCE_COMMIT_MATCH=PASS
+PHASE4_INSTALLER_BUILD=PASS
+INLINEEQ_BUILD_REGISTRATION_CHANGED=NO
+INLINEEQ_BUILD_INSTALLATION_CHANGED=NO
+INLINEEQ_ROOT_BUILD=PASS
+~~~
+
+Frozen candidate identities:
+
+~~~text
+InlineEqAsioProxyV101.dll
+bytes 274944
+SHA256 A7CC0A73A9C30A318AE2E21B409315E87B9B6D84237D2B574970A4E33A6DBE3B
+
+InlineEqControlPanel.exe
+bytes 475136
+SHA256 188BFF2463D0C75506DBDAAEA41AFDCE9B3ED18454BB3CB8449116B7A5191B2B
+
+InlineEqBackendPanelLauncher.exe
+bytes 29696
+SHA256 C0CB4DB8C90F5C2C628B9B30C2C169A629E3326E937073BB60411276351CA890
+
+InlineEqReleaseManifest.json
+SHA256 01734E323FDAC801453AA1D2A5FD7CD6087D9AA38358DF281E1A966193026DE0
+
+InlineEQ-ASIO-Setup-1.0.1-x64.exe
+bytes 523846
+SHA256 B81309EAE293D84B317BCCDE907285977BE097B62EF1934103F7A076C7877D56
+~~~
+
+Evidence: `docs/evidence/2026-12-06-v101-owner-build.md`.
+
+**Current gate:** do not rebuild. Keep installed v1.0.0 as the baseline, start
+Voicemeeter with Yamaha Steinberg USB ASIO already selected/active, and run the
+exact setup above. It must reject before mutation with exit 30 and explicit
+close-ASIO-host guidance. Only after that row passes should the exact same setup
+be used for the idle v1.0.0 -> v1.0.1 upgrade.
