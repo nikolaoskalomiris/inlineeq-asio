@@ -158,6 +158,32 @@ Keep these roles distinct:
 
 Do not put AI workflow instructions back into the public README.
 
+
+## Device-support workspaces
+
+Device-specific ASIO/interface investigation lives under
+docs/device-support/. This is a durable engineering workspace, not public
+marketing or a compatibility guarantee.
+
+When the owner asks to continue work on a device already represented there:
+
+1. read docs/device-support/README.md;
+2. read that device's dossier before asking the owner to restate history;
+3. preserve the dossier's Confirmed / Strongly supported / Hypothesis /
+   Unknown distinctions;
+4. append new runtime evidence and update the current frontier rather than
+   replacing older observations;
+5. keep vendor binaries out of the repository unless redistribution rights
+   have been explicitly established;
+6. prefer bounded characterization and user-mode integration before proposing
+   a custom kernel driver.
+
+The current first device dossier is:
+
+- docs/device-support/lexicon-alpha.md
+
+Use docs/device-support/template.md when opening a new device investigation.
+
 ## Realtime architecture invariants
 
 The accepted architecture is a user-mode in-process ASIO proxy.
