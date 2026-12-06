@@ -113,3 +113,25 @@ The source implementation is staged on `installer-ux-v1.0.1`, but the new
 active-backend scan and automatic cleanup have not yet been executed on the
 owner Windows machine. Do not merge or publish the patch until the PowerShell
 5.1/NSIS source/build gates and bounded lifecycle matrix pass.
+
+
+## v1.0.1 source implementation status
+
+The remediation branch is now versioned coherently as v1.0.1 rather than
+reusing the published v1.0.0 identity.
+
+Static source review observed:
+
+~~~text
+InlineEqAsioProxyV101.dll
+Windows file/product target 1.0.1.0
+releaseRuntime.version v1.0.1
+installer/ARP version 1.0.1
+REPAIR_OWNERSHIP_LEDGER=STAGED_V101
+UNINSTALL_OWNERSHIP_LEDGER=EMBEDDED_V101
+stage-tool Git blob 758ad8b3edf820b0874daee91135e353d40ee203
+static coherence 58/58 PASS
+~~~
+
+No owner-machine v1.0.1 build or lifecycle result exists yet. Exact candidate
+hashes remain unknown.
