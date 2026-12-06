@@ -232,7 +232,10 @@ $requiredHelper = @(
     'CommonDesktopDirectory',
     'Test-ControlPanelShortcutTarget',
     'Write-DesktopShortcut',
-    'Remove-DesktopShortcut'
+    'Remove-DesktopShortcut',
+    'FINAL_FAILURE_TYPE=',
+    'FINAL_FAILURE_POSITION=',
+    'FINAL_FAILURE_SCRIPT_STACK='
 )
 
 foreach ($needle in $requiredHelper)
@@ -408,6 +411,38 @@ if ($helper -notmatch 'Write-BackendDetectionEvidence\s+Assert-ThirdPartyAsioBac
     throw 'Install must run the third-party ASIO active-module preflight before staged-payload mutation/classification work.'
 }
 
+if ($helper.Contains("New-Object 'System.Collections.Generic.List[object]'") -or
+    $helper.Contains('@($paths[$normalized])'))
+{
+    throw 'Active-ASIO source reintroduced the Windows PowerShell 5.1 Generic.List array-expression binder hazard.'
+}
+
+# Execute the replacement collection pattern in the same Windows PowerShell 5.1
+# process that runs this source gate. This is intentionally synthetic: it
+# proves the hashtable-of-native-arrays enumeration semantics without requiring
+# a live ASIO driver during build.
+$asioGuardRegressionPaths = @{}
+$asioGuardRegressionBackend = [pscustomobject]@{
+    Name = 'Synthetic ASIO'
+    InprocServer32 = 'C:\Synthetic\asio64.dll'
+}
+$asioGuardRegressionKey = $asioGuardRegressionBackend.InprocServer32.ToUpperInvariant()
+$asioGuardRegressionPaths[$asioGuardRegressionKey] = @()
+$asioGuardRegressionPaths[$asioGuardRegressionKey] += $asioGuardRegressionBackend
+
+$asioGuardRegressionMatches = @()
+foreach ($asioGuardRegressionMatch in $asioGuardRegressionPaths[$asioGuardRegressionKey])
+{
+    $asioGuardRegressionMatches += $asioGuardRegressionMatch
+}
+
+if ($asioGuardRegressionMatches.Count -ne 1 -or
+    $asioGuardRegressionMatches[0].Name -ne 'Synthetic ASIO')
+{
+    throw 'Active-ASIO native-array PowerShell 5.1 regression probe failed.'
+}
+
+'PHASE4_THIRD_PARTY_ASIO_PS51_COLLECTION_REGRESSION=PASS'
 'PHASE4_SELFREG_ABSENT=PASS'
 'PHASE4_REGISTRATION_AUDIT_REUSE_SOURCE=PASS'
 'PHASE4_REGISTRATION_OWNERSHIP_SOURCE=PASS'
@@ -421,6 +456,7 @@ if ($helper -notmatch 'Write-BackendDetectionEvidence\s+Assert-ThirdPartyAsioBac
 'PHASE4_UNINSTALLER_IDENTITY_SOURCE=PASS'
 'PHASE4_BACKEND_DETECTION_SOURCE=PASS'
 'PHASE4_THIRD_PARTY_ASIO_ACTIVE_GUARD_SOURCE=PASS'
+'PHASE4_THIRD_PARTY_ASIO_PS51_COLLECTION_SOURCE=PASS'
 'PHASE4_USER_STATE_PRESERVATION_SOURCE=PASS'
 'PHASE4_MANAGED_USER_STATE_CLEANUP_SOURCE=PASS'
 'PHASE4_DESKTOP_SHORTCUT_SOURCE=PASS'
