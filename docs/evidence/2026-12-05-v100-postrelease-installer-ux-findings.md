@@ -27,25 +27,89 @@ panel Apply path rather than by NSIS installation.
 This means the earlier clean-registration baseline must not be described as a
 pristine user-state baseline.
 
-## UX requirements accepted for next patch
+## Post-livestream causal boundary
 
-- Setup must clearly instruct users to close Voicemeeter, DAWs and other ASIO
-  hosts before installation.
+The owner later reproduced the Hardware Panel failure with a simple dependency:
+
+1. Voicemeeter was already open with **Yamaha Steinberg USB ASIO** selected as
+   A1, so the Yamaha ASIO driver was already loaded/owned by Voicemeeter.
+2. v1.0.0 setup completed because its install guard only protected InlineEQ
+   ownership; it did not inspect registered third-party ASIO modules loaded by
+   other processes.
+3. InlineEQ Control Panel could open, but Hardware Panel reported:
+
+   ~~~text
+   The selected ASIO backend could not initialize for its hardware panel.
+   Device could not be opened.
+   ~~~
+
+4. Backend Apply/reopening the panel produced the same failure while
+   Voicemeeter retained Yamaha.
+5. Closing Voicemeeter released the Yamaha driver; reopening InlineEQ then
+   allowed the hardware panel to open.
+
+**Confirmed:** on this owner configuration, the observed Hardware Panel failure
+was caused by the third-party Yamaha ASIO backend already being in use before
+InlineEQ installation. The missing product behavior is installer preflight,
+not a new Hardware Panel routing workaround.
+
+## Uninstall residue observed
+
+Revo Uninstaller found the following InlineEQ-owned state after v1.0.0
+uninstall:
+
+~~~text
+HKCU\Software\InlineEQ ASIO
+  BackendCLSID
+  BackendName
+
+%LOCALAPPDATA%\InlineEQ\CurrentPreset.json
+%LOCALAPPDATA%\InlineEQ\Staging\
+~~~
+
+Source inspection confirms `CurrentPreset.json` is the application's durable
+last-applied state and `Staging` is an internal live-preset workspace. Presets
+saved through the UI use a normal user-selected path instead of being forced
+into that LocalAppData root.
+
+Revo also reported:
+
+~~~text
+HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store
+HKCU\Software\Microsoft\Windows\CurrentVersion\UFH\SHC
+~~~
+
+Those entries are Windows-maintained execution/shortcut history, not
+InlineEQ-authored configuration. The product uninstaller must not delete broad
+Windows history/cache keys merely to satisfy residue-scanner cosmetics.
+
+## UX / ownership requirements accepted for next patch
+
+- Before install mutation, enumerate registered 64-bit third-party ASIO
+  backends, resolve their `InprocServer32` DLLs and scan running process
+  modules. If a registered backend DLL is already loaded, fail closed with
+  exit 30 and identify the owning process/backend.
+- Setup text must also tell users to close Voicemeeter, DAWs, media players and
+  other ASIO hosts before installation.
 - After changing the configured backend, users must be told to fully restart
-  the ASIO host before streaming.
+  the ASIO host.
 - Setup must create an all-users Desktop shortcut in addition to the Start Menu
   shortcut.
-- Default/silent uninstall must continue to preserve user state.
-- Interactive uninstall must offer an explicit, unchecked option to remove the
-  current user's `HKCU\Software\InlineEQ ASIO` and
-  `%LOCALAPPDATA%\InlineEQ` state for a genuinely clean user-requested
-  uninstall.
-- User-state deletion must occur only after the machine uninstall transaction
-  succeeds.
+- Successful uninstall must automatically remove the app-owned current user's
+  `HKCU\Software\InlineEQ ASIO`,
+  `%LOCALAPPDATA%\InlineEQ\CurrentPreset.json`, and internal
+  `%LOCALAPPDATA%\InlineEQ\Staging`.
+- Uninstall must **not** recursively delete the whole InlineEQ LocalAppData root;
+  unknown/user-added files there and presets saved/downloaded elsewhere remain
+  outside installer ownership.
+- Managed user-state deletion occurs only after the machine uninstall
+  transaction has succeeded.
+- Windows-owned AppCompat/PCA and UFH/SHC history is deliberately outside
+  InlineEQ uninstall ownership.
 
-## Separate unresolved item
+## Validation boundary
 
-The Hardware Panel did not open while Voicemeeter was active during this
-livestream-preparation session. The root cause is not yet established. Keep it
-separate from installer acceptance until a bounded runtime/control-path test is
-performed.
+The source implementation is staged on `installer-ux-v1.0.1`, but the new
+active-backend scan and automatic cleanup have not yet been executed on the
+owner Windows machine. Do not merge or publish the patch until the PowerShell
+5.1/NSIS source/build gates and bounded lifecycle matrix pass.
