@@ -349,6 +349,45 @@ Latency        = 3
 driver's own latency preference remains Latency=3 / 36.1 ms. These are separate
 controls and must not be conflated.
 
+
+### Alpha latency semantics from getLatencies()
+
+The InlineEQ runtime log gives a direct interpretation of the vendor slider.
+
+At 44.1 kHz with the Alpha preference at Latency=3 / 36.1 ms:
+
+~~~text
+getLatencies:
+inLatency  = 1591 samples
+outLatency = 1591 samples
+
+1591 / 44100 * 1000 = 36.08 ms
+~~~
+
+This matches the panel's displayed 36.1 ms to rounding precision.
+
+At 48 kHz with the same per-host Latency=3 preference:
+
+~~~text
+getLatencies:
+inLatency  = 1596 samples
+outLatency = 1596 samples
+
+1596 / 48000 * 1000 = 33.25 ms
+~~~
+
+The 1596-sample latency remained in place while Voicemeeter used a 64-sample
+ASIO host buffer.
+
+**Confirmed:** the Alpha Audio Buffering slider controls/reports a driver-side
+latency quantity reflected by ASIO getLatencies(). It does not directly set the
+ASIO host buffer passed to createBuffers().
+
+**Strongly supported:** the panel's millisecond display is rate-dependent. The
+same Latency index should display a shorter millisecond value at 48 kHz than at
+44.1 kHz. The exact 48 kHz panel text has not yet been observed because live
+panel operation is currently unsafe.
+
 ## InlineEQ live hardware-panel behavior
 
 Relevant production source:
