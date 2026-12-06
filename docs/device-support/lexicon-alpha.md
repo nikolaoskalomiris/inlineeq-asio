@@ -521,8 +521,44 @@ component caused the bad lifecycle state.
 | 48 kHz / 64 through Voicemeeter -> InlineEQ -> Alpha | PASS |
 | InlineEQ Hardware Panel while Voicemeeter/Alpha stream active | CRASH observed twice |
 | Voicemeeter direct -> Alpha ASIO live vendor panel, without InlineEQ | CRASH on Cancel |
+| Cubase 14 -> Alpha ASIO live vendor panel | PASS |
 | x86 Alpha ASIO | NOT YET TESTED |
 | MI_04 / DFU installation | NOT REQUIRED / NOT TESTED |
+
+## Cubase 14 direct-host discriminator - PASS
+
+The owner tested Alpha ASIO directly in Cubase 14 with the vendor panel opened
+through Cubase.
+
+Observed:
+
+- Alpha control panel opened normally;
+- Audio Buffering slider changes worked;
+- Cubase-reported input/output latency changed correctly with the slider;
+- the reported millisecond timing matched the Lexicon panel slider values;
+- OK completed normally;
+- Cancel completed normally;
+- no crash occurred.
+
+**Confirmed:** AlphaAsio.dll controlPanel() is not generally broken under an
+active ASIO host.
+
+**Confirmed:** the vendor Audio Buffering slider represents the latency exposed
+to the ASIO host; Cubase's reported input/output latency tracks the panel values.
+
+**Strongly supported:** the crash is specific to the Voicemeeter <-> legacy
+AlphaAsio.dll control-panel interaction rather than a general Alpha driver
+failure or an InlineEQ failure.
+
+This does not prove which side violates or mishandles the lifecycle contract.
+The practical compatibility boundary is now:
+
+~~~text
+Voicemeeter Potato 3.1.2.2 <-> AlphaAsio.dll 2.7 controlPanel()
+~~~
+
+Cubase 14 provides the control condition showing that the same Alpha ASIO DLL
+and panel can operate correctly in another active ASIO host.
 
 ## Relationship to the pre-existing InlineEQ stream-stop issue
 
@@ -565,14 +601,13 @@ unproven.
 
 - MI_04 is the auxiliary Lexicon DFU path and is not required for normal ASIO
   streaming.
-- The live-panel failure is a lifecycle/re-entrancy problem rather than an
-  invalid 5.6 ms setting.
+- The live-panel failure is a lifecycle/re-entrancy compatibility problem
+  rather than an invalid 5.6 ms setting.
 - InlineEQ is not required for the Alpha control-panel crash; the failure
   reproduces in direct Voicemeeter -> Alpha ASIO operation.
-- Given that a newer Yamaha Steinberg USB ASIO / UR22mkII control panel opens
-  normally in Voicemeeter on the same host, the legacy AlphaAsio.dll control-
-  panel implementation is the stronger component-specific suspect. This does
-  not prove Voicemeeter is uninvolved.
+- Because Cubase 14 opens, changes and closes the same Alpha panel correctly,
+  the failure is specific to the Voicemeeter <-> AlphaAsio.dll interaction,
+  not a general Alpha control-panel defect.
 - Calling the legacy Alpha control panel while an active host graph is allowed
   to reconfigure/reset is the relevant failure boundary.
 
@@ -588,9 +623,9 @@ the faulting module.
 
 ### Unknown
 
-- Which component executes the faulting instruction.
-- Which exact ASIO notification, if any, Alpha emits on panel change/close.
-- Whether live panel operation is safe when the stream is stopped first.
+- Which component executes the faulting instruction in the Voicemeeter crash.
+- Which exact ASIO notification or lifecycle transition differs between Cubase
+  and Voicemeeter during Alpha control-panel close/reconfiguration.
 - Whether the general intermittent Voicemeeter/InlineEQ stream-stop issue and
   the Alpha panel crash share a root cause.
 - Whether x86 Alpha ASIO is useful/needed for any supported workflow.
@@ -652,24 +687,23 @@ API documentation review.
 
 Do not repeat the crashing live-panel path until evidence collection is ready.
 
-The direct Voicemeeter -> Alpha discriminator is complete and reproduced the
-crash without InlineEQ.
+The second-host discriminator is complete: Cubase 14 is stable while
+Voicemeeter crashes.
 
-The next highest-value discriminator is a second ASIO host:
+No InlineEQ code change is justified for this specific crash because InlineEQ
+is not part of the minimum reproducer.
 
-1. use a DAW or small controlled ASIO host to open Alpha ASIO directly;
-2. establish normal streaming;
-3. invoke Alpha controlPanel();
-4. first test open -> Cancel without changing anything;
-5. only if stable, test a latency change.
+Further work is optional and should only be done if root-cause attribution is
+valuable. The highest-value next evidence would be:
 
-If Alpha also crashes in a second host, the failure becomes strongly driver-
-local. If it is stable elsewhere but crashes in Voicemeeter, keep the boundary
-classified as a Voicemeeter/Alpha compatibility problem rather than assigning
-sole fault without a call stack.
+1. capture the ASIO message/reset sequence around Alpha controlPanel() in
+   Cubase versus Voicemeeter, or
+2. obtain a crash dump/call stack for the Voicemeeter failure.
 
-InlineEQ does not currently need a defensive change for this specific crash
-because it is not part of the minimum reproducer.
+For practical use, treat the Alpha vendor panel as unsafe only when Alpha ASIO
+is hosted by Voicemeeter. Configure Alpha latency from a host where the panel
+is known to work, or change the per-host Voicemeeter registry profile while
+Voicemeeter is closed after separately validating that workflow.
 
 ## Practical deployment direction
 
