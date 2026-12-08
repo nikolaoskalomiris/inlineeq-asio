@@ -609,6 +609,35 @@ bool Model::adjustSelectedFilterQ(
         error);
 }
 
+bool Model::resetSelectedFilterGain(
+    std::string& error)
+{
+    if (!loaded_ ||
+        selectedFilter_ >= working_.filters.size())
+    {
+        error = "no filter is selected";
+        return false;
+    }
+
+    const auto& current =
+        working_.filters[selectedFilter_];
+
+    if (current.gainDb == 0.0)
+    {
+        error.clear();
+        return true;
+    }
+
+    auto filter =
+        current;
+
+    filter.gainDb = 0.0;
+
+    return updateSelectedFilter(
+        filter,
+        error);
+}
+
 bool Model::resetToBaseline()
 {
     if (!loaded_)
