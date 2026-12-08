@@ -24,9 +24,9 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem)
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
-if ($Version -ne '1.0.2')
+if ($Version -ne '1.0.3')
 {
-    throw 'This reviewed installer source candidate is pinned to public product version 1.0.2.'
+    throw 'This reviewed installer source candidate is pinned to public product version 1.0.3.'
 }
 $nsisScript = Join-Path $repoRoot 'packaging\nsis\InlineEQ-ASIO.nsi'
 $transactionHelper = Join-Path $repoRoot 'packaging\nsis\InlineEqInstallerTransaction.ps1'
@@ -102,10 +102,10 @@ if ($LASTEXITCODE -ne 0 -or -not ($releaseStageToolBlob -match '^[0-9a-fA-F]{40}
 
 if (-not [string]::Equals(
         $releaseStageToolBlob,
-        'b994774b2f72d778d43246ece2f6cd9ef43fd125',
+        'dcbe3c0b6a8a8ed908aeaafc7d5945a87a7731df',
         [System.StringComparison]::OrdinalIgnoreCase))
 {
-    throw 'Release staging tool tracked source no longer matches the reviewed v1.0.2 staging implementation.'
+    throw 'Release staging tool tracked source no longer matches the reviewed v1.0.3 staging implementation.'
 }
 
 "PHASE4_RELEASE_STAGE_TOOL_GIT_BLOB=$releaseStageToolBlob"
@@ -138,17 +138,17 @@ if ([int]$manifest.schema -ne 1 -or
     throw 'Release manifest identity does not match the requested installer build.'
 }
 
-if ([string]$manifest.releaseRuntime.version -ne 'v1.0.2' -or
-    [string]$manifest.releaseRuntime.behaviorBaseline -ne 'v1.0.1' -or
-    [string]$manifest.releaseRuntime.behaviorBaselineCommit -ne '1e021a0156e01577597e0b3196288339161b9e8e' -or
+if ([string]$manifest.releaseRuntime.version -ne 'v1.0.3' -or
+    [string]$manifest.releaseRuntime.behaviorBaseline -ne 'v1.0.2' -or
+    [string]$manifest.releaseRuntime.behaviorBaselineCommit -ne '55a8d244dd75e8775c670c5476514672949e3d11' -or
     [string]$manifest.releaseRuntime.sourceBuildCommit -notmatch '^[0-9a-fA-F]{40}\z' -or
-    [string]$manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV102.dll' -or
+    [string]$manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV103.dll' -or
     [string]$manifest.installer.technology -ne 'NSIS' -or
     [string]$manifest.installer.requiredVersion -ne '3.13' -or
     [bool]$manifest.installer.signed -ne $false -or
     [string]$manifest.packagingRepositoryHead -notmatch '^[0-9a-fA-F]{40}\z')
 {
-    throw 'Release manifest does not identify the reviewed public v1.0.2 candidate / v1.0.1 behavior baseline / unsigned NSIS 3.13 packaging contract.'
+    throw 'Release manifest does not identify the reviewed public v1.0.3 candidate / v1.0.2 behavior baseline / unsigned NSIS 3.13 packaging contract.'
 }
 
 if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ-Neutral.json' -or
@@ -159,7 +159,7 @@ if ([string]$manifest.presetSemantics.defaultFactoryPreset -ne 'presets/InlineEQ
     [bool]$manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
     [string]$manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
 {
-    throw 'Release manifest preset semantics do not match the v1.0.2 release contract.'
+    throw 'Release manifest preset semantics do not match the v1.0.3 release contract.'
 }
 "PHASE4_STAGE_MANIFEST_SHA256=$manifestSha256"
 'PHASE4_PAYLOAD_MANIFEST=PASS'
@@ -237,17 +237,17 @@ function Assert-StagedBinaryVersion {
     $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
     if ($info.FileMajorPart -ne 1 -or
         $info.FileMinorPart -ne 0 -or
-        $info.FileBuildPart -ne 2 -or
+        $info.FileBuildPart -ne 3 -or
         $info.FilePrivatePart -ne 0 -or
         $info.ProductMajorPart -ne 1 -or
         $info.ProductMinorPart -ne 0 -or
-        $info.ProductBuildPart -ne 2 -or
+        $info.ProductBuildPart -ne 3 -or
         $info.ProductPrivatePart -ne 0)
     {
-        throw "Staged v1.0.2 binary has inconsistent Windows version metadata: $RelativePath"
+        throw "Staged v1.0.3 binary has inconsistent Windows version metadata: $RelativePath"
     }
 
-    ("PHASE4_V102_BINARY_VERSION={0}:file={1}:product={2}" -f $RelativePath, $info.FileVersion, $info.ProductVersion)
+    ("PHASE4_V103_BINARY_VERSION={0}:file={1}:product={2}" -f $RelativePath, $info.FileVersion, $info.ProductVersion)
 }
 
 $manifestPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
@@ -303,7 +303,7 @@ foreach ($entry in $manifestFiles)
 
         if (-not $matchesAcceptedIdentity)
         {
-            throw "Staged static release file does not match the reviewed v1.0.2 source identity: $relative"
+            throw "Staged static release file does not match the reviewed v1.0.3 source identity: $relative"
         }
     }
 
@@ -396,7 +396,7 @@ if (-not [string]::Equals(
 "PHASE4_INSTALLER_SOURCE_TREE=CLEAN"
 "PHASE4_INSTALLER_SOURCE_HEAD=$sourceHead"
 "PHASE4_STAGE_PACKAGING_HEAD=$([string]$manifest.packagingRepositoryHead)"
-'PHASE4_V102_SOURCE_COMMIT_MATCH=PASS'
+'PHASE4_V103_SOURCE_COMMIT_MATCH=PASS'
 
 $versionMatch = [regex]::Match($Version, '^(\d+)\.(\d+)\.(\d+)')
 if (-not $versionMatch.Success)
