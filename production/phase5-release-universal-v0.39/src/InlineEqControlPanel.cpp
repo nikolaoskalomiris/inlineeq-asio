@@ -58,7 +58,6 @@ constexpr int kButtonApplyBackend = 1002;
 constexpr int kButtonRefreshBackend = 1003;
 constexpr int kButtonBypass = 1004;
 constexpr int kButtonHardwarePanel = 1005;
-constexpr int kComboPreviewLatency = 1006;
 
 constexpr int kComboPreset = 1101;
 constexpr int kButtonOpenPreset = 1102;
@@ -119,8 +118,6 @@ struct App
 
     HWND title = nullptr;
     HWND bypassButton = nullptr;
-    HWND previewLatencyLabel = nullptr;
-    HWND previewLatencyCombo = nullptr;
     HWND backendLabel = nullptr;
     HWND separator = nullptr;
     HWND presetLabel = nullptr;
@@ -220,8 +217,6 @@ struct App
     InlineEqPreviewClient::State previewState;
     bool listenEnabled = false;
     bool previewDirty = false;
-    unsigned previewPublishIntervalMs =
-        InlineEqPreviewLatency::kDefaultIntervalMs;
     ULONGLONG previewLastSubmitTick = 0;
     HANDLE listenOwnerMutex = nullptr;
     std::wstring listenError;
@@ -1583,9 +1578,6 @@ bool isEditorComboId(
                 kComboPreset) ||
         controlId ==
             static_cast<UINT>(
-                kComboPreviewLatency) ||
-        controlId ==
-            static_cast<UINT>(
                 kComboFilterType);
 }
 
@@ -2441,7 +2433,6 @@ void installThemeSubclasses(
     const HWND combos[] = {
         app.backendCombo,
         app.presetCombo,
-        app.previewLatencyCombo,
         app.filterTypeCombo
     };
 
@@ -2479,7 +2470,6 @@ void installThemeSubclasses(
         app.configuredText,
         app.runtimeText,
         app.backendStateText,
-        app.previewLatencyLabel,
         app.presetLabel,
         app.presetSummaryText,
         app.presetPathText,
@@ -2644,7 +2634,6 @@ void applyTheme(
     const HWND themedCombos[] = {
         app.backendCombo,
         app.presetCombo,
-        app.previewLatencyCombo,
         app.filterTypeCombo
     };
 
@@ -2786,167 +2775,6 @@ std::wstring backendDisplayName(
     return backend.registryKey.empty()
         ? backend.clsidText
         : backend.registryKey;
-}
-
-void initializePreviewLatencyCombo(
-    App& app)
-{
-    if (!app.previewLatencyCombo)
-        return;
-
-    struct DisplayOption
-    {
-        unsigned intervalMs;
-        const wchar_t* text;
-    };
-
-    constexpr DisplayOption kOptions[] = {
-        {10u, L"10 ms (Fast)"},
-        {16u, L"16 ms"},
-        {34u, L"34 ms (Default)"}
-    };
-
-    SendMessageW(
-        app.previewLatencyCombo,
-        CB_RESETCONTENT,
-        0,
-        0);
-
-    for (const auto& option :
-         kOptions)
-    {
-        const LRESULT item =
-            SendMessageW(
-                app.previewLatencyCombo,
-                CB_ADDSTRING,
-                0,
-                reinterpret_cast<LPARAM>(
-                    option.text));
-
-        if (item == CB_ERR ||
-            item == CB_ERRSPACE)
-        {
-            continue;
-        }
-
-        SendMessageW(
-            app.previewLatencyCombo,
-            CB_SETITEMDATA,
-            static_cast<WPARAM>(
-                item),
-            static_cast<LPARAM>(
-                option.intervalMs));
-    }
-
-    const std::size_t defaultIndex =
-        InlineEqPreviewLatency::optionIndexForInterval(
-            app.previewPublishIntervalMs);
-
-    SendMessageW(
-        app.previewLatencyCombo,
-        CB_SETCURSEL,
-        static_cast<WPARAM>(
-            defaultIndex),
-        0);
-}
-
-void selectPreviewLatencyComboValue(
-    App& app,
-    unsigned intervalMs)
-{
-    if (!app.previewLatencyCombo)
-        return;
-
-    const LRESULT count =
-        SendMessageW(
-            app.previewLatencyCombo,
-            CB_GETCOUNT,
-            0,
-            0);
-
-    for (LRESULT item = 0;
-         item < count;
-         ++item)
-    {
-        const LRESULT data =
-            SendMessageW(
-                app.previewLatencyCombo,
-                CB_GETITEMDATA,
-                static_cast<WPARAM>(
-                    item),
-                0);
-
-        if (data != CB_ERR &&
-            static_cast<unsigned>(
-                data) ==
-                InlineEqPreviewLatency::normalize(
-                    intervalMs))
-        {
-            SendMessageW(
-                app.previewLatencyCombo,
-                CB_SETCURSEL,
-                static_cast<WPARAM>(
-                    item),
-                0);
-            return;
-        }
-    }
-}
-
-bool applyPreviewLatencySelection(
-    App& app)
-{
-    if (!app.previewLatencyCombo)
-        return false;
-
-    const LRESULT selection =
-        SendMessageW(
-            app.previewLatencyCombo,
-            CB_GETCURSEL,
-            0,
-            0);
-
-    if (selection == CB_ERR)
-        return false;
-
-    const LRESULT data =
-        SendMessageW(
-            app.previewLatencyCombo,
-            CB_GETITEMDATA,
-            static_cast<WPARAM>(
-                selection),
-            0);
-
-    if (data == CB_ERR)
-        return false;
-
-    const auto change =
-        InlineEqPreviewLatency::evaluateSelectionChange(
-            app.previewPublishIntervalMs,
-            static_cast<unsigned>(
-                data),
-            app.listenEnabled);
-
-    if (change.rearmTimer)
-    {
-        if (!app.window ||
-            SetTimer(
-                app.window,
-                kPreviewPublishTimerId,
-                change.intervalMs,
-                nullptr) == 0)
-        {
-            selectPreviewLatencyComboValue(
-                app,
-                app.previewPublishIntervalMs);
-            return false;
-        }
-    }
-
-    app.previewPublishIntervalMs =
-        change.intervalMs;
-
-    return true;
 }
 
 const InlineEqBackendCatalog::BackendDescriptor*
@@ -3515,7 +3343,7 @@ void schedulePreview(
             static_cast<std::uint64_t>(now),
             static_cast<std::uint64_t>(
                 app.previewLastSubmitTick),
-            app.previewPublishIntervalMs))
+            InlineEqPreviewLatency::kProductIntervalMs))
     {
         submitPreviewNow(app);
     }
@@ -3658,7 +3486,7 @@ void toggleListen(
         SetTimer(
             app.window,
             kPreviewPublishTimerId,
-            app.previewPublishIntervalMs,
+            InlineEqPreviewLatency::kProductIntervalMs,
             nullptr);
 
         submitPreviewNow(app);
@@ -3695,7 +3523,7 @@ void toggleListen(
         SetTimer(
             app.window,
             kPreviewPublishTimerId,
-            app.previewPublishIntervalMs,
+            InlineEqPreviewLatency::kProductIntervalMs,
             nullptr);
 
         updateListenApplyUi(app);
@@ -7417,28 +7245,6 @@ void layoutControls(
         112,
         30);
 
-    constexpr int previewLatencyWidth = 138;
-    const int previewLatencyX =
-        width -
-        margin -
-        previewLatencyWidth;
-
-    moveControlDip(
-        app.previewLatencyLabel,
-        dpi,
-        previewLatencyX,
-        54,
-        previewLatencyWidth,
-        20);
-
-    moveControlDip(
-        app.previewLatencyCombo,
-        dpi,
-        previewLatencyX,
-        75 + kNativeFieldInsetDip,
-        previewLatencyWidth,
-        120);
-
     // ASIO Device section.
     moveControlDip(
         app.backendLabel,
@@ -7906,45 +7712,6 @@ LRESULT CALLBACK windowProc(
                     static_cast<INT_PTR>(
                         kButtonBypass)),
                 instance);
-
-        app->previewLatencyLabel =
-            createControl(
-                0,
-                L"STATIC",
-                L"Preview Latency",
-                WS_CHILD |
-                    WS_VISIBLE,
-                1030,
-                50,
-                138,
-                20,
-                window,
-                nullptr,
-                instance);
-
-        app->previewLatencyCombo =
-            createControl(
-                0,
-                L"COMBOBOX",
-                L"",
-                WS_CHILD |
-                    WS_VISIBLE |
-                    WS_TABSTOP |
-                    CBS_DROPDOWNLIST |
-                    CBS_OWNERDRAWFIXED |
-                    CBS_HASSTRINGS,
-                1030,
-                73,
-                138,
-                120,
-                window,
-                reinterpret_cast<HMENU>(
-                    static_cast<INT_PTR>(
-                        kComboPreviewLatency)),
-                instance);
-
-        initializePreviewLatencyCombo(
-            *app);
 
         app->backendLabel =
             createControl(
@@ -8617,8 +8384,6 @@ LRESULT CALLBACK windowProc(
         const HWND controlsToFont[] = {
             app->title,
             app->bypassButton,
-            app->previewLatencyLabel,
-            app->previewLatencyCombo,
             app->backendLabel,
             app->backendCombo,
             app->applyBackendButton,
@@ -9071,24 +8836,6 @@ LRESULT CALLBACK windowProc(
             default:
                 break;
             }
-        }
-
-        if (LOWORD(wParam) ==
-                kComboPreviewLatency &&
-            HIWORD(wParam) ==
-                CBN_SELCHANGE)
-        {
-            if (!applyPreviewLatencySelection(
-                    *app))
-            {
-                MessageBoxW(
-                    window,
-                    L"Preview Latency could not be updated. The previous setting remains active.",
-                    kWindowTitle,
-                    MB_OK | MB_ICONERROR);
-            }
-
-            return 0;
         }
 
         if (LOWORD(wParam) ==
