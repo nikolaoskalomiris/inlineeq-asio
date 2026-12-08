@@ -1,6 +1,8 @@
 param(
     [Parameter(Mandatory=$true)]
-    [string]$AsioSdkDir
+    [string]$AsioSdkDir,
+
+    [switch]$DeepCallbackDiagnostics
 )
 
 $ErrorActionPreference = 'Stop'
@@ -189,10 +191,23 @@ if (Test-Path -LiteralPath $build) {
     Remove-Item -LiteralPath $build -Recurse -Force
 }
 
+$deepCallbackDiagnosticsValue =
+    if ($DeepCallbackDiagnostics) {
+        'ON'
+    }
+    else {
+        'OFF'
+    }
+
+Write-Host (
+    'INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS=' +
+    $deepCallbackDiagnosticsValue)
+
 & cmake -S $root -B $build `
     -G "Visual Studio 17 2022" `
     -A x64 `
-    "-DASIO_SDK_DIR=$AsioSdkDir"
+    "-DASIO_SDK_DIR=$AsioSdkDir" `
+    "-DINLINEEQ_DEEP_CALLBACK_DIAGNOSTICS=$deepCallbackDiagnosticsValue"
 if ($LASTEXITCODE -ne 0) { throw "CMake configure failed with exit code $LASTEXITCODE" }
 
 & cmake --build $build --config Release --parallel
