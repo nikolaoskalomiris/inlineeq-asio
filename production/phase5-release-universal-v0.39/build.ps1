@@ -49,7 +49,12 @@ foreach ($scriptPath in $scriptGate) {
 
     if ($parseErrors.Count -ne 0) {
         $parseErrors | ForEach-Object {
-            Write-Host ("POWERSHELL_PARSE_ERROR=" + $_.Message) -ForegroundColor Red
+            Write-Host (
+                "POWERSHELL_PARSE_ERROR={0}:{1}:{2}" -f
+                    $_.Extent.StartLineNumber,
+                    $_.Extent.StartColumnNumber,
+                    $_.Message
+            ) -ForegroundColor Red
         }
 
         throw "PowerShell parser gate failed: $scriptPath"
