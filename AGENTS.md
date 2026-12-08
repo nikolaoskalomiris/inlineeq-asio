@@ -126,23 +126,25 @@ owner install smoke PASS
 owner runtime observation clean / quick / smooth
 ~~~
 
-Accepted bounded successor:
+Active release-promotion successor:
 
 ~~~text
-branch dev/v1.0.3-control-panel
-issue #13
-base published v1.0.2
-accepted candidate head 62ce6f39eae6df8ea44b72a004ae69efae9ae308
-scope Control Panel only
-candidate identity 1.0.2 / V102 by design
+branch release/v1.0.3
+product/runtime version 1.0.3
+proxy build artifact InlineEqAsioProxyV103.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.3.0
+behavior baseline v1.0.2
+behavior baseline commit 55a8d244dd75e8775c670c5476514672949e3d11
+accepted feature merge 1bc66d0a027ea3b48cffa4620ec49a8abfe42e33
+candidate binary/setup hashes PENDING FINAL MAIN ROOT BUILD
 ~~~
 
-v1.0.3 contains two accepted Control Panel changes: balanced ASIO Device /
+The accepted v1.0.3 product change is Control Panel-only: balanced ASIO Device /
 EQ Preset section-label backgrounds and graph double-click reset of the hit band
-gain to 0.0 dB. Mouse-wheel Q and graph drag behavior remain unchanged. Owner
-Windows build and local live acceptance are PASS. Merge the accepted feature PR
-first, then promote runtime/installer identity coherently to 1.0.3 on a bounded
-release branch before the final root build.
+gain to 0.0 dB. Mouse-wheel Q, graph drag, Listen/Apply and the v1.0.2 realtime
+runtime contract remain the behavioral baseline. Merge this coherent promotion
+to `main`, then build/tag/publish from the exact resulting merge commit.
 
 
 ## Branch policy
@@ -360,9 +362,10 @@ The current high-level sequence is:
 4. **Complete:** v1.0.3 Control Panel candidate head
    `62ce6f39eae6df8ea44b72a004ae69efae9ae308` passed the owner Windows
    deterministic build and local live acceptance matrix;
-5. **Active:** merge PR #14, then perform a separate coherent v1.0.3 release
-   promotion and merge it to `main`; the final root build, hash freeze, tag and
-   GitHub Release must all bind to that exact merged source identity;
+5. **Active:** feature PR #14 is merged at
+   `1bc66d0a027ea3b48cffa4620ec49a8abfe42e33`; promote v1.0.3 coherently on
+   `release/v1.0.3`, merge that promotion to `main`, then bind the final root
+   build, hash freeze, tag and GitHub Release to that exact merge commit;
 6. **Future / optional:** continue device-specific characterization and the
    optional Voicemeeter-free ordinary-Windows-audio path only through bounded
    evidence-driven work.
