@@ -12,9 +12,9 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
 
-if ($Version -ne '1.0.2')
+if ($Version -ne '1.0.3')
 {
-    throw 'This release staging source is pinned to public product version 1.0.2.'
+    throw 'This release staging source is pinned to public product version 1.0.3.'
 }
 
 if ([string]::IsNullOrWhiteSpace($StageDirectory))
@@ -47,7 +47,7 @@ $stagePresets = Join-Path $stageFull 'presets'
 New-Item -ItemType Directory -Path $stagePresets -Force | Out-Null
 
 $releaseRoot = Join-Path $repoRoot 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release'
-$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV102.dll'
+$sourceProxy = Join-Path $releaseRoot 'InlineEqAsioProxyV103.dll'
 $sourcePanel = Join-Path $releaseRoot 'InlineEqControlPanel.exe'
 $sourceLauncher = Join-Path $releaseRoot 'InlineEqBackendPanelLauncher.exe'
 $sourceNeutralPreset = Join-Path $releaseRoot 'presets\InlineEQ-Neutral.json'
@@ -114,14 +114,14 @@ function Assert-ReleaseBinaryVersion {
     $info = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($Path)
     if ($info.FileMajorPart -ne 1 -or
         $info.FileMinorPart -ne 0 -or
-        $info.FileBuildPart -ne 2 -or
+        $info.FileBuildPart -ne 3 -or
         $info.FilePrivatePart -ne 0 -or
         $info.ProductMajorPart -ne 1 -or
         $info.ProductMinorPart -ne 0 -or
-        $info.ProductBuildPart -ne 2 -or
+        $info.ProductBuildPart -ne 3 -or
         $info.ProductPrivatePart -ne 0)
     {
-        throw "$Label does not carry Windows file/product version 1.0.2.0: $Path"
+        throw "$Label does not carry Windows file/product version 1.0.3.0: $Path"
     }
 
     ("RELEASE_STAGE_BINARY_VERSION={0}:file={1}:product={2}" -f $Label, $info.FileVersion, $info.ProductVersion)
@@ -147,7 +147,7 @@ function Assert-NeutralPreset {
         [int]$preset.channels[1] -ne 1 -or
         @($preset.filters).Count -ne 0)
     {
-        throw 'Neutral startup preset semantics do not match the v1.0.2 fallback contract.'
+        throw 'Neutral startup preset semantics do not match the v1.0.3 fallback contract.'
     }
 
     'RELEASE_STAGE_NEUTRAL_PRESET_SEMANTICS=PASS'
@@ -220,16 +220,16 @@ function Assert-SourcePreset {
     'RELEASE_STAGE_SOURCE_PRESET_SEMANTICS=PASS'
 }
 
-$proxy = Get-ReleaseBinary -Path $sourceProxy -Label 'v1.0.2 proxy'
-$panel = Get-ReleaseBinary -Path $sourcePanel -Label 'v1.0.2 control panel'
-$launcher = Get-ReleaseBinary -Path $sourceLauncher -Label 'v1.0.2 backend panel launcher'
+$proxy = Get-ReleaseBinary -Path $sourceProxy -Label 'v1.0.3 proxy'
+$panel = Get-ReleaseBinary -Path $sourcePanel -Label 'v1.0.3 control panel'
+$launcher = Get-ReleaseBinary -Path $sourceLauncher -Label 'v1.0.3 backend panel launcher'
 
 Assert-ReleaseBinaryVersion -Path $proxy.FullName -Label 'proxy'
 Assert-ReleaseBinaryVersion -Path $panel.FullName -Label 'control-panel'
 Assert-ReleaseBinaryVersion -Path $launcher.FullName -Label 'backend-panel-launcher'
-'RELEASE_STAGE_V102_BINARY_VERSION_GATE=PASS'
+'RELEASE_STAGE_V103_BINARY_VERSION_GATE=PASS'
 $neutralPreset = Assert-FileIdentity -Path $sourceNeutralPreset -ExpectedBytes 197 -ExpectedSha256 '779DACFC53957501F6F8345E432C9792729909B81B59836AC1C5AC3A8BAB7653' -Label 'accepted v0.39 neutral preset'
-$sourcePresetFile = Assert-FileIdentity -Path $sourcePreset -ExpectedBytes 1131 -ExpectedSha256 '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA' -Label 'v1.0.2 source-faithful DT770 preset'
+$sourcePresetFile = Assert-FileIdentity -Path $sourcePreset -ExpectedBytes 1131 -ExpectedSha256 '614EC32FC7FB79C555C38D8459E0A8F389AF8C407B09356D0B8DE782DA4021CA' -Label 'v1.0.3 source-faithful DT770 preset'
 
 Assert-NeutralPreset -Path $neutralPreset.FullName
 Assert-SourcePreset -Path $sourcePresetFile.FullName
@@ -290,11 +290,11 @@ $manifest = [ordered]@{
     canonicalAsioName = 'InlineEQ ASIO'
     proxyClsid = '{2CF1E84C-3AC5-4A4D-9B9F-7C39DA21E801}'
     releaseRuntime = [ordered]@{
-        version = 'v1.0.2'
-        behaviorBaseline = 'v1.0.1'
-        behaviorBaselineCommit = '1e021a0156e01577597e0b3196288339161b9e8e'
+        version = 'v1.0.3'
+        behaviorBaseline = 'v1.0.2'
+        behaviorBaselineCommit = '55a8d244dd75e8775c670c5476514672949e3d11'
         sourceBuildCommit = $repositoryHead
-        buildArtifact = 'InlineEqAsioProxyV102.dll'
+        buildArtifact = 'InlineEqAsioProxyV103.dll'
     }
     packagingRepositoryHead = $repositoryHead
     installer = [ordered]@{
