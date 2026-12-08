@@ -222,6 +222,7 @@ struct App
     bool previewDirty = false;
     unsigned previewPublishIntervalMs =
         InlineEqPreviewLatency::kDefaultIntervalMs;
+    ULONGLONG previewLastSubmitTick = 0;
     HANDLE listenOwnerMutex = nullptr;
     std::wstring listenError;
 
@@ -249,6 +250,9 @@ void updateLivePublicationUi(
     App& app);
 
 void refreshLivePublicationCapability(
+    App& app);
+
+void submitPreviewNow(
     App& app);
 
 void schedulePreview(
@@ -3493,11 +3497,27 @@ void schedulePreview(
         return;
     }
 
-    // The fixed Listen timer is armed once for the complete audition
-    // session. Mutations only replace the pending model state, so mouse-move
-    // bursts cannot postpone the publication clock.
+    // Latest-value-wins remains the preview policy, but continuous mouse input
+    // must not depend solely on WM_TIMER. WM_TIMER is a low-priority message
+    // and can be delayed while higher-priority input messages are queued.
+    //
+    // When the selected cadence has elapsed, submit the current model directly
+    // from this non-realtime UI path. The existing timer remains armed as a
+    // tail/retry path so a final dirty state is eventually submitted after
+    // input stops or after a transient Busy result.
     app.previewDirty =
         true;
+
+    const ULONGLONG now =
+        GetTickCount64();
+
+    if (app.previewLastSubmitTick == 0 ||
+        now - app.previewLastSubmitTick >=
+            static_cast<ULONGLONG>(
+                app.previewPublishIntervalMs))
+    {
+        submitPreviewNow(app);
+    }
 }
 
 void submitPreviewNow(
@@ -3525,6 +3545,8 @@ void submitPreviewNow(
             std::move(state);
         app.previewDirty =
             false;
+        app.previewLastSubmitTick =
+            GetTickCount64();
         app.listenError.clear();
         return;
     }
@@ -3629,6 +3651,7 @@ void toggleListen(
             true;
         app.previewDirty =
             true;
+        app.previewLastSubmitTick = 0;
         app.listenError.clear();
 
         SetTimer(
@@ -3685,6 +3708,7 @@ void toggleListen(
         std::move(state);
     app.listenEnabled =
         false;
+    app.previewLastSubmitTick = 0;
     app.listenError.clear();
 
     releaseListenOwner(app);
@@ -6897,6 +6921,8 @@ void dragPlotFilter(
     const std::size_t selected =
         app.presetModel.selectedFilter();
 
+    schedulePreview(app);
+
     updateFilterListRow(
         app,
         selected);
@@ -6905,7 +6931,6 @@ void dragPlotFilter(
     refreshPresetAnalysis(
         app,
         finalUpdate);
-    schedulePreview(app);
 }
 
 void adjustPlotFilterQ(
@@ -7401,7 +7426,7 @@ void layoutControls(
         app.previewLatencyLabel,
         dpi,
         previewLatencyX,
-        50,
+        54,
         previewLatencyWidth,
         20);
 
@@ -7409,7 +7434,7 @@ void layoutControls(
         app.previewLatencyCombo,
         dpi,
         previewLatencyX,
-        70 + kNativeFieldInsetDip,
+        75 + kNativeFieldInsetDip,
         previewLatencyWidth,
         120);
 
