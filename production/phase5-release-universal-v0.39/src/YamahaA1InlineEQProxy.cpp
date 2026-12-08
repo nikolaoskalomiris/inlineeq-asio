@@ -1841,6 +1841,103 @@ bool YamahaA1InlineEQProxy::fillRuntimeStatusSnapshot(
     snapshot.callbackStateResets =
         callbackStateResets_.load(std::memory_order_relaxed);
 
+    snapshot.timingQpcFrequency =
+        qpcFrequency_;
+    snapshot.callbackTotalTicks =
+        callbackTotalTicks;
+
+    snapshot.callbackPreHostCount =
+        callbackPreHostCount_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackPreHostTotalTicks =
+        callbackPreHostTotalTicks_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackPreHostMaxTicks =
+        callbackPreHostMaxTicks_.load(
+            std::memory_order_relaxed);
+
+    const DerivedTelemetry preHostDerived =
+        deriveTelemetry(
+            snapshot.callbackPreHostCount,
+            snapshot.callbackPreHostTotalTicks,
+            snapshot.callbackPreHostMaxTicks,
+            qpcFrequency_,
+            callbackDeadlineUs_);
+
+    snapshot.callbackPreHostAverageUs =
+        preHostDerived.averageUs;
+    snapshot.callbackPreHostMaximumUs =
+        preHostDerived.maximumUs;
+
+    snapshot.callbackHostCount =
+        callbackHostCount_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackHostTotalTicks =
+        callbackHostTotalTicks_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackHostMaxTicks =
+        callbackHostMaxTicks_.load(
+            std::memory_order_relaxed);
+
+    const DerivedTelemetry hostDerived =
+        deriveTelemetry(
+            snapshot.callbackHostCount,
+            snapshot.callbackHostTotalTicks,
+            snapshot.callbackHostMaxTicks,
+            qpcFrequency_,
+            callbackDeadlineUs_);
+
+    snapshot.callbackHostAverageUs =
+        hostDerived.averageUs;
+    snapshot.callbackHostMaximumUs =
+        hostDerived.maximumUs;
+
+    snapshot.callbackPostHostCount =
+        callbackPostHostCount_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackPostHostTotalTicks =
+        callbackPostHostTotalTicks_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackPostHostMaxTicks =
+        callbackPostHostMaxTicks_.load(
+            std::memory_order_relaxed);
+
+    const DerivedTelemetry postHostDerived =
+        deriveTelemetry(
+            snapshot.callbackPostHostCount,
+            snapshot.callbackPostHostTotalTicks,
+            snapshot.callbackPostHostMaxTicks,
+            qpcFrequency_,
+            callbackDeadlineUs_);
+
+    snapshot.callbackPostHostAverageUs =
+        postHostDerived.averageUs;
+    snapshot.callbackPostHostMaximumUs =
+        postHostDerived.maximumUs;
+
+    snapshot.callbackCommitCount =
+        callbackCommitCount_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackCommitTotalTicks =
+        callbackCommitTotalTicks_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackCommitMaxTicks =
+        callbackCommitMaxTicks_.load(
+            std::memory_order_relaxed);
+
+    const DerivedTelemetry commitDerived =
+        deriveTelemetry(
+            snapshot.callbackCommitCount,
+            snapshot.callbackCommitTotalTicks,
+            snapshot.callbackCommitMaxTicks,
+            qpcFrequency_,
+            callbackDeadlineUs_);
+
+    snapshot.callbackCommitAverageUs =
+        commitDerived.averageUs;
+    snapshot.callbackCommitMaximumUs =
+        commitDerived.maximumUs;
+
     return true;
 }
 
