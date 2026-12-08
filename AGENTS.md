@@ -114,25 +114,33 @@ installed, and the bounded clean-install smoke gate passes. Never substitute a
 different rebuild merely because the semantic version is the same.
 
 
-Active release-promotion successor:
+Published stable release:
 
 ~~~text
-branch release/v1.0.2
-product/runtime version 1.0.2
-proxy build artifact InlineEqAsioProxyV102.dll
-shipping proxy name InlineEqAsioProxy.dll
-Windows file/product version 1.0.2.0
-behavior baseline v1.0.1
-behavior baseline commit 1e021a0156e01577597e0b3196288339161b9e8e
-candidate binary/setup hashes PENDING OWNER FINAL WINDOWS ROOT BUILD
+version v1.0.2
+source/tag commit 55a8d244dd75e8775c670c5476514672949e3d11
+installer InlineEQ-ASIO-Setup-1.0.2-x64.exe
+installer bytes 525701
+installer SHA256 F172D6D9386ED938A637E793917B4318DC0CD961C30202C7C8107FBAA5A14046
+owner install smoke PASS
+owner runtime observation clean / quick / smooth
 ~~~
 
-v1.0.2 contains the accepted interactive-preview responsiveness,
-callback-attribution/production-diagnostics cleanup and PCM-fidelity work.
-The release-promotion source must be merged to `main` before the final root
-build. Build, tag and publish from that exact merge commit; do not make a
-source-changing commit or rebuild between the final hash freeze and GitHub
-Release publication.
+Active bounded successor:
+
+~~~text
+branch dev/v1.0.3-control-panel
+issue #13
+base published v1.0.2
+scope Control Panel only
+release identity remains 1.0.2 / V102 until owner candidate acceptance
+~~~
+
+v1.0.3 currently contains only two requested Control Panel changes:
+balanced ASIO Device / EQ Preset section-label backgrounds and graph
+double-click reset of the hit band gain to 0.0 dB. Mouse-wheel Q and graph drag
+behavior remain unchanged. Do not promote runtime/installer identity to 1.0.3
+until the owner accepts the live candidate.
 
 
 ## Branch policy
