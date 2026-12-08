@@ -2,7 +2,7 @@
 
 Date: 2026-12-08
 
-Status: **PROGRAMMATIC PASS**
+Status: **PASS / COMPLETE**
 
 Reference live configuration:
 
@@ -177,5 +177,9 @@ Do **not** remove:
 - FTZ/DAZ protection;
 - immutable parameter-bank publication.
 
-Final phase-2 merge acceptance still requires the owner's explicit subjective
-audio-artifact result for the measured candidate.
+Owner subjective acceptance:
+
+- audio remained clean throughout the measured candidate;
+- no audible artifact or dropout was observed.
+
+**Phase 2 status: PASS / COMPLETE.**
