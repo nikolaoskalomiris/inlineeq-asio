@@ -60,6 +60,18 @@ int main()
             intervalForOptionIndex(99u) == 34u) &&
         ok;
 
+    ok =
+        report(
+            "PREVIEW_LATENCY_CADENCE_DUE",
+            submissionDue(100u, 0u, 16u) &&
+            !submissionDue(115u, 100u, 16u) &&
+            submissionDue(116u, 100u, 16u) &&
+            submissionDue(150u, 100u, 34u) &&
+            !submissionDue(109u, 100u, 10u) &&
+            submissionDue(110u, 100u, 10u) &&
+            submissionDue(5u, 100u, 16u)) &&
+        ok;
+
     const SelectionChange inactiveFast =
         evaluateSelectionChange(
             34u,
