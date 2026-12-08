@@ -411,6 +411,72 @@ int main()
         return 22;
     }
 
+    if (!model.resetToBaseline() ||
+        !model.selectFilter(0) ||
+        !model.resetSelectedFilterGain(
+            error))
+    {
+        std::fprintf(
+            stderr,
+            "gain-reset operation failed: %s\n",
+            error.c_str());
+        return 23;
+    }
+
+    const auto& gainReset =
+        model.working().filters[0];
+
+    if (!approximatelyEqual(
+            gainReset.gainDb,
+            0.0) ||
+        !approximatelyEqual(
+            gainReset.frequencyHz,
+            preset.filters[0].frequencyHz) ||
+        !approximatelyEqual(
+            gainReset.q,
+            preset.filters[0].q) ||
+        gainReset.type !=
+            preset.filters[0].type ||
+        !model.dirty())
+    {
+        std::fprintf(
+            stderr,
+            "gain reset changed unrelated band state\n");
+        return 24;
+    }
+
+    auto zeroGainPreset =
+        preset;
+    zeroGainPreset.filters[0].gainDb =
+        0.0;
+
+    Model zeroGainModel;
+
+    if (!zeroGainModel.load(
+            zeroGainPreset,
+            error) ||
+        !zeroGainModel.selectFilter(0) ||
+        !zeroGainModel.resetSelectedFilterGain(
+            error) ||
+        zeroGainModel.dirty() ||
+        !approximatelyEqual(
+            zeroGainModel.working().filters[0].gainDb,
+            0.0) ||
+        zeroGainModel.working().sourcePath !=
+            zeroGainPreset.sourcePath ||
+        zeroGainModel.working().sourceFnv1a64 !=
+            zeroGainPreset.sourceFnv1a64)
+    {
+        std::fprintf(
+            stderr,
+            "zero-gain reset was not a semantic no-op: %s\n",
+            error.c_str());
+        return 25;
+    }
+
+    std::printf(
+        "DOUBLE_CLICK_GAIN_RESET_TESTS=PASS\n");
+
     InlineEqPreset::PresetDefinition emptyPreset;
     emptyPreset.schema = InlineEqPreset::kSchemaVersion;
     emptyPreset.name = "Empty editor test";
