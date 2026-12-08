@@ -1,4 +1,17 @@
-# InlineEQ ASIO
+<p align="center">
+  <picture>
+    <source
+      media="(prefers-color-scheme: dark)"
+      srcset="resources/InlineEQ-readme-header-dark.png">
+    <source
+      media="(prefers-color-scheme: light)"
+      srcset="resources/InlineEQ-readme-header-light.png">
+    <img
+      src="resources/InlineEQ-readme-header-light.png"
+      alt="InlineEQ - Clean parametric EQ for ASIO workflows"
+      width="888">
+  </picture>
+</p>
 
 InlineEQ ASIO is a low-latency x64 ASIO parametric EQ proxy for Windows.
 
