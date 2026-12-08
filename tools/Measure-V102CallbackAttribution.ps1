@@ -86,15 +86,15 @@ function Average-Us {
         ([double]$Frequency * [double]$Count)
 }
 
-$initial = Invoke-Status
+$preflight = Invoke-Status
 
-if ((Require-Key -Values $initial -Key 'streamActive') -ne '1') {
+if ((Require-Key -Values $preflight -Key 'streamActive') -ne '1') {
     throw 'InlineEQ stream is not active. Start the ASIO host before measuring.'
 }
 
-$sampleRate = [double](Require-Key -Values $initial -Key 'sampleRate')
-$bufferSize = [int](Require-Key -Values $initial -Key 'bufferSize')
-$qpcFrequency = U64 $initial 'timingQpcFrequency'
+$sampleRate = [double](Require-Key -Values $preflight -Key 'sampleRate')
+$bufferSize = [int](Require-Key -Values $preflight -Key 'bufferSize')
+$preflightFrequency = U64 $preflight 'timingQpcFrequency'
 
 if ([Math]::Abs($sampleRate - $ExpectedSampleRate) -gt 0.5) {
     throw "Expected sample rate $ExpectedSampleRate Hz but runtime reports $sampleRate Hz."
@@ -104,19 +104,30 @@ if ($bufferSize -ne $ExpectedBufferSize) {
     throw "Expected buffer size $ExpectedBufferSize but runtime reports $bufferSize."
 }
 
-if ($qpcFrequency -eq 0) {
+if ($preflightFrequency -eq 0) {
     throw 'Runtime timing QPC frequency is zero.'
 }
 
 "V102_ATTR_SAMPLE_RATE=$sampleRate"
 "V102_ATTR_BUFFER_SIZE=$bufferSize"
-"V102_ATTR_QPC_FREQUENCY=$qpcFrequency"
+"V102_ATTR_QPC_FREQUENCY=$preflightFrequency"
 "V102_ATTR_LEAD_IN_SECONDS=$LeadInSeconds"
 "V102_ATTR_WINDOW_SECONDS=$DurationSeconds"
 
 for ($remaining = $LeadInSeconds; $remaining -gt 0; $remaining--) {
     "V102_ATTR_MEASUREMENT_STARTS_IN=$remaining"
     Start-Sleep -Seconds 1
+}
+
+$initial = Invoke-Status
+
+if ((Require-Key -Values $initial -Key 'streamActive') -ne '1') {
+    throw 'InlineEQ stream stopped during the lead-in.'
+}
+
+$qpcFrequency = U64 $initial 'timingQpcFrequency'
+if ($qpcFrequency -ne $preflightFrequency) {
+    throw 'Timing QPC frequency changed during the lead-in.'
 }
 
 'V102_ATTR_WINDOW_BEGIN=TRUE'
