@@ -254,6 +254,7 @@ $sampleRateReconfigurationProbe = Join-Path $release 'InlineEqSampleRateReconfig
 $bufferSizeContractProbe = Join-Path $release 'InlineEqBufferSizeContractProbe.exe'
 $sampleRateCapabilityProbe = Join-Path $release 'InlineEqSampleRateCapabilityProbe.exe'
 $sampleFormatProbe = Join-Path $release 'InlineEqSampleFormatProbe.exe'
+$pcmFidelityProbe = Join-Path $release 'InlineEqPcmFidelityProbe.exe'
 $filterFidelityProbe = Join-Path $release 'InlineEqFilterFidelityProbe.exe'
 $previewControlProbe = Join-Path $release 'InlineEqPreviewControlProbe.exe'
 $previewStatus = Join-Path $release 'InlineEqPreviewStatus.exe'
@@ -262,7 +263,7 @@ $neutralPreset = Join-Path $release 'presets\InlineEQ-Neutral.json'
 $sourceOratoryPreset = Join-Path $release 'presets\DT770-Oratory1990-Source-2025-07-30.json'
 $livePreset = Join-Path $release 'presets\DT770-PreampMinus6.json'
 
-foreach ($path in @($dll,$control,$probe,$persistenceProbe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$previewLatencyProbe,$timingObserverProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$filterFidelityProbe,$preset,$neutralPreset,$sourceOratoryPreset,$livePreset)) {
+foreach ($path in @($dll,$control,$probe,$persistenceProbe,$eqapoProbe,$outputPairProbe,$headroomProbe,$livePresetControl,$livePresetProbe,$bypassStateProbe,$bypassClientProbe,$runtimeStatus,$runtimeStatusProbe,$controlServicesProbe,$controlServicesLib,$livePresetClientLib,$previewClientLib,$bypassClientLib,$runtimeStatusClientLib,$controlPanelModelLib,$presetEditorModelLib,$backendInstanceGuardLib,$backendPanelLifetimeLib,$backendPanelClientLib,$controlPanel,$backendPanelLauncher,$backendPanelControlProbe,$backendPanelLifetimeProbe,$backendInstanceGuardProbe,$controlPanelStateProbe,$previewLatencyProbe,$timingObserverProbe,$presetEditorModelProbe,$asioCallbackContractProbe,$previewControlProbe,$previewStatus,$callbackBridgeModelProbe,$callbackCompletionStateProbe,$sampleRateReconfigurationProbe,$bufferSizeContractProbe,$sampleRateCapabilityProbe,$sampleFormatProbe,$pcmFidelityProbe,$filterFidelityProbe,$preset,$neutralPreset,$sourceOratoryPreset,$livePreset)) {
     if (-not (Test-Path -LiteralPath $path)) {
         throw "Expected build artifact is missing: $path"
     }
@@ -550,6 +551,14 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host 'SAMPLE_FORMAT_ADAPTER_TESTS=PASS' -ForegroundColor Green
 
 Write-Host ''
+Write-Host 'Running full ASIO PCM fidelity regression...' -ForegroundColor Cyan
+& $pcmFidelityProbe
+if ($LASTEXITCODE -ne 0) {
+    throw "Full PCM fidelity regression failed with exit code $LASTEXITCODE"
+}
+Write-Host 'PCM_FIDELITY_REGRESSION=PASS' -ForegroundColor Green
+
+Write-Host ''
 Write-Host 'Running Equalizer APO filter-fidelity compatibility/cramping tests...' -ForegroundColor Cyan
 & $filterFidelityProbe
 if ($LASTEXITCODE -ne 0) {
@@ -665,6 +674,50 @@ if (-not $proxySourceText.Contains('InlineEqSampleFormat::describe') -or
     throw 'v1.0.1 PCM sample-format runtime integration gate is incomplete.'
 }
 Write-Host 'SAMPLE_FORMAT_RUNTIME_PCM_ADAPTERS=PASS' -ForegroundColor Green
+
+$commitStart = $proxySourceText.IndexOf('bool YamahaA1InlineEQProxy::commitOutputBuffer(')
+$prepareStart = $proxySourceText.IndexOf('bool YamahaA1InlineEQProxy::prepareInitialOutputBuffer()', $commitStart)
+
+if ($commitStart -lt 0 -or $prepareStart -le $commitStart) {
+    throw 'PCM fidelity source gate cannot isolate commitOutputBuffer().'
+}
+
+$commitBlock = $proxySourceText.Substring(
+    $commitStart,
+    $prepareStart - $commitStart)
+
+$bypassStart = $commitBlock.IndexOf('if (!bypass.processEq)')
+$sampleRateStart = $commitBlock.IndexOf('if (!sampleRateGate_.beginProcessing(')
+$bankStart = $commitBlock.IndexOf('unsigned bankIndex = 0;')
+
+if ($bypassStart -lt 0 -or
+    $sampleRateStart -le $bypassStart -or
+    $bankStart -le $sampleRateStart) {
+    throw 'PCM fidelity source gate cannot isolate raw-copy fail-safe blocks.'
+}
+
+$bypassBlock = $commitBlock.Substring(
+    $bypassStart,
+    $sampleRateStart - $bypassStart)
+
+$staleRateBlock = $commitBlock.Substring(
+    $sampleRateStart,
+    $bankStart - $sampleRateStart)
+
+foreach ($rawCopyBlock in @($bypassBlock,$staleRateBlock)) {
+    if (-not $rawCopyBlock.Contains('std::memcpy(') -or
+        -not $rawCopyBlock.Contains('destinationLeft') -or
+        -not $rawCopyBlock.Contains('sourceLeft') -or
+        -not $rawCopyBlock.Contains('destinationRight') -or
+        -not $rawCopyBlock.Contains('sourceRight') -or
+        -not $rawCopyBlock.Contains('shadowBufferBytes_') -or
+        $rawCopyBlock.Contains('InlineEqSampleFormat::decode') -or
+        $rawCopyBlock.Contains('InlineEqSampleFormat::encode')) {
+        throw 'Bypass/stale-rate path is not a raw byte-copy path.'
+    }
+}
+
+Write-Host 'PCM_RAW_COPY_BYPASS_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
 if (-not $proxySourceText.Contains('nativeInt32LittleFastPath') -or
     -not $proxySourceText.Contains('kInt32ToDouble')) {
