@@ -97,6 +97,13 @@ struct Snapshot
     std::uint64_t callbackCommitMaxTicks = 0;
     double callbackCommitAverageUs = 0.0;
     double callbackCommitMaximumUs = 0.0;
+
+    // Existing callback-completion placement counters, exposed for attribution.
+    std::uint64_t callbackReturnCommitNow = 0;
+    std::uint64_t callbackReturnDeferred = 0;
+    std::uint64_t callbackReturnAlreadyCommitted = 0;
+    std::uint64_t callbackOutputReadyActiveCommit = 0;
+    std::uint64_t callbackOutputReadyDeferredCommit = 0;
 };
 
 struct alignas(64) ControlBlock
