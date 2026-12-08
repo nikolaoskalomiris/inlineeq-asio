@@ -221,6 +221,7 @@ endif()
 add_library(InlineEqControlPanelModel STATIC
     src/ControlPanelState.cpp
     src/ControlPanelState.h
+    src/PreviewLatencyPolicy.h
 )
 target_include_directories(InlineEqControlPanelModel PUBLIC src)
 target_compile_features(InlineEqControlPanelModel PUBLIC cxx_std_17)
@@ -602,6 +603,7 @@ endif()
 
 add_executable(InlineEqControlPanel WIN32
     src/InlineEqControlPanel.cpp
+    src/PreviewLatencyPolicy.h
     src/InlineEqResource.h
     "${CMAKE_CURRENT_BINARY_DIR}/InlineEqControlPanelResources.rc"
 )
@@ -723,6 +725,16 @@ target_compile_features(InlineEqControlPanelStateProbe PRIVATE cxx_std_17)
 target_link_libraries(InlineEqControlPanelStateProbe PRIVATE InlineEqControlPanelModel)
 if (MSVC)
     target_compile_options(InlineEqControlPanelStateProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+add_executable(InlineEqPreviewLatencyProbe
+    src/InlineEqPreviewLatencyProbe.cpp
+    src/PreviewLatencyPolicy.h
+)
+target_include_directories(InlineEqPreviewLatencyProbe PRIVATE src)
+target_compile_features(InlineEqPreviewLatencyProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqPreviewLatencyProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
 
