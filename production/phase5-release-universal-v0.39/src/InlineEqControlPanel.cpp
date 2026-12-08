@@ -6797,6 +6797,60 @@ void adjustPlotFilterQ(
     schedulePreview(app);
 }
 
+void resetPlotFilterGain(
+    App& app,
+    std::size_t filterIndex)
+{
+    if (!app.presetModel.selectFilter(
+            filterIndex))
+    {
+        return;
+    }
+
+    const double previousGain =
+        app.presetModel
+            .working()
+            .filters[filterIndex]
+            .gainDb;
+
+    std::string error;
+
+    if (!app.presetModel.resetSelectedFilterGain(
+            error))
+    {
+        return;
+    }
+
+    selectFilterListRow(
+        app,
+        filterIndex);
+    updateFilterListRow(
+        app,
+        filterIndex);
+    updateBandEditors(app);
+
+    const double currentGain =
+        app.presetModel
+            .working()
+            .filters[filterIndex]
+            .gainDb;
+
+    if (currentGain == previousGain)
+    {
+        InvalidateRect(
+            app.plotWindow,
+            nullptr,
+            FALSE);
+        return;
+    }
+
+    updatePresetSummary(app);
+    refreshPresetAnalysis(
+        app,
+        true);
+    schedulePreview(app);
+}
+
 LRESULT CALLBACK plotWindowProc(
     HWND window,
     UINT message,
@@ -6907,6 +6961,41 @@ LRESULT CALLBACK plotWindowProc(
             }
 
             return 0;
+        }
+        break;
+
+    case WM_LBUTTONDBLCLK:
+        if (app &&
+            app->presetModel.loaded())
+        {
+            const int hit =
+                hitTestFilter(
+                    *app,
+                    window,
+                    GET_X_LPARAM(lParam),
+                    GET_Y_LPARAM(lParam));
+
+            if (hit >= 0)
+            {
+                app->draggingFilter = -1;
+                app->dragMoved = false;
+                app->wheelFilter = -1;
+                app->wheelDeltaRemainder = 0;
+
+                if (GetCapture() == window)
+                    ReleaseCapture();
+
+                resetPlotFilterGain(
+                    *app,
+                    static_cast<std::size_t>(
+                        hit));
+
+                updatePlotCursor(
+                    *app,
+                    window);
+
+                return 0;
+            }
         }
         break;
 
@@ -7226,6 +7315,8 @@ void layoutControls(
             360,
             520);
 
+    constexpr int sectionLabelWidth = 120;
+
     // Centered product header. The ON/OFF switch remains independently
     // anchored at the upper-right edge.
     constexpr int titleWidth = 340;
@@ -7251,7 +7342,7 @@ void layoutControls(
         dpi,
         margin,
         54,
-        180,
+        sectionLabelWidth,
         20);
 
     moveControlDip(
@@ -7307,7 +7398,7 @@ void layoutControls(
         dpi,
         margin,
         180,
-        120,
+        sectionLabelWidth,
         20);
 
     moveControlDip(
@@ -7722,7 +7813,7 @@ LRESULT CALLBACK windowProc(
                     WS_VISIBLE,
                 20,
                 52,
-                150,
+                120,
                 20,
                 window,
                 nullptr,
@@ -9308,7 +9399,8 @@ int WINAPI wWinMain(
         sizeof(plotClass);
     plotClass.style =
         CS_HREDRAW |
-        CS_VREDRAW;
+        CS_VREDRAW |
+        CS_DBLCLKS;
     plotClass.lpfnWndProc =
         plotWindowProc;
     plotClass.hInstance =
