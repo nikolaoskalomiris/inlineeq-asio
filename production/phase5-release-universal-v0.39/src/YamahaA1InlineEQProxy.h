@@ -217,9 +217,18 @@ private:
         const InlineEqPreviewControl::PresetPayload& payload);
     void resetCallbackTelemetry();
     void recordCallbackDuration(std::uint64_t ticks);
+    static void recordTimingPhase(
+        std::atomic<std::uint64_t>& count,
+        std::atomic<std::uint64_t>& totalTicks,
+        std::atomic<std::uint64_t>& maxTicks,
+        std::uint64_t ticks);
     void logCallbackTelemetry();
     std::uint64_t beginCallbackTiming() const;
-    void finishCallbackTiming(std::uint64_t startTicks);
+    void finishCallbackTiming(
+        std::uint64_t startTicks,
+        std::uint64_t hostStartTicks,
+        std::uint64_t hostEndTicks);
+    void finishCommitTiming(std::uint64_t startTicks);
     void resetEqState();
     bool initializeShadowOutputBuffers(long bufferSize);
     void clearShadowOutputBuffers();
@@ -308,9 +317,11 @@ private:
     bool previewActive_ = false;
     std::uint64_t activePreviewSignature_ = 0;
 
-    // Callback timing is measured in QPC ticks. The callback performs only two
-    // timestamp reads plus lock-free relaxed atomic updates; formatting and
-    // file logging happen after backend_->stop() returns.
+    // Callback timing is measured in QPC ticks. Phase-2 attribution uses the
+    // existing whole-callback start/end pair plus host start/end and commit
+    // start/end reads. Owner QPC qualification measured four additional reads
+    // at 0.4 us p99 on the reference machine. All realtime aggregation remains
+    // lock-free relaxed atomics; formatting/logging stays off the callback.
     std::uint64_t qpcFrequency_ = 0;
     std::uint64_t callbackDeadlineTicks_ = 0;
     double callbackDeadlineUs_ = 0.0;
@@ -318,6 +329,24 @@ private:
     std::atomic<std::uint64_t> callbackCount_{0};
     std::atomic<std::uint64_t> callbackTotalTicks_{0};
     std::atomic<std::uint64_t> callbackMaxTicks_{0};
+
+    // Non-overlapping accepted-callback decomposition:
+    // pre-host + host-inclusive + post-host ~= whole callback. Commit timing is
+    // independent and may be nested inside host-inclusive or post-host,
+    // depending on the ASIO completion path.
+    std::atomic<std::uint64_t> callbackPreHostCount_{0};
+    std::atomic<std::uint64_t> callbackPreHostTotalTicks_{0};
+    std::atomic<std::uint64_t> callbackPreHostMaxTicks_{0};
+    std::atomic<std::uint64_t> callbackHostCount_{0};
+    std::atomic<std::uint64_t> callbackHostTotalTicks_{0};
+    std::atomic<std::uint64_t> callbackHostMaxTicks_{0};
+    std::atomic<std::uint64_t> callbackPostHostCount_{0};
+    std::atomic<std::uint64_t> callbackPostHostTotalTicks_{0};
+    std::atomic<std::uint64_t> callbackPostHostMaxTicks_{0};
+    std::atomic<std::uint64_t> callbackCommitCount_{0};
+    std::atomic<std::uint64_t> callbackCommitTotalTicks_{0};
+    std::atomic<std::uint64_t> callbackCommitMaxTicks_{0};
+
     std::atomic<std::uint64_t> callbackDeadlineMisses_{0};
     std::atomic<std::uint64_t> callbackBankSwitches_{0};
     std::atomic<std::uint64_t> callbackBypassTransitions_{0};
