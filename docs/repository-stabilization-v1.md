@@ -2,6 +2,13 @@
 
 Date: 2026-12-05
 
+Status: **completed historical repository-stabilization plan**
+
+This document is retained as the execution record for the transition from the
+v0.39 development layout to the stable root build and public v1.x repository.
+Earlier `Current`, `Remaining` and candidate wording below describes the state
+at the time each plan section was written.
+
 ## Goal
 
 The public repository should have one obvious stable source branch:
@@ -107,13 +114,12 @@ Completed after merge:
 6. deleted `phase4-nsis-installer-v1`;
 7. verified no other development branches remain.
 
-Remaining release housekeeping:
+Historical release housekeeping (completed):
 
-8. publish/tag the first public release as `v1.0.0` only after the fresh-clone
-   root build produces the coherently versioned v1.0.0 candidate, its exact
-   binary/setup identities are frozen, and the bounded clean-install smoke gate
-   passes;
-9. publish release artifacts separately from source history if/when desired.
+8. v1.0.0 was subsequently built from the stable root entrypoint, validated,
+   tagged and published; later stable patch releases superseded it;
+9. release artifacts are published separately from source history through
+   GitHub Releases.
 
 A release tag is not a competing source branch.
 
@@ -175,6 +181,8 @@ It must not bypass existing gates merely to be convenient.
 
 ### Root entrypoint implementation status
 
+Historical implementation state at the time of this plan:
+
 Root `build.ps1` and `build.cmd` are implemented as orchestration only.
 The public candidate is now genuinely versioned as `1.0.0` throughout its
 shipping binary metadata while retaining the accepted v0.39 behavior baseline.
@@ -199,8 +207,9 @@ The wrapper:
 - prints runtime/control-panel/launcher/setup byte counts and SHA256 hashes;
 - never registers or installs the freshly built artifacts.
 
-**Validation boundary:** source/static consistency review is complete, but this
-v1.0.0 root path has not yet been executed on the owner Windows machine. The
+**Historical validation boundary:** when this plan was written, source/static
+consistency review was complete but the v1.0.0 root path had not yet been
+executed on the owner Windows machine. The
 owner has already completed clean uninstall, reboot, fresh clone and
 `Audit-InlineEqRegistration.ps1 -ExpectAbsent` with
 `INLINEEQ_REGISTRATION_AUDIT=PASS`. The current gate is therefore the first

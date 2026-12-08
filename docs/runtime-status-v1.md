@@ -37,8 +37,9 @@ The command-line validation client is:
 InlineEqRuntimeStatus.exe status
 ```
 
-The future GUI will speak the same C++ protocol directly rather than spawning
-the helper.
+The production Control Panel speaks the same C++ protocol directly through
+`RuntimeStatusClient`; the command-line validation helper remains available for
+bounded diagnostics.
 
 ## Snapshot fields
 

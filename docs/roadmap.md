@@ -1,5 +1,9 @@
 # Roadmap
 
+> **Status:** historical execution roadmap. Earlier `Active`, `Current` and
+> pending-gate labels are preserved as chronology. The authoritative current
+> release state is the final section at the end of this document.
+
 ## Phase 0 - Preserve proven prototype
 
 Status: **Complete**
@@ -2077,3 +2081,21 @@ stage, installer and root-build gates to pass; freeze the exact setup/manifest/
 runtime hashes; then publish tag/release `v1.0.3` against the same commit
 without another source-changing commit or rebuild.
 
+### v1.0.3 published; release gate closed
+
+The final v1.0.3 root build, hash freeze, tag and GitHub Release are complete.
+
+~~~text
+release source/tag commit 5b541d1792faf6603d8086a273a87a69852ccf67
+installer InlineEQ-ASIO-Setup-1.0.3-x64.exe
+installer bytes 525772
+installer SHA256 78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed NO
+~~~
+
+The v1.0.3 release gate is closed. Subsequent `main` commits that maintain
+README branding, screenshots or documentation do not redefine the published
+v1.0.3 source/artifact identity.
+
+**Current:** no release action is pending. Any successor feature or release
+must start as a new bounded change with explicit scope and acceptance evidence.

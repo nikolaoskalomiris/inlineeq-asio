@@ -1,6 +1,6 @@
 # InlineEQ installer / lifecycle contract v1
 
-Status: **NSIS 3.13 selected; accepted v0.39 setup built; major owner runtime/lifecycle acceptance passed; final narrow matrix rows under review**
+Status: **completed historical lifecycle baseline; NSIS 3.13 and the accepted transaction/ownership model are carried by stable v1.x releases**
 
 Date: 2026-12-05
 
@@ -573,19 +573,13 @@ after signing.
 
 ## Branding/resources
 
-Before the first release candidate, add original project-owned visual resources:
+The first public release established original project-owned visual resources,
+including the InlineEQ application/control-panel/installer identity, version
+information, Publisher string and license/notices files. Stable v1.x releases
+continue to use that reviewed visual identity.
 
-- InlineEQ application icon;
-- control-panel executable icon;
-- installer icon;
-- uninstaller icon;
-- optional Modern UI header/welcome artwork;
-- version information;
-- Publisher string;
-- license/notices files.
-
-The icon must be original and not derived from Yamaha, Steinberg, Voicemeeter,
-Equalizer APO, FabFilter or another vendor mark.
+The icon and other InlineEQ branding must be original and must not be derived
+from third-party product or vendor marks.
 
 Prefer one recognizable InlineEQ identity across the driver/app/installer, with
 a control-panel variant only when it remains legible at 16/20/24/32 px.

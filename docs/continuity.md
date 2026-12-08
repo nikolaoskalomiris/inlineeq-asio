@@ -15934,3 +15934,31 @@ release-manifest and setup identities. Do not make any source-changing commit or
 rebuild after that hash freeze. Publish tag/release `v1.0.3` against the same
 source commit and attach that exact setup.
 
+### Confirmed - v1.0.3 published; release identity frozen
+
+The final v1.0.3 release was published against exact source/tag commit:
+
+~~~text
+5b541d1792faf6603d8086a273a87a69852ccf67
+~~~
+
+Published setup identity:
+
+~~~text
+InlineEQ-ASIO-Setup-1.0.3-x64.exe
+bytes 525772
+SHA256 78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed NO
+~~~
+
+The bounded v1.0.3 Control Panel scope is accepted and the release gate is
+closed. The accepted realtime behavior baseline remains v1.0.2 at commit
+`55a8d244dd75e8775c670c5476514672949e3d11`.
+
+After publication, `main` advanced through documentation-only README branding,
+theme handling and Control Panel preview work. Those commits do not redefine the
+v1.0.3 tag, release-source commit, installer bytes or installer hash.
+
+**Current single frontier:** there is no pending v1.0.3 release action. Any new
+product work must open a new bounded successor scope and record new evidence
+without rewriting the historical acceptance record above.

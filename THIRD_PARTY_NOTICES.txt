@@ -54,9 +54,3 @@ user-requested downloads are stored as user-owned cache data.
 The project may include project-authored preset JSON files whose provenance and
 distribution basis have been separately reviewed.
 
-FabFilter
----------
-
-FabFilter Pro-Q is not bundled with InlineEQ. FabFilter documentation and the
-owner-provided Q-conversion workflow have been used only as comparative
-technical reference material.

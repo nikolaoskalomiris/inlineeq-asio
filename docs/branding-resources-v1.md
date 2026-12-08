@@ -1,8 +1,21 @@
 # InlineEQ branding/resources contract v1
 
-Status: **balanced icon artwork accepted and identity pinned; repository file pending owner copy**
+Status: **completed historical branding contract; canonical artwork is present and used by stable v1.x releases**
 
 Date: 2026-12-05
+
+This document records the original v0.39 branding acceptance path. The current
+release-facing repository resources also include:
+
+~~~text
+resources/InlineEQ-master.png
+resources/InlineEQ-readme-header-dark.png
+resources/InlineEQ-readme-header-light.png
+resources/InlineEQ-readme-panel.png
+~~~
+
+The README assets are documentation/presentation resources and do not redefine
+the binary identity of an already published release.
 
 ## Goal
 
@@ -25,7 +38,7 @@ bytes 1342256
 SHA256 995FE23A85F55783FB829FE8DCD82B77FB4B47F543781B2163263782362EC6DE
 ~~~
 
-The first accepted v0.39 build must already contain this exact ICO. The build
+The first accepted v0.39 build was required to contain this exact ICO. The build
 fails before configuration when it is absent or its byte count/SHA256 differs
 from the accepted identity above.
 
@@ -49,7 +62,7 @@ Do not use:
 - Yamaha/Steinberg tuning-fork or brand shapes;
 - Voicemeeter meter/banana marks;
 - Equalizer APO branding;
-- FabFilter/Pro-Q visual assets;
+- third-party equalizer/product visual assets;
 - headphone silhouettes copied from a manufacturer;
 - tiny EQ/IEQ text that becomes unreadable at small sizes.
 
@@ -122,7 +135,7 @@ BRANDING_ICON_SOURCE=PASS
 
 CMake independently fails configuration if the icon is missing.
 
-The accepted v0.39 control-panel hash is not pinned until this branding gate is
+The accepted v0.39 control-panel hash was not pinned until this branding gate was
 satisfied.
 
 ## Installer integration

@@ -126,28 +126,31 @@ owner install smoke PASS
 owner runtime observation clean / quick / smooth
 ~~~
 
-v1.0.3 release source state:
+Published stable release v1.0.3:
 
 ~~~text
-release-promotion PR #15 merged to main
-promotion merge 49d56775db0a29b141b78d95b7b2d64cf4f8b0f7
+release-promotion PR #15 merge 49d56775db0a29b141b78d95b7b2d64cf4f8b0f7
+release source/tag commit 5b541d1792faf6603d8086a273a87a69852ccf67
 product/runtime version 1.0.3
 proxy build artifact InlineEqAsioProxyV103.dll
 shipping proxy name InlineEqAsioProxy.dll
 Windows file/product version 1.0.3.0
+installer InlineEQ-ASIO-Setup-1.0.3-x64.exe
+installer bytes 525772
+installer SHA256 78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed NO
 behavior baseline v1.0.2
 behavior baseline commit 55a8d244dd75e8775c670c5476514672949e3d11
-accepted feature merge 1bc66d0a027ea3b48cffa4620ec49a8abfe42e33
-final binary/manifest/setup hashes PENDING OWNER FINAL MAIN ROOT BUILD
 ~~~
 
 The accepted v1.0.3 product change is Control Panel-only: balanced ASIO Device /
 EQ Preset section-label backgrounds and graph double-click reset of the hit band
 gain to 0.0 dB. Mouse-wheel Q, graph drag, Listen/Apply and the v1.0.2 realtime
-runtime contract remain the behavioral baseline. The only active release gate is
-the final clean root build from the exact final `main` merge commit, followed by
-hash freeze and publication of that same source/artifact identity.
+runtime contract remain the behavioral baseline.
 
+The v1.0.3 release gate is closed. Later `main` commits may maintain
+documentation, README branding and presentation without redefining the published
+v1.0.3 tag, source commit or installer identity.
 
 ## Branch policy
 
@@ -159,9 +162,9 @@ The long-term public contract is:
 - then delete the temporary branch and close/merge its PR;
 - do not tell normal users to hunt for a special development branch.
 
-At the time this contract was expanded, installer acceptance was still being
-completed on `phase4-nsis-installer-v1`. Do **not** merge merely to simplify
-the branch list. Close the remaining lifecycle gates first.
+Historical note: `phase4-nsis-installer-v1` was the active installer branch
+during early stabilization. Its acceptance work was completed and merged; the
+long-term branch policy above is the current rule.
 
 ## Documentation split
 
@@ -335,53 +338,25 @@ Do not create a "one click" wrapper that bypasses the existing validation gates.
 
 ## Current release frontier
 
-Consult the end of `docs/continuity.md` and `docs/roadmap.md` every session.
-
-PR #1 was merged into `main` at
-`03fb9bf85e680757da5f761cb391fe7e63008dcb` after the final v0.39
-source/evidence review. The temporary branch was subsequently deleted.
-
-The owner has now completed a clean uninstall, reboot, fresh clone and
-cross-view absence audit:
+The latest published stable release is v1.0.3.
 
 ~~~text
-Registry64 ASIO_INLINEEQ_MATCH_COUNT=0
-Registry64 CLSID_PRESENT=False
-Registry32 ASIO_INLINEEQ_MATCH_COUNT=0
-Registry32 CLSID_PRESENT=False
-STALE_REGISTRATION_COUNT=0
-INLINEEQ_REGISTRATION_AUDIT=PASS
+release source/tag commit 5b541d1792faf6603d8086a273a87a69852ccf67
+installer InlineEQ-ASIO-Setup-1.0.3-x64.exe
+installer bytes 525772
+installer SHA256 78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed NO
 ~~~
 
-The current high-level sequence is:
+The release gate is closed. The v1.0.3 tag/release remains bound to that source
+and installer identity even when `main` advances through documentation-only
+maintenance.
 
-1. **Complete:** v1.0.0 was published and its post-release installer findings
-   were carried into the accepted v1.0.1 lifecycle work;
-2. **Complete:** v1.0.1 installer UX/ownership corrections were accepted and
-   released;
-3. **Complete:** v1.0.2 performance/fidelity work was accepted, promoted and
-   published at commit `55a8d244dd75e8775c670c5476514672949e3d11`;
-4. **Complete:** v1.0.3 Control Panel candidate head
-   `62ce6f39eae6df8ea44b72a004ae69efae9ae308` passed the owner Windows
-   deterministic build and local live acceptance matrix;
-5. **Active:** release-promotion PR #15 is merged at
-   `49d56775db0a29b141b78d95b7b2d64cf4f8b0f7`; after this final docs-only
-   frontier merge, run one clean owner root build from the resulting exact
-   `main` merge commit, freeze hashes, and bind tag/release `v1.0.3` to that
-   same commit and setup artifact;
-6. **Future / optional:** continue device-specific characterization and the
-   optional Voicemeeter-free ordinary-Windows-audio path only through bounded
-   evidence-driven work.
-
-The v1.0.0 installer embeds the exact generated release manifest as a private
-transaction ownership ledger. Therefore missing/corrupt installed-manifest
-uninstall remains hash-bounded without requiring v1.0.0 hashes to be known
-before the first clean build.
-
-Real upgrade-success/cross-version rollback remains deferred to a genuine later
-release. The no-third-party-ASIO-backend warning row remains a clean-environment
-/ VM gate and must not be manufactured by altering vendor registrations.
-
+Current development is not blocked on a release action. Future work should be
+opened as a new bounded change with its own acceptance evidence. Optional
+device-specific characterization and any Voicemeeter-free ordinary-Windows-audio
+path remain separate evidence-driven work; they are not implied by the stable
+v1.0.3 release.
 
 ## Safety / owner interaction
 
