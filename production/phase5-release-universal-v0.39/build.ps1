@@ -284,7 +284,7 @@ function Assert-ReleaseBinaryVersion {
         $info.ProductMinorPart -ne 0 -or
         $info.ProductBuildPart -ne 3 -or
         $info.ProductPrivatePart -ne 0) {
-        throw "$Label does not carry Windows file/product version 1.0.2.0: $Path"
+        throw "$Label does not carry Windows file/product version 1.0.3.0: $Path"
     }
 
     Write-Host ("V103_BINARY_VERSION={0}:file={1}:product={2}" -f $Label, $info.FileVersion, $info.ProductVersion)
