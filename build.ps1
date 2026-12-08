@@ -7,7 +7,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = $PSScriptRoot
-$version = '1.0.1'
+$version = '1.0.2'
 $publisher = 'InlineEQ Audio'
 $runtimeBuild = Join-Path $repoRoot 'production\phase5-release-universal-v0.39\build.ps1'
 $stageTool = Join-Path $repoRoot 'tools\Stage-InlineEqRelease.ps1'
@@ -137,25 +137,25 @@ foreach ($requiredScript in @($runtimeBuild, $stageTool, $installerBuild)) {
 "INLINEEQ_BUILD_ASIO_SDK=$AsioSdkDir"
 'INLINEEQ_BUILD_PREREQUISITES=PASS'
 
-Write-Step 'Building InlineEQ ASIO v1.0.1 release candidate and running deterministic gates'
+Write-Step 'Building InlineEQ ASIO v1.0.2 release candidate and running deterministic gates'
 & $runtimeBuild -AsioSdkDir $AsioSdkDir
 
-$proxy = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqAsioProxyV101.dll')
+$proxy = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqAsioProxyV102.dll')
 $panel = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqControlPanel.exe')
 $launcher = Get-FileIdentity -Path (Join-Path $releaseRoot 'InlineEqBackendPanelLauncher.exe')
 
 "INLINEEQ_PUBLIC_PRODUCT_VERSION=$version"
-'INLINEEQ_RUNTIME_VERSION=v1.0.1'
-'INLINEEQ_BEHAVIOR_BASELINE=v0.39'
+'INLINEEQ_RUNTIME_VERSION=v1.0.2'
+'INLINEEQ_BEHAVIOR_BASELINE=v1.0.1'
 "INLINEEQ_CANDIDATE_PROXY_BYTES=$($proxy.Bytes)"
 "INLINEEQ_CANDIDATE_PROXY_SHA256=$($proxy.Sha256)"
 "INLINEEQ_CANDIDATE_CONTROL_PANEL_BYTES=$($panel.Bytes)"
 "INLINEEQ_CANDIDATE_CONTROL_PANEL_SHA256=$($panel.Sha256)"
 "INLINEEQ_CANDIDATE_BACKEND_LAUNCHER_BYTES=$($launcher.Bytes)"
 "INLINEEQ_CANDIDATE_BACKEND_LAUNCHER_SHA256=$($launcher.Sha256)"
-'INLINEEQ_V101_CANDIDATE_BUILD=PASS'
+'INLINEEQ_V102_CANDIDATE_BUILD=PASS'
 
-Write-Step 'Staging the verified InlineEQ ASIO v1.0.1 candidate payload'
+Write-Step 'Staging the verified InlineEQ ASIO v1.0.2 candidate payload'
 & $stageTool -Version $version -StageDirectory $stageRoot -Force
 
 Write-Step 'Bootstrapping pinned NSIS 3.13 and building the installer'
