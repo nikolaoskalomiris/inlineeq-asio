@@ -3,11 +3,7 @@ param(
     [ValidateSet('Status','Candidate','Restore')]
     [string]$Action = 'Status',
 
-    [string]$CandidateDll = (
-        Join-Path
-            (Split-Path -Parent $PSScriptRoot)
-            'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV101.dll'
-    )
+    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV101.dll')
 )
 
 Set-StrictMode -Version 2.0
@@ -243,7 +239,8 @@ Assert-CanonicalMetadata -Snapshot $snapshot
 "V102_ATTR_SWITCH_ACTION=$Action"
 "V102_ATTR_CURRENT_INPROC=$($snapshot.InprocServer32)"
 "V102_ATTR_RESTORE_STATE=$stateFile"
-"V102_ATTR_RESTORE_STATE_PRESENT=$((Test-Path -LiteralPath $stateFile -PathType Leaf).ToString().ToUpperInvariant())"
+$restoreStatePresent = Test-Path -LiteralPath $stateFile -PathType Leaf
+"V102_ATTR_RESTORE_STATE_PRESENT=$($restoreStatePresent.ToString().ToUpperInvariant())"
 
 if ($Action -eq 'Status') {
     if (Test-Path -LiteralPath $stateFile -PathType Leaf) {
