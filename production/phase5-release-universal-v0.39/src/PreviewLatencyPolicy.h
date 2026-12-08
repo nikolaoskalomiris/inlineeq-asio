@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 
 namespace InlineEqPreviewLatency
 {
@@ -47,6 +48,20 @@ constexpr unsigned intervalForOptionIndex(std::size_t optionIndex) noexcept
     return optionIndex < kSupportedIntervalsMs.size()
         ? kSupportedIntervalsMs[optionIndex]
         : kDefaultIntervalMs;
+}
+
+constexpr bool submissionDue(
+    std::uint64_t nowTick,
+    std::uint64_t lastSubmitTick,
+    unsigned intervalMs) noexcept
+{
+    const std::uint64_t interval =
+        static_cast<std::uint64_t>(
+            normalize(intervalMs));
+
+    return lastSubmitTick == 0u ||
+           nowTick < lastSubmitTick ||
+           nowTick - lastSubmitTick >= interval;
 }
 
 struct SelectionChange
