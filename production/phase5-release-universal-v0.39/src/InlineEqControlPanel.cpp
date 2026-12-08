@@ -3511,10 +3511,11 @@ void schedulePreview(
     const ULONGLONG now =
         GetTickCount64();
 
-    if (app.previewLastSubmitTick == 0 ||
-        now - app.previewLastSubmitTick >=
-            static_cast<ULONGLONG>(
-                app.previewPublishIntervalMs))
+    if (InlineEqPreviewLatency::submissionDue(
+            static_cast<std::uint64_t>(now),
+            static_cast<std::uint64_t>(
+                app.previewLastSubmitTick),
+            app.previewPublishIntervalMs))
     {
         submitPreviewNow(app);
     }
