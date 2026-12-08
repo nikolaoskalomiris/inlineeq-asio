@@ -3923,6 +3923,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             ? beginCallbackTiming()
             : 0u;
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
     if (recordCallbackCounters)
     {
         const bool backendPreCommitNonzero =
@@ -3940,6 +3941,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 std::memory_order_relaxed);
         }
     }
+#endif
 
     const bool requestedEnabled =
         isEqEnabled();
@@ -4104,8 +4106,10 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         0x8040u);
 #endif
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
     bool sourceNonzero = false;
     bool outputDiffers = false;
+#endif
 
     auto processFrame =
         [&](double dryLeft,
@@ -4113,10 +4117,12 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             double& processedLeft,
             double& processedRight) noexcept
     {
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
         sourceNonzero =
             sourceNonzero ||
             dryLeft != 0.0 ||
             dryRight != 0.0;
+#endif
 
         processedLeft =
             dryLeft *
@@ -4257,12 +4263,14 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             intDestinationRight[frame] =
                 processedRightInt;
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
             outputDiffers =
                 outputDiffers ||
                 processedLeftInt !=
                     dryLeftInt ||
                 processedRightInt !=
                     dryRightInt;
+#endif
         }
     }
     else
@@ -4317,6 +4325,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 processedRight,
                 processedRightBytes);
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
             outputDiffers =
                 outputDiffers ||
                 std::memcmp(
@@ -4327,6 +4336,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                     processedRightBytes,
                     dryRightBytes,
                     sampleBytes) != 0;
+#endif
         }
     }
 
@@ -4362,6 +4372,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 std::memory_order_relaxed);
         }
     }
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
     else if (recordCallbackCounters)
     {
         callbackEqProcessedBlocks_.fetch_add(
@@ -4382,6 +4393,7 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 std::memory_order_relaxed);
         }
     }
+#endif
 
     parameterBankReaders_[
         bankIndex]
@@ -5084,6 +5096,7 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
         hostEnd =
             beginCallbackTiming();
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
         const bool shadowPostCallbackNonzero =
             selectedShadowBufferHasNonzero(
                 doubleBufferIndex);
@@ -5104,6 +5117,8 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
                     std::memory_order_relaxed);
             }
         }
+
+#endif
 
         completeForwardedCallback(
             doubleBufferIndex,
@@ -5204,6 +5219,7 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
                 beginCallbackTiming();
         }
 
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
         const bool shadowPostCallbackNonzero =
             selectedShadowBufferHasNonzero(
                 doubleBufferIndex);
@@ -5224,6 +5240,8 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
                     std::memory_order_relaxed);
             }
         }
+
+#endif
 
         completeForwardedCallback(
             doubleBufferIndex,

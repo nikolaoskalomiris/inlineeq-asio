@@ -28,6 +28,15 @@
 #include "FilterDesign.h"
 #include "FilterCapacity.h"
 
+#ifndef INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
+#define INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS 0
+#endif
+
+#if INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS != 0 && \
+    INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS != 1
+#error INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS must be 0 or 1
+#endif
+
 // Minimal IASIO COM interface definition. This avoids requiring Steinberg's
 // driver-side helper sources and builds against the same host-only SDK subset
 // already used by the earlier probes.
