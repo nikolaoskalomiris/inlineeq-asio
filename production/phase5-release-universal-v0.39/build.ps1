@@ -793,6 +793,26 @@ if (-not $controlPanelSourceText.Contains('Runtime allocation can become visible
 }
 Write-Host 'CONTROL_PANEL_RUNTIME_CAPABILITY_RETRY_SOURCE=PASS' -ForegroundColor Green
 
+$sectionLabelWidthUses =
+    [regex]::Matches(
+        $controlPanelSourceText,
+        'sectionLabelWidth').Count
+
+if (-not $controlPanelSourceText.Contains('constexpr int sectionLabelWidth = 120;') -or
+    $sectionLabelWidthUses -lt 3) {
+    throw 'Control Panel ASIO Device / EQ Preset section header widths are not balanced.'
+}
+Write-Host 'CONTROL_PANEL_SECTION_HEADER_BALANCE_SOURCE=PASS' -ForegroundColor Green
+
+if (-not $controlPanelSourceText.Contains('CS_DBLCLKS') -or
+    -not $controlPanelSourceText.Contains('case WM_LBUTTONDBLCLK:') -or
+    -not $controlPanelSourceText.Contains('resetPlotFilterGain(') -or
+    -not $controlPanelSourceText.Contains('presetModel.resetSelectedFilterGain(') -or
+    -not $controlPanelSourceText.Contains('if (currentGain == previousGain)')) {
+    throw 'Control Panel graph double-click gain-reset source contract is incomplete.'
+}
+Write-Host 'CONTROL_PANEL_GRAPH_DOUBLE_CLICK_GAIN_RESET_SOURCE=PASS' -ForegroundColor Green
+
 if (-not $proxySourceText.Contains('bank.filterCount') -or
     -not $proxySourceText.Contains('prepared.filterCount') -or
     -not $proxySourceText.Contains('filterCount)') -or
