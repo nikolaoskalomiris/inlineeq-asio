@@ -1991,3 +1991,42 @@ Voicemeeter with Yamaha Steinberg USB ASIO already selected/active, and run the
 exact setup above. It must reject before mutation with exit 30 and explicit
 close-ASIO-host guidance. Only after that row passes should the exact same setup
 be used for the idle v1.0.0 -> v1.0.1 upgrade.
+
+### v1.0.2 published; v1.0.3 Control Panel candidate accepted
+
+Published v1.0.2 baseline:
+
+~~~text
+tag/source commit 55a8d244dd75e8775c670c5476514672949e3d11
+installer InlineEQ-ASIO-Setup-1.0.2-x64.exe
+installer bytes 525701
+installer SHA256 F172D6D9386ED938A637E793917B4318DC0CD961C30202C7C8107FBAA5A14046
+~~~
+
+The bounded v1.0.3 Control Panel successor on
+`dev/v1.0.3-control-panel` is now accepted at exact candidate head:
+
+~~~text
+62ce6f39eae6df8ea44b72a004ae69efae9ae308
+~~~
+
+Accepted scope:
+
+- equal-width ASIO Device / EQ Preset section-label surfaces;
+- double-click existing graph handle -> reset only gain to 0.0 dB;
+- preserve frequency, Q and filter type;
+- already-zero gain publishes no redundant preview/DSP update;
+- drag and mouse-wheel Q remain unchanged;
+- Listen/Apply remain correct;
+- owner local live audio acceptance is clean.
+
+The accepted candidate still uses 1.0.2 / V102 binary identity by design.
+Evidence:
+`docs/evidence/2026-12-08-v103-control-panel-live-acceptance.md`.
+
+**Current gate:** merge PR #14 to `main`, then perform a separate coherent
+v1.0.3 release promotion. The final installer must be built only from the exact
+merged v1.0.3 `main` commit, with all ASIO hosts closed; freeze exact hashes,
+then tag and publish that same commit without an intervening source-changing
+commit or rebuild.
+
