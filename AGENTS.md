@@ -114,25 +114,35 @@ installed, and the bounded clean-install smoke gate passes. Never substitute a
 different rebuild merely because the semantic version is the same.
 
 
-Active release-promotion successor:
+Published stable release:
 
 ~~~text
-branch release/v1.0.2
-product/runtime version 1.0.2
-proxy build artifact InlineEqAsioProxyV102.dll
-shipping proxy name InlineEqAsioProxy.dll
-Windows file/product version 1.0.2.0
-behavior baseline v1.0.1
-behavior baseline commit 1e021a0156e01577597e0b3196288339161b9e8e
-candidate binary/setup hashes PENDING OWNER FINAL WINDOWS ROOT BUILD
+version v1.0.2
+source/tag commit 55a8d244dd75e8775c670c5476514672949e3d11
+installer InlineEQ-ASIO-Setup-1.0.2-x64.exe
+installer bytes 525701
+installer SHA256 F172D6D9386ED938A637E793917B4318DC0CD961C30202C7C8107FBAA5A14046
+owner install smoke PASS
+owner runtime observation clean / quick / smooth
 ~~~
 
-v1.0.2 contains the accepted interactive-preview responsiveness,
-callback-attribution/production-diagnostics cleanup and PCM-fidelity work.
-The release-promotion source must be merged to `main` before the final root
-build. Build, tag and publish from that exact merge commit; do not make a
-source-changing commit or rebuild between the final hash freeze and GitHub
-Release publication.
+Accepted bounded successor:
+
+~~~text
+branch dev/v1.0.3-control-panel
+issue #13
+base published v1.0.2
+accepted candidate head 62ce6f39eae6df8ea44b72a004ae69efae9ae308
+scope Control Panel only
+candidate identity 1.0.2 / V102 by design
+~~~
+
+v1.0.3 contains two accepted Control Panel changes: balanced ASIO Device /
+EQ Preset section-label backgrounds and graph double-click reset of the hit band
+gain to 0.0 dB. Mouse-wheel Q and graph drag behavior remain unchanged. Owner
+Windows build and local live acceptance are PASS. Merge the accepted feature PR
+first, then promote runtime/installer identity coherently to 1.0.3 on a bounded
+release branch before the final root build.
 
 
 ## Branch policy
@@ -341,27 +351,21 @@ INLINEEQ_REGISTRATION_AUDIT=PASS
 
 The current high-level sequence is:
 
-1. **Complete:** public source is back to one branch, `main`;
-2. **Complete:** v1.0.0 source identity is coherent across CMake, proxy DLL,
-   control panel, backend launcher, installer and ARP product version. The
-   v0.39 runtime is retained only as the validated behavior baseline;
-3. **Complete:** owner clean root build passed from
-   `43d8a9c690e750cb6df39a804ffded7a4a036b1e`, including deterministic
-   runtime gates, `V100_BINARY_VERSION_GATE=PASS`, staging/installer gates,
-   pinned NSIS 3.13 and `INLINEEQ_ROOT_BUILD=PASS`; exact candidate identities
-   are frozen in `docs/evidence/2026-12-05-v100-clean-build.md`;
-4. **Complete:** GitHub Release/tag `v1.0.0` was published from the exact
-   frozen source/artifact; canonical registration and live owner audio passed.
-   Post-release use then exposed the active-third-party-ASIO install gap and
-   app-owned user-state uninstall residue;
-5. **Active:** validate draft PR #2 / `installer-ux-v1.0.1`: Windows
-   PowerShell 5.1 parser/root build, Voicemeeter+Yamaha active-install rejection,
-   v1.0.0 -> v1.0.1 upgrade, Desktop shortcut lifecycle, and automatic
-   HKCU/CurrentPreset/Staging cleanup. Freeze hashes only after those rows pass;
-6. **Source prototype complete / owner validation pending:** validate the
-   isolated OPRA JSONL catalog/import tool under Windows PowerShell 5.1 before
-   native UI wiring, then continue the optional Voicemeeter-free ordinary-
-   Windows-audio path without removing direct-ASIO or Voicemeeter support.
+1. **Complete:** v1.0.0 was published and its post-release installer findings
+   were carried into the accepted v1.0.1 lifecycle work;
+2. **Complete:** v1.0.1 installer UX/ownership corrections were accepted and
+   released;
+3. **Complete:** v1.0.2 performance/fidelity work was accepted, promoted and
+   published at commit `55a8d244dd75e8775c670c5476514672949e3d11`;
+4. **Complete:** v1.0.3 Control Panel candidate head
+   `62ce6f39eae6df8ea44b72a004ae69efae9ae308` passed the owner Windows
+   deterministic build and local live acceptance matrix;
+5. **Active:** merge PR #14, then perform a separate coherent v1.0.3 release
+   promotion and merge it to `main`; the final root build, hash freeze, tag and
+   GitHub Release must all bind to that exact merged source identity;
+6. **Future / optional:** continue device-specific characterization and the
+   optional Voicemeeter-free ordinary-Windows-audio path only through bounded
+   evidence-driven work.
 
 The v1.0.0 installer embeds the exact generated release manifest as a private
 transaction ownership ledger. Therefore missing/corrupt installed-manifest
