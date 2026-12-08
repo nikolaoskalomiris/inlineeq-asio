@@ -9,6 +9,13 @@
     width="888">
 </p>
 
+<p align="center">
+  <img
+    src="resources/InlineEQ-readme-panel.png"
+    alt="InlineEQ ASIO Control Panel"
+    width="887">
+</p>
+
 InlineEQ ASIO is a low-latency x64 ASIO parametric EQ proxy for Windows.
 
 It appears to an audio application as an ASIO driver, opens the real ASIO
