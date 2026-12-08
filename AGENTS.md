@@ -126,10 +126,11 @@ owner install smoke PASS
 owner runtime observation clean / quick / smooth
 ~~~
 
-Active release-promotion successor:
+v1.0.3 release source state:
 
 ~~~text
-branch release/v1.0.3
+release-promotion PR #15 merged to main
+promotion merge 49d56775db0a29b141b78d95b7b2d64cf4f8b0f7
 product/runtime version 1.0.3
 proxy build artifact InlineEqAsioProxyV103.dll
 shipping proxy name InlineEqAsioProxy.dll
@@ -137,14 +138,15 @@ Windows file/product version 1.0.3.0
 behavior baseline v1.0.2
 behavior baseline commit 55a8d244dd75e8775c670c5476514672949e3d11
 accepted feature merge 1bc66d0a027ea3b48cffa4620ec49a8abfe42e33
-candidate binary/setup hashes PENDING FINAL MAIN ROOT BUILD
+final binary/manifest/setup hashes PENDING OWNER FINAL MAIN ROOT BUILD
 ~~~
 
 The accepted v1.0.3 product change is Control Panel-only: balanced ASIO Device /
 EQ Preset section-label backgrounds and graph double-click reset of the hit band
 gain to 0.0 dB. Mouse-wheel Q, graph drag, Listen/Apply and the v1.0.2 realtime
-runtime contract remain the behavioral baseline. Merge this coherent promotion
-to `main`, then build/tag/publish from the exact resulting merge commit.
+runtime contract remain the behavioral baseline. The only active release gate is
+the final clean root build from the exact final `main` merge commit, followed by
+hash freeze and publication of that same source/artifact identity.
 
 
 ## Branch policy
@@ -362,10 +364,11 @@ The current high-level sequence is:
 4. **Complete:** v1.0.3 Control Panel candidate head
    `62ce6f39eae6df8ea44b72a004ae69efae9ae308` passed the owner Windows
    deterministic build and local live acceptance matrix;
-5. **Active:** feature PR #14 is merged at
-   `1bc66d0a027ea3b48cffa4620ec49a8abfe42e33`; promote v1.0.3 coherently on
-   `release/v1.0.3`, merge that promotion to `main`, then bind the final root
-   build, hash freeze, tag and GitHub Release to that exact merge commit;
+5. **Active:** release-promotion PR #15 is merged at
+   `49d56775db0a29b141b78d95b7b2d64cf4f8b0f7`; after this final docs-only
+   frontier merge, run one clean owner root build from the resulting exact
+   `main` merge commit, freeze hashes, and bind tag/release `v1.0.3` to that
+   same commit and setup artifact;
 6. **Future / optional:** continue device-specific characterization and the
    optional Voicemeeter-free ordinary-Windows-audio path only through bounded
    evidence-driven work.

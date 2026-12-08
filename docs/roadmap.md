@@ -2056,3 +2056,24 @@ one final clean owner root build from that merge commit with all ASIO hosts
 closed. Freeze exact artifact identities and publish/tag v1.0.3 from that same
 commit without intervening source changes or a rebuild.
 
+### v1.0.3 final release gate
+
+Release-promotion PR #15 is merged at:
+
+~~~text
+49d56775db0a29b141b78d95b7b2d64cf4f8b0f7
+~~~
+
+All v1.0.3 feature/release issues and PRs are closed, including the historical
+v1.0.2 performance Issue #7. The public source identity is coherent at 1.0.3 /
+V103 with v1.0.2 as the accepted realtime behavior baseline.
+
+This final documentation correction is merged before artifact freeze, so its
+resulting `main` merge commit is the final build/tag target.
+
+**Current gate:** from that exact final `main` merge commit, with a clean tree
+and all ASIO hosts closed, run root `build.ps1` once. Require all V103 runtime,
+stage, installer and root-build gates to pass; freeze the exact setup/manifest/
+runtime hashes; then publish tag/release `v1.0.3` against the same commit
+without another source-changing commit or rebuild.
+
