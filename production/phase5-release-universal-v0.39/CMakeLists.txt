@@ -737,6 +737,14 @@ if (MSVC)
     target_compile_options(InlineEqPreviewLatencyProbe PRIVATE /W4 /permissive- /EHsc)
 endif()
 
+add_executable(InlineEqTimingObserverProbe
+    src/InlineEqTimingObserverProbe.cpp
+)
+target_compile_features(InlineEqTimingObserverProbe PRIVATE cxx_std_17)
+if (MSVC)
+    target_compile_options(InlineEqTimingObserverProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
 
 add_executable(InlineEqPresetEditorModelProbe
     src/InlineEqPresetEditorModelProbe.cpp

@@ -68,6 +68,42 @@ struct Snapshot
     std::uint64_t callbackBypassTransitions = 0;
     std::uint64_t callbackBypassedBlocks = 0;
     std::uint64_t callbackStateResets = 0;
+
+    // Phase-2 callback timing attribution. These fields are append-only so the
+    // established version-1 prefix remains readable by older status clients.
+    std::uint64_t timingQpcFrequency = 0;
+    std::uint64_t callbackTotalTicks = 0;
+
+    std::uint64_t callbackPreHostCount = 0;
+    std::uint64_t callbackPreHostTotalTicks = 0;
+    std::uint64_t callbackPreHostMaxTicks = 0;
+    double callbackPreHostAverageUs = 0.0;
+    double callbackPreHostMaximumUs = 0.0;
+
+    std::uint64_t callbackHostCount = 0;
+    std::uint64_t callbackHostTotalTicks = 0;
+    std::uint64_t callbackHostMaxTicks = 0;
+    double callbackHostAverageUs = 0.0;
+    double callbackHostMaximumUs = 0.0;
+
+    std::uint64_t callbackPostHostCount = 0;
+    std::uint64_t callbackPostHostTotalTicks = 0;
+    std::uint64_t callbackPostHostMaxTicks = 0;
+    double callbackPostHostAverageUs = 0.0;
+    double callbackPostHostMaximumUs = 0.0;
+
+    std::uint64_t callbackCommitCount = 0;
+    std::uint64_t callbackCommitTotalTicks = 0;
+    std::uint64_t callbackCommitMaxTicks = 0;
+    double callbackCommitAverageUs = 0.0;
+    double callbackCommitMaximumUs = 0.0;
+
+    // Existing callback-completion placement counters, exposed for attribution.
+    std::uint64_t callbackReturnCommitNow = 0;
+    std::uint64_t callbackReturnDeferred = 0;
+    std::uint64_t callbackReturnAlreadyCommitted = 0;
+    std::uint64_t callbackOutputReadyActiveCommit = 0;
+    std::uint64_t callbackOutputReadyDeferredCommit = 0;
 };
 
 struct alignas(64) ControlBlock
