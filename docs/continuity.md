@@ -15823,3 +15823,38 @@ with the published 1.0.2 / V102 identity until owner visual/live acceptance.
 balance, double-click gain reset, zero-gain no-op, drag, wheel-Q, Listen/Apply
 and clean audio. If accepted, merge and perform a clean v1.0.3 release
 promotion/build.
+
+### v1.0.3 Control Panel candidate accepted; feature merge is next
+
+Owner Windows build and local live acceptance are complete for exact candidate
+head:
+
+~~~text
+62ce6f39eae6df8ea44b72a004ae69efae9ae308
+~~~
+
+The candidate intentionally still carries the published v1.0.2 / V102 binary
+identity. Deterministic evidence includes:
+
+~~~text
+DOUBLE_CLICK_GAIN_RESET_TESTS=PASS
+CONTROL_PANEL_SECTION_HEADER_BALANCE_SOURCE=PASS
+CONTROL_PANEL_GRAPH_DOUBLE_CLICK_GAIN_RESET_SOURCE=PASS
+V102_BINARY_VERSION_GATE=PASS
+Build succeeded.
+~~~
+
+Current-session owner evidence accepts the bounded Issue #13 live matrix:
+balanced section headers, double-click gain reset, zero-gain no-op semantics,
+unchanged drag and wheel-Q behavior, working Listen/Apply and clean audio.
+
+Canonical evidence:
+`docs/evidence/2026-12-08-v103-control-panel-live-acceptance.md`.
+
+**Current single frontier:** merge accepted PR #14 to `main`, then create a
+bounded v1.0.3 release-promotion branch from that merge. Promote runtime,
+Windows binary, staging, installer, ownership-ledger and release-document
+identity together; merge that promotion to `main`; then run the final root
+`build.ps1` from the exact merge commit and freeze hashes before tagging and
+publishing v1.0.3.
+
