@@ -143,6 +143,18 @@ int requestStatus()
         snapshot.callbackCommitAverageUs,
         snapshot.callbackCommitMaximumUs);
 
+    std::wprintf(
+        L"callbackReturnCommitNow=%llu\n"
+        L"callbackReturnDeferred=%llu\n"
+        L"callbackReturnAlreadyCommitted=%llu\n"
+        L"callbackOutputReadyActiveCommit=%llu\n"
+        L"callbackOutputReadyDeferredCommit=%llu\n",
+        static_cast<unsigned long long>(snapshot.callbackReturnCommitNow),
+        static_cast<unsigned long long>(snapshot.callbackReturnDeferred),
+        static_cast<unsigned long long>(snapshot.callbackReturnAlreadyCommitted),
+        static_cast<unsigned long long>(snapshot.callbackOutputReadyActiveCommit),
+        static_cast<unsigned long long>(snapshot.callbackOutputReadyDeferredCommit));
+
     return 0;
 }
 } // namespace
