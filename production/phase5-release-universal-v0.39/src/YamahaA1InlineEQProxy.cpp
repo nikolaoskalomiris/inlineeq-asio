@@ -3026,6 +3026,20 @@ void YamahaA1InlineEQProxy::resetCallbackTelemetry()
     callbackCount_.store(0, std::memory_order_relaxed);
     callbackTotalTicks_.store(0, std::memory_order_relaxed);
     callbackMaxTicks_.store(0, std::memory_order_relaxed);
+
+    callbackPreHostCount_.store(0, std::memory_order_relaxed);
+    callbackPreHostTotalTicks_.store(0, std::memory_order_relaxed);
+    callbackPreHostMaxTicks_.store(0, std::memory_order_relaxed);
+    callbackHostCount_.store(0, std::memory_order_relaxed);
+    callbackHostTotalTicks_.store(0, std::memory_order_relaxed);
+    callbackHostMaxTicks_.store(0, std::memory_order_relaxed);
+    callbackPostHostCount_.store(0, std::memory_order_relaxed);
+    callbackPostHostTotalTicks_.store(0, std::memory_order_relaxed);
+    callbackPostHostMaxTicks_.store(0, std::memory_order_relaxed);
+    callbackCommitCount_.store(0, std::memory_order_relaxed);
+    callbackCommitTotalTicks_.store(0, std::memory_order_relaxed);
+    callbackCommitMaxTicks_.store(0, std::memory_order_relaxed);
+
     callbackDeadlineMisses_.store(0, std::memory_order_relaxed);
     callbackBankSwitches_.store(0, std::memory_order_relaxed);
     callbackBypassTransitions_.store(0, std::memory_order_relaxed);
@@ -3076,6 +3090,28 @@ void YamahaA1InlineEQProxy::recordCallbackDuration(std::uint64_t ticks)
     }
 }
 
+void YamahaA1InlineEQProxy::recordTimingPhase(
+    std::atomic<std::uint64_t>& count,
+    std::atomic<std::uint64_t>& totalTicks,
+    std::atomic<std::uint64_t>& maxTicks,
+    std::uint64_t ticks)
+{
+    count.fetch_add(1u, std::memory_order_relaxed);
+    totalTicks.fetch_add(ticks, std::memory_order_relaxed);
+
+    std::uint64_t previousMax =
+        maxTicks.load(std::memory_order_relaxed);
+
+    while (ticks > previousMax &&
+           !maxTicks.compare_exchange_weak(
+               previousMax,
+               ticks,
+               std::memory_order_relaxed,
+               std::memory_order_relaxed))
+    {
+    }
+}
+
 std::uint64_t YamahaA1InlineEQProxy::beginCallbackTiming() const
 {
     if (!callbackTelemetryReady_)
@@ -3088,19 +3124,84 @@ std::uint64_t YamahaA1InlineEQProxy::beginCallbackTiming() const
     return static_cast<std::uint64_t>(counter.QuadPart);
 }
 
-void YamahaA1InlineEQProxy::finishCallbackTiming(std::uint64_t startTicks)
+void YamahaA1InlineEQProxy::finishCallbackTiming(
+    std::uint64_t startTicks,
+    std::uint64_t hostStartTicks,
+    std::uint64_t hostEndTicks)
 {
     if (startTicks == 0)
         return;
 
     LARGE_INTEGER counter{};
-    if (!QueryPerformanceCounter(&counter) || counter.QuadPart <= 0)
+    if (!QueryPerformanceCounter(&counter) ||
+        counter.QuadPart <= 0)
+    {
         return;
+    }
 
     const std::uint64_t endTicks =
-        static_cast<std::uint64_t>(counter.QuadPart);
-    if (endTicks >= startTicks)
-        recordCallbackDuration(endTicks - startTicks);
+        static_cast<std::uint64_t>(
+            counter.QuadPart);
+
+    if (endTicks < startTicks)
+        return;
+
+    recordCallbackDuration(
+        endTicks - startTicks);
+
+    if (hostStartTicks == 0 ||
+        hostEndTicks == 0 ||
+        hostStartTicks < startTicks ||
+        hostEndTicks < hostStartTicks ||
+        endTicks < hostEndTicks)
+    {
+        return;
+    }
+
+    recordTimingPhase(
+        callbackPreHostCount_,
+        callbackPreHostTotalTicks_,
+        callbackPreHostMaxTicks_,
+        hostStartTicks - startTicks);
+
+    recordTimingPhase(
+        callbackHostCount_,
+        callbackHostTotalTicks_,
+        callbackHostMaxTicks_,
+        hostEndTicks - hostStartTicks);
+
+    recordTimingPhase(
+        callbackPostHostCount_,
+        callbackPostHostTotalTicks_,
+        callbackPostHostMaxTicks_,
+        endTicks - hostEndTicks);
+}
+
+void YamahaA1InlineEQProxy::finishCommitTiming(
+    std::uint64_t startTicks)
+{
+    if (startTicks == 0)
+        return;
+
+    LARGE_INTEGER counter{};
+    if (!QueryPerformanceCounter(&counter) ||
+        counter.QuadPart <= 0)
+    {
+        return;
+    }
+
+    const std::uint64_t endTicks =
+        static_cast<std::uint64_t>(
+            counter.QuadPart);
+
+    if (endTicks < startTicks)
+        return;
+
+    recordTimingPhase(
+        callbackCommitCount_,
+        callbackCommitTotalTicks_,
+        callbackCommitMaxTicks_,
+        endTicks - startTicks);
 }
 
 void YamahaA1InlineEQProxy::logCallbackTelemetry()
@@ -3704,6 +3805,11 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
         return false;
     }
 
+    const std::uint64_t commitStart =
+        recordCallbackCounters
+            ? beginCallbackTiming()
+            : 0u;
+
     if (recordCallbackCounters)
     {
         const bool backendPreCommitNonzero =
@@ -3770,6 +3876,8 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 std::memory_order_relaxed);
         }
 
+        finishCommitTiming(
+            commitStart);
         return true;
     }
 
@@ -3796,6 +3904,8 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
                 std::memory_order_relaxed);
         }
 
+        finishCommitTiming(
+            commitStart);
         return true;
     }
 
@@ -4166,6 +4276,8 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             1u,
             std::memory_order_release);
 
+    finishCommitTiming(
+        commitStart);
     return true;
 }
 
@@ -4831,6 +4943,8 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
 
     const std::uint64_t callbackStart =
         beginCallbackTiming();
+    std::uint64_t hostStart = 0u;
+    std::uint64_t hostEnd = 0u;
 
     const std::uint32_t threadToken =
         static_cast<std::uint32_t>(
@@ -4847,9 +4961,15 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
         clearBackendOutputBuffer(
             doubleBufferIndex);
 
+        hostStart =
+            beginCallbackTiming();
+
         callbacks->bufferSwitch(
             doubleBufferIndex,
             directProcess);
+
+        hostEnd =
+            beginCallbackTiming();
 
         const bool shadowPostCallbackNonzero =
             selectedShadowBufferHasNonzero(
@@ -4891,7 +5011,9 @@ void YamahaA1InlineEQProxy::forwardBufferSwitch(
     }
 
     finishCallbackTiming(
-        callbackStart);
+        callbackStart,
+        hostStart,
+        hostEnd);
 }
 
 ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
@@ -4923,6 +5045,8 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
 
     const std::uint64_t callbackStart =
         beginCallbackTiming();
+    std::uint64_t hostStart = 0u;
+    std::uint64_t hostEnd = 0u;
 
     const std::uint32_t threadToken =
         static_cast<std::uint32_t>(
@@ -4942,19 +5066,29 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
         clearBackendOutputBuffer(
             doubleBufferIndex);
 
-        if (callbacks->bufferSwitchTimeInfo)
+        if (callbacks->bufferSwitchTimeInfo ||
+            callbacks->bufferSwitch)
         {
-            result =
-                callbacks->bufferSwitchTimeInfo(
-                    params,
+            hostStart =
+                beginCallbackTiming();
+
+            if (callbacks->bufferSwitchTimeInfo)
+            {
+                result =
+                    callbacks->bufferSwitchTimeInfo(
+                        params,
+                        doubleBufferIndex,
+                        directProcess);
+            }
+            else
+            {
+                callbacks->bufferSwitch(
                     doubleBufferIndex,
                     directProcess);
-        }
-        else if (callbacks->bufferSwitch)
-        {
-            callbacks->bufferSwitch(
-                doubleBufferIndex,
-                directProcess);
+            }
+
+            hostEnd =
+                beginCallbackTiming();
         }
 
         const bool shadowPostCallbackNonzero =
@@ -4995,7 +5129,9 @@ ASIOTime* YamahaA1InlineEQProxy::forwardBufferSwitchTimeInfo(
     }
 
     finishCallbackTiming(
-        callbackStart);
+        callbackStart,
+        hostStart,
+        hostEnd);
     return result;
 }
 
