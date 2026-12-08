@@ -2,7 +2,7 @@
 
 Date: 2026-12-08
 
-Status: **PROGRAMMATIC PASS**
+Status: **PASS / COMPLETE**
 
 Reference configuration:
 
@@ -150,10 +150,12 @@ registration audit: PASS
 
 Programmatic Phase-3A gate: **PASS**.
 
-One owner gate remains before merge:
+Owner subjective gate:
 
-- explicit confirmation that audio remained clean during this specific
-  deep-diagnostics-OFF candidate run.
+- audio remained clean during the deep-diagnostics-OFF candidate run;
+- no clicks, glitches, or other audible artifacts were observed.
 
-If that subjective gate passes, keep deep callback diagnostics OFF by default
-and retain the explicit `-DeepCallbackDiagnostics` development override.
+**Phase 3A status: PASS / COMPLETE.**
+
+Keep deep callback diagnostics OFF by default and retain the explicit
+`-DeepCallbackDiagnostics` development override for future investigations.
