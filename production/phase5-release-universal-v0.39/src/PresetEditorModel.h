@@ -74,6 +74,9 @@ public:
         int wheelSteps,
         std::string& error);
 
+    bool resetSelectedFilterGain(
+        std::string& error);
+
     bool resetToBaseline();
 
 private:
