@@ -1938,6 +1938,22 @@ bool YamahaA1InlineEQProxy::fillRuntimeStatusSnapshot(
     snapshot.callbackCommitMaximumUs =
         commitDerived.maximumUs;
 
+    snapshot.callbackReturnCommitNow =
+        callbackReturnCommitNow_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackReturnDeferred =
+        callbackReturnDeferred_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackReturnAlreadyCommitted =
+        callbackReturnAlreadyCommitted_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackOutputReadyActiveCommit =
+        callbackOutputReadyActiveCommit_.load(
+            std::memory_order_relaxed);
+    snapshot.callbackOutputReadyDeferredCommit =
+        callbackOutputReadyDeferredCommit_.load(
+            std::memory_order_relaxed);
+
     return true;
 }
 
