@@ -719,11 +719,18 @@ foreach ($rawCopyBlock in @($bypassBlock,$staleRateBlock)) {
 
 Write-Host 'PCM_RAW_COPY_BYPASS_FAILSAFE_SOURCE=PASS' -ForegroundColor Green
 
+$realtimeInt32Header = Join-Path $PSScriptRoot 'src\RealtimeInt32Pcm.h'
+$realtimeInt32Text = Get-Content -LiteralPath $realtimeInt32Header -Raw
+
 if (-not $proxySourceText.Contains('nativeInt32LittleFastPath') -or
-    -not $proxySourceText.Contains('kInt32ToDouble')) {
-    throw 'v1.0.1 inherited Int32LSB realtime fast path is missing.'
+    -not $proxySourceText.Contains('InlineEqRealtimePcm::decodeInt32') -or
+    -not $proxySourceText.Contains('InlineEqRealtimePcm::encodeInt32') -or
+    -not $realtimeInt32Text.Contains('kInt32ToDouble') -or
+    -not $realtimeInt32Text.Contains('std::isfinite(sample)')) {
+    throw 'v1.0.2 verified Int32LSB realtime fast path is incomplete.'
 }
 Write-Host 'SAMPLE_FORMAT_ACCEPTED_INT32_FAST_PATH=PASS' -ForegroundColor Green
+Write-Host 'PCM_FIDELITY_INT32_FAST_PATH_SHARED_CODEC=PASS' -ForegroundColor Green
 
 $headroomSource = Join-Path $PSScriptRoot 'src\HeadroomAnalysis.cpp'
 $headroomSourceText = Get-Content -LiteralPath $headroomSource -Raw
