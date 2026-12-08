@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(InlineEqAsioPhase5ReleaseUniversal VERSION 1.0.2 LANGUAGES CXX)
+project(InlineEqAsioPhase5ReleaseUniversal VERSION 1.0.3 LANGUAGES CXX)
 
 option(
     INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
@@ -56,7 +56,7 @@ endif()
 if (NOT EXISTS "${INLINEEQ_ICON_SOURCE}")
     message(FATAL_ERROR
         "Missing release branding icon: ${INLINEEQ_ICON_SOURCE}. "
-        "Create the reviewed project-owned resources/InlineEQ.ico before the v1.0.2 owner build.")
+        "Create the reviewed project-owned resources/InlineEQ.ico before the v1.0.3 owner build.")
 endif()
 
 configure_file(
@@ -313,7 +313,7 @@ target_link_libraries(InlineEqAsioProxy PRIVATE
     user32
 )
 
-set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV102")
+set_target_properties(InlineEqAsioProxy PROPERTIES OUTPUT_NAME "InlineEqAsioProxyV103")
 
 add_custom_command(TARGET InlineEqAsioProxy POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory
