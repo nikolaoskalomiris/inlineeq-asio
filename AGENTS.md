@@ -159,6 +159,18 @@ Keep these roles distinct:
 Do not put AI workflow instructions back into the public README.
 
 
+## v1.0.2 performance / fidelity work
+
+Before changing realtime DSP, preview cadence, callback telemetry, or sample-format
+handling for v1.0.2, read:
+
+- docs/v1.0.2-performance-roadmap.md
+- GitHub Issue #7
+
+Treat that roadmap as the canonical execution order and preserve its fidelity /
+realtime invariants. Do not ask the owner to restate the eight-step roadmap from
+conversation history.
+
 ## Device-support workspaces
 
 Device-specific ASIO/interface investigation lives under
