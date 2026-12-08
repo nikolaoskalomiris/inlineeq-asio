@@ -1,6 +1,23 @@
 cmake_minimum_required(VERSION 3.20)
 project(InlineEqAsioPhase5ReleaseUniversal VERSION 1.0.1 LANGUAGES CXX)
 
+option(
+    INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS
+    "Enable development-only realtime buffer scans and output-difference tracking"
+    OFF
+)
+
+if (INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS)
+    set(INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS_VALUE 1)
+else()
+    set(INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS_VALUE 0)
+endif()
+
+message(
+    STATUS
+    "InlineEQ deep callback diagnostics: ${INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS}"
+)
+
 if (NOT WIN32)
     message(FATAL_ERROR "InlineEQ ASIO is Windows-only")
 endif()
@@ -277,6 +294,7 @@ target_compile_definitions(InlineEqAsioProxy PRIVATE
     NOMINMAX
     _WIN32_WINNT=0x0A00
     WINVER=0x0A00
+    INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS=${INLINEEQ_DEEP_CALLBACK_DIAGNOSTICS_VALUE}
 )
 
 if (MSVC)
