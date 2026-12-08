@@ -15858,3 +15858,41 @@ identity together; merge that promotion to `main`; then run the final root
 `build.ps1` from the exact merge commit and freeze hashes before tagging and
 publishing v1.0.3.
 
+### v1.0.3 release promotion staged
+
+Accepted feature PR #14 merged to `main` at:
+
+~~~text
+1bc66d0a027ea3b48cffa4620ec49a8abfe42e33
+~~~
+
+Issue #13 is closed as completed. Release promotion is isolated on
+`release/v1.0.3` and advances public identity coherently to:
+
+~~~text
+product/runtime version 1.0.3
+proxy build artifact InlineEqAsioProxyV103.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.3.0
+installer output InlineEQ-ASIO-Setup-1.0.3-x64.exe
+releaseRuntime.version v1.0.3
+behavior baseline v1.0.2
+behavior baseline commit 55a8d244dd75e8775c670c5476514672949e3d11
+repair ledger STAGED_V103
+uninstall ledger EMBEDDED_V103
+~~~
+
+The stage manifest and installer contract remain source-commit bound. The
+reviewed staging-tool Git blob is pinned by the installer build/source gates.
+
+Release changelog:
+`docs/releases/v1.0.3.md`.
+
+**Current single frontier:** review/merge the bounded `release/v1.0.3`
+promotion to `main`. On the owner Windows checkout, switch to that exact
+merged `main` commit, close every ASIO host and run root `build.ps1`. Freeze
+the exact runtime/control-panel/backend-launcher/manifest/setup identities. If
+the integrated build remains clean, create tag/release `v1.0.3` against that
+same merge commit and attach the exact setup. Do not rebuild or make another
+source-changing commit between hash freeze and publication.
+
