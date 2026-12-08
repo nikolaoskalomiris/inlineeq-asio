@@ -26,6 +26,7 @@
 #include "BackendSelection.h"
 #include "PresetLoader.h"
 #include "PresetPersistence.h"
+#include "RealtimeInt32Pcm.h"
 
 #include <algorithm>
 #include <cmath>
@@ -4182,53 +4183,6 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             reinterpret_cast<std::int32_t*>(
                 destinationRight);
 
-        constexpr double kInt32ToDouble =
-            1.0 /
-            2147483648.0;
-
-        const auto encodeInt32 =
-            [](double sample) noexcept -> std::int32_t
-        {
-            constexpr std::int32_t kMaximum =
-                std::numeric_limits<std::int32_t>::max();
-            constexpr std::int32_t kMinimum =
-                std::numeric_limits<std::int32_t>::min();
-
-            if (sample >= 1.0)
-                return kMaximum;
-            if (sample <= -1.0)
-                return kMinimum;
-
-            const double scaled =
-                sample *
-                2147483648.0;
-            const double rounded =
-                scaled >= 0.0
-                    ? scaled + 0.5
-                    : scaled - 0.5;
-            const long long value =
-                static_cast<long long>(
-                    rounded);
-
-            if (value >
-                static_cast<long long>(
-                    kMaximum))
-            {
-                return kMaximum;
-            }
-
-            if (value <
-                static_cast<long long>(
-                    kMinimum))
-            {
-                return kMinimum;
-            }
-
-            return
-                static_cast<std::int32_t>(
-                    value);
-        };
-
         for (long frame = 0;
              frame < eqBufferSize_;
              ++frame)
@@ -4242,20 +4196,18 @@ bool YamahaA1InlineEQProxy::commitOutputBuffer(
             double processedRight = 0.0;
 
             processFrame(
-                static_cast<double>(
-                    dryLeftInt) *
-                    kInt32ToDouble,
-                static_cast<double>(
-                    dryRightInt) *
-                    kInt32ToDouble,
+                InlineEqRealtimePcm::decodeInt32(
+                    dryLeftInt),
+                InlineEqRealtimePcm::decodeInt32(
+                    dryRightInt),
                 processedLeft,
                 processedRight);
 
             const std::int32_t processedLeftInt =
-                encodeInt32(
+                InlineEqRealtimePcm::encodeInt32(
                     processedLeft);
             const std::int32_t processedRightInt =
-                encodeInt32(
+                InlineEqRealtimePcm::encodeInt32(
                     processedRight);
 
             intDestinationLeft[frame] =
