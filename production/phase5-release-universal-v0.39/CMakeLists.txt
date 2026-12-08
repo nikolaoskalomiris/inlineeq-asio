@@ -411,6 +411,24 @@ if (MSVC)
 endif()
 
 
+add_executable(InlineEqPcmFidelityProbe
+    src/InlineEqPcmFidelityProbe.cpp
+)
+target_link_libraries(InlineEqPcmFidelityProbe PRIVATE InlineEqSampleFormat)
+target_include_directories(InlineEqPcmFidelityProbe PRIVATE
+    src
+    "${ASIO_SDK_DIR}/common"
+)
+target_compile_features(InlineEqPcmFidelityProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqPcmFidelityProbe PRIVATE
+    WIN32_LEAN_AND_MEAN
+    NOMINMAX
+)
+if (MSVC)
+    target_compile_options(InlineEqPcmFidelityProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+
+
 add_executable(InlineEqOutputPairProbe
     src/InlineEqOutputPairProbe.cpp
     src/OutputPairRouting.cpp
