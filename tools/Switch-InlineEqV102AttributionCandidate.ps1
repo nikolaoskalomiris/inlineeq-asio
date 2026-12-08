@@ -208,7 +208,7 @@ function Read-RestoreState {
         throw "Attribution restore state is missing: $stateFile"
     }
 
-    return Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+    return (Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json)
 }
 
 function Write-RestoreState {
