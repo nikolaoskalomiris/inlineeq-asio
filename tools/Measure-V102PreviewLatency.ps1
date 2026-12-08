@@ -1,13 +1,12 @@
 param(
-    [ValidateSet(10,16,34)]
-    [int]$ExpectedIntervalMs,
-
     [int]$LeadInSeconds = 3,
     [int]$DurationSeconds = 6
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+
+$ProductIntervalMs = 16
 
 if ($LeadInSeconds -lt 0) {
     throw 'LeadInSeconds must be zero or greater.'
@@ -80,8 +79,8 @@ $initialBankSwitches = [uint64](Require-Key -Values $initialRuntime -Key 'callba
 $initialStateResets = [uint64](Require-Key -Values $initialRuntime -Key 'callbackStateResets')
 $initialDeadlineMisses = [uint64](Require-Key -Values $initialRuntime -Key 'callbackDeadlineMisses')
 
-"V102_PREVIEW_EXPECTED_INTERVAL_MS=$ExpectedIntervalMs"
-"V102_PREVIEW_THEORETICAL_MAX_HZ=$(([double]1000.0 / [double]$ExpectedIntervalMs).ToString('F3',[System.Globalization.CultureInfo]::InvariantCulture))"
+"V102_PREVIEW_PRODUCT_INTERVAL_MS=$ProductIntervalMs"
+"V102_PREVIEW_THEORETICAL_MAX_HZ=$(([double]1000.0 / [double]$ProductIntervalMs).ToString('F3',[System.Globalization.CultureInfo]::InvariantCulture))"
 "V102_PREVIEW_INITIAL_GENERATION=$initialGeneration"
 "V102_PREVIEW_INITIAL_COMMITTED_GENERATION=$initialCommitted"
 "V102_PREVIEW_INITIAL_BANK_SWITCHES=$initialBankSwitches"
@@ -119,7 +118,7 @@ $deadlineMissDelta = [uint64]($finalDeadlineMisses - $initialDeadlineMisses)
 
 $generationRateHz = [double]$generationDelta / [double]$DurationSeconds
 $bankSwitchRateHz = [double]$bankSwitchDelta / [double]$DurationSeconds
-$theoreticalMaximum = [double]1000.0 / [double]$ExpectedIntervalMs
+$theoreticalMaximum = [double]1000.0 / [double]$ProductIntervalMs
 $generationUtilizationPct =
     if ($theoreticalMaximum -gt 0.0) {
         ($generationRateHz * 100.0) / $theoreticalMaximum
@@ -131,7 +130,7 @@ $generationUtilizationPct =
 $maximumExpectedDelta =
     [int][Math]::Ceiling(
         ([double]$DurationSeconds * 1000.0) /
-        [double]$ExpectedIntervalMs) + 3
+        [double]$ProductIntervalMs) + 3
 
 "V102_PREVIEW_FINAL_GENERATION=$finalGeneration"
 "V102_PREVIEW_FINAL_COMMITTED_GENERATION=$finalCommitted"
