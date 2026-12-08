@@ -81,9 +81,10 @@ function Average-Us {
         return 0.0
     }
 
-    return
+    return (
         ([double]$Ticks * 1000000.0) /
         ([double]$Frequency * [double]$Count)
+    )
 }
 
 $preflight = Invoke-Status
