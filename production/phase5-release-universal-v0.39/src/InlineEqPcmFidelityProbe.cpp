@@ -1,4 +1,5 @@
 #include "SampleFormatAdapter.h"
+#include "RealtimeInt32Pcm.h"
 
 #include <algorithm>
 #include <array>
@@ -1058,6 +1059,147 @@ void testFloatIdentity()
     }
 }
 
+void testRuntimeInt32FastPathEquivalence()
+{
+    Format format{};
+
+    require(
+        InlineEqSampleFormat::describe(
+            ASIOSTInt32LSB,
+            format),
+        "Int32LSB descriptor missing");
+
+    std::uint64_t cases = 0u;
+
+    const std::array<std::uint32_t, 9> fixedBits{{
+        0x00000000u,
+        0x00000001u,
+        0x3FFFFFFFu,
+        0x40000000u,
+        0x7FFFFFFEu,
+        0x7FFFFFFFu,
+        0x80000000u,
+        0x80000001u,
+        0xFFFFFFFFu
+    }};
+
+    auto verifyDecodeBits =
+        [&](std::uint32_t bits)
+    {
+        std::int32_t sample = 0;
+        std::memcpy(
+            &sample,
+            &bits,
+            sizeof(sample));
+
+        std::array<std::uint8_t, 4> bytes{};
+        writeReferenceUnsigned(
+            bytes.data(),
+            bytes.size(),
+            Endian::Little,
+            bits);
+
+        const double adapter =
+            InlineEqSampleFormat::decode(
+                format,
+                bytes.data());
+
+        const double fast =
+            InlineEqRealtimePcm::decodeInt32(
+                sample);
+
+        require(
+            fast == adapter,
+            "realtime Int32 decode diverges from adapter");
+
+        ++cases;
+    };
+
+    for (const auto bits : fixedBits)
+        verifyDecodeBits(bits);
+
+    std::uint64_t decodeState =
+        0x243F6A8885A308D3ull;
+
+    for (int i = 0;
+         i < 262144;
+         ++i)
+    {
+        verifyDecodeBits(
+            static_cast<std::uint32_t>(
+                nextState(
+                    decodeState) >>
+                32u));
+    }
+
+    const std::array<double, 12> fixedValues{{
+        -2.0,
+        -1.5,
+        -1.0,
+        -0.5,
+        -0.0,
+        0.0,
+        0.5,
+        0.999999999,
+        1.0,
+        1.5,
+        std::numeric_limits<double>::infinity(),
+        std::numeric_limits<double>::quiet_NaN()
+    }};
+
+    auto verifyEncodeValue =
+        [&](double value)
+    {
+        std::array<std::uint8_t, 4> bytes{};
+
+        InlineEqSampleFormat::encode(
+            format,
+            value,
+            bytes.data());
+
+        const std::uint32_t adapterBits =
+            static_cast<std::uint32_t>(
+                readReferenceUnsigned(
+                    bytes.data(),
+                    bytes.size(),
+                    Endian::Little));
+
+        const std::uint32_t fastBits =
+            static_cast<std::uint32_t>(
+                InlineEqRealtimePcm::encodeInt32(
+                    value));
+
+        require(
+            fastBits == adapterBits,
+            "realtime Int32 encode diverges from adapter");
+
+        ++cases;
+    };
+
+    for (const double value : fixedValues)
+        verifyEncodeValue(value);
+
+    std::uint64_t encodeState =
+        0x13198A2E03707344ull;
+
+    for (int i = 0;
+         i < 65536;
+         ++i)
+    {
+        verifyEncodeValue(
+            deterministicInput(
+                encodeState));
+    }
+
+    std::printf(
+        "PCM_FIDELITY_INT32_FAST_PATH_CASES=%llu\n",
+        static_cast<unsigned long long>(
+            cases));
+
+    std::puts(
+        "PCM_FIDELITY_INT32_FAST_PATH_EQUIVALENCE=PASS");
+}
+
 void testEndianSymmetry()
 {
     std::uint64_t state =
@@ -1330,6 +1472,8 @@ int main()
                 gFloatIdentityCases));
         std::puts(
             "PCM_FIDELITY_FLOAT_IDENTITY=PASS");
+
+        testRuntimeInt32FastPathEquivalence();
 
         testEndianSymmetry();
         std::printf(
