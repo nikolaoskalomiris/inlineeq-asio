@@ -513,7 +513,7 @@ int main()
         std::fprintf(
             stderr,
             "editor accepted an over-capacity preset\n");
-        return 22;
+        return 26;
     }
 
     if (!countModel.load(
@@ -525,7 +525,7 @@ int main()
             stderr,
             "zero-filter editor load failed: %s\n",
             error.c_str());
-        return 23;
+        return 27;
     }
 
     for (std::size_t count = 0;
@@ -541,7 +541,7 @@ int main()
                 "editor add-filter failed count=%zu error=%s\n",
                 count,
                 error.c_str());
-            return 24;
+            return 28;
         }
     }
 
@@ -553,7 +553,7 @@ int main()
         std::fprintf(
             stderr,
             "editor capacity bound failed\n");
-        return 25;
+        return 29;
     }
 
     while (!countModel.working().filters.empty())
@@ -565,7 +565,7 @@ int main()
                 stderr,
                 "editor remove-filter failed error=%s\n",
                 error.c_str());
-            return 26;
+            return 30;
         }
     }
 
@@ -576,7 +576,7 @@ int main()
         std::fprintf(
             stderr,
             "editor zero-filter removal boundary failed\n");
-        return 27;
+        return 31;
     }
 
     std::printf("UNIVERSAL_EDITOR_VARIABLE_FILTER_COUNT=PASS\n");
