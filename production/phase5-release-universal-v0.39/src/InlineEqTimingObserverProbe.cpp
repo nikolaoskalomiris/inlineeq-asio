@@ -39,10 +39,12 @@ std::uint64_t percentile(
         static_cast<std::size_t>(
             position + 0.5);
 
-    return sorted[
-        std::min(
-            index,
-            sorted.size() - 1u)];
+    const std::size_t boundedIndex =
+        index < sorted.size()
+            ? index
+            : sorted.size() - 1u;
+
+    return sorted[boundedIndex];
 }
 } // namespace
 
