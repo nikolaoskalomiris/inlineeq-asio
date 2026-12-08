@@ -22,7 +22,7 @@ function Read-ReleaseManifest {
             $payloadLedgerSha256,
             [System.StringComparison]::OrdinalIgnoreCase))
     {
-        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the immutable manifest embedded in this v1.0.2 installer.'
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not match the immutable manifest embedded in this v1.0.3 installer.'
     }
 
     return $manifest
@@ -44,13 +44,13 @@ function Assert-ManifestContract {
         Throw-InstallerFailure -Code 50 -Message 'Release manifest identity does not match the requested InlineEQ release.'
     }
 
-    if ([string]$Manifest.releaseRuntime.version -ne 'v1.0.2' -or
-        [string]$Manifest.releaseRuntime.behaviorBaseline -ne 'v1.0.1' -or
-        [string]$Manifest.releaseRuntime.behaviorBaselineCommit -ne '1e021a0156e01577597e0b3196288339161b9e8e' -or
+    if ([string]$Manifest.releaseRuntime.version -ne 'v1.0.3' -or
+        [string]$Manifest.releaseRuntime.behaviorBaseline -ne 'v1.0.2' -or
+        [string]$Manifest.releaseRuntime.behaviorBaselineCommit -ne '55a8d244dd75e8775c670c5476514672949e3d11' -or
         [string]$Manifest.releaseRuntime.sourceBuildCommit -ne [string]$payloadLedger.releaseRuntime.sourceBuildCommit -or
-        [string]$Manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV102.dll')
+        [string]$Manifest.releaseRuntime.buildArtifact -ne 'InlineEqAsioProxyV103.dll')
     {
-        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not identify the embedded v1.0.2 runtime candidate and accepted v1.0.1 behavior baseline.'
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest does not identify the embedded v1.0.3 runtime candidate and accepted v1.0.2 behavior baseline.'
     }
 
     if ([string]$Manifest.installer.technology -ne 'NSIS' -or
@@ -73,7 +73,7 @@ function Assert-ManifestContract {
         [bool]$Manifest.presetSemantics.recommendationIsSeparateFromSourcePreamp -ne $true -or
         [string]$Manifest.presetSemantics.durableCurrentPreset -ne '%LOCALAPPDATA%/InlineEQ/CurrentPreset.json')
     {
-        Throw-InstallerFailure -Code 50 -Message 'Release manifest preset semantics do not match the v1.0.2 release contract.'
+        Throw-InstallerFailure -Code 50 -Message 'Release manifest preset semantics do not match the v1.0.3 release contract.'
     }
 }
 function Assert-ManifestPayload {
@@ -127,7 +127,7 @@ function Assert-ManifestPayload {
         if ($file.Length -ne [Int64]$expected[0] -or
             -not [string]::Equals($hash, [string]$expected[1], [System.StringComparison]::OrdinalIgnoreCase))
         {
-            Throw-InstallerFailure -Code 50 -Message "Payload differs from this installer's embedded v1.0.2 ownership ledger: $relative"
+            Throw-InstallerFailure -Code 50 -Message "Payload differs from this installer's embedded v1.0.3 ownership ledger: $relative"
         }
 
         if (-not $allowed.Add($relative))
@@ -140,7 +140,7 @@ function Assert-ManifestPayload {
     {
         if (-not $allowed.Contains($relative))
         {
-            Throw-InstallerFailure -Code 50 -Message "Release manifest omits required embedded v1.0.2 payload: $relative"
+            Throw-InstallerFailure -Code 50 -Message "Release manifest omits required embedded v1.0.3 payload: $relative"
         }
     }
 
