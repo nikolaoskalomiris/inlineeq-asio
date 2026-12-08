@@ -2030,3 +2030,29 @@ merged v1.0.3 `main` commit, with all ASIO hosts closed; freeze exact hashes,
 then tag and publish that same commit without an intervening source-changing
 commit or rebuild.
 
+### v1.0.3 release promotion
+
+Feature PR #14 is merged and Issue #13 is closed. The accepted feature merge is:
+
+~~~text
+1bc66d0a027ea3b48cffa4620ec49a8abfe42e33
+~~~
+
+The bounded `release/v1.0.3` promotion now carries coherent public identity:
+
+~~~text
+runtime/product 1.0.3
+proxy artifact InlineEqAsioProxyV103.dll
+Windows file/product version 1.0.3.0
+installer InlineEQ-ASIO-Setup-1.0.3-x64.exe
+behavior baseline v1.0.2 / 55a8d244dd75e8775c670c5476514672949e3d11
+repair/uninstall ledgers V103
+~~~
+
+Release notes are staged in `docs/releases/v1.0.3.md`.
+
+**Current gate:** merge the release promotion to `main`, then perform exactly
+one final clean owner root build from that merge commit with all ASIO hosts
+closed. Freeze exact artifact identities and publish/tag v1.0.3 from that same
+commit without intervening source changes or a rebuild.
+
