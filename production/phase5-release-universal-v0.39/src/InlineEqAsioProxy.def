@@ -1,4 +1,4 @@
-LIBRARY InlineEqAsioProxyV101
+LIBRARY InlineEqAsioProxyV102
 DESCRIPTION 'InlineEQ ASIO release-universality successor v0.39'
 EXPORTS
     DllGetClassObject

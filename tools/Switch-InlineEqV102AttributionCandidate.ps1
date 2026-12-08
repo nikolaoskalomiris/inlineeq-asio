@@ -3,7 +3,7 @@ param(
     [ValidateSet('Status','Candidate','Restore')]
     [string]$Action = 'Status',
 
-    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV101.dll')
+    [string]$CandidateDll = (Join-Path (Split-Path -Parent $PSScriptRoot) 'production\phase5-release-universal-v0.39\build-release-universal-x64\Release\InlineEqAsioProxyV102.dll')
 )
 
 Set-StrictMode -Version 2.0

@@ -15735,3 +15735,48 @@ already active and run the exact frozen v1.0.1 setup. Verify exit 30 / explicit
 guidance and exact non-mutation of v1.0.0 files, ARP, registration and user
 state. Then close Voicemeeter and use the exact same setup for the first real
 v1.0.0 -> v1.0.1 upgrade row.
+
+
+### v1.0.2 release promotion ready for final owner root build
+
+The v1.0.2 performance/fidelity roadmap is accepted through Phase 4.
+
+Accepted owner evidence includes:
+
+~~~text
+preview product cadence: fixed 16 ms latest-value-wins
+Phase 2 whole callback average: 100.249 us
+Phase 2 commit average: 4.398 us
+Phase 3 diagnostics-OFF commit average: 4.048 us
+Phase 4 live whole callback average: 100.463 us
+Phase 4 live commit average: 4.484 us
+Phase 4 deadline misses: 0
+Phase 4 state resets: 0
+Phase 4 audio / Bypass: clean
+PCM descriptors verified: 18 / 18
+~~~
+
+The release promotion changes public identity coherently to:
+
+~~~text
+product/runtime version 1.0.2
+proxy build artifact InlineEqAsioProxyV102.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.2.0
+installer output InlineEQ-ASIO-Setup-1.0.2-x64.exe
+releaseRuntime.version v1.0.2
+behavior baseline v1.0.1
+behavior baseline commit 1e021a0156e01577597e0b3196288339161b9e8e
+repair ledger STAGED_V102
+uninstall ledger EMBEDDED_V102
+~~~
+
+Release changelog:
+`docs/releases/v1.0.2.md`.
+
+**Current single frontier:** merge the bounded `release/v1.0.2` promotion
+branch to `main`, switch the owner checkout to that exact `main` commit and
+run the root `build.ps1` with every ASIO host closed. Freeze the resulting
+runtime/setup/manifest identities. If the integrated owner gate remains clean,
+create tag/release `v1.0.2` against that exact final-build source commit and
+attach that exact setup. Do not rebuild between hash freeze and publication.
