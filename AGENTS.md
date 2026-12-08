@@ -114,21 +114,25 @@ installed, and the bounded clean-install smoke gate passes. Never substitute a
 different rebuild merely because the semantic version is the same.
 
 
-Active feature-branch successor:
+Active release-promotion successor:
 
 ~~~text
-branch installer-ux-v1.0.1
-product/runtime version 1.0.1
-proxy build artifact InlineEqAsioProxyV101.dll
+branch release/v1.0.2
+product/runtime version 1.0.2
+proxy build artifact InlineEqAsioProxyV102.dll
 shipping proxy name InlineEqAsioProxy.dll
-Windows file/product version 1.0.1.0
-behavior baseline v0.39
-candidate binary/setup hashes PENDING OWNER WINDOWS BUILD
+Windows file/product version 1.0.2.0
+behavior baseline v1.0.1
+behavior baseline commit 1e021a0156e01577597e0b3196288339161b9e8e
+candidate binary/setup hashes PENDING OWNER FINAL WINDOWS ROOT BUILD
 ~~~
 
-The v1.0.1 source advances installer preflight/cleanup/shortcut behavior and
-public binary metadata together. Do not publish or merge it until the Windows
-PowerShell 5.1 build and bounded upgrade/install/uninstall matrix pass.
+v1.0.2 contains the accepted interactive-preview responsiveness,
+callback-attribution/production-diagnostics cleanup and PCM-fidelity work.
+The release-promotion source must be merged to `main` before the final root
+build. Build, tag and publish from that exact merge commit; do not make a
+source-changing commit or rebuild between the final hash freeze and GitHub
+Release publication.
 
 
 ## Branch policy
