@@ -15896,3 +15896,41 @@ the integrated build remains clean, create tag/release `v1.0.3` against that
 same merge commit and attach the exact setup. Do not rebuild or make another
 source-changing commit between hash freeze and publication.
 
+### v1.0.3 promotion merged; final owner root build is active
+
+Release-promotion PR #15 merged to `main` at:
+
+~~~text
+49d56775db0a29b141b78d95b7b2d64cf4f8b0f7
+~~~
+
+The merged source reports the coherent v1.0.3 identity:
+
+~~~text
+product/runtime version 1.0.3
+proxy build artifact InlineEqAsioProxyV103.dll
+shipping proxy name InlineEqAsioProxy.dll
+Windows file/product version 1.0.3.0
+installer output InlineEQ-ASIO-Setup-1.0.3-x64.exe
+releaseRuntime.version v1.0.3
+behavior baseline v1.0.2
+behavior baseline commit 55a8d244dd75e8775c670c5476514672949e3d11
+repair ledger STAGED_V103
+uninstall ledger EMBEDDED_V103
+~~~
+
+PR #14 and Issue #13 are closed. The historical v1.0.2 performance Issue #7 is
+also closed as completed; no open release PR remains.
+
+This docs-only frontier correction is intentionally being merged before the
+final build. Therefore the exact merge commit produced by this final docs PR,
+not the earlier PR #15 merge, becomes the source identity for the final
+v1.0.3 root build, manifest, tag and GitHub Release.
+
+**Current single frontier:** on Windows, switch to the exact final `main`
+merge commit, verify a clean tree, close every ASIO host and run root
+`build.ps1`. Freeze the resulting V103 runtime/control-panel/backend-launcher,
+release-manifest and setup identities. Do not make any source-changing commit or
+rebuild after that hash freeze. Publish tag/release `v1.0.3` against the same
+source commit and attach that exact setup.
+
