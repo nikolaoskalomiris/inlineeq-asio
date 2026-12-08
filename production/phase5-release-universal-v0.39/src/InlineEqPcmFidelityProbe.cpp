@@ -8,6 +8,7 @@
 #include <cstring>
 #include <limits>
 #include <stdexcept>
+#include <utility>
 
 namespace
 {
@@ -192,12 +193,10 @@ std::int64_t referenceQuantizeSigned(
             std::round(
                 value * scale));
 
-    result =
-        std::max(
-            minimum,
-            std::min(
-                maximum,
-                result));
+    if (result < minimum)
+        result = minimum;
+    else if (result > maximum)
+        result = maximum;
 
     return result;
 }
@@ -687,12 +686,10 @@ void referenceEncodeFloat32(
         static_cast<double>(
             std::numeric_limits<float>::max());
 
-    value =
-        std::max(
-            -limit,
-            std::min(
-                limit,
-                value));
+    if (value < -limit)
+        value = -limit;
+    else if (value > limit)
+        value = limit;
 
     const float converted =
         static_cast<float>(
