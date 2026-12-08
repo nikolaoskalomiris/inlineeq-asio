@@ -160,7 +160,7 @@ $noNewDeadlineMisses =
     $deadlineMissDelta -eq 0
 
 "V102_PREVIEW_COMMITTED_UNCHANGED=$($committedUnchanged.ToString().ToUpperInvariant())"
-"V102_PREVIEW_WITHIN_SELECTED_TIMER_BOUND=$($withinTimerBound.ToString().ToUpperInvariant())"
+"V102_PREVIEW_WITHIN_PRODUCT_CADENCE_BOUND=$($withinTimerBound.ToString().ToUpperInvariant())"
 "V102_PREVIEW_BANK_SWITCHES_NOT_GREATER_THAN_GENERATIONS=$($bankSwitchesNotGreaterThanGenerations.ToString().ToUpperInvariant())"
 "V102_PREVIEW_NO_STATE_RESETS=$($noStateResets.ToString().ToUpperInvariant())"
 "V102_PREVIEW_NO_NEW_DEADLINE_MISSES=$($noNewDeadlineMisses.ToString().ToUpperInvariant())"
@@ -170,7 +170,7 @@ if (-not $committedUnchanged) {
 }
 
 if (-not $withinTimerBound) {
-    throw 'Preview generation rate exceeded the selected timer interval bound.'
+    throw 'Preview generation rate exceeded the fixed product cadence bound.'
 }
 
 if (-not $bankSwitchesNotGreaterThanGenerations) {
