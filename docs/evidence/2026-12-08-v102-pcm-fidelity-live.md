@@ -2,7 +2,7 @@
 
 Date: 2026-12-08
 
-Status: **PROGRAMMATIC PASS**
+Status: **PASS / COMPLETE**
 
 Reference configuration:
 
@@ -144,7 +144,11 @@ registration audit: PASS
 
 Programmatic Phase-4A live gate: **PASS**.
 
-One owner gate remains before Phase 4 can close:
+Owner subjective gate:
 
-- explicit confirmation that audio remained clean during this specific
-  Phase-4 candidate run, including the requested Bypass toggles.
+- audio remained clean during this specific Phase-4 candidate run;
+- Bypass toggles remained clean;
+- no clicks, glitches, level anomalies, corruption, or other audible artifacts
+  were observed.
+
+**Phase 4A status: PASS / COMPLETE.**
