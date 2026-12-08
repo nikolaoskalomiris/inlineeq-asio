@@ -15780,3 +15780,46 @@ run the root `build.ps1` with every ASIO host closed. Freeze the resulting
 runtime/setup/manifest identities. If the integrated owner gate remains clean,
 create tag/release `v1.0.2` against that exact final-build source commit and
 attach that exact setup. Do not rebuild between hash freeze and publication.
+
+
+### v1.0.2 published; v1.0.3 Control Panel successor opened
+
+GitHub Release `v1.0.2` is published against exact commit:
+
+~~~text
+55a8d244dd75e8775c670c5476514672949e3d11
+~~~
+
+Published setup:
+
+~~~text
+InlineEQ-ASIO-Setup-1.0.2-x64.exe
+bytes 525701
+SHA256 F172D6D9386ED938A637E793917B4318DC0CD961C30202C7C8107FBAA5A14046
+~~~
+
+The owner installed the published release cleanly and reports that it is
+running quickly and smoothly.
+
+The next bounded successor is Issue #13 on
+`dev/v1.0.3-control-panel`.
+
+Requested scope:
+
+- make the ASIO Device section-label background width equal to the EQ Preset
+  section-label background width;
+- double-click an existing graph handle to reset only that band's gain to
+  exactly 0.0 dB;
+- already-zero gain is a no-op for preview/DSP publication;
+- mouse-wheel Q remains unchanged;
+- graph drag remains unchanged;
+- no ASIO callback, DSP, PCM or installer change in the candidate phase.
+
+Version promotion is intentionally deferred. The candidate continues to build
+with the published 1.0.2 / V102 identity until owner visual/live acceptance.
+
+**Current single frontier:** Windows owner build of the exact
+`dev/v1.0.3-control-panel` head, then live Control Panel validation of header
+balance, double-click gain reset, zero-gain no-op, drag, wheel-Q, Listen/Apply
+and clean audio. If accepted, merge and perform a clean v1.0.3 release
+promotion/build.
