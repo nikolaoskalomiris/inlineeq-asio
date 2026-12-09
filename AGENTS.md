@@ -179,6 +179,25 @@ Keep these roles distinct:
 
 Do not put AI workflow instructions back into the public README.
 
+## Third-party binary research evidence
+
+Third-party binaries may be inspected when the owner supplies them for bounded
+interoperability, compatibility, performance or architecture research.
+
+Keep the resulting engineering evidence in the repository when it affects
+design continuity. Record exact artifact identity, inspection method, relevant
+API/import/export facts, bounded architectural conclusions and owner runtime
+measurements.
+
+Do not commit or redistribute third-party proprietary binaries, private source,
+decompiled source listings, disassembly dumps or copied implementation bodies
+unless redistribution rights are explicitly established.
+
+Closed-source provenance is **not** a reason to discard a useful finding. The
+rule is to preserve reproducible derived evidence without republishing the
+third-party implementation.
+
+
 
 ## v1.0.2 performance / fidelity work
 
