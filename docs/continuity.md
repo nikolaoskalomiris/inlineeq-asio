@@ -15962,3 +15962,136 @@ v1.0.3 tag, release-source commit, installer bytes or installer hash.
 **Current single frontier:** there is no pending v1.0.3 release action. Any new
 product work must open a new bounded successor scope and record new evidence
 without rewriting the historical acceptance record above.
+
+
+### 2026-12-09 - Issue #17 Windows Audio / Voicemeeter research frontier
+
+The published v1.0.3 release remains frozen. This is documentation/research
+continuity only; no production ASIO source or release artifact was changed.
+
+Governing issue:
+
+- GitHub Issue #17, `Research / feature: native Windows Audio endpoint EQ mode
+  while preserving the ASIO path`.
+
+Canonical focused research record:
+
+- `docs/voicemeeter-remote-eqapo-research-2026-12-09.md`.
+
+Owner guidance now explicitly permits Equalizer-APO-style universal endpoint
+attachment research even when the technically viable route uses legacy/global
+registration, `DisableProtectedAudioDG=1`, endpoint FX-property mutation or
+ownership/ACL changes. Microsoft supportability is recorded separately from
+technical viability and is not an automatic veto. Any privileged mutation must
+be journaled and exactly reversible.
+
+#### Confirmed - Voicemeeter Remote 64-sample boundary already isolated
+
+Existing owner evidence is authoritative:
+
+~~~text
+Yamaha + Potato without VoicemeeterClient.exe:
+  64 samples -> clean
+
+Mixomo EqAPO64 Voicemeeter client:
+  64 -> artifacts
+  128 -> intermittent artifacts
+  256 -> clean / usable
+
+EqAPO filters disabled while client remains active:
+  artifacts remain
+
+custom minimal VBVMR_AUDIOCALLBACK_OUT pass-through:
+  64 -> artifacts while callback runs
+  callback stopped -> clean immediately
+~~~
+
+Therefore the earlier Issue #17 proposal to build a minimal VBVMR pass-through
+client as a future discriminator is superseded: that experiment is already
+complete.
+
+#### Confirmed - owner-supplied Voicemeeter Remote x64 static architecture
+
+Research artifact:
+
+~~~text
+VoicemeeterRemote64.dll
+bytes 192872
+SHA256 6C108F99C955EC963702DBA37739D70C31C9CE4D77758B312C0233A1F435F4FB
+~~~
+
+Static PE/control-flow inspection establishes:
+
+- mapped/shared callback state;
+- a dedicated client-process callback thread created by
+  `VBVMR_AudioCallbackStart`;
+- `THREAD_PRIORITY_TIME_CRITICAL`;
+- `timeBeginPeriod(1)`;
+- a 1 ms active polling sleep in the callback-dispatch loop.
+
+At 48 kHz / 64 samples the period is about 1.333 ms; at 96 kHz / 64 samples it
+is about 0.667 ms.
+
+**Strongly supported:** this millisecond-scale external polling/wakeup
+architecture is a major contributor to the low-buffer sensitivity. Exact
+per-stage scheduling/copy attribution remains unknown.
+
+Do not publish the supplied Remote DLL or implementation listings. Preserve the
+artifact hash, method and derived architecture findings.
+
+#### Confirmed - unreleased Mixomo v3.0.7 contains a new VST chain transport
+
+Public context:
+
+- Mixomo issue #13 `Delay`, opened 2026-12-07;
+- Mixomo stated the reported latency/performance behavior was already known and
+  supplied a new build on 2026-12-08 to fix or substantially improve it.
+
+Owner-supplied installer:
+
+~~~text
+EqualizerAPO-x64-1.4.2-with-VST3-support-V3.0.7.exe
+bytes 214171757
+SHA256 180FC1ACD09BF28BC5F5B7FBE41E2710A9FC8BFEE2B34829FA5FCA3D4FEFE1AA
+~~~
+
+It was statically extracted without execution.
+
+Relevant v3.0.7 payload:
+
+~~~text
+VoicemeeterClient.exe
+bytes 788992
+SHA256 A2C3C595E0674DFC8C903F7A18D64CFEB5CC2D2CE87B946CDCCCE39963F67CE3
+
+EqualizerAPO.dll
+bytes 869376
+SHA256 F87A6EA6A62736B838A4B8DA755E3EC8B55D6DF23340CD8BFD885390EA14969C
+
+EqApoOutProcHost.exe
+bytes 319488
+SHA256 39B6DD320E198A828DB5A7279D0E8477C06C61C035C298BD6A67F028D7D73634
+~~~
+
+The new client/APO contain the `EQAPO_VST_CHAIN` feature identity and
+diagnostics establishing that consecutive VST modules can share one transport
+and can be relinked around a failed worker.
+
+**Strongly supported:** v3.0.7 addresses a separate cumulative
+out-of-process-VST transport latency class. It does not by itself invalidate the
+already-confirmed base Remote callback failure because the underlying
+Voicemeeter Remote API boundary remains a separate layer.
+
+#### Current research frontier
+
+No production implementation is authorized yet.
+
+Continue with two separate tracks:
+
+1. **Windows endpoint APO:** generic unsigned attachment, placement matrix,
+   vendor-effect preservation and exact rollback while keeping v1.0.3 ASIO
+   unchanged.
+2. **Voicemeeter attribution:** use Mixomo v3.0.7 as a controlled comparator at
+   stable buffer sizes to understand VST-chain improvements; do not reopen the
+   Remote output-insert path as the primary 64-sample InlineEQ architecture
+   unless materially new Remote API evidence appears.
