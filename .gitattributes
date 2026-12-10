@@ -1,0 +1,47 @@
+# InlineEQ ASIO line-ending policy
+#
+# Purpose
+# -------
+# Make the repository's text representation explicit instead of depending on
+# each clone's core.autocrlf. Before this file the repository had no
+# .gitattributes at all, so the stored representation was whatever the local
+# Git configuration produced. On the reference development machine that came
+# from the Git for Windows installer default in
+#
+#     C:/Program Files/Git/etc/gitconfig   core.autocrlf=true
+#
+# which stores LF and checks out CRLF. A clone configured with
+# core.autocrlf=false or input would instead have begun storing CRLF blobs,
+# silently forking the repository's text representation.
+#
+# This policy pins that behaviour. It does not change any stored content:
+# every tracked text blob is already LF-normalised, so
+#
+#     git add --renormalize --dry-run
+#
+# reports no changes with these rules in place.
+
+# Store every text file as LF in the repository. The working-tree
+# representation still follows core.autocrlf, which preserves the current
+# Windows checkout behaviour and therefore the current release-payload bytes.
+#
+# This matters because tools/Build-InlineEqInstaller.ps1 pins the
+# installer-embedded text payload in two accepted representations, LF and
+# CRLF, through $expectedStatic and $acceptedTextLineEndingAlternates.
+# Both remain valid; neither becomes the required one.
+* text=auto
+
+# Windows command scripts keep CRLF in the working tree.
+#
+# LF-only .cmd/.bat files are the one genuinely fragile case on Windows:
+# label resolution and goto handling can misbehave on some configurations.
+# Storage remains LF, so no blob changes.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets must never be normalised.
+#
+# These are the only binary extensions currently tracked. Declaring them
+# explicitly keeps a future misdetected file from being byte-mangled.
+*.ico binary
+*.png binary
