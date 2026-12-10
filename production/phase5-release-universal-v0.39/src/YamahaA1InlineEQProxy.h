@@ -301,10 +301,15 @@ private:
     ASIOCallbacks backendCallbacks_{};
     std::vector<ASIOBufferInfo> backendBufferInfos_;
 
-    // The parsed schema can describe arbitrary stereo output pairs and filter
-    // counts. Phase 2 step 3 resolves the requested output pair from the host
-    // buffer list. v0.36 keeps the 10-band realtime bank but generalizes the
-    // selected-pair transport across all ASIO 2.3 PCM sample representations.
+    // The parsed schema describes an arbitrary stereo output pair and an
+    // arbitrary filter count. The requested output pair is resolved from the
+    // host buffer list during preparation, and the selected-pair transport is
+    // generalised across all ASIO 2.3 PCM sample representations.
+    //
+    // Realtime storage is a fixed preallocated bank of kMaxEqBandCount slots.
+    // The active filterCount carried by each prepared bank decides how many
+    // biquads the callback actually processes, so a fixed-capacity array stays
+    // allocation-free while the active count remains runtime-variable 0..64.
     InlineEqPreset::PresetDefinition preset_{};
     bool presetLoaded_ = false;
 
