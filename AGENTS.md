@@ -179,6 +179,40 @@ Keep these roles distinct:
 
 Do not put AI workflow instructions back into the public README.
 
+## Research-to-merge workflow
+
+This is the operating sequence that has produced every accepted change so far.
+It is not spelled out elsewhere in this file, so it is recorded here.
+
+1. **Research lands in the issue and in `docs/`.** Open or extend the governing
+   GitHub issue, and add the durable engineering evidence as a focused document
+   under `docs/`. Research does not require production code.
+2. **A decision produces a pull request from a separate branch.** Only once the
+   research supports a specific bounded change does implementation start, on
+   its own named branch.
+3. **`main` is merged only after the build passes and the change is tested live
+   on the owner's system.** Compiling is not acceptance. Record the exact build
+   transcript, artifact identities and owner live observation.
+4. **Close the loop.** Delete the merged branch, and keep the issue and
+   continuity documents pointing at the accepted result rather than at the
+   discussion that preceded it.
+
+Practical consequences:
+
+- do not treat "it builds" as a reason to merge;
+- do not open a feature PR while the governing question is still research;
+- when research revises an earlier conclusion, append the newer accepted state
+  and preserve the older evidence instead of rewriting it.
+
+## Current research frontiers
+
+- **Issue #17 - native Windows Audio endpoint EQ mode while preserving the ASIO
+  path.** Research-first; no production implementation authorized. Start with
+  `docs/voicemeeter-remote-eqapo-research-2026-12-09.md` and
+  `docs/windows-audio-endpoint-attachment-inspection-v1.md`, then read the
+  research passes recorded on the issue itself.
+- **`docs/device-support/`** - one dossier per physical interface.
+
 ## Third-party binary research evidence
 
 Third-party binaries may be inspected when the owner supplies them for bounded
