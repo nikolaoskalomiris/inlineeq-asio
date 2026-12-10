@@ -1,5 +1,5 @@
 LIBRARY InlineEqAsioProxyV103
-DESCRIPTION 'InlineEQ ASIO release-universality successor v0.39'
+DESCRIPTION 'InlineEQ ASIO v1.0.3 (realtime behavior baseline v1.0.2)'
 EXPORTS
     DllGetClassObject
     DllCanUnloadNow

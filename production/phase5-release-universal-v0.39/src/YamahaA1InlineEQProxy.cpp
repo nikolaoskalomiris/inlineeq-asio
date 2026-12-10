@@ -1,21 +1,40 @@
-// InlineEQ ASIO Phase 2 v0.5 - portable preset schema/version contract
+// InlineEQ ASIO - user-mode in-process ASIO proxy.
 //
-// The validated Phase-1 realtime callback, immutable parameter banks and
-// telemetry remain unchanged. This step separates portable schema validity
-// from runtime capability validation. Schema 1 can describe any stereo output
-// pair and variable filter count; the current runtime still fail-closes to the
-// validated [0,1] / 10-filter / 96 kHz / Int32 state.
+// This is the accepted v1.0.3 production runtime. Its accepted realtime
+// behavior baseline is v1.0.2; v1.0.3 changed Control Panel behavior only.
 //
-// Milestone purpose:
-//   Prove that a minimal in-process ASIO shim between Potato A1 and the real
-//   Yamaha Steinberg USB ASIO driver remains artifact-free at 96 kHz / 64 samples.
+// Architecture:
+//   The host selects "InlineEQ ASIO". This proxy opens the installed backend
+//   selected in HKCU\Software\InlineEQ ASIO, forwards the IASIO surface to it,
+//   and hands the host shadow buffers for the preset's selected stereo output
+//   pair while every other channel stays backend-direct. After the host fills
+//   the shadow buffers, the selected pair is decoded, filtered and re-encoded
+//   into the backend buffers before the backend callback returns.
 //
-// This v0.3 build keeps the same zero-FIFO ASIO shim, then applies the exact
-// DT770 L/R correction in-place after Potato fills the Yamaha output buffer and
-// before the backend callback returns. Coefficients and state are double
-// precision; v0.36 adapts the selected ASIO PCM boundary explicitly. Phase 2 v0.9
-// adds a non-realtime control worker for preset preparation/publication; no
-// audio FIFO or realtime logging is introduced.
+// Realtime invariants (preserve unless a successor design says otherwise):
+//   - no allocation, locks, waits, filesystem, registry, logging or GUI calls
+//     in the audio callback;
+//   - no audio FIFO, no worker audio thread and no deliberate block of added
+//     latency;
+//   - coefficient design and preset parsing happen off the callback;
+//   - prepared parameter banks are immutable and published atomically;
+//   - unsupported/ambiguous lifecycle, rate, format or routing fails closed.
+//
+// Runtime capability is backend-driven. There is no sample-rate whitelist and
+// no buffer-size whitelist: any finite positive rate accepted by the selected
+// backend and any positive block length that backend successfully creates are
+// processed. The six qualification rates and thirteen qualification buffer
+// sizes in SampleRatePolicy.h / BufferSizePolicy.h are reference points only.
+//
+// Active filter count is runtime-variable from 0 to the fixed preallocated
+// capacity kMaxFilterCount. Storage is fixed so the callback never allocates;
+// only the active count is processed.
+//
+// The selected output pair is transported through an explicit ASIO PCM format
+// descriptor covering every PCM representation in the ASIO 2.3 sample-type
+// enum. DSD and mixed-format selected stereo pairs fail closed.
+//
+// Coefficients and IIR state are double precision throughout.
 
 #include "YamahaA1InlineEQProxy.h"
 #include "BypassState.h"

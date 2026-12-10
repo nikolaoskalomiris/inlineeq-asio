@@ -1,41 +1,78 @@
-# InlineEQ ASIO v0.39 release-universality successor
+# InlineEQ ASIO production build tree
 
-Status: **runtime/resource wiring ready; original InlineEQ.ico artwork pending before owner build; v0.38 remains canonical**
+Status: **this is the active production tree. It builds the published v1.0.3
+release.**
 
-v0.39 is a distinct, unregistered successor of the accepted v0.38 runtime.
-It removes the remaining DT770/ten-band product assumptions without changing
-the accepted ASIO transport, callback-completion bridge, sample-format adapter,
-Equalizer-APO-compatible RBJ equations or headroom model.
+## Why the directory is named `phase5-release-universal-v0.39`
 
-Canonical contract:
+The tree was created for the v0.39 release-universality milestone and was then
+promoted in place to the v1.0.x release identity instead of being copied into a
+new directory. The directory name is therefore a historical lineage marker, not
+the shipped product version.
+
+The shipped identities are:
+
+~~~text
+product/runtime version   1.0.3
+proxy build artifact      InlineEqAsioProxyV103.dll
+shipping proxy name       InlineEqAsioProxy.dll
+Windows file/product ver  1.0.3.0
+runtime behavior baseline v1.0.2
+~~~
+
+v1.0.3 was a Control Panel-only change. The accepted realtime behavior baseline
+remains v1.0.2.
+
+Published release identity:
+
+~~~text
+release source/tag commit 5b541d1792faf6603d8086a273a87a69852ccf67
+installer                 InlineEQ-ASIO-Setup-1.0.3-x64.exe
+installer bytes           525772
+installer SHA256          78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed                    NO
+~~~
+
+Later documentation or comment maintenance on `main` does not redefine that tag,
+source commit or installer identity.
+
+Canonical contracts:
 
 ~~~text
 ../../docs/v0.39-release-universality-v1.md
+../../docs/v1.0.2-performance-roadmap.md
+../../AGENTS.md
 ~~~
 
-## Accepted baseline
+## Building
 
-The currently registered runtime remains:
-
-~~~text
-production/phase5-headroom-claim-v0.38/build-headroom-claim-x64/Release/InlineEqAsioProxyV038.dll
-bytes 261120
-SHA256 89BBB5A7CDF5FADAA0B5C422EE8296AA3AA435FD72554D661EC66F71C238873D
+~~~powershell
+# From the repository root, with every ASIO host closed:
+.\build.ps1
 ~~~
 
-Do not rebuild or overwrite that output path.
+The root build verifies prerequisites, requires a clean Git working tree,
+requires the backend-ownership mutex to be free, builds this tree, runs the
+deterministic gates, stages the release payload, bootstraps pinned NSIS 3.13 and
+builds the x64 installer.
 
-## v0.39 isolation
+The build is non-destructive: it does not register or install the generated
+binaries.
+
+## Output isolation
 
 ~~~text
 build directory: build-release-universal-x64
-proxy output:    InlineEqAsioProxyV039.dll
-runtime log:     InlineEQ_ASIO_Phase5_v0_39.log
+proxy output:    InlineEqAsioProxyV103.dll
+panel output:    InlineEqControlPanel.exe
+launcher output: InlineEqBackendPanelLauncher.exe
+runtime log:     InlineEQ_ASIO_v1_0_3.log
 registration:    disabled / fail closed
 ~~~
 
-DllRegisterServer() and DllUnregisterServer() remain disabled. A successful
-build does not alter canonical registration.
+`register-proxy.ps1` and `unregister-proxy.ps1` throw by design, so building
+this tree never alters canonical ASIO registration. The installer authors the
+reviewed Registry64 state directly instead of using `regsvr32`.
 
 ## Universality changes
 
@@ -149,38 +186,38 @@ and removes the sandbox. It does not touch the owner's real current preset.
 
 All inherited v0.38 deterministic probes remain required.
 
-## Build gate
+## Build gates
 
-Do not run the owner build yet. First integrate the original InlineEQ
-application/control-panel icon and Windows version resources so the first
-reviewed v0.39 binary identities are also the intended packaging identities.
+`build.ps1` runs the full deterministic gate set. It requires:
 
-After those resources are committed, the owner build uses
-`build.ps1` from this successor with the pinned local ASIO SDK path.
+- Windows PowerShell 5.1+ and 64-bit Windows;
+- CMake and Git on `PATH`;
+- Visual Studio 2022 / Build Tools with the MSVC x64 C++ workload;
+- a clean Git working tree;
+- a locally supplied Steinberg ASIO SDK containing `common\asio.h` and
+  `common\asiosys.h` (nothing is downloaded automatically);
+- the `resources/InlineEQ.ico` branding identity to match its pinned SHA256;
+- the backend-ownership mutex `Local\InlineEQBackendInstanceOwner_v1` to be
+  free, so every ASIO host must be closed before building.
 
-The resulting DLL remains unregistered until the full transcript and exact
-binary identity are reviewed.
+Runtime artifact identities are computed by `tools/Stage-InlineEqRelease.ps1`
+from the actual build output rather than pinned as literals, so byte identity
+depends on the local toolchain build. Only the published installer identity is
+frozen.
 
-If the complete build passes, record the v0.39 proxy/control-panel/launcher
-hashes and byte counts before authoring any live substitution tool.
+Deterministic probes run offline. `InlineEqBackendPanelControlProbe`,
+`InlineEqBackendInstanceGuardProbe` and
+`InlineEqSampleRateCapabilityProbe` additionally require an idle backend, i.e.
+no ASIO host holding the ownership mutex.
 
-## Live boundary after a successful build
+## Live reference acceptance configuration
 
-Only one bounded UR22mkII 96 kHz / 64-sample regression is required because
-this successor changes runtime preset/count semantics.
+~~~text
+Steinberg UR22mkII
+Yamaha Steinberg USB ASIO
+96 kHz / 64 samples
+~~~
 
-It is **not** another broad rate/buffer qualification pass.
-
-Require:
-
-- neutral startup without a DT770 hard-code;
-- one variable-count preset exercise;
-- Apply/Listen/bypass remain correct;
-- successful Apply persists across normal host restart;
-- EQUALIZER_APO_RBJ_Q;
-- zero deadline misses;
-- clean audio;
-- clean stop/dispose;
-- zero callback-bridge faults.
-
-Until that passes, v0.38 remains canonical.
+That configuration is the established live reference gate. Additional devices
+may be used for compatibility evidence but do not replace it, and compatibility
+claims remain bounded to the devices actually tested.
