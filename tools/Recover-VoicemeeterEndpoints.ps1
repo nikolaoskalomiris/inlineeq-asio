@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Recovers a stalled Voicemeeter / VB-Audio Windows audio endpoint without a reboot.
+    Refreshes the VB-Audio Voicemeeter software-device endpoint PnP state.
+    Does NOT by itself clear the endpoint stall.
 
 .DESCRIPTION
     Observed failure: with Voicemeeter's audio engine running, the VB-Audio
@@ -10,18 +11,28 @@
 
     Neither restarting Voicemeeter, restarting its audio engine, restarting
     audiodg.exe, nor restarting Audiosrv / AudioEndpointBuilder clears it.
-    Only reloading the VB-Audio driver does, and a full reboot is the only
-    complete way to do that.
 
-    This script performs the partial reload that IS available without a reboot:
-    it disables and re-enables each of the six VB-Audio software-device
-    endpoints individually. That has been observed to restore endpoint
-    advancement for a while, and it is fully reversible.
+    This script disables and re-enables each of the six VB-Audio software-device
+    endpoints individually. It is fully reversible and it reliably refreshes the
+    endpoint PnP state.
 
-    The parent device ROOT\MEDIA\0000 cannot be used for this because Windows
-    reports it as "pending system reboot to complete a previous operation",
-    which makes Disable-PnpDevice and pnputil /disable-device both fail on it.
-    The individual SWD\MMDEVAPI child endpoints DO accept the cycle.
+    IMPORTANT - what it does not do: the owner confirmed that cycling the
+    endpoints does NOT restore audio during the stall. A complete recovery
+    requires unloading and reloading the VB-Audio kernel driver, and the parent
+    device refuses every non-reboot route:
+
+      pnputil /disable-device "ROOT\MEDIA\0000"
+        -> "Device is pending system reboot to complete a previous operation."
+      Disable-PnpDevice -InstanceId 'ROOT\MEDIA\0000'
+        -> Generic failure
+      Stop-Service VBVoicemeeterVAIOMME
+        -> "Cannot stop VBVoicemeeterVAIOMME service on computer '.'"
+
+    The child endpoints accept disable/enable, but they are children of that
+    parent, so cycling them does not reload the parent miniport.
+
+    In practice a reboot is currently the only complete recovery. See
+    docs/voicemeeter-endpoint-stall-investigation-v1.md.
 
 .NOTES
     Read-only apart from the endpoint disable/enable cycle. No registry writes,

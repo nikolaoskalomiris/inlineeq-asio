@@ -4,6 +4,13 @@ This file is the first handoff document for AI agents and human contributors.
 The public `README.md` is intentionally user-facing and must not become the
 project's internal scratchpad.
 
+## Session handoff
+
+If you are resuming after a gap, read `docs/session-handoff.md` first. It records
+the current accepted state, the local reference environment, the helper scripts
+kept outside version control, the two measurement traps, the closed work not to
+redo, and the active frontier.
+
 ## When the owner says "continue development"
 
 Treat prompts such as:
@@ -212,13 +219,17 @@ Practical consequences:
   `docs/windows-audio-endpoint-attachment-inspection-v1.md`, then read the
   research passes recorded on the issue itself.
 - **`docs/device-support/`** - one dossier per physical interface.
-- **Voicemeeter endpoint stall** - a reproducible whole-system audio stall on
-  the owner's Voicemeeter / InlineEQ / Yamaha system. Characterisation is
-  complete and the root cause is not established. Read
+- **Voicemeeter endpoint stall - CLOSED, UNRESOLVED, not InlineEQ related.**
+  A reproducible whole-system audio stall on the owner's Voicemeeter /
+  InlineEQ / Yamaha system. Read
   `docs/voicemeeter-endpoint-stall-investigation-v1.md` before re-investigating
-  it, because that document records both the exclusion list and two measurement
-  instruments that failed and must not be trusted again.
-  `tools/Recover-VoicemeeterEndpoints.ps1` recovers it without a reboot.
+  it. That document records the complete exclusion list, two measurement
+  instruments that failed and must not be trusted again, and the reason only a
+  reboot recovers it.
+
+  Do not re-open it casually. `tools/Recover-VoicemeeterEndpoints.ps1` refreshes
+  the endpoint PnP state but does **not** restore audio; only a full VB-Audio
+  driver unload/reload does, which in practice means a reboot.
 
 ## Third-party binary research evidence
 
