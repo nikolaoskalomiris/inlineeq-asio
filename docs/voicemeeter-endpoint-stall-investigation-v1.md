@@ -279,10 +279,23 @@ six VB-Audio software endpoints.
 
 # Recover and restart Voicemeeter around the cycle:
 .\tools\Recover-VoicemeeterEndpoints.ps1 -RestartVoicemeeter
+
+# Recover and additionally copy the installed VB-Audio driver for evidence:
+.\tools\Recover-VoicemeeterEndpoints.ps1 -CopyDriver
 ~~~
 
+`-CopyDriver` locates the driver through the installed PnP device's
+`DEVPKEY_Device_DriverInfPath` rather than a hard-coded DriverStore folder hash,
+which changes on reinstall, and falls back to a `vbvoicemeeter*.sys` name search.
+It reports the exact artifact identity and emits `DRIVER_COPY=PASS`.
+Per the repository's third-party binary policy the copied binary is evidence for
+inspection and is **not** committed; only its identity and the derived findings
+are recorded.
+
 Verified on the owner's machine: 6 of 6 endpoints cycled, `RECOVERY_CYCLE=PASS`,
-**with Voicemeeter left running**.
+**with Voicemeeter left running**, and `DRIVER_COPY=PASS` reproducing
+`vbvoicemeetervaio64_win10.sys`, 296392 bytes,
+SHA256 `12EE8D2BC7309B519E967D48894028B2A4BF44857AEB3FD18236BA24D6463BAA`.
 
 The script writes no registry value, restarts no service and reloads no driver.
 It requires elevation for the `pnputil` device operations.

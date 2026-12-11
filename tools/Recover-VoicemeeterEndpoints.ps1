@@ -40,7 +40,16 @@ param(
     [switch]$CheckOnly,
 
     # Suppress per-endpoint progress lines.
-    [switch]$Quiet
+    [switch]$Quiet,
+
+    # Additionally copy the installed VB-Audio kernel driver into an output
+    # directory and report its exact identity. Used for third-party evidence
+    # recording per the repository's third-party binary policy: keep the
+    # identity and the derived findings, do not commit the binary itself.
+    [switch]$CopyDriver,
+
+    # Destination directory for -CopyDriver.
+    [string]$DriverOutputDirectory = 'C:\dev\vbdriver'
 )
 
 Set-StrictMode -Version 2.0
@@ -121,6 +130,89 @@ function Stop-VoicemeeterGracefully {
     }
     Start-Sleep -Seconds 3
     return (@(Get-Process voicemeeter8x64 -ErrorAction SilentlyContinue).Count -eq 0)
+}
+
+function Copy-VbAudioDriver {
+    param(
+        [Parameter(Mandatory=$true)][string]$DestinationDirectory
+    )
+
+    Write-Section 'Copying the VB-Audio kernel driver for inspection'
+
+    # Locate the driver from the installed PnP device rather than hard-coding a
+    # DriverStore folder hash, which changes when the driver is reinstalled.
+    $parent = @(Get-PnpDevice -ErrorAction SilentlyContinue |
+        Where-Object { $_.InstanceId -eq 'ROOT\MEDIA\0000' } |
+        Select-Object -First 1)
+
+    $infPath = $null
+    $driverVersion = $null
+    if ($parent.Count -gt 0) {
+        $infProp = Get-PnpDeviceProperty -InstanceId $parent[0].InstanceId `
+            -KeyName 'DEVPKEY_Device_DriverInfPath' -ErrorAction SilentlyContinue
+        if ($infProp) { $infPath = [string]($infProp.Data | Select-Object -First 1) }
+
+        $verProp = Get-PnpDeviceProperty -InstanceId $parent[0].InstanceId `
+            -KeyName 'DEVPKEY_Device_DriverVersion' -ErrorAction SilentlyContinue
+        if ($verProp) { $driverVersion = [string]($verProp.Data | Select-Object -First 1) }
+    }
+
+    if ($infPath) { Write-Host ('   driver inf    : ' + $infPath) }
+    if ($driverVersion) { Write-Host ('   driver version: ' + $driverVersion) }
+
+    # Find the actual .sys under the DriverStore by inf name, then fall back to
+    # a name search so the tool still works if the property query returns nothing.
+    $candidate = $null
+    if ($infPath) {
+        $infBase = [System.IO.Path]::GetFileNameWithoutExtension($infPath)
+        $candidate = @(Get-ChildItem 'C:\WINDOWS\system32\DriverStore\FileRepository' `
+            -Directory -Filter ($infBase + '*') -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                Get-ChildItem $_.FullName -Filter '*.sys' -ErrorAction SilentlyContinue
+            } |
+            Where-Object { $_.Name -match 'voicemeeter' } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1)
+    }
+
+    if (-not $candidate -or $candidate.Count -eq 0) {
+        $candidate = @(Get-ChildItem 'C:\WINDOWS\system32\DriverStore\FileRepository' `
+            -Recurse -Filter 'vbvoicemeeter*.sys' -ErrorAction SilentlyContinue |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1)
+    }
+
+    if (-not $candidate -or $candidate.Count -eq 0 -or $null -eq $candidate[0]) {
+        Write-Host '   DRIVER_COPY=NOT_FOUND' -ForegroundColor Yellow
+        Write-Host '   No vbvoicemeeter*.sys found under the DriverStore.'
+        return $false
+    }
+
+    $source = $candidate[0]
+
+    New-Item -ItemType Directory -Path $DestinationDirectory -Force | Out-Null
+    $destination = Join-Path $DestinationDirectory $source.Name
+
+    try {
+        Copy-Item -LiteralPath $source.FullName -Destination $destination -Force
+    } catch {
+        Write-Host ('   DRIVER_COPY=FAILED  ' + $_.Exception.Message) -ForegroundColor Yellow
+        return $false
+    }
+
+    $copied = Get-Item -LiteralPath $destination
+    $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($copied.FullName)
+
+    Write-Host ('   source        : ' + $source.FullName)
+    Write-Host ('   destination   : ' + $copied.FullName)
+    Write-Host ('   bytes         : ' + $copied.Length)
+    Write-Host ('   sha256        : ' + (Get-FileHash -LiteralPath $copied.FullName -Algorithm SHA256).Hash)
+    Write-Host ('   fileVersion   : ' + $versionInfo.FileVersion)
+    Write-Host ('   productVersion: ' + $versionInfo.ProductVersion)
+    Write-Host ('   company       : ' + $versionInfo.CompanyName)
+    Write-Host ('   description   : ' + $versionInfo.FileDescription)
+    Write-Host '   DRIVER_COPY=PASS' -ForegroundColor Green
+    return $true
 }
 
 # ---------------------------------------------------------------- entry point
@@ -224,6 +316,10 @@ if ($RestartVoicemeeter -and (Test-Path -LiteralPath $VoicemeeterExecutable)) {
 
 Write-Section 'After'
 Show-State -Label 'current state'
+
+if ($CopyDriver) {
+    Copy-VbAudioDriver -DestinationDirectory $DriverOutputDirectory | Out-Null
+}
 
 Write-Host ''
 if ($cycled -eq $endpoints.Count) {
