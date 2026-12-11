@@ -1,7 +1,19 @@
 # Voicemeeter endpoint stall investigation v1
 
 Date: 2026-12-11
-Status: **characterisation complete, root cause not established.**
+
+Status: **CLOSED, UNRESOLVED. Not InlineEQ related.**
+
+- The characterisation is complete.
+- The root cause is **not** established.
+- No InlineEQ source, callback, DSP, protocol, registration or preset behaviour
+  is implicated. The accepted v1.0.3 ASIO path is unaffected.
+- The only known complete recovery is a full unload/reload of the VB-Audio
+  kernel driver, which in practice means a reboot.
+
+Investigation is closed so that effort can move to the Windows Audio endpoint
+work tracked by Issue #17. Reopen only on materially new evidence.
+
 Owner machine is the test subject throughout.
 
 This document records a live investigation of a reproducible whole-system
@@ -265,10 +277,23 @@ The measured whole callback is roughly 95 percent **host** time. InlineEQ's own
 commit averaged 4.7 us of about 111 us. So a rising miss count during a stall
 reflects Voicemeeter degrading, not InlineEQ.
 
-## 7. Recovery without a reboot
+## 7. Partial recovery tool
+
+### 7.1 What the tool does and does not fix
+
+**Confirmed by the owner: the endpoint cycle does NOT restore audio.**
 
 `tools/Recover-VoicemeeterEndpoints.ps1` disables and re-enables each of the
-six VB-Audio software endpoints.
+six VB-Audio software endpoints. That reliably refreshes the endpoint PnP state,
+but the stall itself survives it.
+
+The earlier wording in this section implied the cycle recovered the stall. That
+was **wrong** and is corrected here. The tool was verified to cycle 6 of 6
+endpoints and report `RECOVERY_CYCLE=PASS`; it was never verified to restore
+audible audio, and the owner has now confirmed it does not.
+
+So the tool is useful for endpoint state hygiene and for diagnosis, but it is
+**not** a fix for this stall.
 
 ~~~powershell
 # Report state only, change nothing:
@@ -300,18 +325,59 @@ SHA256 `12EE8D2BC7309B519E967D48894028B2A4BF44857AEB3FD18236BA24D6463BAA`.
 The script writes no registry value, restarts no service and reloads no driver.
 It requires elevation for the `pnputil` device operations.
 
-It is a workaround, not a fix: it restores endpoint advancement for a while,
-and the stall can return.
+### 7.2 Why only a reboot works
 
-## 8. Suggested next step
+A complete recovery requires unloading and reloading the VB-Audio kernel driver.
+The partial reload that a reboot performs is not available through the normal
+APIs on this system:
 
-The remaining untried option is a clean uninstall and reinstall of Voicemeeter
-followed by re-applying the owner's saved XML and registry customisation. That
-needs two sequential reboots, so it is scheduled last.
+~~~text
+pnputil /disable-device "ROOT\MEDIA\0000"
+  -> "Device is pending system reboot to complete a previous operation."
 
-If it does not resolve the stall, the evidence in sections 2, 3 and 5 is a
-complete and bounded report for VB-Audio support: exact artifact identities,
-an exact trigger, and an explicit list of everything already excluded.
+Disable-PnpDevice -InstanceId 'ROOT\MEDIA\0000'
+  -> Generic failure
+
+Stop-Service VBVoicemeeterVAIOMME
+  -> "Cannot stop VBVoicemeeterVAIOMME service on computer '.'"
+~~~
+
+The individual `SWD\MMDEVAPI` child endpoints accept disable/enable, but they
+are children of the parent device and cycling them does not reload the parent
+miniport.
+
+This is consistent with VB-Audio labelling several VAIO Control Panel options
+*"requires REBOOT"*: the driver only fully reinitialises on reboot.
+
+**Conclusion:** for this stall, a reboot is currently the only complete recovery.
+
+## 8. Closed, and what would reopen it
+
+The remaining untried option was a clean uninstall and reinstall of Voicemeeter
+followed by re-applying the owner's saved XML and registry customisation. It
+needs two sequential reboots and is **not** scheduled.
+
+Reopen this investigation only if one of these becomes true:
+
+- VB-Audio supplies a driver or engine change that removes the stall;
+- a new reproduction path appears that does not involve Voicemeeter's engine;
+- the stall starts affecting the direct ASIO path, which it currently does not;
+- the owner chooses to spend the two reboots on the reinstall experiment.
+
+If it is reopened, sections 2, 3 and 5 are a complete bounded report for
+VB-Audio support: exact artifact identities, an exact trigger, and an explicit
+list of everything already excluded.
+
+## 8.1 Value retained
+
+Even unresolved, this investigation produced three durable results:
+
+1. **A confirmed exclusion boundary.** InlineEQ, the Yamaha ASIO backend and
+   Voicemeeter's ASIO output side are demonstrably healthy during the stall.
+   Future InlineEQ work does not need to re-litigate this.
+2. **Two failed instruments recorded** in section 6, so the same wrong
+   conclusions are not drawn twice.
+3. **Field evidence for the "do not add another transport" rule** in section 9.
 
 ## 9. Product relevance to InlineEQ
 
