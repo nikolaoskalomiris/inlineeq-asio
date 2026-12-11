@@ -212,6 +212,13 @@ Practical consequences:
   `docs/windows-audio-endpoint-attachment-inspection-v1.md`, then read the
   research passes recorded on the issue itself.
 - **`docs/device-support/`** - one dossier per physical interface.
+- **Voicemeeter endpoint stall** - a reproducible whole-system audio stall on
+  the owner's Voicemeeter / InlineEQ / Yamaha system. Characterisation is
+  complete and the root cause is not established. Read
+  `docs/voicemeeter-endpoint-stall-investigation-v1.md` before re-investigating
+  it, because that document records both the exclusion list and two measurement
+  instruments that failed and must not be trusted again.
+  `tools/Recover-VoicemeeterEndpoints.ps1` recovers it without a reboot.
 
 ## Third-party binary research evidence
 
