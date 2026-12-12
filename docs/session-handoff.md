@@ -112,7 +112,15 @@ inspection that produced the endpoint FX registry contract used by Issue #17.
 ## Active frontier
 
 **Issue #17 - native Windows Audio endpoint EQ mode while preserving the ASIO
-path.** Research-first; no production implementation authorized yet.
+path.**
+
+The active plan is **`docs/windows-apo-roadmap-v1.md`**. Read it first. It
+records the completed research, the verified system prerequisites,
+`DisableProtectedAudioDG`, the IFEO audiodg priority mechanism and the
+extension caveat, the Step B-H sequence, the explicit out-of-scope list, and the
+current machine state.
+
+**No APO production code exists yet.**
 
 Agreed next bounded gate:
 
@@ -154,6 +162,13 @@ the Windows audio bridge, not native AVRT software devices.
 
 - `EngineMode = 257` and `TimerResolution = 0` are **deliberate**, not
   accidents. Do not "correct" them.
+- The development machine is deliberately left with **audiodg at Normal priority
+  and no IFEO key**, so the effect of InlineEQ's own implementation is clearly
+  observable once development starts. Do not "tidy" it back up.
+- `C:\Users\SoR\set-audiodg-affinity.ps1` is the owner's own tweak and is kept,
+  but its scheduled tasks were removed. InlineEQ must not duplicate it.
+- Do not set CPU **affinity**. Priority is acceptable; core layout is the user's
+  choice.
 - The owner prefers evidence-based decisions over conformance to Microsoft's
   preferred deployment model.
 - The owner wants Equalizer APO's **mode-selection ability** preserved and
