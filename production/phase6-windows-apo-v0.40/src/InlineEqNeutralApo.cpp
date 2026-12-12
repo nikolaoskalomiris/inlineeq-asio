@@ -54,6 +54,26 @@ namespace
     }
 }
 
+namespace
+{
+    // The module handle of THIS DLL.
+    //
+    // GetModuleFileNameW(nullptr, ...) returns the module that owns the calling
+    // thread, which is the HOST, not this DLL. When the audio engine, regsvr32
+    // or a PowerShell host calls DllRegisterServer, passing nullptr records the
+    // wrong InprocServer32 path and the engine can never instantiate the APO.
+    // The handle must be captured from DllMain.
+    HMODULE g_inlineEqApoModule = nullptr;
+}
+
+extern "C" BOOL WINAPI DllMain(HMODULE hModule, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+        g_inlineEqApoModule = hModule;
+
+    return TRUE;
+}
+
 namespace InlineEqApo
 {
 namespace
@@ -434,7 +454,7 @@ STDAPI DllRegisterServer()
         return E_FAIL;
 
     wchar_t modulePath[MAX_PATH]{};
-    const DWORD length = GetModuleFileNameW(nullptr, modulePath, MAX_PATH);
+    const DWORD length = GetModuleFileNameW(g_inlineEqApoModule, modulePath, MAX_PATH);
     if (length == 0 || length >= MAX_PATH)
         return E_FAIL;
 
