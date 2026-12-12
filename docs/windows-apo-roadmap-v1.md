@@ -1,0 +1,460 @@
+# Windows Audio APO roadmap v1
+
+Date: 2026-12-12
+Status: **active plan. No APO production code exists yet.**
+Governing issue: GitHub Issue #17.
+
+This document is the working roadmap for the native Windows Audio endpoint EQ
+mode. It is written so that development continuity survives between chat
+sessions, machines and contributors.
+
+## 1. Purpose
+
+Add a second, explicitly separate **Windows Audio** processing mode while
+leaving the accepted **InlineEQ ASIO** path and its realtime contract intact.
+
+Priority ordering, as set by the owner:
+
+1. artifact-free
+2. universal across modern Windows endpoints
+3. preserve existing legacy behaviour
+4. do not touch the stable ASIO implementation
+
+Research comes before source changes and pull requests.
+
+## 2. Non-negotiable boundary
+
+The published v1.0.3 ASIO path is frozen and must not be redefined by this work.
+
+~~~text
+release source/tag commit 5b541d1792faf6603d8086a273a87a69852ccf67
+installer                 InlineEQ-ASIO-Setup-1.0.3-x64.exe
+installer bytes           525772
+installer SHA256          78517AB704F7AE897EAD87BC1471760B8FEB90462CC95C9B6AA5D8254334B584
+signed                    NO
+realtime behaviour base   v1.0.2
+~~~
+
+Preserve the accepted ASIO invariants:
+
+- no allocation in the realtime audio callback;
+- no locks, waits, filesystem, registry, logging, GUI or blocking IPC there;
+- no audio FIFO, no worker audio thread, no deliberate block of added latency;
+- coefficient design and preset parsing outside realtime;
+- immutable prepared parameter banks published atomically;
+- fixed preallocated filter capacity, active count 0..64;
+- unsupported or ambiguous lifecycle, rate, format or routing fails closed.
+
+The Windows Audio mode is a **second processing personality**, not a refactor
+and not a replacement.
+
+## 3. Research already completed
+
+Read these before re-investigating anything:
+
+- `docs/windows-audio-endpoint-attachment-inspection-v1.md`
+- `docs/voicemeeter-remote-eqapo-research-2026-12-09.md`
+- `docs/voicemeeter-endpoint-stall-investigation-v1.md` (closed, unresolved)
+- the research passes recorded on Issue #17
+
+### 3.1 Confirmed - endpoint effect state is directly reachable
+
+~~~text
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\
+    {Render|Capture}\{endpoint-GUID}\
+        DeviceState      REG_DWORD
+        FxProperties\    the effect slots
+        Properties\      display metadata
+~~~
+
+Confirmed from Equalizer APO `DeviceAPOInfo.cpp:40-42` and verified on the
+owner's machine. Discovery, snapshot, mutation and rollback are reachable with
+plain registry access. No COM is required for discovery.
+
+The `{endpoint-GUID}` is the `IMMDevice::GetId()` identity minus its
+`{0.0.0.00000000}.` instance prefix.
+
+### 3.2 Confirmed - the complete effect-slot contract
+
+`FxProperties`, FMTID `{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}`:
+
+| PropId | Slot |
+| ---: | --- |
+| 1 | LFX (legacy, pre-mix) |
+| 2 | GFX (legacy, post-mix) |
+| 5 | SFX (streaming effects) |
+| 6 | MFX (module effects) |
+| 7 | EFX (endpoint effects) |
+| 11 / 12 | offload SFX / offload MFX |
+| 13 / 14 / 15 | composite (Multi) SFX / MFX / EFX |
+
+Mode-gating lists use FMTID `{d3993a3f-99c2-4402-b5ec-a92a0367664b}` with the
+same ids `5/6/7/11/12`.
+
+Enhancement state uses `{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5`.
+
+### 3.3 Confirmed - two prior-art constraints that shape any design
+
+**Mode gating.** Equalizer APO `DeviceAPOInfo.cpp:107-115`: the engine only
+activates an APO whose slot declares the mode the stream runs in. With only
+`DEFAULT` declared, a MEDIA-mode stream such as browser audio gets no effect in
+SFX/MFX/EFX. LFX/GFX are not mode-gated.
+
+The same source records that declaring a mode the driver does not support can
+make the endpoint **fail to start** - `GetMixFormat` failed with
+`AUDCLNT_E_UNSUPPORTED_FORMAT` on a Realtek driver with composite effects, and
+the device played nothing.
+
+**Hardware offload.** `DeviceAPOInfo.cpp:80-85`: offloaded streams, as Chrome
+requests for media playback on capable devices, do not pass through SFX/MFX/EFX.
+Without an entry in the offload slots an offloaded stream plays unprocessed.
+LFX/GFX installations are unaffected because legacy effects keep the endpoint
+from offloading.
+
+**Both constraints apply directly to the owner's primary use case**, which is
+browser media. An EFX-only design could be silently bypassed.
+
+### 3.4 Confirmed - the Voicemeeter endpoints are a legacy PortCls miniport
+
+~~~text
+vbvoicemeetervaio64_win10.sys
+bytes    296392
+sha256   12EE8D2BC7309B519E967D48894028B2A4BF44857AEB3FD18236BA24D6463BAA
+version  3.4.1.7
+imports  portcls.sys, ntoskrnl.exe, HAL.dll, WDFLDR.SYS
+symbol   PcNewMiniport
+~~~
+
+The six `SWD\MMDEVAPI` Voicemeeter endpoints are therefore the **Windows audio
+bridge wrapping a legacy PortCls miniport**, not native software-device (AVRT)
+endpoints.
+
+Whether AudioDG attaches an unsigned effect APO to such an endpoint is
+**Unknown** and is a Step B/C question.
+
+### 3.5 Voicemeeter placement
+
+Equalizer APO reaches Voicemeeter only through `VoicemeeterClient.exe` and the
+Remote API, downstream of the Voicemeeter mix at the A1 insert. InlineEQ removes
+that process hop entirely by being an ASIO driver.
+
+A future InlineEQ APO would sit at the **endpoint**, upstream of Voicemeeter's
+mix - a different semantic from Equalizer APO's placement.
+
+## 4. Verified system prerequisites
+
+### 4.1 Confirmed - `DisableProtectedAudioDG`
+
+~~~text
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio
+    DisableProtectedAudioDG = 1   (REG_DWORD)
+~~~
+
+Required for an unsigned APO to load at all. It was **absent** before this work
+and has been set to `1`.
+
+**Two requirements follow:**
+
+1. Windows feature updates and driver deliveries can reset it, so the
+   installer must **re-assert and verify** it on every install, repair and
+   upgrade.
+2. The uninstaller should remove it only if InlineEQ was the reason it was set.
+
+Documented cost, from Equalizer APO's own wiki: the protected audio path being
+disabled makes *"some software using DRM refuse to output any sound"*. This does
+not affect the ASIO path.
+
+### 4.2 Confirmed by experiment - IFEO audiodg priority
+
+~~~text
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\
+    Image File Execution Options\audiodg.exe\PerfOptions
+
+    "CpuPriorityClass"=dword:00000003      ; 3 = High
+~~~
+
+`CpuPriorityClass`: `1` Idle, `2` Normal (default), `3` High, `4` Real-time,
+`5` Below Normal, `6` Above Normal. All `REG_DWORD`.
+
+Clean three-way A/B on the owner's machine, recording the audiodg PID each time
+so a stale process could not fake a result:
+
+| Condition | audiodg PID | Priority |
+| --- | ---: | --- |
+| key absent | 15276 | Normal |
+| key present | 13440 | High |
+| key removed again | 10308 | Normal |
+
+**Confirmed: the mechanism is effective here, and the key name must include the
+`.exe` extension.**
+
+The extension-less form does **not** work on Windows 11 build 26300. Two
+independent data points agree: `IFEO\audiodg\PerfOptions` left audiodg at
+Normal, and `IFEO\notepad\PerfOptions` left notepad at Normal.
+
+**This contradicts the widely cited documentation**, which states the key is the
+executable filename with *"no file extension included"*. Record both facts. A
+future implementer following the documentation alone will get it wrong.
+
+**Why this mechanism was chosen.** The PE loader applies it at process creation,
+so there is no polling, no resident process, no race, it survives reboot
+natively, it is per-executable by design, and it is reversed by deleting one key.
+
+| | Polling task | Event-driven | IFEO |
+| --- | --- | --- | --- |
+| Ongoing CPU cost | periodic burst | small | none |
+| Resident process | no | yes | no |
+| Correct from first instruction | up to 5 min late | ~ms | yes |
+| Survives reboot | needs a task | needs a task | native |
+| Reversibility | delete task | delete task | delete one key |
+
+**Required mechanism:** the installer sets the key and then **restarts the audio
+service**, because the setting only applies to processes started afterwards.
+
+**Scope:** audiodg only. Do not set affinity. Affinity is the user's choice, and
+a serious application should not dictate another process's core layout.
+
+**The development machine is deliberately left at Normal priority** with no IFEO
+key present, so that the effect of InlineEQ's own implementation is clearly
+observable once development starts.
+
+### 4.3 Confirmed - `NoLazyMode` is real but unmeasured
+
+~~~text
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile
+    "NoLazyMode"=dword:00000001
+~~~
+
+Established by ETW analysis of the MMCSS provider plus strings extracted from
+`mmcss.sys`. There is **no official Microsoft documentation**. Default is
+absent/0.
+
+Why it matters: MMCSS idle detection runs on ~10 ms periods and, when it sees no
+activity, falls back to `IdleDetectionLazy` at 100 ms periods, which can chain
+for **20 seconds or more**, leaving audio threads in a suboptimal state. That is
+a mechanism for intermittent audio degradation that is genuinely hard to
+reproduce.
+
+The accepted ASIO path is immune, because it does not pass through audiodg.
+**The APO path is not.**
+
+**Status: candidate, unmeasured.** It must be measured against a working APO in
+Step B or C, not adopted on documentation alone.
+
+Related, same key: `LazyModeTimeout`, default 1,000,000 (100 ms), is the gentler
+alternative.
+
+Also confirmed on the owner's machine: `SystemResponsiveness = 20` (default).
+Above 50, audiodg registers an MMCSS thread and leaves immediately. At 100,
+MMCSS is effectively disabled.
+
+### 4.4 Confirmed - `PerformanceIdleTime` is out of scope
+
+It is **not** a global Audio-key setting. Microsoft places it per driver device:
+
+~~~text
+HKLM\SYSTEM\CurrentControlSet\Control\Class\
+    {4d36e96c-e325-11ce-bfc1-08002be10318}\  (MEDIA class)
+    \<subkey>\PowerSettings\PerformanceIdleTime
+~~~
+
+Of the 11 MEDIA-class subkeys on the owner's machine, only NVIDIA High
+Definition Audio has a `PowerSettings` key, with `PerformanceIdleTime = 4 0 0 0`.
+It is absent under the Audio key.
+
+Two reasons it is excluded:
+
+- being per-device it adds friction for every supported endpoint rather than one
+  global switch, and can interfere with driver-supplied values;
+- its value semantics are ambiguous. Microsoft describes these as *time-out
+  intervals* and the commonly reported fix uses a large value such as
+  `ff ff ff ff`, not zero. Whether `0` means "never idle" or "idle immediately"
+  is unresolved.
+
+## 5. Roadmap
+
+### Step B - does the engine load an unsigned APO at all?
+
+**This is the make-or-break question. Nothing downstream is meaningful until it
+is answered.**
+
+Target: the **JBL Charge 3**. It is a different device family from both the
+UR22mkII and the Voicemeeter software devices, and it is an older Bluetooth
+endpoint, so it is the hardest and most informative first target.
+
+Build a **neutral pass-through** APO:
+
+- implements `IAudioProcessingObject`;
+- applies no filtering;
+- `GetLatency() == 0`;
+- compiled **unsigned**, to exercise exactly the shipping path;
+- registered globally, attached to the JBL only.
+
+Acceptance signals:
+
+~~~text
+APO_REGISTER=PASS
+ENDPOINT_ASSOCIATION=PASS
+AUDIODG_LOAD=PASS
+NEUTRAL_AUDIO=PASS
+GETLATENCY_ZERO=PASS
+NO_INLINEEQ_AUDIO_FIFO=PASS
+ROLLBACK=PASS
+POSTROLLBACK_STATE_MATCH=PASS
+~~~
+
+Three questions to answer with evidence:
+
+1. Does the audio engine load it at all?
+2. Does audio pass through unchanged, bit-transparent?
+3. Does Bluetooth or hardware offload bypass it?
+
+The UR22mkII and the Voicemeeter path stay untouched throughout.
+
+### Step C - placement and mode gating
+
+Determine which of LFX/GFX, SFX/MFX and SFX/EFX actually works on each device
+family, and which modes must be declared for MEDIA-mode browser audio.
+
+Record whether the offload slots are required, and the consequence of declaring
+a mode the driver does not support.
+
+The owner wants Equalizer APO's mode-selection ability preserved and modernised:
+the user can choose, or the tool selects what the device supports and reports it.
+
+### Step D - transactional mutation and rollback
+
+Prove exact snapshot and restore for:
+
+- endpoint FX state, including key existence, value names, types and raw data;
+- `DisableProtectedAudioDG`, including the absent-versus-zero distinction;
+- the IFEO key;
+- owner SID and DACL where touched.
+
+Include the re-assert logic, since Windows updates can reset the global flag.
+
+Rollback must not depend on the Control Panel working.
+
+### Step E - shared DSP
+
+Reuse the existing modules. **Do not write a second EQ implementation.**
+
+- `FilterDesign` - the single `EQUALIZER_APO_RBJ_Q` designer;
+- `PresetLoader` - schema v1 definitions and validation;
+- the prepared immutable parameter bank discipline;
+- deterministic bypass semantics;
+- `HeadroomAnalysis` if the claim scope is reused.
+
+First DSP scope: preamp, 0..64 PK/LSC/HSC, the intended stereo pair,
+deterministic bypass.
+
+### Step F - audiodg and scheduler tuning
+
+Implement, then measure:
+
+- `DisableProtectedAudioDG = 1`, re-asserted and verified by the installer;
+- IFEO `audiodg.exe\PerfOptions\CpuPriorityClass = 3`, followed by an audio
+  service restart;
+- `NoLazyMode`, **only if measured to help** in Step B or C.
+
+The installer must verify its own effect at runtime rather than assume it, given
+the documentation discrepancy in section 4.2.
+
+### Step G - second device family
+
+**Lexicon Alpha** with the **inbox Windows driver**, no vendor driver and no
+vendor ASIO. This is the cleanest universal-coverage test available, because the
+device family ships no vendor APO at all.
+
+### Step H - product integration and release
+
+- Control Panel mode switch, per the design already agreed in Issue #17;
+- endpoint and placement matrix bounded to what was actually tested;
+- upgrade, repair and uninstall behaviour for every machine change;
+- release decision.
+
+## 6. Explicitly out of scope
+
+- `PerformanceIdleTime` - per-device friction, unresolved value semantics;
+- CPU **affinity** - the user's choice, not an application decision;
+- the Mixomo `EQAPO_VST_CHAIN` latency comparison - the owner's artifacts came
+  from Equalizer APO's **built-in filters, not a VST**, so the VST transport is
+  not on the critical path;
+- a virtual playback endpoint, unless native endpoint processing proves
+  technically unworkable;
+- loopback capture plus renderer, which would add a transport;
+- paid signing or certification as a mandatory condition;
+- any change to the accepted ASIO runtime.
+
+## 7. Measurement traps
+
+Two instruments failed during earlier investigation. Do not repeat the mistakes.
+
+### 7.1 `IAudioMeterInformation` is unreliable on VB-Audio software endpoints
+
+`GetPeakValue` fluctuated correctly on the UR22mkII hardware endpoint but
+returned a constant value on the VB-Audio software endpoints across more than
+three minutes, even while a known 96 kHz tone was being played into the default
+endpoint.
+
+Do not infer silence from a zero peak on those endpoints.
+
+### 7.2 The callback deadline metric is a symptom detector, not a limit
+
+~~~text
+deadlineTicks = ceil(qpcFrequency * bufferSize / sampleRate)
+~~~
+
+A miss only increments a counter. Roughly 95 percent of the measured whole
+callback is **host** time, not InlineEQ; InlineEQ's own commit averaged 4.7 us
+of about 111 us at 96 kHz / 64 samples.
+
+A rising miss count therefore reflects the host degrading, not InlineEQ.
+
+### 7.3 Runtime artifact hashes are link-time dependent
+
+The project does not pass `/Brepro`. Three clean relinks of unchanged source
+produced three different SHA256 values at identical size. A hash change alone
+never proves a source change.
+
+## 8. Current machine state
+
+Recorded so the next session can tell what InlineEQ itself changed.
+
+~~~text
+OS                    Windows 11 Pro, build 26300, x64
+CPU                   Intel Core i5-11400, 6 cores / 12 logical processors
+Secure Boot           False
+HVCI / Memory Integ.  not running
+power scheme          Ultimate Performance
+
+DisableProtectedAudioDG   1        (set by this work; required, intended to stay)
+IFEO PerfOptions keys     0        (deliberately clean)
+audiodg priority          Normal   (deliberately clean)
+audiodg scheduled tasks   0        (removed)
+C:\Users\SoR\set-audiodg-affinity.ps1   kept, untouched, not used by InlineEQ
+
+default render output     JBL Charge 3
+reference hardware        Steinberg UR22mkII, kept untouched as the reference
+~~~
+
+The development machine is **deliberately left at Normal audiodg priority with
+no IFEO key**, so that the effect of InlineEQ's own implementation is clearly
+observable once development starts.
+
+## 9. Continuity rules
+
+- Use the evidence labels **Confirmed**, **Strongly supported**, **Hypothesis**
+  and **Unknown** exactly as `AGENTS.md` defines them.
+- Append newer accepted state; do not silently rewrite older evidence.
+- Verify the repository state rather than trusting this document:
+
+~~~powershell
+gh pr list --state open
+gh issue list --state open
+git log --oneline -3
+~~~
+
+- Research lands in the issue and in `docs/`. A decision produces a pull request
+  from a separate branch. `main` is merged only after a passing build **and** a
+  live test on the owner's system. Then delete the branch.

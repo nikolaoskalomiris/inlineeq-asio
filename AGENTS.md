@@ -214,10 +214,15 @@ Practical consequences:
 ## Current research frontiers
 
 - **Issue #17 - native Windows Audio endpoint EQ mode while preserving the ASIO
-  path.** Research-first; no production implementation authorized. Start with
-  `docs/voicemeeter-remote-eqapo-research-2026-12-09.md` and
-  `docs/windows-audio-endpoint-attachment-inspection-v1.md`, then read the
-  research passes recorded on the issue itself.
+  path.** The active plan is `docs/windows-apo-roadmap-v1.md`. Read it first;
+  it records the completed research, the verified system prerequisites, the
+  Step B-H sequence, what is explicitly out of scope, and the current machine
+  state. Supporting evidence:
+  `docs/windows-audio-endpoint-attachment-inspection-v1.md` and
+  `docs/voicemeeter-remote-eqapo-research-2026-12-09.md`.
+
+  **No APO production code exists yet.** Step B - does the engine load an
+  unsigned pass-through APO at all - is the make-or-break gate.
 - **`docs/device-support/`** - one dossier per physical interface.
 - **Voicemeeter endpoint stall - CLOSED, UNRESOLVED, not InlineEQ related.**
   A reproducible whole-system audio stall on the owner's Voicemeeter /
