@@ -194,3 +194,137 @@ helper convention):
 If the reboot does **not** restore shared mode, the next diagnostic is the
 format matrix (hand-built PCM16/float EXTENSIBLE formats through
 IsFormatSupported) before any deeper engine investigation.
+
+---
+
+# Post-reboot update (same day, evening session)
+
+## Confirmed - the reboot did NOT clear the shared-mode failure, and the
+## "wall" was largely a probe artifact
+
+After the reboot the same probes failed identically (0x88890008 on every
+endpoint for the mix format). Owner evidence: before the reboot, audio had
+worked and stopped during the previous session's test sequence; after the
+reboot, music plays through Voicemeeter Input while the JBL stays silent.
+The owner did not change the default device; the JBL remains the Windows
+default.
+
+The format matrix (`C:\dev\fmt-matrix.ps1`) then showed the shared-mode
+failure is **format-specific, not endpoint-wide**:
+
+| Format tested | JBL Charge 3 | Voicemeeter Input |
+| --- | --- | --- |
+| PCM16 44100 | **S_OK, session renders** | 0x88890008 |
+| PCM16 48000 | 0x88890008 | 0x88890008 |
+| EXTENSIBLE float 44100 | 0x88890008 | 0x88890008 |
+| EXTENSIBLE float 48000 | 0x88890008 | 0x88890008 |
+| the endpoint's own mix format | 0x88890008 | 0x88890008 |
+
+Exclusive-mode Initialize succeeds on the three Voicemeeter endpoints and
+fails on the JBL (0x88890004). The owner's music path through Voicemeeter
+Input therefore cannot be a shared-mode session with these formats; its
+exact API path (exclusive vs legacy) is owner evidence still outstanding.
+
+## Confirmed - the JBL shared-format list is NOT narrowed by the InlineEQ APO
+
+Format A/B (`C:\dev\format-ab.ps1`): slot 5 detached (driver's `{C9453E73}`
+restored, Audiosrv restarted) and re-attached (`{9F2C5D73}`, restarted).
+The per-format matrix is **identical in both states**: only PCM16-44100 is
+accepted in shared mode; closest match is NULL for everything else. The
+narrow list is this endpoint's normal state on this machine.
+
+**Consequence for the owner's JBL silence:** any app that cannot negotiate
+44.1 kHz 16-bit PCM on this endpoint gets no session. This is independent of
+the InlineEQ attach and predates it.
+
+## Confirmed - two defects kept the engine from loading the APO; both fixed
+
+1. **Incomplete registration metadata.** The hand-written
+   `AudioProcessingObjects\{CLSID}` key carried only `(Default)` +
+   `FriendlyName`. Microsoft's own system APOs (e.g. `{C9453E73}` "WM audio
+   LFX APO") and Equalizer APO publish a canonical 12-value set there:
+   FriendlyName, Copyright, MajorVersion, MinorVersion, Flags (=13 for both
+   MS and EQAPO = INPLACE | FRAMESPERSECOND_MUST_MATCH | BITSPERSAMPLE_MUST_MATCH),
+   Min/MaxInputConnections, Min/MaxOutputConnections (=1), MaxInstances
+   (=-1), NumAPOInterfaces (=1), APOInterface0 (=`{FD7F2B29-24D0-4B5C-B177-592C39F9CA10}`
+   = IAudioProcessingObject - the same IID both publish). The engine reads
+   this metadata from the registry; without the interface list it silently
+   skips the APO. Observed directly: during a live shared session the
+   neighbouring slot's WM effect loaded (`WMALFXGFXDSP.dll` in audiodg) while
+   the InlineEQ DLL never did.
+
+   **Fix (the Equalizer APO way):** `EqualizerAPO/DllMain.cpp` calls
+   `RegisterAPO(properties)` / `UnregisterAPO`. Those are declared extern in
+   `audioenginebaseapo.h` and **implemented in the SDK's
+   `audiobaseprocessingobject.lib`** - a static library that ships with the
+   Windows SDK next to the headers (55 sections, real code, defines
+   RegisterAPO/UnregisterAPO/CBaseAudioProcessingObject). The earlier phase 6
+   note that the implementation "lives in the WDK" was wrong; phase 6 simply
+   never linked the library. The phase 6 tree now links it (plus
+   `legacy_stdio_definitions`, which provides the `_vsnwprintf` that
+   `aporegistration.obj` references), declares `IAudioProcessingObject` with
+   Flags=13 exactly as Equalizer APO and Microsoft do, and
+   `DllRegisterServer`/`DllUnregisterServer` call `RegisterAPO`/`UnregisterAPO`.
+   After `regsvr32`, the registered key matches the canonical structure value
+   for value.
+
+2. **Path ACL: audiodg runs as LOCAL SERVICE and could not reach the DLL.**
+   `audiodg.exe` runs in session 0 as `NT AUTHORITY\LOCAL SERVICE`. The dev
+   tree `C:\dev\inlineeq-asio` grants only SYSTEM/Administrators/SoR - the
+   inherited `Users:(RX)` stops at `C:\dev`. LoadLibrary from audiodg therefore
+   failed and the engine silently continued without the effect (the neighbouring
+   slot's effect lives in System32 and loads fine).
+
+   **Fix for the research run:** the built DLL was copied to
+   `C:\ProgramData\InlineEQ\InlineEqApoV040.dll` (inherits `Users:(RX)`) and
+   `InprocServer32` repointed there via `regsvr32` on the copy. The shipping
+   NSIS layout (`C:\Program Files\InlineEQ`) already satisfies this; the step
+   is recorded in the phase 6 README. A product decision for Step D/H: the
+   install location must be readable by LOCAL SERVICE, and any future
+   dev-tree live testing must keep that in mind.
+
+## Confirmed - AUDIODG_LOAD=PASS (Step B make-or-break question answered)
+
+With the canonical registration and the readable DLL location, a shared
+PCM16-44100 session on the JBL produced:
+
+~~~text
+getDevice=0x00000000 state=1 activate=0x00000000
+init(SHARED,PCM16-44100)=0x00000000 getService=0x00000000 bufferFrames=4410
+start=0x00000000 framesWritten=132300 stop=0x00000000
+inlineEqLoaded=True pid=12300 C:\ProgramData\InlineEQ\InlineEqApoV040.dll
+  (at 1024/132300 frames)
+audiodg module list includes InlineEqApoV040.dll
+~~~
+
+**The Windows audio engine loads the unsigned InlineEQ APO attached to the
+JBL Charge 3 SFX slot and processes the live session through it.** Build
+gate: phase 6 rebuild clean, offline contract probe 14/14 PASS,
+new DLL SHA256 E792B4780521B9673D07634249402A8033D109E8081A7F9B460A8D0C26B0BD0F
+(before the ProgramData copy; the copy is byte-identical).
+
+## Still open for Step B
+
+- **NEUTRAL_AUDIO:** owner listening test - the 3 s 1 kHz tone was rendered
+  through the session; whether it was audible from the JBL and transparent
+  needs the owner's ears.
+- **Hardware offload / browser media:** the browser's shared-session format
+  on this endpoint must be observed; the narrow shared list suggests browser
+  audio may not open a session at all on the JBL regardless of offload.
+- **Owner audio-path evidence:** which app/mode plays "music through
+  Voicemeeter Input" (exclusive vs shared vs legacy), and whether YouTube
+  audio ever came out of the JBL speaker itself before the previous session.
+- `-Restore` + POSTROLLBACK_STATE_MATCH once the listening test closes.
+
+## Current machine state (end of this session)
+
+~~~text
+slot 5 {d04e05a6},5        = {9F2C5D73-8E4B-4F69-AD32-7B501E8C4FA1}  (attached)
+InprocServer32             = C:\ProgramData\InlineEQ\InlineEqApoV040.dll
+AudioProcessingObjects     = canonical 12-value set (RegisterAPO)
+DisableProtectedAudioDG    = 1
+pre-attach snapshot        = C:\dev\jbl-apo-stepb-snapshot.json
+JBL shared-format list     = PCM16-44100 only (unchanged by the attach)
+repo working tree          = phase 6 CMakeLists.txt + InlineEqNeutralApo.cpp
+                             modified, uncommitted pending this record
+~~~

@@ -1,7 +1,9 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
-Status: **Step B in progress. The APO builds and its offline contract passes.
-It is NOT yet registered, attached to an endpoint, or loaded by `audiodg`.**
+Status: **Step B: registered, attached to the JBL Charge 3 SFX slot, and
+CONFIRMED loaded by `audiodg` during a live shared session (AUDIODG_LOAD=PASS,
+2026-12-14). Still open: owner NEUTRAL_AUDIO listening test, the browser /
+hardware-offload observation, and the proven `-Restore` (POSTROLLBACK_STATE_MATCH).**
 
 Canonical plan: `../../docs/windows-apo-roadmap-v1.md`
 Governing issue: GitHub Issue #17.
@@ -55,13 +57,59 @@ below.
 ## Why the APO interfaces are implemented directly
 
 The Windows SDK ships `baseaudioprocessingobject.h`, which **declares**
-`CBaseAudioProcessingObject` but does **not** provide its implementations -
-those live in the WDK. Linking against it produced 13 unresolved externals.
+`CBaseAudioProcessingObject`. An earlier note in this README claimed the
+implementations live only in the WDK; that was wrong. The SDK also ships
+`audiobaseprocessingobject.lib` (next to the headers, under
+`Lib\<ver>\um\x64`), a static library that **contains** the
+`CBaseAudioProcessingObject` implementation plus `RegisterAPO` /
+`UnregisterAPO` / `RegisterAPONotification`. The earlier "13 unresolved
+externals" came from not linking that library.
 
-Rather than take a WDK dependency for a research step, this phase implements
-`IAudioProcessingObject` (7 methods) and `IAudioProcessingObjectRT` (3 methods)
-directly. That also matches how the project already handles Steinberg's `IASIO`,
-which the ASIO proxy declares by hand for the same reason.
+This phase implements `IAudioProcessingObject` (7 methods) and
+`IAudioProcessingObjectRT` (3 methods) directly on the APO class - matching
+how the project already handles Steinberg's `IASIO`, declared by hand for the
+same reason - and links `audiobaseprocessingobject.lib` for the registration
+functions, exactly as Equalizer APO's `DllRegisterServer` uses them. Deriving
+from `CBaseAudioProcessingObject` (which also provides
+`IAudioProcessingObjectConfiguration`) remains a Step E option now that the
+library is linked.
+
+`aporegistration.obj` inside that library references the legacy `_vsnwprintf`;
+the build therefore also links `legacy_stdio_definitions`, the UCRT import
+library that provides it.
+
+## Registration (the Equalizer APO way)
+
+`DllRegisterServer` calls `RegisterAPO(&properties)`, which writes the
+canonical value set under
+`HKCR\AudioEngine\AudioProcessingObjects\{CLSID}` - the same 12-value
+structure Microsoft's own system APOs and Equalizer APO publish:
+FriendlyName, Copyright, MajorVersion, MinorVersion, Flags, connection limits,
+MaxInstances, NumAPOInterfaces, APOInterface0.
+
+The registered properties copy Equalizer APO and Microsoft exactly:
+declared interface `IAudioProcessingObject`
+(`{FD7F2B29-24D0-4B5C-B177-592C39F9CA10}`) and
+`Flags = APO_FLAG_INPLACE | APO_FLAG_FRAMESPERSECOND_MUST_MATCH |
+APO_FLAG_BITSPERSAMPLE_MUST_MATCH` (= 13).
+
+This matters because the engine reads this metadata from the registry and
+**silently skips** an APO whose interface list is missing. A hand-written
+`(Default)` + `FriendlyName`-only key was observed to be skipped entirely
+while the neighbouring slot's Microsoft effect loaded in the same session.
+
+## Live testing: audiodg runs as LOCAL SERVICE
+
+`audiodg.exe` runs in session 0 as `NT AUTHORITY\LOCAL SERVICE`. It must be
+able to read the registered DLL path. The dev tree `C:\dev\inlineeq-asio`
+grants only SYSTEM/Administrators/SoR, so a DLL registered from there is
+**not loadable by audiodg** and the engine silently continues without it.
+
+For research runs, copy the built DLL to a location that inherits
+`Users:(RX)` - `C:\ProgramData\InlineEQ\` is used for this - and run
+`regsvr32` on the copy so `InprocServer32` points at the readable path.
+The shipping NSIS layout (`C:\Program Files\InlineEQ`) already satisfies the
+requirement; Step D/H must keep it that way.
 
 ## Verified by the deterministic probe
 
@@ -120,10 +168,15 @@ once Step B has proven the engine loads it.
 
 ## Not yet done
 
-- registration under `HKCR\AudioEngine\AudioProcessingObjects`;
-- association with an endpoint's `FxProperties`;
-- verification that `audiodg` loads it;
-- the bit-transparency and offload questions;
-- the real EQ.
+- ~~registration under `HKCR\AudioEngine\AudioProcessingObjects`~~ - done via
+  `RegisterAPO`, canonical 12-value structure verified in the registry;
+- ~~association with an endpoint's `FxProperties`~~ - done on the JBL Charge 3
+  SFX slot (`{d04e05a6},5`) with the Equalizer APO mechanism;
+- ~~verification that `audiodg` loads it~~ - done: AUDIODG_LOAD=PASS during a
+  live shared PCM16-44100 session, 2026-12-14;
+- the bit-transparency (NEUTRAL_AUDIO) owner listening test;
+- the browser / hardware-offload question;
+- the proven restore (POSTROLLBACK_STATE_MATCH);
+- the real EQ (Step E).
 
-Those are Step B and Step C in the roadmap.
+Those are the remainder of Step B and Step C in the roadmap.
