@@ -1,7 +1,11 @@
 # Windows Audio APO roadmap v1
 
-Date: 2026-12-12
-Status: **active plan. No APO production code exists yet.**
+Date: 2026-12-12 (status header updated 2026-12-14; see the appended
+progress section at the end - do not rewrite the body)
+Status: **active plan. Step B in progress: the neutral pass-through APO
+exists (phase 6, PR #26/#27), the JBL attach is proven with the Equalizer
+APO mechanism, and the audiodg-load question is blocked by a system-wide
+shared-mode failure pending a reboot.**
 Governing issue: GitHub Issue #17.
 
 This document is the working roadmap for the native Windows Audio endpoint EQ
@@ -458,3 +462,42 @@ git log --oneline -3
 - Research lands in the issue and in `docs/`. A decision produces a pull request
   from a separate branch. `main` is merged only after a passing build **and** a
   live test on the owner's system. Then delete the branch.
+
+## 10. Appended progress - 2026-12-14 (Step B)
+
+Full record: `docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`.
+
+- The section 5 status line "No APO production code exists yet" is superseded:
+  PR #26 added the phase 6 neutral pass-through APO and PR #27 fixed the
+  DllMain module-handle capture (both merged to `main`).
+- The Step B attach is **proven on the JBL Charge 3** using the Equalizer APO
+  mechanism ported from the mixomo reference (`takeOwnership`/`makeWritable`
+  fallback chain, raw Win32 `RegSetValueExW` slot write, mode-list merge
+  computed as a no-op on this endpoint, offload slots untouched, fxTitle
+  untouched). Slot 5 holds the InlineEQ CLSID; the driver's original effect
+  is preserved in a byte-exact snapshot including owner+DACL SDDL.
+- The previous session's "access denied" was the **.NET registry provider**,
+  not the key security: raw Win32 `KEY_SET_VALUE` writes succeed directly
+  from the elevated context; `reg.exe` (KEY_WRITE) is still denied. The EQAPO
+  mechanism is retained as the fail-closed fallback.
+- Two tooling defects were found and fixed (both would silently corrupt
+  results): `[ComImport]` interfaces need explicit
+  `InterfaceType(ComInterfaceType.InterfaceIsIUnknown)` or out-marshalled
+  pointers arrive degenerate (S_OK + null); and the WAVEFORMATEXTENSIBLE
+  SubFormat sits at offset 24, not 18.
+- **The AUDIODG_LOAD question is currently blocked**, not answered: shared-mode
+  `IsFormatSupported`/`Initialize` fail with AUDCLNT_E_UNSUPPORTED_FORMAT
+  (0x88890008) on every active render endpoint, including the three
+  effect-free Voicemeeter endpoints, regardless of the InlineEQ APO, the
+  `DisableProtectedAudioDG` value (0 and 1 probed) and clean EQAPO-order
+  service restarts. Exclusive mode works on the Voicemeeter endpoints. No
+  audiodg crashes; a WaveOut tone completes but audiodg never starts.
+  **Strongly supported:** degraded engine state cleared by a reboot, matching
+  this machine's audio-stack history. Pending the owner's reboot.
+- Current machine state: JBL slot 5 attached (inert while shared mode is
+  broken), registration current, `DisableProtectedAudioDG=1` restored,
+  pre-attach snapshot at `C:\dev\jbl-apo-stepb-snapshot.json`.
+- Next after reboot: `-Verify` (endpoint validation + direct tone render)
+  answers AUDIODG_LOAD; then owner NEUTRAL_AUDIO listening, the browser
+  offload observation, `-Restore` with POSTROLLBACK_STATE_MATCH, and only
+  then Step C.
