@@ -114,23 +114,49 @@ inspection that produced the endpoint FX registry contract used by Issue #17.
 **Issue #17 - native Windows Audio endpoint EQ mode while preserving the ASIO
 path.**
 
-The active plan is **`docs/windows-apo-roadmap-v1.md`**. Read it first. It
-records the completed research, the verified system prerequisites,
+The active plan is **`docs/windows-apo-roadmap-v1.md`**. Read it first -
+including the progress section appended at the end on 2026-12-14. It records
+the completed research, the verified system prerequisites,
 `DisableProtectedAudioDG`, the IFEO audiodg priority mechanism and the
 extension caveat, the Step B-H sequence, the explicit out-of-scope list, and the
 current machine state.
 
-**No APO production code exists yet.**
+**Step B status (2026-12-14).** The neutral pass-through APO exists
+(phase 6, PR #26; the DllMain module-handle fix is PR #27). The JBL Charge 3
+attach is **proven** with the Equalizer APO mechanism:
+`C:\dev\apo-jbl-eqapo-attach.ps1` provides snapshot / `-Apply` / `-Verify` /
+`-Restore` with byte-exact values and owner+DACL SDDL rollback. Slot 5
+(`{d04e05a6},5`) currently holds the InlineEQ CLSID; the driver's original
+effect is preserved in `C:\dev\jbl-apo-stepb-snapshot.json`. The previous
+session's "access denied" was the **.NET registry provider**, not the key
+security: raw Win32 `KEY_SET_VALUE` writes succeed from the elevated context,
+while `reg.exe` (KEY_WRITE) is denied. The EQAPO takeOwnership/makeWritable
+mechanism is ported and retained as the fail-closed fallback.
 
-Agreed next bounded gate:
+**The AUDIODG_LOAD question is blocked pending a reboot.** Shared-mode
+`IsFormatSupported`/`Initialize` fail with AUDCLNT_E_UNSUPPORTED_FORMAT
+(0x88890008) on every active render endpoint - including the three
+zero-effect Voicemeeter endpoints - regardless of the InlineEQ APO (A/B
+tested), the `DisableProtectedAudioDG` value (0 and 1 probed), and clean
+EQAPO-order restarts of both audio services. Exclusive mode works on the
+Voicemeeter endpoints; audiodg never starts for a WaveOut tone; no crashes in
+the logs. Full evidence:
+`docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`.
+**Strongly supported:** degraded engine state cleared by a reboot, matching
+this machine's audio-stack history.
 
-1. Snapshot the full pre-change state of one **disposable, non-ASIO** endpoint.
-   The **JBL Charge 3** is the agreed candidate - a different device family from
-   the accepted Yamaha path, and currently powered off.
-2. Build a **neutral pass-through** InlineEQ APO with `GetLatency() == 0`. No EQ.
-3. Attach it and determine whether the audio engine loads it at all.
-4. Record whether hardware offload bypasses it for browser media.
-5. Restore exact state: key existence, values, types, owner SID and DACL.
+Next bounded gate, after the owner reboots:
+
+1. Re-run `apo-jbl-eqapo-attach.ps1 -Verify` - endpoint validation plus the
+   direct tone render answers **AUDIODG_LOAD** (the make-or-break question).
+2. Owner listens to the JBL during/after the tone - **NEUTRAL_AUDIO**.
+3. Browser media observation - the hardware-offload bypass question.
+4. `-Restore` - **POSTROLLBACK_STATE_MATCH** (values byte-exact, owner SID,
+   DACL).
+
+If the reboot does not restore shared mode, the next diagnostic is a format
+matrix (hand-built PCM16 / float EXTENSIBLE formats through
+IsFormatSupported) before deeper engine investigation.
 
 The accepted v1.0.3 ASIO path stays untouched, and the UR22mkII is **not** the
 first mutation target.
