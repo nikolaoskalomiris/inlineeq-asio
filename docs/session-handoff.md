@@ -5,6 +5,13 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
+**Terminology (owner clarification, 2026-12-15):** "Potato" in the historical
+notes is the **Voicemeeter app itself** ("Voicemeeter Potato x64"), not a
+separate application; "stop Potato" meant restarting Voicemeeter. The owner's
+established low-latency chain is
+`browser -> Voicemeeter Input -> InlineEQ ASIO -> Yamaha Steinberg ASIO ->
+UR22mkII output`; Voicemeeter runs its Swift engine with exclusive WASAPI.
+
 ## Where things stand
 
 ~~~text
@@ -163,17 +170,31 @@ With both fixed, a live shared PCM16-44100 session on the JBL loaded
 `docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`
 (post-reboot update section).
 
+**Live verification (2026-12-15 early morning):** while the owner listened
+through the JBL, audiodg had `InlineEqApoV040.dll` loaded (plus the slot-6 WM
+effect); all three default render roles = the JBL, state ACTIVE; slot 5 =
+the InlineEQ CLSID. The owner also heard the probe tone from the JBL and
+played a local .mp3 through it cleanly. The owner's browser needed its own
+restart to rebind to the JBL after the attach window. Established cause: the
+Audiosrv restart invalidates sessions (the heard "cut") and Chrome's audio
+service caches its output device; rebinding while the Bluetooth endpoint was
+still reconnecting made it fail over to Voicemeeter Input and stay there.
+Equalizer APO's model is identical in this respect (service restart only; no
+broadcast mechanism exists anywhere in its source). The attach tool now waits
+for the target endpoint to report ACTIVE after the restart before declaring
+the change settled.
+
 Next bounded gate for Step B closure:
 
-1. Owner NEUTRAL_AUDIO listening test on the JBL (the probe tone was rendered
-   through the session; audibility + transparency need the owner's ears).
+1. Formal NEUTRAL_AUDIO A/B listening test on the JBL (attached versus the
+   restored driver-original state) - the owner's ears. Preliminary positive
+   evidence already exists: the probe tone was audible and .mp3 playback
+   through the JBL with the APO loaded is reported clean.
 2. Browser media observation - the hardware-offload question; note the narrow
-   shared-format list may prevent browser sessions on the JBL altogether.
+   shared-format list and the mode-gating caveat (JBL slot 5 declares DEFAULT
+   only; LFX/GFX are not mode-gated) - per-stream applicability is Step C.
 3. `-Restore` - **POSTROLLBACK_STATE_MATCH** (values byte-exact, owner SID,
    DACL).
-4. Owner audio-path evidence: which app/mode plays "music through Voicemeeter
-   Input" (exclusive vs shared vs legacy), and whether YouTube audio ever
-   came out of the JBL speaker itself before the previous session.
 
 The accepted v1.0.3 ASIO path stays untouched, and the UR22mkII is **not** the
 first mutation target.
