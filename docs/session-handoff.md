@@ -133,30 +133,47 @@ security: raw Win32 `KEY_SET_VALUE` writes succeed from the elevated context,
 while `reg.exe` (KEY_WRITE) is denied. The EQAPO takeOwnership/makeWritable
 mechanism is ported and retained as the fail-closed fallback.
 
-**The AUDIODG_LOAD question is blocked pending a reboot.** Shared-mode
-`IsFormatSupported`/`Initialize` fail with AUDCLNT_E_UNSUPPORTED_FORMAT
-(0x88890008) on every active render endpoint - including the three
-zero-effect Voicemeeter endpoints - regardless of the InlineEQ APO (A/B
-tested), the `DisableProtectedAudioDG` value (0 and 1 probed), and clean
-EQAPO-order restarts of both audio services. Exclusive mode works on the
-Voicemeeter endpoints; audiodg never starts for a WaveOut tone; no crashes in
-the logs. Full evidence:
-`docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`.
-**Strongly supported:** degraded engine state cleared by a reboot, matching
-this machine's audio-stack history.
+**Step B update (2026-12-14 evening): AUDIODG_LOAD=PASS.** The reboot did
+not clear the shared-mode probe failures, and the format matrix showed the
+"wall" was largely a probe artifact: the JBL accepts PCM16-44100 in shared
+mode (session renders) but rejects every other tested format including its
+own mix format (0x88890008, closest=NULL); the narrow list is identical with
+the InlineEQ APO detached and attached, so it is the endpoint's normal state.
+Voicemeeter endpoints reject all tested shared formats and accept exclusive.
 
-Next bounded gate, after the owner reboots:
+Two defects had kept the engine from loading the APO; both are fixed:
 
-1. Re-run `apo-jbl-eqapo-attach.ps1 -Verify` - endpoint validation plus the
-   direct tone render answers **AUDIODG_LOAD** (the make-or-break question).
-2. Owner listens to the JBL during/after the tone - **NEUTRAL_AUDIO**.
-3. Browser media observation - the hardware-offload bypass question.
-4. `-Restore` - **POSTROLLBACK_STATE_MATCH** (values byte-exact, owner SID,
+1. **Registration metadata.** The hand-written `AudioProcessingObjects`
+   key carried only (Default)+FriendlyName. The engine reads the canonical
+   12-value set (NumAPOInterfaces/APOInterface0/Flags/connections) that
+   Microsoft's own APOs and Equalizer APO publish, and silently skips an APO
+   without it. Fixed the Equalizer APO way: `DllRegisterServer` now calls the
+   SDK's `RegisterAPO` - implemented in the SDK's
+   `audiobaseprocessingobject.lib` (the earlier "WDK-only" note was wrong) -
+   with IAudioProcessingObject + Flags=13 exactly as EQAPO/Microsoft register.
+2. **Path ACL.** audiodg runs as NT AUTHORITY\LOCAL SERVICE and could not
+   traverse `C:\dev\inlineeq-asio` (SYSTEM/Administrators/SoR only). The DLL
+   now lives at `C:\ProgramData\InlineEQ\InlineEqApoV040.dll` (Users RX) and
+   `InprocServer32` points there. The shipping Program Files layout already
+   satisfies this; keep it that way in Step D/H.
+
+With both fixed, a live shared PCM16-44100 session on the JBL loaded
+`InlineEqApoV040.dll` into audiodg and rendered 132300 frames:
+**the engine loads the unsigned InlineEQ APO.** Evidence:
+`docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`
+(post-reboot update section).
+
+Next bounded gate for Step B closure:
+
+1. Owner NEUTRAL_AUDIO listening test on the JBL (the probe tone was rendered
+   through the session; audibility + transparency need the owner's ears).
+2. Browser media observation - the hardware-offload question; note the narrow
+   shared-format list may prevent browser sessions on the JBL altogether.
+3. `-Restore` - **POSTROLLBACK_STATE_MATCH** (values byte-exact, owner SID,
    DACL).
-
-If the reboot does not restore shared mode, the next diagnostic is a format
-matrix (hand-built PCM16 / float EXTENSIBLE formats through
-IsFormatSupported) before deeper engine investigation.
+4. Owner audio-path evidence: which app/mode plays "music through Voicemeeter
+   Input" (exclusive vs shared vs legacy), and whether YouTube audio ever
+   came out of the JBL speaker itself before the previous session.
 
 The accepted v1.0.3 ASIO path stays untouched, and the UR22mkII is **not** the
 first mutation target.

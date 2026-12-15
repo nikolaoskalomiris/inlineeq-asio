@@ -42,6 +42,22 @@ endforeach()
 
 message(STATUS "InlineEQ APO Windows SDK um: ${WINSKD_UM}")
 
+# The SDK's base APO implementation library provides RegisterAPO /
+# UnregisterAPO (declared extern in audioenginebaseapo.h, which this phase
+# already includes) and the CBaseAudioProcessingObject implementation. The
+# earlier note that those live only in a separate WDK installation was wrong:
+# audiobaseprocessingobject.lib ships in the SDK next to the headers.
+# Derive its directory from the detected SDK: Include/<ver>/um -> Lib/<ver>/um/x64.
+get_filename_component(_winsdk_inc "${WINSKD_UM}" DIRECTORY)      # .../Include/<ver>
+get_filename_component(_winsdk_ver "${_winsdk_inc}" NAME)         # <ver>
+get_filename_component(_winsdk_root "${_winsdk_inc}" DIRECTORY)   # .../Include
+get_filename_component(_winsdk_kit "${_winsdk_root}" DIRECTORY)   # .../Windows Kits/10
+set(AUDIOBASEAPO_LIB "${_winsdk_kit}/Lib/${_winsdk_ver}/um/x64/audiobaseprocessingobject.lib")
+if (NOT EXISTS "${AUDIOBASEAPO_LIB}")
+    message(FATAL_ERROR "audiobaseprocessingobject.lib not found: ${AUDIOBASEAPO_LIB}")
+endif()
+message(STATUS "InlineEQ APO base APO lib: ${AUDIOBASEAPO_LIB}")
+
 set(INLINEEQ_ICON_SOURCE
     "${CMAKE_CURRENT_SOURCE_DIR}/../../resources/InlineEQ.ico" CACHE PATH
     "Project-owned release branding icon")
@@ -97,6 +113,12 @@ endif()
 target_link_libraries(InlineEqApoV040 PRIVATE
     ole32
     advapi32
+    "${AUDIOBASEAPO_LIB}"
+    # audiobaseprocessingobject.lib's aporegistration.obj was compiled against
+    # the legacy stdio interface and references _vsnwprintf; the UCRT import
+    # library that provides it is legacy_stdio_definitions (verified with
+    # dumpbin /linkermember; legacy_stdio_wide_specifiers does NOT contain it).
+    legacy_stdio_definitions
 )
 
 # ---------------------------------------------------------------------------

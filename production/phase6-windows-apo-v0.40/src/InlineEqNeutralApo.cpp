@@ -3,6 +3,13 @@
 // Step B research artefact. See InlineEqNeutralApo.h for the contract and for
 // why the APO interfaces are implemented directly instead of deriving from the
 // SDK's CBaseAudioProcessingObject.
+//
+// Correction (2026-12-14, Step B): the SDK's audiobaseprocessingobject.lib is
+// a static library that DOES contain the CBaseAudioProcessingObject
+// implementation plus RegisterAPO/UnregisterAPO - no separate WDK installation
+// is required. This phase links that library and uses RegisterAPO for the
+// registration metadata, exactly as Equalizer APO's DllRegisterServer does.
+// Deriving from CBaseAudioProcessingObject remains a Step E option.
 
 #include "InlineEqNeutralApo.h"
 #include "InlineEqApoIdentifiers.h"
@@ -87,13 +94,26 @@ namespace
 
     // The SDK helper that builds and owns an APO_REG_PROPERTIES. One interface
     // is declared, so its variadic tail is empty and its loop does not run.
+    //
+    // The declared interface and flags copy what Equalizer APO registers
+    // (EqualizerAPO.cpp regPreMix/regPostMix: IAudioProcessingObject with
+    // FRAMESPERSECOND_MUST_MATCH | BITSPERSAMPLE_MUST_MATCH | INPLACE = 13)
+    // and what Microsoft's own system APOs publish under
+    // AudioProcessingObjects (Flags=13, APOInterface0 = IAudioProcessingObject
+    // {FD7F2B29-24D0-4B5C-B177-592C39F9CA10}). The engine reads this metadata
+    // from the registry; without NumAPOInterfaces/APOInterface0 it silently
+    // skips the APO. Observed 2026-12-14: a shared session on the JBL Charge 3
+    // loaded the neighbouring slot's WM effect (WMALFXGFXDSP.dll) but never
+    // this DLL, while the registration carried only (Default)+FriendlyName.
     CRegAPOProperties<1> g_neutralApoRegProperties(
         CLSID_InlineEqNeutralApo,
         INLINEEQ_APO_NEUTRAL_NAME,
         L"InlineEQ Audio",
         0,   // major version
         40,  // minor version
-        __uuidof(IAudioProcessingObjectRT));
+        __uuidof(IAudioProcessingObject),
+        (APO_FLAG)(APO_FLAG_INPLACE | APO_FLAG_FRAMESPERSECOND_MUST_MATCH
+                       | APO_FLAG_BITSPERSAMPLE_MUST_MATCH));
 
 #pragma warning(pop)
 }
@@ -437,15 +457,22 @@ STDAPI DllRegisterServer()
     const std::wstring objectKey =
         std::wstring(INLINEEQ_APO_REGISTRATION_SUBKEY) + L"\\" + clsid;
 
-    // The audio engine discovers APOs under HKCR\AudioEngine\
-    // AudioProcessingObjects\{CLSID}.
-    if (!setStringValue(HKEY_CLASSES_ROOT, objectKey, nullptr,
-                        INLINEEQ_APO_NEUTRAL_NAME))
-        return E_FAIL;
+    // Remove any previous registration of this object key so the key holds
+    // exactly what RegisterAPO writes. The earlier hand-written pair
+    // ((Default) + FriendlyName) lacked the interface list and connection
+    // limits the engine reads from this key.
+    RegDeleteTreeW(HKEY_CLASSES_ROOT, objectKey.c_str());
 
-    if (!setStringValue(HKEY_CLASSES_ROOT, objectKey, L"FriendlyName",
-                        INLINEEQ_APO_NEUTRAL_NAME))
-        return E_FAIL;
+    // The Equalizer APO way (EqualizerAPO/DllMain.cpp): RegisterAPO -
+    // declared extern in audioenginebaseapo.h, implemented in the SDK's
+    // audiobaseprocessingobject.lib - writes the canonical value set under
+    // HKCR\AudioEngine\AudioProcessingObjects\{CLSID}: FriendlyName,
+    // Copyright, MajorVersion, MinorVersion, Flags, MinInputConnections,
+    // MaxInputConnections, MinOutputConnections, MaxOutputConnections,
+    // MaxInstances, NumAPOInterfaces, APOInterface0.
+    const HRESULT hrReg = RegisterAPO(&g_neutralApoRegProperties.m_Properties);
+    if (FAILED(hrReg))
+        return hrReg;
 
     const std::wstring classKey = std::wstring(L"CLSID\\") + clsid;
 
@@ -479,13 +506,11 @@ STDAPI DllUnregisterServer()
 
     RegDeleteTreeW(
         HKEY_CLASSES_ROOT,
-        (std::wstring(INLINEEQ_APO_REGISTRATION_SUBKEY) + L"\\" + clsid).c_str());
-
-    RegDeleteTreeW(
-        HKEY_CLASSES_ROOT,
         (std::wstring(L"CLSID\\") + clsid).c_str());
 
-    return S_OK;
+    // Equalizer APO's DllUnregisterServer removes the AudioProcessingObjects
+    // key through UnregisterAPO rather than by hand.
+    return UnregisterAPO(CLSID_InlineEqNeutralApo);
 }
 
 } // namespace InlineEqApo
