@@ -407,3 +407,65 @@ the owner's live listening session.**
 - Formal gate still pending: an A/B listening test (attached versus the
   restored driver-original state), the browser/hardware-offload observation,
   and the proven `-Restore` (POSTROLLBACK_STATE_MATCH).
+
+---
+
+# Owner Q&A - install-time semantics and research vs product deployment
+# (2026-12-15, before the owner's work day)
+
+## Q1: does an endpoint report ACTIVE only while audio plays / audiodg runs?
+
+**No.** `IMMDevice::GetState` reports the endpoint's activation state
+(connected + enabled), owned by the device stack and AudioEndpointBuilder.
+It is independent of playback and of audiodg's lifecycle. Record evidence
+from this machine: state=1 was read for the JBL while audiodg was not
+running (the `-Verify` runs printed `<audiodg not running>` next to
+successful state reads; the diag4 sequence printed "audiodg NOT running
+after tone" and the immediately following COM probes succeeded on every
+endpoint). audiodg is on-demand: it starts with the first session and exits
+when idle, and it loads APOs when the effect graph is built - AUDIODG_LOAD=
+PASS was observed with freshly started audiodg instances (the pid changed
+across restarts and the load was seen inside the new instance).
+
+**Install-time consequence for a new user (everything closed at install):**
+registration, endpoint attachment and the audio-service restart are the
+durable preconditions; the APO takes effect when the first session is built
+on that endpoint - i.e. at the first playback. No playback is required at
+install time, and an idle machine does not make the APO "silently fail".
+Silent failure occurs only on the defects proven here (registration
+metadata, path ACL). If the target device is absent or powered off at
+install time, the settle-wait reports a WARNING by design (non-fatal) and
+the attachment still takes effect when the device returns and a session is
+built.
+
+## Q2: does the self-deploying registration mirror the final product?
+
+**The mechanism is identical; only the directory differs.**
+
+- Research: `C:\ProgramData\InlineEQ\` stands in for the install directory
+  because the build tree lives under `C:\dev\inlineeq-asio`, whose ACLs
+  (SYSTEM/Administrators/SoR only) block audiodg's LOCAL SERVICE. `C:\dev`
+  is this research checkout and does not exist in the product.
+- Product: `%ProgramFiles%\InlineEQ ASIO\`
+  (`docs/installer-lifecycle-v1.md`). Program Files inherits `Users:(RX)`,
+  so audiodg can read the registered DLL there without any special handling.
+
+What the shipping installer (Step D/H) must do - every piece already proven
+here:
+
+1. place the APO DLL in the product install directory (LOCAL SERVICE
+   readable);
+2. author `InprocServer32`/`ThreadingModel` and the canonical 12-value
+   `AudioProcessingObjects` set via `RegisterAPO`, transactionally and in
+   the reviewed direct-registry style (not via a runtime regsvr32);
+3. attach the endpoint `FxProperties` slot with the Equalizer APO mechanism
+   (saved originals, mode-list merge, offload-slot rules);
+4. restart the audio service and wait for the endpoint to report ACTIVE
+   (the settle-wait);
+5. re-assert and verify `DisableProtectedAudioDG` on every install, repair
+   and upgrade (roadmap section 4.1).
+
+The research tool's ProgramData path is a stand-in for the installer's own
+directory variable. A deterministic Step H gate should assert that the
+registered `InprocServer32` path is readable by LOCAL SERVICE, so the ACL
+defect proven here can never regress silently.
