@@ -501,3 +501,33 @@ Full record: `docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wa
   answers AUDIODG_LOAD; then owner NEUTRAL_AUDIO listening, the browser
   offload observation, `-Restore` with POSTROLLBACK_STATE_MATCH, and only
   then Step C.
+
+## 11. Appended progress - 2026-12-15: STEP B CLOSED
+
+Full record: the "Step B CLOSED" section of
+`docs/evidence/2026-12-14-stepb-attach-mechanism-and-shared-mode-wall.md`.
+
+- **NEUTRAL_AUDIO=PASS** - owner A/B on YouTube through Chrome to the JBL
+  Charge 3: State A (attached) and State B (driver-original baseline) sound
+  identical. State A was additionally observed with the APO live in the
+  audiodg effect graph during playback.
+- **POSTROLLBACK_STATE_MATCH=PASS** - first formal rollback proof: all 7
+  FxProperties values byte-exact + owner SID + DACL verified against the
+  snapshot. A restore tool defect (SD write denied under the untouched
+  original DACL) was found and fixed: skip-if-already-matching, with the
+  EQAPO takeOwnership/makeWritable mechanism only when the SD genuinely
+  differs. The Step D/H installer inherits this semantic.
+- **AUDIODG_LOAD=PASS re-verified after re-attach** - the engine loaded the
+  APO into the fresh audiodg for the owner's still-playing browser session
+  before the tone probe ran, and the fixed tone probe (mix format ->
+  PCM16-44100 fallback, negotiating like a real app) rendered a full 3 s
+  tone with the module observed at frame 1024/132300.
+- **Browser media is not hardware-offloaded on this endpoint** - the APO was
+  live in the effect graph during browser playback; offloaded streams do not
+  traverse SFX/MFX/EFX. Per-stream `APOProcess` invocation remains subject
+  to mode gating (JBL slot 5 declares DEFAULT only) - a Step C input.
+- All Step B acceptance signals are closed; the machine is left attached
+  (slot 5 = InlineEQ CLSID, canonical registration, ProgramData deployment).
+- **Next: Step C** - placement and mode gating per device family, preserving
+  Equalizer APO's mode-selection ability; the "APO upstream of Voicemeeter"
+  semantic stays a stated owner goal for the placement decision.
