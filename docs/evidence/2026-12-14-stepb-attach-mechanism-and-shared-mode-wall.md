@@ -328,3 +328,82 @@ JBL shared-format list     = PCM16-44100 only (unchanged by the attach)
 repo working tree          = phase 6 CMakeLists.txt + InlineEqNeutralApo.cpp
                              modified, uncommitted pending this record
 ~~~
+
+---
+
+# Owner clarifications and live verification (2026-12-15, early morning)
+
+## Owner-provided evidence (highest in the source-of-truth hierarchy)
+
+1. **"Potato" in the historical notes is the Voicemeeter app itself** -
+   "Voicemeeter Potato x64". It is not a separate application. Older
+   records such as "stop Potato" mean restarting Voicemeeter.
+2. **The owner's working audio chain after the reboot:**
+   `browser -> Voicemeeter Input -> InlineEQ ASIO -> Yamaha Steinberg ASIO
+   -> UR22mkII output`. Voicemeeter operates in Swift engine mode with
+   exclusive WASAPI, but audio still passes through ASIO. The JBL and the
+   UR22mkII are two separate hardware devices; the music was audible
+   through the UR22mkII path, not the JBL.
+3. **The probe tone was heard:** the owner heard an audio/video cut that
+   changed to the JBL and a test tone afterwards, during the tone/A-B test
+   window. The JBL output path therefore works end to end.
+4. **A local .mp3 played correctly through the actual JBL Charge 3.**
+5. **The browser needed its own restart:** after closing and reopening the
+   browser, its audio also played correctly through "Speakers (JBL Charge
+   3)". Owner reasoning: the browser had held the old Voicemeeter Input
+   path and needed a restart to rebind.
+6. Current state per the owner: listening through the JBL Charge 3; Chrome
+   appears not to reflect endpoint/APO state without a browser restart.
+
+## Confirmed by live verification (same session)
+
+While the owner was listening through the JBL:
+
+~~~text
+audiodg pid=12168 (started 01:11:40, cpu 294 s) modules include:
+  InlineEqApoV040.dll  C:\ProgramData\InlineEQ\InlineEqApoV040.dll
+  WMALFXGFXDSP.dll     (the slot-6 WM effect)
+default render roles: Console / Multimedia / Communications
+  = {a241e400-aaa6-4120-8bb8-d67542198560} (JBL), state=1 all three
+slot 5 = {9F2C5D73-8E4B-4F69-AD32-7B501E8C4FA1}, DeviceState=1
+~~~
+
+**The engine instantiates the InlineEQ APO in the JBL effect graph during
+the owner's live listening session.**
+
+## Cause of the browser sticking - established from the Equalizer APO source
+
+- EQAPO's apply/verify model is: write the registry, then
+  `ServiceHelper::restartService("AudioSrv")`, then a per-device test with
+  install-mode fallback (`DeviceTestThread::run` restarts the service at the
+  start and again after every install-mode retry). A source-wide grep found
+  **no** WM_SETTINGCHANGE, broadcast, or IAudioPolicyConfig notification
+  mechanism anywhere in EQAPO. EQAPO does nothing beyond the service restart
+  to make running apps notice a change.
+- The service restart invalidates existing sessions - that is the "cut" the
+  owner heard. Apps then rebind on their own schedule. Chrome's audio
+  service caches its output device; when it rebinds while the Bluetooth
+  endpoint is still reconnecting after the restart, it fails over to another
+  device (Voicemeeter Input) and keeps it until Chrome itself restarts. That
+  is the sticking. Equalizer APO's model has the same property; the browser
+  restart is Chrome's own re-enumeration, not a defect of the attach.
+- **Mitigation now built into the attach tooling** (the EQAPO device-test
+  model applied to the settle window): after the service restart, the tool
+  polls until the target endpoint reports ACTIVE (up to 30 s) before the
+  change is considered settled, so apps rebindng during the window see a
+  healthy default device instead of failing over.
+- **Mode-gating caveat for Chrome specifically:** whether a given stream
+  calls our APO's `APOProcess` depends on the stream's processing mode
+  versus the slot's declared mode list; the JBL slot-5 list declares
+  DEFAULT only. LFX/GFX are not mode-gated (Equalizer APO prior art). Per
+  stream applicability is Step C placement work; the neutral APO is
+  audibly identical either way in the meantime.
+
+## NEUTRAL_AUDIO status
+
+- Preliminary positive: the probe tone was audible from the JBL (owner), and
+  the owner's .mp3/music playback through the JBL with the APO loaded is
+  reported clean.
+- Formal gate still pending: an A/B listening test (attached versus the
+  restored driver-original state), the browser/hardware-offload observation,
+  and the proven `-Restore` (POSTROLLBACK_STATE_MATCH).
