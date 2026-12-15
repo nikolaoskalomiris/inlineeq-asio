@@ -469,3 +469,108 @@ The research tool's ProgramData path is a stand-in for the installer's own
 directory variable. A deterministic Step H gate should assert that the
 registered `InprocServer32` path is readable by LOCAL SERVICE, so the ACL
 defect proven here can never regress silently.
+
+---
+
+# Step B CLOSED - 2026-12-15 evening (owner present)
+
+## NEUTRAL_AUDIO=PASS (owner's ears)
+
+Protocol: State A = attached (InlineEQ neutral APO in slot 5). The owner
+played YouTube through Chrome to the JBL Charge 3 and noted the audio.
+State A observability captured during playback: audiodg pid 12168 actively
+processing (CPU 382 s -> 807 s) with `InlineEqApoV040.dll` and the slot-6
+`WMALFXGFXDSP.dll` loaded in the live effect graph; all three default render
+roles = the JBL, ACTIVE.
+
+State B = `-Restore` (driver-original `{C9453E73}` back in slot 5, endpoint
+security verified at snapshot state). The owner played the same video and
+reported: **"It sounds identical. No difference. Audio and video still
+playing on YouTube after rollback through JBL Charge 3."**
+
+The neutral pass-through APO is transparent in its position relative to the
+pre-InlineEQ baseline. Chrome rebound to the JBL after the restore's service
+restart without sticking (the settle-wait saw the endpoint ACTIVE in ~1 s).
+
+## POSTROLLBACK_STATE_MATCH=PASS (first formal rollback proof)
+
+The `-Restore` run restored all 7 FxProperties values byte-exact and verified
+owner SID + DACL against the snapshot: `POSTROLLBACK_STATE_MATCH=PASS`.
+
+Tool defect found and fixed during this run: the first `-Restore` attempt
+died at `SetSddl` with ACCESS_DENIED (0x5) opening FxProperties for
+WRITE_OWNER|WRITE_DAC - the original narrow DACL permits KEY_SET_VALUE (so
+the attach's raw write succeeded and never modified the SD) but not the SD
+write. The restore now **skips a key whose current SDDL already equals the
+snapshot** and applies the Equalizer APO `takeOwnership`+`makeWritable`
+mechanism only when the SD genuinely differs. The Step D/H installer must
+inherit this semantic: saving the original SD is only writable back through
+the ownership/DACL mechanism when the attach actually changed it.
+
+## Re-attach and AUDIODG_LOAD re-verification
+
+`-Apply` re-attached (slot 5 = `{9F2C5D73}`, fail-closed snapshot check
+passed, registration current, deployed copy hash-identical to the build
+tree). The re-attach's service restart invalidated the owner's still-playing
+session; Chrome rebound and the fresh audiodg (pid 7904) loaded
+`InlineEqApoV040.dll` + the slot-6 WM effect into the live graph **before
+the tone probe ran** - the engine instantiates the APO for real playback,
+not only for synthetic probes.
+
+The attach tool's tone probe initially reported a false negative because it
+negotiated the endpoint's EXTENSIBLE float mix format, which this JBL
+rejects in shared mode (0x88890008). Fixed: the probe now negotiates like a
+real app - mix format first, then hand-built PCM16-44100/48000. The fixed
+probe rendered a full 3 s tone (132300 frames) and reported
+**AUDIODG_LOAD=PASS** (module observed at frame 1024/132300 and resident
+after). Known artifact: `Test-EndpointStart`'s mix-format Initialize still
+reports ENDPOINT_START=FAIL on this endpoint; the authoritative load
+verification is the tone probe. Give Test-EndpointStart the same fallback in
+the Step C tooling pass.
+
+## Browser media / hardware offload (Step B question 3) - answered
+
+The APO was loaded in the live effect graph during the owner's YouTube
+(browser media) playback on this Bluetooth endpoint. An offloaded stream
+does not traverse SFX/MFX/EFX (Equalizer APO prior art), so the observed
+instantiation means browser media on the JBL Charge 3 is **not**
+hardware-offloaded on this machine and passes through the endpoint effect
+path where the InlineEQ APO sits. Caveat carried to Step C: per-stream
+`APOProcess` invocation remains subject to mode gating (the JBL slot-5 list
+declares DEFAULT only); LFX/GFX are not mode-gated.
+
+## Step B acceptance signals - all closed
+
+~~~text
+APO_REGISTER=PASS              canonical 12-value registration via RegisterAPO
+ENDPOINT_ASSOCIATION=PASS      slot 5 write + read-back + re-attach cycle
+AUDIODG_LOAD=PASS              engine loads the unsigned APO; live playback +
+                               fixed tone probe after re-attach
+NEUTRAL_AUDIO=PASS             owner: State A and State B identical
+GETLATENCY_ZERO=PASS           offline contract probe 14/14
+NO_INLINEEQ_AUDIO_FIFO=PASS    identity frame accounting, no FIFO by design
+ROLLBACK=PASS                  -Restore executed
+POSTROLLBACK_STATE_MATCH=PASS  values byte-exact + owner SID + DACL verified
+BROWSER_MEDIA=NOT_OFFLOADED    APO live in the graph during browser playback
+~~~
+
+## Current machine state (Step B closed)
+
+~~~text
+slot 5 {d04e05a6},5        = {9F2C5D73-8E4B-4F69-AD32-7B501E8C4FA1}  (attached)
+InprocServer32             = C:\ProgramData\InlineEQ\InlineEqApoV040.dll
+AudioProcessingObjects     = canonical 12-value set
+DisableProtectedAudioDG    = 1
+audiodg                    = pid 7904, APO + WM effect loaded (owner listening)
+snapshot                   = C:\dev\jbl-apo-stepb-snapshot.json (pre-attach)
+~~~
+
+## Next: Step C - placement and mode gating
+
+Determine which of LFX/GFX, SFX/MFX and SFX/EFX works per device family and
+which modes must be declared for MEDIA-mode browser audio, preserving
+Equalizer APO's mode-selection ability (user chooses, or the tool picks what
+the device supports and reports it). The JBL evidence above (DEFAULT-only
+mode list, not mode-gated LFX/GFX, offload behaviour) is the first input;
+the "APO upstream of Voicemeeter" placement semantic stays a stated owner
+goal for a later placement decision.

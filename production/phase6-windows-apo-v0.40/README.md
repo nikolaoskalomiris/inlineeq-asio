@@ -1,9 +1,11 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
-Status: **Step B: registered, attached to the JBL Charge 3 SFX slot, and
-CONFIRMED loaded by `audiodg` during a live shared session (AUDIODG_LOAD=PASS,
-2026-12-14). Still open: owner NEUTRAL_AUDIO listening test, the browser /
-hardware-offload observation, and the proven `-Restore` (POSTROLLBACK_STATE_MATCH).**
+Status: **Step B CLOSED (2026-12-15). Registered, attached to the JBL Charge 3
+SFX slot, loaded by `audiodg` in live sessions (AUDIODG_LOAD=PASS),
+NEUTRAL_AUDIO confirmed by the owner (attached and driver-original baselines
+sound identical), and the first formal POSTROLLBACK_STATE_MATCH=PASS restore
+proof completed. The machine is left attached. Next: Step C (placement and
+mode gating).**
 
 Canonical plan: `../../docs/windows-apo-roadmap-v1.md`
 Governing issue: GitHub Issue #17.
@@ -173,10 +175,16 @@ once Step B has proven the engine loads it.
 - ~~association with an endpoint's `FxProperties`~~ - done on the JBL Charge 3
   SFX slot (`{d04e05a6},5`) with the Equalizer APO mechanism;
 - ~~verification that `audiodg` loads it~~ - done: AUDIODG_LOAD=PASS during a
-  live shared PCM16-44100 session, 2026-12-14;
-- the bit-transparency (NEUTRAL_AUDIO) owner listening test;
-- the browser / hardware-offload question;
-- the proven restore (POSTROLLBACK_STATE_MATCH);
+  live shared PCM16-44100 session and again after the A/B re-attach;
+- ~~the bit-transparency (NEUTRAL_AUDIO) owner listening test~~ - done:
+  attached and driver-original baselines sound identical (owner A/B on
+  YouTube, 2026-12-15);
+- ~~the browser / hardware-offload question~~ - answered: browser media on
+  this Bluetooth endpoint is not hardware-offloaded; the APO was live in the
+  effect graph during browser playback. Per-stream `APOProcess` invocation
+  remains mode-gated (Step C);
+- ~~the proven restore~~ - done: POSTROLLBACK_STATE_MATCH=PASS (values
+  byte-exact, owner SID, DACL);
 - the real EQ (Step E).
 
-Those are the remainder of Step B and Step C in the roadmap.
+Step C (placement and mode gating) is the next roadmap step.

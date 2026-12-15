@@ -184,17 +184,34 @@ broadcast mechanism exists anywhere in its source). The attach tool now waits
 for the target endpoint to report ACTIVE after the restart before declaring
 the change settled.
 
-Next bounded gate for Step B closure:
+**Step B CLOSED (2026-12-15 evening, owner present).** The NEUTRAL_AUDIO
+A/B ran on YouTube through Chrome to the JBL: State A (attached) and State B
+(driver-original baseline after `-Restore`) sound **identical** to the owner.
+The restore produced the first formal **POSTROLLBACK_STATE_MATCH=PASS** (all 7
+values byte-exact + owner SID + DACL). The re-attach (`-Apply`) was verified:
+the fresh audiodg loaded the APO for the owner's still-playing browser session
+before the tone probe ran, and the fixed tone probe (mix format -> PCM16-44100
+fallback, negotiating like a real app) reported **AUDIODG_LOAD=PASS** with a
+full 3 s tone rendered. Browser media on this Bluetooth endpoint is **not**
+hardware-offloaded (the APO was live in the effect graph during browser
+playback). All Step B acceptance signals are closed; see the "Step B CLOSED"
+section of the evidence document.
 
-1. Formal NEUTRAL_AUDIO A/B listening test on the JBL (attached versus the
-   restored driver-original state) - the owner's ears. Preliminary positive
-   evidence already exists: the probe tone was audible and .mp3 playback
-   through the JBL with the APO loaded is reported clean.
-2. Browser media observation - the hardware-offload question; note the narrow
-   shared-format list and the mode-gating caveat (JBL slot 5 declares DEFAULT
-   only; LFX/GFX are not mode-gated) - per-stream applicability is Step C.
-3. `-Restore` - **POSTROLLBACK_STATE_MATCH** (values byte-exact, owner SID,
-   DACL).
+Two tool lessons recorded for the product steps: the restore must skip an
+SD write when the current SDDL already equals the snapshot (the untouched
+original DACL permits SET_VALUE but not WRITE_OWNER/WRITE_DAC), and the
+tone probe must negotiate formats like a real app instead of assuming the
+endpoint's mix format. The Step D/H installer inherits the SD-restore
+semantic.
+
+**Active frontier: Step C - placement and mode gating.** Determine which of
+LFX/GFX, SFX/MFX and SFX/EFX works per device family and which modes must be
+declared for MEDIA-mode browser audio, preserving Equalizer APO's mode
+selection (user chooses, or the tool picks what the device supports and
+reports it). Inputs: the JBL evidence (DEFAULT-only mode list; LFX/GFX not
+mode-gated; offload behaviour) and the owner's stated "APO upstream of
+Voicemeeter" placement goal. The machine is left attached: slot 5 =
+InlineEQ CLSID, canonical registration, DLL at C:\ProgramData\InlineEQ.
 
 The accepted v1.0.3 ASIO path stays untouched, and the UR22mkII is **not** the
 first mutation target.
