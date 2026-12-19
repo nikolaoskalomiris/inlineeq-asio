@@ -1,6 +1,6 @@
 // InlineEQ neutral pass-through APO implementation and COM registration.
 //
-// Step B research artefact. See InlineEqNeutralApo.h for the contract and for
+// Step C0 research. See InlineEqNeutralApo.h for the contract and for
 // why the APO interfaces are implemented directly instead of deriving from the
 // SDK's CBaseAudioProcessingObject.
 //
@@ -9,10 +9,12 @@
 // implementation plus RegisterAPO/UnregisterAPO - no separate WDK installation
 // is required. This phase links that library and uses RegisterAPO for the
 // registration metadata, exactly as Equalizer APO's DllRegisterServer does.
-// Deriving from CBaseAudioProcessingObject remains a Step E option.
+// The direct implementation negotiates matching PCM and float containers.
 
 #include "InlineEqNeutralApo.h"
 #include "InlineEqApoIdentifiers.h"
+#include "LinearAudioFormat.h"
+#include <cstring>
 
 #include <objbase.h>
 #include <strsafe.h>
@@ -118,69 +120,74 @@ namespace
 #pragma warning(pop)
 }
 
-NeutralPassThroughApo::NeutralPassThroughApo()
-    : initialized_(false)
+NeutralPassThroughApo::NeutralPassThroughApo(IUnknown* outer)
+    : inner_(*this), controller_(outer ? outer : static_cast<IUnknown*>(&inner_))
 {
     g_objectCount.fetch_add(1, std::memory_order_relaxed);
 }
 
-NeutralPassThroughApo::~NeutralPassThroughApo()
+NeutralPassThroughApo::~NeutralPassThroughApo() = default;
+
+HRESULT NeutralPassThroughApo::Create(IUnknown* outer, REFIID iid, void** result)
 {
-    g_objectCount.fetch_sub(1, std::memory_order_relaxed);
+    if (!result) return E_POINTER;
+    *result = nullptr;
+    if (outer && iid != __uuidof(IUnknown)) return E_NOINTERFACE;
+    auto* apo = new (std::nothrow) NeutralPassThroughApo(outer);
+    if (!apo) return E_OUTOFMEMORY;
+    const HRESULT hr = apo->inner_.QueryInterface(iid, result);
+    apo->inner_.Release(); // balance construction, not a reference on the outer
+    return hr;
 }
 
-HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::QueryInterface(
-    REFIID riid,
-    void** ppvObject)
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::QueryInterface(REFIID iid, void** result)
 {
-    if (!ppvObject)
-        return E_POINTER;
+    return controller_->QueryInterface(iid, result);
+}
 
-    *ppvObject = nullptr;
+ULONG STDMETHODCALLTYPE NeutralPassThroughApo::AddRef() { return controller_->AddRef(); }
+ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Release() { return controller_->Release(); }
 
-    // This class multiply-inherits two MIDL interfaces, each with its own
-    // IUnknown subobject and its own vtable. Casting to void* is NOT sufficient:
-    // static_cast<void*>(this) yields the address of the FIRST base subobject,
-    // so a caller asking for IAudioProcessingObjectRT would receive a pointer
-    // whose vtable is IAudioProcessingObject's, and every subsequent call would
-    // read the wrong slot.
-    //
-    // Each interface must therefore be cast to its own type.
-    if (riid == __uuidof(IUnknown))
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Inner::QueryInterface(REFIID iid, void** result)
+{
+    if (!result) return E_POINTER;
+    *result = nullptr;
+    if (iid == __uuidof(IUnknown))
     {
-        // Both bases derive from IUnknown, so a bare IUnknown* cast is
-        // ambiguous. Take it through the first declared interface.
-        *ppvObject = static_cast<IAudioProcessingObject*>(this);
+        *result = static_cast<IUnknown*>(this);
+        AddRef();
+        return S_OK;
     }
-    else if (riid == __uuidof(IAudioProcessingObject))
-    {
-        *ppvObject = static_cast<IAudioProcessingObject*>(this);
-    }
-    else if (riid == __uuidof(IAudioProcessingObjectRT))
-    {
-        *ppvObject = static_cast<IAudioProcessingObjectRT*>(this);
-    }
-    else
-    {
-        return E_NOINTERFACE;
-    }
+    if (iid == __uuidof(IAudioProcessingObject))
+        *result = static_cast<IAudioProcessingObject*>(&owner_);
+    else if (iid == __uuidof(IAudioProcessingObjectRT))
+        *result = static_cast<IAudioProcessingObjectRT*>(&owner_);
+    else if (iid == __uuidof(IAudioProcessingObjectConfiguration))
+        *result = static_cast<IAudioProcessingObjectConfiguration*>(&owner_);
+    else if (iid == __uuidof(IAudioSystemEffects))
+        *result = static_cast<IAudioSystemEffects*>(&owner_);
+    else if (iid == __uuidof(IAudioSystemEffects2))
+        *result = static_cast<IAudioSystemEffects2*>(&owner_);
+    else return E_NOINTERFACE;
 
-    AddRef();
+    owner_.AddRef(); // public interface references belong to the controller
     return S_OK;
 }
 
-ULONG STDMETHODCALLTYPE NeutralPassThroughApo::AddRef()
+ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Inner::AddRef()
 {
-    return static_cast<ULONG>(refCount_.fetch_add(1, std::memory_order_relaxed) + 1);
+    return refs_.fetch_add(1, std::memory_order_relaxed) + 1;
 }
 
-ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Release()
+ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Inner::Release()
 {
-    const ULONG remaining =
-        static_cast<ULONG>(refCount_.fetch_sub(1, std::memory_order_acq_rel) - 1);
-
-    if (remaining == 0)
-        delete this;
+    const ULONG remaining = refs_.fetch_sub(1, std::memory_order_acq_rel) - 1;
+    if (!remaining)
+    {
+        delete &owner_;
+        // Keep the module pinned through member destruction (including ETW teardown).
+        g_objectCount.fetch_sub(1, std::memory_order_relaxed);
+    }
 
     return remaining;
 }
@@ -191,9 +198,7 @@ ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Release()
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Reset()
 {
-    // The neutral APO holds no IIR history and no cached connection state, so
-    // there is nothing to reset. Reporting success is the honest result.
-    initialized_ = false;
+    // No sample history to clear. Reset does not tear down the configuration.
     return S_OK;
 }
 
@@ -213,9 +218,11 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetRegistrationProperties(
     if (!ppRegProps)
         return E_POINTER;
 
-    // A plain struct, not an interface. The engine reads it and does not
-    // release it, so a stable static instance is correct.
-    *ppRegProps = &g_neutralApoRegProperties.m_Properties;
+    // CRegAPOProperties<1>: the sole IID fits in the fixed-size structure.
+    // Each caller owns an independent copy, never the registration singleton.
+    *ppRegProps = static_cast<APO_REG_PROPERTIES*>(CoTaskMemAlloc(sizeof(APO_REG_PROPERTIES)));
+    if (!*ppRegProps) return E_OUTOFMEMORY;
+    std::memcpy(*ppRegProps, &g_neutralApoRegProperties.m_Properties, sizeof(APO_REG_PROPERTIES));
     return S_OK;
 }
 
@@ -223,12 +230,64 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Initialize(
     UINT32 cbDataSize,
     BYTE* pbyData)
 {
-    UNREFERENCED_PARAMETER(cbDataSize);
-    UNREFERENCED_PARAMETER(pbyData);
-
-    // The neutral APO carries no configuration.
+    if (initialized_) return APOERR_ALREADY_INITIALIZED;
+    if (!pbyData) return E_POINTER;
+    if (cbDataSize != sizeof(APOInitSystemEffects) && cbDataSize != sizeof(APOInitSystemEffects2))
+        return E_INVALIDARG;
+    APOInitBaseStruct header{};
+    std::memcpy(&header, pbyData, sizeof(header));
+    if (header.cbSize != cbDataSize) return E_INVALIDARG;
+    if (header.clsid != CLSID_InlineEqNeutralApo) return APOERR_INVALID_APO_CLSID;
+    if (cbDataSize == sizeof(APOInitSystemEffects2))
+    {
+        APOInitSystemEffects2 init{};
+        std::memcpy(&init, pbyData, sizeof(init));
+        discoveryOnly_ = init.InitializeForDiscoveryOnly != FALSE;
+        processingMode_ = init.AudioProcessingMode;
+    }
+#ifdef INLINEEQ_APO_C1
+    // Both initialization versions begin with the same base and property stores.
+    APOInitSystemEffects base{};
+    std::memcpy(&base, pbyData, sizeof(base));
+    observation_.Initialize(base.pAPOEndpointProperties,
+        cbDataSize == sizeof(APOInitSystemEffects2) ? 2u : 1u, processingMode_, discoveryOnly_);
+#endif
     initialized_ = true;
     return S_OK;
+}
+
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetEffectsList(GUID** effects, UINT* count, HANDLE)
+{
+    if (!effects || !count) return E_POINTER;
+    *effects = nullptr;
+    *count = 0; // No active EQ and no dynamic effect-list changes in this neutral build.
+    return S_OK;
+}
+
+namespace
+{
+    bool describe(IAudioMediaType* type, LinearAudioFormat& format)
+    {
+        BOOL compressed = TRUE;
+        return type && type->IsCompressedFormat(&compressed) == S_OK && !compressed &&
+               ParseLinearFormat(type->GetAudioFormat(), format);
+    }
+
+    HRESULT negotiate(IAudioMediaType* opposite, IAudioMediaType* requested,
+                      IAudioMediaType** supported)
+    {
+        if (!requested) return E_POINTER;
+        LinearAudioFormat a{}, b{};
+        if (!describe(requested, a) || (opposite && !describe(opposite, b)))
+            return APOERR_FORMAT_NOT_SUPPORTED;
+        const bool match = !opposite || a == b;
+        if (supported)
+        {
+            *supported = match ? requested : opposite;
+            (*supported)->AddRef();
+        }
+        return match ? S_OK : S_FALSE; // Suggest identity; never silently convert.
+    }
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsInputFormatSupported(
@@ -236,18 +295,7 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsInputFormatSupported(
     IAudioMediaType* pRequestedInputFormat,
     IAudioMediaType** ppSupportedInputFormat)
 {
-    UNREFERENCED_PARAMETER(pOppositeFormat);
-
-    if (!ppSupportedInputFormat)
-        return E_POINTER;
-
-    // Accept the requested format unchanged. A neutral APO must not narrow the
-    // negotiated format; the real EQ will validate it in Step E.
-    *ppSupportedInputFormat = pRequestedInputFormat;
-    if (*ppSupportedInputFormat)
-        (*ppSupportedInputFormat)->AddRef();
-
-    return S_OK;
+    return negotiate(pOppositeFormat, pRequestedInputFormat, ppSupportedInputFormat);
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsOutputFormatSupported(
@@ -255,16 +303,7 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsOutputFormatSupported(
     IAudioMediaType* pRequestedOutputFormat,
     IAudioMediaType** ppSupportedOutputFormat)
 {
-    UNREFERENCED_PARAMETER(pOppositeFormat);
-
-    if (!ppSupportedOutputFormat)
-        return E_POINTER;
-
-    *ppSupportedOutputFormat = pRequestedOutputFormat;
-    if (*ppSupportedOutputFormat)
-        (*ppSupportedOutputFormat)->AddRef();
-
-    return S_OK;
+    return negotiate(pOppositeFormat, pRequestedOutputFormat, ppSupportedOutputFormat);
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetInputChannelCount(
@@ -273,15 +312,53 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetInputChannelCount(
     if (!pu32ChannelCount)
         return E_POINTER;
 
-    // The APO is channel-agnostic: it reports no channel restriction and lets
-    // the engine's own negotiation decide.
-    *pu32ChannelCount = 0;
+    if (!maxFrames_) return APOERR_NOT_INITIALIZED;
+    *pu32ChannelCount = channels_;
     return S_OK;
 }
 
-// ---------------------------------------------------------------------------
-// IAudioProcessingObjectRT
-// ---------------------------------------------------------------------------
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::LockForProcess(
+    UINT32 inputCount, APO_CONNECTION_DESCRIPTOR** inputs,
+    UINT32 outputCount, APO_CONNECTION_DESCRIPTOR** outputs)
+{
+    if (!initialized_ || discoveryOnly_) return APOERR_NOT_INITIALIZED;
+    if (maxFrames_) return APOERR_APO_LOCKED;
+    if (inputCount != 1 || outputCount != 1) return APOERR_NUM_CONNECTIONS_INVALID;
+    if (!inputs || !outputs || !*inputs || !*outputs) return E_POINTER;
+    const auto& in = **inputs;
+    const auto& out = **outputs;
+    if (in.u32Signature != APO_CONNECTION_DESCRIPTOR_SIGNATURE ||
+        out.u32Signature != APO_CONNECTION_DESCRIPTOR_SIGNATURE) return E_INVALIDARG;
+    if (!in.u32MaxFrameCount || out.u32MaxFrameCount < in.u32MaxFrameCount)
+        return APOERR_INVALID_OUTPUT_MAXFRAMECOUNT;
+    LinearAudioFormat a{}, b{};
+    if (!describe(in.pFormat, a) || !describe(out.pFormat, b) || !(a == b))
+        return APOERR_INVALID_CONNECTION_FORMAT;
+    if (in.pBuffer && out.pBuffer && in.pBuffer != out.pBuffer)
+    {
+        const auto distance = in.pBuffer < out.pBuffer ? out.pBuffer - in.pBuffer : in.pBuffer - out.pBuffer;
+        if (distance < size_t(in.u32MaxFrameCount) * a.stride) return APOERR_BUFFERS_OVERLAP;
+    }
+    channels_ = a.channels;
+    bytesPerFrame_ = a.stride;
+    maxFrames_ = in.u32MaxFrameCount;
+#ifdef INLINEEQ_APO_C1
+    observation_.Lock(a);
+#endif
+    return S_OK;
+}
+
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::UnlockForProcess()
+{
+    if (!maxFrames_) return APOERR_ALREADY_UNLOCKED;
+#ifdef INLINEEQ_APO_C1
+    observation_.Unlock();
+#endif
+    maxFrames_ = bytesPerFrame_ = channels_ = 0;
+    return S_OK;
+}
+
+// IAudioProcessingObjectRT: no allocation, locks, logging or format queries.
 
 void STDMETHODCALLTYPE NeutralPassThroughApo::APOProcess(
     UINT32 u32NumInputConnections,
@@ -289,19 +366,33 @@ void STDMETHODCALLTYPE NeutralPassThroughApo::APOProcess(
     UINT32 u32NumOutputConnections,
     APO_CONNECTION_PROPERTY** ppOutputConnections)
 {
-    // Neutral pass-through.
-    //
-    // Step E will replace this body with prepared-coefficient processing over
-    // the same connection properties. The frame accounting, the absence of
-    // allocation and the absence of locks must survive that change.
-    //
-    // For the neutral case there is nothing to compute: when the graph supports
-    // in-place processing the engine hands the same buffers to both sides, and
-    // the frame counts below are the identity function.
-    UNREFERENCED_PARAMETER(u32NumInputConnections);
-    UNREFERENCED_PARAMETER(ppInputConnections);
-    UNREFERENCED_PARAMETER(u32NumOutputConnections);
-    UNREFERENCED_PARAMETER(ppOutputConnections);
+#ifdef INLINEEQ_APO_C1
+    if (maxFrames_) observation_.Called();
+#endif
+    if (u32NumOutputConnections != 1 || !ppOutputConnections || !*ppOutputConnections) return;
+    auto& out = **ppOutputConnections;
+    const auto* in = u32NumInputConnections == 1 && ppInputConnections ? *ppInputConnections : nullptr;
+    // Cache these first: the two connection properties may themselves alias.
+    const auto flags = in ? in->u32BufferFlags : BUFFER_INVALID;
+    const UINT32 frames = in ? in->u32ValidFrameCount : 0;
+    out.u32BufferFlags = BUFFER_INVALID;
+    out.u32ValidFrameCount = 0;
+    if (!maxFrames_ || frames > maxFrames_ ||
+        (flags != BUFFER_VALID && flags != BUFFER_SILENT)) return;
+
+    // BUFFER_SILENT denotes logical silence; its samples need not be initialized.
+    if (flags == BUFFER_VALID && frames)
+    {
+        if (!in->pBuffer || !out.pBuffer) return;
+        if (in->pBuffer != out.pBuffer)
+            std::memmove(reinterpret_cast<void*>(out.pBuffer), reinterpret_cast<const void*>(in->pBuffer),
+                         size_t(frames) * bytesPerFrame_);
+    }
+    out.u32ValidFrameCount = frames;
+    out.u32BufferFlags = flags;
+#ifdef INLINEEQ_APO_C1
+    observation_.Completed(out);
+#endif
 }
 
 UINT32 STDMETHODCALLTYPE NeutralPassThroughApo::CalcInputFrames(
@@ -326,7 +417,7 @@ namespace
     public:
         NeutralApoClassFactory()
         {
-            g_serverLocks.fetch_add(1, std::memory_order_relaxed);
+            g_objectCount.fetch_add(1, std::memory_order_relaxed);
         }
 
         HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject)
@@ -339,7 +430,7 @@ namespace
             if (riid == __uuidof(IUnknown) || riid == __uuidof(IClassFactory))
             {
                 *ppvObject = static_cast<IClassFactory*>(this);
-                g_serverLocks.fetch_add(1, std::memory_order_relaxed);
+                AddRef();
                 return S_OK;
             }
 
@@ -349,13 +440,13 @@ namespace
         ULONG STDMETHODCALLTYPE AddRef()
         {
             return static_cast<ULONG>(
-                g_serverLocks.fetch_add(1, std::memory_order_relaxed) + 1);
+                refs_.fetch_add(1, std::memory_order_relaxed) + 1);
         }
 
         ULONG STDMETHODCALLTYPE Release()
         {
             const ULONG remaining = static_cast<ULONG>(
-                g_serverLocks.fetch_sub(1, std::memory_order_acq_rel) - 1);
+                refs_.fetch_sub(1, std::memory_order_acq_rel) - 1);
 
             if (remaining == 0)
                 delete this;
@@ -365,32 +456,7 @@ namespace
 
         HRESULT STDMETHODCALLTYPE CreateInstance(IUnknown* pUnkOuter, REFIID riid, void** ppvObject)
         {
-            if (!ppvObject)
-                return E_POINTER;
-
-            *ppvObject = nullptr;
-
-            if (pUnkOuter)
-                return CLASS_E_NOAGGREGATION;
-
-            auto* apo = new (std::nothrow) NeutralPassThroughApo();
-            if (!apo)
-                return E_OUTOFMEMORY;
-
-            const HRESULT hr = apo->QueryInterface(riid, ppvObject);
-            if (FAILED(hr))
-            {
-                apo->Release();
-                return hr;
-            }
-
-            // Release the constructor's own reference. The caller now owns the
-            // single reference created by QueryInterface. Without this the
-            // object never reaches zero and DllCanUnloadNow can never report
-            // S_OK, so the DLL stays loaded for the life of audiodg.
-            apo->Release();
-
-            return S_OK;
+            return NeutralPassThroughApo::Create(pUnkOuter, riid, ppvObject);
         }
 
         HRESULT STDMETHODCALLTYPE LockServer(BOOL fLock)
@@ -404,7 +470,8 @@ namespace
         }
 
     private:
-        ~NeutralApoClassFactory() = default;
+        std::atomic<ULONG> refs_{1};
+        ~NeutralApoClassFactory() { g_objectCount.fetch_sub(1, std::memory_order_relaxed); }
     };
 }
 
@@ -433,8 +500,7 @@ STDAPI DllGetClassObject(REFCLSID rclsid, REFIID riid, void** ppv)
         return hr;
     }
 
-    // Same rule as the APO object: drop the constructor's own reference so the
-    // server lock count can reach zero and DllCanUnloadNow can report S_OK.
+    // Drop the constructor's reference, independently of other factories/LockServer.
     factory->Release();
 
     return S_OK;

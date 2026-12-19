@@ -16095,3 +16095,38 @@ Continue with two separate tracks:
    stable buffer sizes to understand VST-chain improvements; do not reopen the
    Remote output-insert path as the primary 64-sample InlineEQ architecture
    unless materially new Remote API evidence appears.
+
+
+### 2026-12-19 - Issue #17 / Step C0 local offline evidence (not live acceptance)
+
+See the [C0 evidence](evidence/2026-12-19-apo-c0-offline.md) and the last section of
+[the Windows APO roadmap](windows-apo-roadmap-v1.md). The Step B scripts inspected
+on this machine labeled exclusive WASAPI opens as shared. Historical registration,
+attachment, DLL observation, listening and restore are not per-stream processing
+proof. Do not prescribe a JBL-specific format workaround. The phase 6 neutral
+contract and versioned diagnostic have passed isolated x64 Debug, Release and
+AddressSanitizer tests. The installed DLL and endpoints were not touched. C1 is
+per-instance processing attribution before any placement comparison; real EQ
+remains Step E. No change to v1.0.3 ASIO or the remote issue/merge state.
+
+### 2026-12-19 - C1 live browser source, native gate still open
+
+[Recorded C1 results](evidence/2026-12-19-apo-c1-live.md). JBL shared float32
+stereo 44100 works; the same exclusive format query failed. Two successful
+host trials each compared 88,200 valid frames from Chrome; a separate reader
+verified per-instance counter growth. No new build was installed. The Step B
+association persists but JBL system effects were disabled; the old snapshot is
+not a current baseline. Next gate: separately approved native test and restore
+with the identified diagnostic DLL. No inference of Chrome processing by
+`audiodg` from host-side counters.
+
+### 2026-12-19 - native C1 signal attribution verified, scoped to JBL SFX
+
+[Native C1 record](evidence/2026-12-19-apo-c1-native.md) supersedes the earlier
+host-only status. Aggregation support resolved the native activation failure.
+The same audiodg instance tracked Chrome play/pause/resume by above-threshold
+signal, not just valid frames. Both probe categories mapped to DEFAULT on
+separate instances. The original DLL, existing eight-value configuration
+(effects disabled), owner/DACL and AudioSrv state were verified restored.
+Chrome resumed; temporary DLLs removed from ProgramData. Next: C2 placement
+and vendor preservation per the focused roadmap, not EQ integration yet.

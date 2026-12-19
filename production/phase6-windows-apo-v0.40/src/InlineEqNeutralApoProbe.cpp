@@ -14,6 +14,7 @@
 //   6. Reset() succeeds
 //   7. DllCanUnloadNow() reports unloadable once released
 //   8. an unknown CLSID is rejected
+//   9. factory/object/server lock lifetime and the full neutral matrix in NeutralProcessingTests.cpp
 
 #include <windows.h>
 #include <audiomediatype.h>
@@ -22,6 +23,9 @@
 
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
+
+bool CheckNeutralProcessing(IClassFactory* factory, REFCLSID clsid);
 
 namespace
 {
@@ -61,23 +65,46 @@ namespace
     }
 }
 
-int wmain()
+#ifdef INLINEEQ_APO_C1
+int RunC1(IClassFactory*, REFCLSID, DWORD, const wchar_t*);
+#endif
+
+int wmain(int argc, wchar_t** argv)
 {
     // Unbuffered stdout. Without this an access violation loses the whole
     // buffer and the probe appears to produce no output at all, which hides
     // how far it actually got.
     std::setvbuf(stdout, nullptr, _IONBF, 0);
 
-    std::printf("InlineEqNeutralApoProbe - offline APO contract probe\n");
+#ifdef INLINEEQ_APO_C1
+    const bool live = argc == 4 && !wcscmp(argv[1], L"--live-chrome");
+    const bool observe = argc == 3 && !wcscmp(argv[1], L"--observe-pid");
+    const bool counters = argc == 2 && !wcscmp(argv[1], L"--counter-test");
+    if (argc != 1 && !live && !observe && !counters) return 2;
+    DWORD pid = 0;
+    if (live || observe)
+    {
+        if (!*argv[2] || wcsspn(argv[2], L"0123456789") != wcslen(argv[2])) return 2;
+        const auto numeric = wcstoull(argv[2], nullptr, 10);
+        if (!numeric || numeric > MAXDWORD) return 2;
+        pid = static_cast<DWORD>(numeric);
+    }
+    if (observe) return RunC1(nullptr, CLSID_InlineEqNeutralApo, pid, nullptr);
+#else
+    (void)argv;
+    if (argc != 1) return 2;
+#endif
+    std::printf("InlineEqNeutralApoProbe - sibling DLL contract probe\n");
     std::printf("=====================================================\n\n");
 
     // ---------------------------------------------------------- 1. exports
-    HMODULE module = LoadLibraryExW(L"InlineEqApoV040.dll", nullptr,
-                                    LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    if (!module)
-    {
-        module = LoadLibraryW(L"InlineEqApoV040.dll");
-    }
+    // Test only the exact sibling build, never a deployed or PATH copy.
+    wchar_t exe[32768]{};
+    const DWORD length = GetModuleFileNameW(nullptr, exe, ARRAYSIZE(exe));
+    if (!length || length >= ARRAYSIZE(exe)) return 1;
+    const auto dll = std::filesystem::path(exe).parent_path() / L"InlineEqApoV040.dll";
+    HMODULE module = LoadLibraryExW(dll.c_str(), nullptr,
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
 
     Check(module != nullptr, "dll loads");
     if (!module)
@@ -95,6 +122,8 @@ int wmain()
 
     Check(pDllGetClassObject != nullptr, "exports DllGetClassObject");
     Check(pDllCanUnloadNow != nullptr, "exports DllCanUnloadNow");
+    Check(GetProcAddress(module, "DllRegisterServer") != nullptr, "exports DllRegisterServer");
+    Check(GetProcAddress(module, "DllUnregisterServer") != nullptr, "exports DllUnregisterServer");
 
     if (!pDllGetClassObject || !pDllCanUnloadNow)
     {
@@ -119,6 +148,22 @@ int wmain()
         return 1;
     }
 
+#ifdef INLINEEQ_APO_C1
+    if (live || counters)
+    {
+        const HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+        int result = 1;
+        if (SUCCEEDED(com))
+        {
+            result = RunC1(factory, CLSID_InlineEqNeutralApo, pid, live ? argv[3] : nullptr);
+            CoUninitialize();
+        }
+        factory->Release();
+        if (pDllCanUnloadNow() != S_OK || g_failures) result = 1;
+        FreeLibrary(module);
+        return result;
+    }
+#endif
     // ------------------------------------------------------- 8. bad CLSID
     {
         IClassFactory* unexpected = nullptr;
@@ -129,6 +174,20 @@ int wmain()
         Check(FAILED(badHr), "an unknown CLSID is rejected");
         if (unexpected) unexpected->Release();
     }
+
+    // Factory references must not be shared with another factory or LockServer.
+    IClassFactory* other = nullptr;
+    const HRESULT otherHr = pDllGetClassObject(CLSID_InlineEqNeutralApo,
+        __uuidof(IClassFactory), reinterpret_cast<void**>(&other));
+    Check(otherHr == S_OK && other, "second factory returned");
+    if (other)
+    {
+        Check(factory->LockServer(TRUE) == S_OK, "server explicitly locked");
+        Check(other->Release() == 0, "second factory lifetime is independent");
+        Check(pDllCanUnloadNow() == S_FALSE, "DLL pinned by live factory and lock");
+        Check(factory->LockServer(FALSE) == S_OK, "server explicitly unlocked");
+    }
+    Check(pDllCanUnloadNow() == S_FALSE, "factory alone pins DLL");
 
     // ---------------------------------------------------- 3. create object
     IAudioProcessingObjectRT* apo = nullptr;
@@ -198,9 +257,13 @@ int wmain()
               "0,1,64,128,480,1024,4096");
     }
 
+    Check(CheckNeutralProcessing(factory, CLSID_InlineEqNeutralApo),
+          "system-effect lifecycle and bit-exact neutral processing");
+
     // ------------------------------------------------------ 7. unloadable
-    apo->Release();
     factory->Release();
+    Check(pDllCanUnloadNow() == S_FALSE, "APO alone pins DLL");
+    apo->Release();
 
     const HRESULT unload = pDllCanUnloadNow();
     Check(unload == S_OK, "DllCanUnloadNow reports S_OK once released");

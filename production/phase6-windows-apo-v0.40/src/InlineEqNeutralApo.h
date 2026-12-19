@@ -1,36 +1,8 @@
 #pragma once
 
-// InlineEQ neutral pass-through APO (Step B research artefact).
-//
-// Purpose
-// -------
-// This is NOT the shipping EQ. It is the infrastructure proof required by
-// Step B of docs/windows-apo-roadmap-v1.md:
-//
-//   Does the Windows audio engine load an unsigned InlineEQ APO at all, does
-//   audio pass through unchanged, and does hardware offload bypass it?
-//
-// It therefore applies no filtering at all. Its only job is to occupy a real
-// position in the endpoint effect graph.
-//
-// Why the interfaces are implemented directly
-// -------------------------------------------
-// The Windows SDK ships baseaudioprocessingobject.h, which DECLARES
-// CBaseAudioProcessingObject but does not provide its implementations; those
-// live in the Windows Driver Kit. Rather than take a WDK dependency for a
-// research step, the two APO interfaces are implemented directly here. This
-// also matches how the project already handles Steinberg's IASIO, which the ASIO
-// proxy declares by hand for the same reason.
-//
-// Contract enforced by this class
-// -------------------------------
-//   GetLatency()            returns exactly zero
-//   CalcInputFrames()       identity, n -> n
-//   CalcOutputFrames()      identity, n -> n
-//   Reset()                 succeeds and clears cached state
-//
-// Everything is allocation-free and lock-free so the same discipline can be
-// reused when the real EQ lands in Step E.
+// Step C0: one input, one output, identical linear format. No EQ, latency or
+// conversion. Keep the direct COM implementation for exact PCM container support;
+// the SDK base class defaults target float32. Only processing is realtime.
 
 #include <windows.h>
 #include <audiomediatype.h>
@@ -38,19 +10,20 @@
 #include <baseaudioprocessingobject.h>
 
 #include <atomic>
+#ifdef INLINEEQ_APO_C1
+#include "C1Observation.h"
+#endif
 
 namespace InlineEqApo
 {
 class NeutralPassThroughApo final
     : public IAudioProcessingObject,
-      public IAudioProcessingObjectRT
+      public IAudioProcessingObjectRT,
+      public IAudioProcessingObjectConfiguration,
+      public IAudioSystemEffects2
 {
 public:
-    NeutralPassThroughApo();
-
-    // No override: the MIDL-generated APO interfaces derive from IUnknown and
-    // declare no virtual destructor. Destruction is driven by Release().
-    ~NeutralPassThroughApo();
+    static HRESULT Create(IUnknown* outer, REFIID iid, void** result);
 
     // IUnknown
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject) override;
@@ -72,6 +45,11 @@ public:
         IAudioMediaType** ppSupportedOutputFormat) override;
     HRESULT STDMETHODCALLTYPE GetInputChannelCount(UINT32* pu32ChannelCount) override;
 
+    HRESULT STDMETHODCALLTYPE GetEffectsList(GUID** effects, UINT* count, HANDLE event) override;
+    HRESULT STDMETHODCALLTYPE LockForProcess(UINT32 inputCount, APO_CONNECTION_DESCRIPTOR** inputs,
+        UINT32 outputCount, APO_CONNECTION_DESCRIPTOR** outputs) override;
+    HRESULT STDMETHODCALLTYPE UnlockForProcess() override;
+
     // IAudioProcessingObjectRT
     void STDMETHODCALLTYPE APOProcess(
         UINT32 u32NumInputConnections,
@@ -84,8 +62,33 @@ public:
     UINT32 STDMETHODCALLTYPE CalcOutputFrames(UINT32 u32InputFrameCount) override;
 
 private:
-    std::atomic<ULONG> refCount_{1};
-    bool initialized_;
+    explicit NeutralPassThroughApo(IUnknown* outer);
+    ~NeutralPassThroughApo();
+
+    // The engine can aggregate this object. Only this private IUnknown owns
+    // the inner lifetime. Public interfaces delegate identity to the controller.
+    class Inner final : public IUnknown
+    {
+    public:
+        explicit Inner(NeutralPassThroughApo& owner) : owner_(owner) {}
+        HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** result) override;
+        ULONG STDMETHODCALLTYPE AddRef() override;
+        ULONG STDMETHODCALLTYPE Release() override;
+    private:
+        NeutralPassThroughApo& owner_;
+        std::atomic<ULONG> refs_{1};
+    } inner_;
+    IUnknown* const controller_; // borrowed; an AddRef here would create a cycle
+#ifdef INLINEEQ_APO_C1
+    C1::Observation observation_;
+#endif
+    bool initialized_ = false;
+    bool discoveryOnly_ = false;
+    GUID processingMode_{}; // unknown for legacy initialization, not assumed DEFAULT
+    // Written only outside the engine's locked processing interval.
+    UINT32 maxFrames_ = 0; // zero means unlocked
+    UINT32 bytesPerFrame_ = 0;
+    UINT32 channels_ = 0;
 };
 
 // COM factory entry points, exported by the DLL.

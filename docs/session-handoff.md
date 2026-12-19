@@ -5,6 +5,32 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
+**Latest 2026-12-19 update: [native C1 verified on JBL SFX](evidence/2026-12-19-apo-c1-native.md).**
+After fixing COM aggregation, the same native APO instance tracked Chrome's
+play/pause/resume signal. Paused Chrome can still produce `BUFFER_VALID` zeros.
+Chrome and the separate Other/Media controls all used DEFAULT on this endpoint.
+The original DLL and eight-value attached but disabled state were restored;
+no C1 build is installed. C2 placement and runtime vendor preservation are next.
+Use the local `C:\dev\mixomo` as the Equalizer APO reference. Recheck live
+state before testing; do not replay the one-shot test harness or old snapshot.
+
+**Earlier 2026-12-19 C1 update:** [Live browser input and diagnostic observer](evidence/2026-12-19-apo-c1-live.md).
+The owner supplied YouTube as a test source. Chrome was active on JBL; shared
+float32/44100 stereo worked. The new DLL processed real Chrome data in a separate
+host, NOT as a proven native effect. The machine was still on the Step B DLL,
+slot 5 attached but `Disable_SysFx=1`. Do not reuse the seven-value snapshot
+for the current eight-value state. Next: authorized native attribution and
+verified rollback, not another offline feasibility pass. Verify the current
+endpoint, state and PIDs; the identifiers below describe previous observations.
+
+**Earlier 2026-12-19 local research update:** see [Step C0 evidence](evidence/2026-12-19-apo-c0-offline.md)
+and [roadmap §12](windows-apo-roadmap-v1.md#12-appended-progress---2026-12-19-step-c-research-offline-only)
+before relying on the historical notes below. The inspected helpers reversed
+WASAPI sharing modes. Shared format support, per-stream execution and browser
+offload remain unverified. Phase 6 `build.ps1 -Isolated` and both offline tests
+pass. No deployment or live test. Next: C1 per-instance attribution offline;
+keep playback undisturbed. Recheck state before any live work.
+
 **Terminology (owner clarification, 2026-12-15):** "Potato" in the historical
 notes is the **Voicemeeter app itself** ("Voicemeeter Potato x64"), not a
 separate application; "stop Potato" meant restarting Voicemeeter. The owner's

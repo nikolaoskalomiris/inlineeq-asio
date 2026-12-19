@@ -19,9 +19,8 @@
       - a Windows SDK um directory containing audioenginebaseapo.h,
         baseaudioprocessingobject.h and audiomediatype.h
 
-    No Windows Driver Kit installation is required. The SDK provides the APO
-    COM interfaces; this phase implements them directly because the SDK
-    declares CBaseAudioProcessingObject without shipping its implementations.
+    The Windows SDK includes audiobaseprocessingobject.lib. No WDK is required.
+    Use -Isolated for the C0 build separate from the Step B helper's source DLL.
 
 .EXAMPLE
     .\build.ps1
@@ -29,7 +28,8 @@
 
 [CmdletBinding()]
 param(
-    [string]$WindowsSdkUmDir = ''
+    [string]$WindowsSdkUmDir = '',
+    [switch]$Isolated
 )
 
 Set-StrictMode -Version 2.0
@@ -38,6 +38,7 @@ $ErrorActionPreference = 'Stop'
 $phaseRoot = $PSScriptRoot
 $repoRoot = Split-Path -Parent (Split-Path -Parent $phaseRoot)
 $buildDir = Join-Path $phaseRoot 'build-windows-apo-x64'
+if ($Isolated) { $buildDir = Join-Path $phaseRoot 'build-c0-offline-x64' }
 
 if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem) {
     throw 'The InlineEQ Windows APO phase requires 64-bit Windows.'
@@ -109,7 +110,7 @@ foreach ($script in $scriptGate) {
 
 Write-Host ''
 Write-Host 'Configuring...' -ForegroundColor Cyan
-cmake -S $phaseRoot -B $buildDir -G 'Visual Studio 17 2022' -A x64 `
+cmake -S $phaseRoot -B $buildDir -G 'Visual Studio 17 2022' -A x64 '-DINLINEEQ_APO_REGISTER=OFF' `
     ("-DWINSDK_UM=" + ($WindowsSdkUmDir -replace '\\', '/'))
 if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed.' }
 
@@ -122,8 +123,9 @@ $release = Join-Path $buildDir 'Release'
 
 $dll = Join-Path $release 'InlineEqApoV040.dll'
 $probe = Join-Path $release 'InlineEqNeutralApoProbe.exe'
+$wasapi = Join-Path $release 'InlineEqWasapiProbe.exe'
 
-foreach ($artifact in @($dll, $probe)) {
+foreach ($artifact in @($dll, $probe, $wasapi)) {
     if (-not (Test-Path -LiteralPath $artifact)) {
         throw "Expected build output is missing: $artifact"
     }
@@ -131,7 +133,7 @@ foreach ($artifact in @($dll, $probe)) {
 
 Write-Host ''
 Write-Host 'Artifact identities...' -ForegroundColor Cyan
-foreach ($artifact in @($dll, $probe)) {
+foreach ($artifact in @($dll, $probe, $wasapi)) {
     $item = Get-Item -LiteralPath $artifact
     $hash = (Get-FileHash -LiteralPath $artifact -Algorithm SHA256).Hash
     Write-Host ('  ' + $item.Name)
@@ -150,6 +152,8 @@ if ($probeExit -ne 0) {
 }
 
 Write-Host ''
+& $wasapi --self-test
+if ($LASTEXITCODE -ne 0) { throw 'WASAPI offline contract probe failed.' }
 Write-Host 'InlineEQ Windows APO phase build completed.' -ForegroundColor Green
 Write-Host 'The APO was NOT registered and no endpoint state was changed.' -ForegroundColor Green
 Write-Host 'ROOT_BUILD_INTEGRATION=DEFERRED' -ForegroundColor Yellow

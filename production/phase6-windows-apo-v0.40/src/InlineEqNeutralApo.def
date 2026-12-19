@@ -1,7 +1,6 @@
 LIBRARY InlineEqApoV040
-DESCRIPTION 'InlineEQ Windows Audio APO - neutral pass-through (Step B research)'
 EXPORTS
-    DllGetClassObject
-    DllCanUnloadNow
-    DllRegisterServer
-    DllUnregisterServer
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE
+    DllRegisterServer PRIVATE
+    DllUnregisterServer PRIVATE

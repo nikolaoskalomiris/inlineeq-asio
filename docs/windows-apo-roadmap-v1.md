@@ -531,3 +531,78 @@ Full record: the "Step B CLOSED" section of
 - **Next: Step C** - placement and mode gating per device family, preserving
   Equalizer APO's mode-selection ability; the "APO upstream of Voicemeeter"
   semantic stays a stated owner goal for the placement decision.
+
+## 12. Appended progress - 2026-12-19: Step C research, offline only
+
+[Step C0 measurement correction and evidence](evidence/2026-12-19-apo-c0-offline.md)
+qualifies sections 10–11. The inspected Step B probes requested exclusive mode
+while reporting shared. Do not infer the shared mix format, browser offload or
+per-stream processing from those labels or DLL residency. The original owner
+listening observation and rollback record stand. No machine state update here.
+
+**C0 — confirmed offline.** The phase 6 neutral DLL's COM lifecycle and byte
+identity matrix and the new diagnostic's fake-client tests passed in x64
+Release, Debug and ASan. This does not establish support on any device.
+
+**C1 — next proposed experiment, not yet run.** Before changing placement,
+prove actual execution at the original research placement. First validate a
+research-only observer offline: separate discovery, initialization, lock,
+valid frames, silent frames and unlock per instance. Associate the endpoint,
+instance generation, format and mode when supplied; mark unknown mode explicitly.
+Use preallocated lock-free counters, no logging, waits, allocation, file access,
+COM calls or IPC in the callback. Collect results outside processing. Test with
+simultaneous instances so one cannot satisfy the other's acceptance check.
+
+Only after an authorized deployment/restore plan and a quiet playback window:
+
+1. Verify the selected endpoint ID, current FX state, DLL identity and rollback
+   baseline. Do not assume the previous JBL attachment is still present.
+2. Compare idle → isolated shared `other` → idle → isolated shared `media` →
+   idle with the same format, placement and declarations. Require successful
+   render/drain **and** attributable valid frames. Do not count discovery,
+   unrelated clients or silence as proof. Ambiguous attribution is inconclusive.
+3. Test isolated browser start/stop separately. Neither the category name nor a
+   module listing establishes actual processing mode or hardware offload.
+4. Verify restoration independently of the old helper's exit status. Only then
+   compare placements and vendor preservation across device families (C2).
+
+**DSP boundary (Step E).** Neutral byte coverage is not active EQ coverage.
+Reuse shared preset/filter semantics; separately verify live precision and
+alignment, clipping/headroom and non-finite handling, per-channel state, tails
+on silent input, bypass, rate changes and exact preservation of unselected
+channels. Do not assume ASIO buffer layout or bit alignment at the Windows
+interleaved boundary. Require a supported routing policy before applying EQ.
+
+## 13. Appended progress - 2026-12-19: C1 host verification vs native processing
+
+[Live evidence and observer controls](evidence/2026-12-19-apo-c1-live.md).
+The JBL's actual shared float32 stereo/44100 mix worked for `other` and `media`;
+only the exclusive query rejected that format. Chrome supplied nonzero audio to
+the test host, which verified byte equality and matching DLL counters. External
+observation of that host worked. This is diagnostic only; no loopback path in
+InlineEQ. **Native C1 is still open.** Windows was pointing to the Step B DLL
+with JBL system effects disabled. The disabled flag is an eighth FX value absent
+from the old snapshot. Before native testing, require an approved, reversible
+side-by-side deployment and preserve the current state independently of Step B.
+Do not change placement, driver modes or vendor effects to solve this blocker.
+
+## 14. Appended progress - 2026-12-19: native C1 verified on one placement
+
+[Native JBL evidence, exact builds and rollback](evidence/2026-12-19-apo-c1-native.md).
+The first native run exposed `CLASS_E_NOAGGREGATION` after the DLL loaded. The
+local Mixomo factory/inner-unknown model informed a targeted fix and regression
+test. With that fix the JBL SFX in audiodg processed Chrome and both shared
+client categories in DEFAULT mode. Over the play/pause/resume windows the same
+instance had 240/240, 0/240 and 241/241 signal-bearing blocks. Independent
+client instances each saw all 44100 submitted frames; Chrome's signal count
+stayed flat during the controls. No mode-list edit was necessary. The previous
+installed DLL, eight-value JBL state (effects disabled) and service state were
+restored. No diagnostic DLL remains in ProgramData.
+
+**Next: C2 — placement and preservation.** Use this SFX-only result as the
+control, not as evidence for SFX/MFX, SFX/EFX or LFX/GFX pairs. Start with the
+local `C:\dev\mixomo` selection and original-child rules and a read-only
+inventory. Keep the two original effects and the combined-device marker in
+scope. Compare one variable at a time; require per-instance processing proof,
+no double application and a verified return to baseline. Do not broaden mode
+declarations or mutate other devices based on this single endpoint.

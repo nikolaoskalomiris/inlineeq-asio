@@ -10,8 +10,8 @@ option(
     OFF
 )
 
-if (NOT WIN32)
-    message(FATAL_ERROR "InlineEQ Windows APO is Windows-only")
+if (NOT WIN32 OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "InlineEQ Windows APO requires 64-bit Windows")
 endif()
 
 set(WINSDK_UM "" CACHE PATH
@@ -81,6 +81,7 @@ configure_file(
 add_library(InlineEqApoV040 SHARED
     src/InlineEqNeutralApo.cpp
     src/InlineEqNeutralApo.h
+    src/LinearAudioFormat.h
     src/InlineEqApoIdentifiers.h
     src/InlineEqNeutralApo.def
     "${CMAKE_CURRENT_BINARY_DIR}/InlineEqNeutralApoResources.rc"
@@ -126,7 +127,9 @@ target_link_libraries(InlineEqApoV040 PRIVATE
 # ---------------------------------------------------------------------------
 add_executable(InlineEqNeutralApoProbe
     src/InlineEqNeutralApoProbe.cpp
+    src/NeutralProcessingTests.cpp
 )
+add_dependencies(InlineEqNeutralApoProbe InlineEqApoV040)
 
 target_include_directories(InlineEqNeutralApoProbe PRIVATE
     src
@@ -152,6 +155,33 @@ endif()
 target_link_libraries(InlineEqNeutralApoProbe PRIVATE
     ole32
 )
+
+# Never exercise a device as part of the build or the test suite.
+add_executable(InlineEqWasapiProbe src/WasapiProbe.cpp src/RenderSessions.cpp src/LinearAudioFormat.h)
+target_include_directories(InlineEqWasapiProbe PRIVATE "${WINSKD_UM}")
+target_compile_features(InlineEqWasapiProbe PRIVATE cxx_std_17)
+target_compile_definitions(InlineEqWasapiProbe PRIVATE
+    WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00 UNICODE _UNICODE)
+if (MSVC)
+    target_compile_options(InlineEqWasapiProbe PRIVATE /W4 /permissive- /EHsc)
+endif()
+target_link_libraries(InlineEqWasapiProbe PRIVATE ole32)
+
+option(INLINEEQ_APO_C1 "Diagnostic-only per-instance counters and live test host" OFF)
+if (INLINEEQ_APO_C1)
+    if (INLINEEQ_APO_REGISTER)
+        message(FATAL_ERROR "C1 builds must not auto-register")
+    endif()
+    target_sources(InlineEqApoV040 PRIVATE src/C1Observation.cpp src/C1Observation.h)
+    target_compile_definitions(InlineEqApoV040 PRIVATE INLINEEQ_APO_C1=1)
+    target_sources(InlineEqNeutralApoProbe PRIVATE src/C1Live.cpp src/C1Trace.cpp)
+    target_compile_definitions(InlineEqNeutralApoProbe PRIVATE INLINEEQ_APO_C1=1 NTDDI_VERSION=0x0A00000A)
+    target_link_libraries(InlineEqNeutralApoProbe PRIVATE advapi32 mmdevapi)
+endif()
+
+enable_testing()
+add_test(NAME NeutralContract COMMAND InlineEqNeutralApoProbe)
+add_test(NAME WasapiOffline COMMAND InlineEqWasapiProbe --self-test)
 
 # ---------------------------------------------------------------------------
 # Deterministic gate.

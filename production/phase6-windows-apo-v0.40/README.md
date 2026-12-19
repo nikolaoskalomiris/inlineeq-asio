@@ -1,6 +1,17 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
-Status: **Step B CLOSED (2026-12-15). Registered, attached to the JBL Charge 3
+**Step C1 (2026-12-19): [native processing verified on the JBL](../../docs/evidence/2026-12-19-apo-c1-native.md).** The neutral SFX ran inside `audiodg` for Chrome and two shared clients in DEFAULT mode. The test restored the previous DLL and disabled-effects state. This is not a permanent installation or an EQ test.
+
+Earlier C1: [browser input in a separate host](../../docs/evidence/2026-12-19-apo-c1-live.md). The host-only test did not exercise the engine's COM aggregation requirement.
+
+**Step C0 (2026-12-19): offline checks pass; no live acceptance yet.**
+Read the [measurement correction and test matrix](../../docs/evidence/2026-12-19-apo-c0-offline.md)
+before using historical Step B observations. The old diagnostic scripts requested
+exclusive mode where they claimed shared. Module residency and a neutral listening
+comparison do not establish per-stream processing or rule out offload. The new
+build has not replaced the deployed DLL.
+
+Historical status: **Step B CLOSED (2026-12-15). Registered, attached to the JBL Charge 3
 SFX slot, loaded by `audiodg` in live sessions (AUDIODG_LOAD=PASS),
 NEUTRAL_AUDIO confirmed by the owner (attached and driver-original baselines
 sound identical), and the first formal POSTROLLBACK_STATE_MATCH=PASS restore
@@ -19,24 +30,25 @@ The accepted v1.0.3 ASIO runtime is untouched by this phase.
 
 ## What exists today
 
-A **neutral pass-through** APO. It applies no filtering at all. Its only job is
-to occupy a real position in the endpoint effect graph so Step B can answer the
-make-or-break question:
-
-> Does the Windows audio engine load an unsigned InlineEQ APO at all?
-
-Follow-on questions for the same step: does audio pass through unchanged, and
-does Bluetooth or hardware offload bypass it.
+A **neutral pass-through** APO with one matching input/output connection. No EQ,
+resampling or remixing. It accepts validated PCM (8/16/24/32-bit containers,
+including narrower valid precision) and IEEE float32/64, in legacy and extensible
+headers. It preserves the entire frame regardless of channel count. Unknown,
+compressed and inconsistent descriptors fail negotiation; for two different
+supported formats it suggests the opposite format and refuses a mismatched lock.
+The mix format is not a hardware capability list or a DSP support promise.
 
 ## Building
 
 ~~~powershell
 cd production\phase6-windows-apo-v0.40
-.\build.ps1
+.\build.ps1 -Isolated
+ctest --test-dir .\build-c0-offline-x64 -C Release --output-on-failure
 ~~~
 
-The script runs a PowerShell parser gate, configures CMake, builds, prints the
-artifact identities and runs the deterministic probe.
+`-Isolated` avoids the old Step B helper's source directory. The script runs a
+PowerShell parser gate, configures CMake with registration disabled, builds,
+prints the artifact identities and runs both offline probes.
 
 **It does not register the APO, change endpoint state, or restart the audio
 service.**
@@ -67,14 +79,16 @@ implementations live only in the WDK; that was wrong. The SDK also ships
 `UnregisterAPO` / `RegisterAPONotification`. The earlier "13 unresolved
 externals" came from not linking that library.
 
-This phase implements `IAudioProcessingObject` (7 methods) and
-`IAudioProcessingObjectRT` (3 methods) directly on the APO class - matching
-how the project already handles Steinberg's `IASIO`, declared by hand for the
-same reason - and links `audiobaseprocessingobject.lib` for the registration
-functions, exactly as Equalizer APO's `DllRegisterServer` uses them. Deriving
-from `CBaseAudioProcessingObject` (which also provides
-`IAudioProcessingObjectConfiguration`) remains a Step E option now that the
-library is linked.
+This phase directly implements `IAudioProcessingObject`, `IAudioProcessingObjectRT`,
+`IAudioProcessingObjectConfiguration` and `IAudioSystemEffects2` (including v1).
+Aggregated creation returns a private `IUnknown`. Public interfaces use the
+engine's controlling unknown when present. Rejecting aggregation broke native
+shared format negotiation even though ordinary COM creation worked.
+`LockForProcess`
+validates format and capacity once; the callback propagates flags and frame counts
+and copies only valid bytes if the buffers differ. Discovery-only instances cannot
+lock. There are no active effects to enumerate. The SDK library is used for
+registration, not for format negotiation.
 
 `aporegistration.obj` inside that library references the legacy `_vsnwprintf`;
 the build therefore also links `legacy_stdio_definitions`, the UCRT import
@@ -113,7 +127,60 @@ For research runs, copy the built DLL to a location that inherits
 The shipping NSIS layout (`C:\Program Files\InlineEQ`) already satisfies the
 requirement; Step D/H must keep it that way.
 
-## Verified by the deterministic probe
+## Step C0 probes
+
+`InlineEqNeutralApoProbe` loads only the adjacent DLL. It checks interface and
+memory ownership, lifetime across multiple objects, initialization, negotiation,
+configuration, bit-exact processing, silence and invalid buffers with synthetic
+media descriptors. `InlineEqWasapiProbe --self-test` uses a fake client and
+renderer. These are the only paths exercised by the build and CTest.
+
+`InlineEqWasapiProbe --active-sessions` lists active render sessions with PID,
+image name, endpoint ID and a short peak sample where available. It starts no
+stream. Meter readings are supporting evidence only, not a bypass test.
+
+**Live client options (not part of the build):** each requires the full
+render endpoint ID. No default endpoint is selected. Use only in a planned live
+test; even opening a stream can instantiate the graph.
+
+- `--check-shared <endpoint-id> other|media`: initialize once at the exact shared
+  mix format, without starting playback. No silent fallback or client reuse.
+- `--exclusive-query <endpoint-id>`: query that format only, never open exclusive.
+- `--render-shared <endpoint-id> other|media`: **audible** one-second 997 Hz tone
+  (nominal -42 dBFS with fades). Mono or front L/R; other channels stay silent.
+  No guessed pair for unlabeled multichannel, no tone below 8 kHz or 8 valid bits.
+
+Check the exit status, stage and HRESULT; `S_FALSE` is not an exact match.
+`APO_PROCESS=NOT_MEASURED` is intentional: successful submission/drain does not
+prove invocation. An application category is not an observed processing mode.
+
+## C1 observer (explicit research build only)
+
+See the [C1 evidence and build instructions](../../docs/evidence/2026-12-19-apo-c1-live.md).
+`INLINEEQ_APO_C1` is OFF by default. Use a separate build directory with a
+recent SDK. The opt-in DLL keeps lock-free per-instance counts. Only lifecycle
+and ETW control callbacks emit metadata. Snapshots can skip busy lifecycle
+transitions; each counter is sampled independently. Compare the same PID,
+instance and lock generation only. Zero events is inconclusive. Use a matching
+v2 reader and DLL: `signalBlocks` counts valid float32 blocks containing a finite
+sample above -100 dBFS in absolute magnitude, and is `n/a` for other formats.
+Compare deltas, not totals. A paused application may still send valid zeros.
+No sample data is exported. There is no signal scan in the ordinary build.
+
+Additional `InlineEqNeutralApoProbe` modes, never run automatically:
+
+- `--counter-test` exercises discovery, two active instances, invalid input and
+  re-lock via a temporary metadata-only ETW session. Trace control may require elevation.
+- `--observe-pid <pid>` requests five snapshots from the C1 provider and filters
+  by host PID. This does not load the DLL, attach to the process or start audio.
+- `--live-chrome <pid> <full-render-endpoint-id>` is only for an explicitly
+  supplied test stream. Checks the active session before and after the run. Uses
+  process-tree loopback, not a tab selector or endpoint capture. In memory only,
+  compares about two seconds of float32 audio through the sibling DLL without
+  re-rendering. It **cannot** establish engine insertion, actual processing mode,
+  effect order or browser offload. This is diagnostic code, not a product path.
+
+## Historical Step B deterministic probe output
 
 `InlineEqNeutralApoProbe` runs offline. It does not load `audiodg`, touch the
 registry or restart a service.
@@ -168,7 +235,7 @@ once Step B has proven the engine loads it.
 
 `ROOT_BUILD_INTEGRATION=DEFERRED`
 
-## Not yet done
+## Historical Step B checklist (see C0 correction above)
 
 - ~~registration under `HKCR\AudioEngine\AudioProcessingObjects`~~ - done via
   `RegisterAPO`, canonical 12-value structure verified in the registry;
