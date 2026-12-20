@@ -226,9 +226,34 @@ if (INLINEEQ_APO_C2_HOST)
     target_link_libraries(InlineEqC2Host PRIVATE ole32 propsys mmdevapi)
 endif()
 
+# C2.4: compile the v3 wrapper directly into a separate manual host. Its
+# two test roles and synchronous counter access never enter any DLL target.
+option(INLINEEQ_APO_C2_PAIR_HOST "Build the synthetic-input WM v3 pair comparison executable" OFF)
+if (INLINEEQ_APO_C2_PAIR_HOST)
+    if (INLINEEQ_APO_REGISTER OR INLINEEQ_APO_C2_OFFLINE OR INLINEEQ_APO_C2_JBL OR INLINEEQ_APO_C2_HOST OR INLINEEQ_APO_C1)
+        message(FATAL_ERROR "Use a separate non-registering tree for the WM pair host")
+    endif()
+    add_executable(InlineEqC2PairHost src/C2Host.cpp src/C2PairHost.h src/C2WmRoles.h
+        src/InlineEqNeutralApo.cpp src/OriginalChild.cpp src/JblChild.cpp src/C1Observation.cpp)
+    target_include_directories(InlineEqC2PairHost PRIVATE "${WINSKD_UM}")
+    target_compile_features(InlineEqC2PairHost PRIVATE cxx_std_17)
+    target_compile_definitions(InlineEqC2PairHost PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
+        _WIN32_WINNT=0x0A00 WINVER=0x0A00 NTDDI_VERSION=0x0A00000A UNICODE _UNICODE
+        INLINEEQ_APO_CHILD=1 INLINEEQ_APO_C1=1 INLINEEQ_APO_C2_JBL=1 INLINEEQ_APO_C2_PAIR_HOST=1)
+    if (MSVC)
+        target_compile_options(InlineEqC2PairHost PRIVATE /W4 /permissive- /EHsc)
+    endif()
+    target_link_libraries(InlineEqC2PairHost PRIVATE ole32 propsys mmdevapi advapi32
+        "${AUDIOBASEAPO_LIB}" legacy_stdio_definitions)
+endif()
+
 enable_testing()
 add_test(NAME NeutralContract COMMAND InlineEqNeutralApoProbe)
 add_test(NAME WasapiOffline COMMAND InlineEqWasapiProbe --self-test)
+if (INLINEEQ_APO_C2_PAIR_HOST)
+    # Pure mixer/oracle checks only. --check-pair is always manual.
+    add_test(NAME WmPairOracle COMMAND InlineEqC2PairHost --self-test)
+endif()
 
 # ---------------------------------------------------------------------------
 # Deterministic gate.

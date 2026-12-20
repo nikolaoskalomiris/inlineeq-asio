@@ -16192,3 +16192,15 @@ a partial graph. Both CTests passed in seven configurations; C2.2 artifacts and
 saved trace reverified read-only. No live operations. Next proposed step is the
 separate v3 host comparison with the actual WM post class before a native pair.
 Post-Voicemeeter routing and installer policy are still separate requirements.
+
+
+### 2026-12-20 - Issue #17 / C2.4 real WM pair, comparison host only
+
+Checkpointed C2.1–C2.3 locally at `30f890b` after 10/10 offline tests and
+verification of the 29-record native C2.2 trace. [C2.4 evidence](evidence/2026-12-20-apo-c2-wm-pair-host.md):
+two WM LFX instances and one WM GFX on their mix matched direct WM controls,
+including 16/16 child returns per instance with zero errors. All three pair-host
+builds passed; 17/17 total offline tests including regression controls. No WM
+sample changes observed. No deployment, capture, service restart or ASIO change.
+C2.2 is still the last native result. Next proposal: design the paired JBL
+SFX/MFX trial and recovery per Windows APO roadmap §21; no live authorization.

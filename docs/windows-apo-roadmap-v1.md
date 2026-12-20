@@ -744,3 +744,24 @@ The offline controller does not establish how Windows activates or tears down
 its graph. Keep §19 as the native single-stage control, §18 as the downstream
 Voicemeeter and scheduler contract. Do not deploy the synthetic gain marker or
 reuse an old trial journal. A new endpoint trial requires separate approval.
+
+
+## 21. 2026-12-20 — C2.4 real WM pre/post comparison passed in a v3 host
+
+[Host evidence, boundaries and reproduction](evidence/2026-12-20-apo-c2-wm-pair-host.md).
+Direct and wrapped WM LFX (two streams) and WM GFX (one sum) matched through
+discovery, lock and synthetic processing. Six independent original instances,
+16 calls and 3556 frames per path, every wrapper call matched a child return.
+The mix contained both signals at all four sizes. Direct WM changed zero blocks.
+This verifies the host comparison proposed in §20, **not** a native pair,
+non-neutral enhancement fidelity, EQ, latency or post-Voicemeeter routing.
+The executable embeds the v3 wrapper sources, not a deployment DLL.
+
+**Next proposed gate: neutral native SFX/MFX trial design, not execution.**
+Use §19 as the native single-stage control. Specify distinct role identities,
+configuration consistency, original binding, per-stream and mixed evidence,
+partial-activation rejection and recovery. Windows, not the host, builds the
+graph. Require a reviewed plan, explicit approval for a new JBL interruption,
+fresh journal and independent readback before/after any endpoint trial. Never
+deploy host roles or the C2.3 marker. Keep §18's downstream and installer
+requirements separate. No new ASIO or deployment work is implied.

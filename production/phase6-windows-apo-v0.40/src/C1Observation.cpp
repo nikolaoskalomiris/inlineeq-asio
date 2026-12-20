@@ -55,9 +55,8 @@ void Observation::ChildIdentity(REFCLSID factory, REFCLSID metadata, HNSTIME lat
 }
 #endif
 
-void Observation::Emit(Stage stage) const noexcept
+Record Observation::Sample() const noexcept
 {
-    if (!provider || !EventProviderEnabled(provider, 4, 1)) return;
     Record data = state_;
     // Capture while locked samples independent monotone counters.
     // Unlock occurs after the engine has stopped processing and gives final totals.
@@ -70,6 +69,13 @@ void Observation::Emit(Stage stage) const noexcept
     data.validFrames = valid_.load(std::memory_order_relaxed);
     data.silentFrames = silent_.load(std::memory_order_relaxed);
     data.signalBlocks = signal_.load(std::memory_order_relaxed);
+    return data;
+}
+
+void Observation::Emit(Stage stage) const noexcept
+{
+    if (!provider || !EventProviderEnabled(provider, 4, 1)) return;
+    const auto data = Sample();
     EVENT_DESCRIPTOR event{};
     event.Id = static_cast<USHORT>(1 + static_cast<UINT32>(stage));
     event.Level = 4;

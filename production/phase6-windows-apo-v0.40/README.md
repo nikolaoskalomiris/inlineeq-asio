@@ -1,5 +1,14 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-20: [C2.4 real WM LFX/GFX comparison host](../../docs/evidence/2026-12-20-apo-c2-wm-pair-host.md).**
+Use `-DINLINEEQ_APO_C2_PAIR_HOST=ON` alone in a fresh non-registering build.
+`InlineEqC2PairHost.exe --self-test` checks the mixer and comparison rules
+without COM or device access. Only the manual `--check-pair` reads the JBL
+context and processes synthetic inputs through the two Windows originals;
+verify the exact WM and endpoint baseline first. The EXE embeds the v3 wrapper
+sources. No capture, render, marker or native pair deployment. The ordinary
+DLL in this tree is **not** a paired candidate. C2.2 remains the native control.
+
 **2026-12-20: [C2.3 paired ownership and rollback, offline only](../../docs/evidence/2026-12-20-apo-c2-paired-offline.md).**
 `INLINEEQ_APO_C2_OFFLINE=ON` now tests two synthetic stream instances and a
 mixed stage through the sibling DLL. `NeutralContract` checks all three slot

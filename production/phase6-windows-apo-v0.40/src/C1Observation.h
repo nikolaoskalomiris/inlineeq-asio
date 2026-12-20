@@ -50,7 +50,12 @@ public:
     void Called() noexcept { calls_.fetch_add(1, std::memory_order_relaxed); }
     void Completed(const APO_CONNECTION_PROPERTY& output) noexcept;
     static void Capture() noexcept;
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    // Only the synchronous test host may sample its own quiescent instances.
+    Record HostRecord() const noexcept { return Sample(); }
+#endif
 private:
+    Record Sample() const noexcept;
     void Emit(Stage stage) const noexcept;
     Observation* next_ = nullptr;
     Record state_{};

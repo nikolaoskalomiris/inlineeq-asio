@@ -1,6 +1,6 @@
 #pragma once
 
-// One required pre-mix effect. Offline C2 supplies the object, never a path,
+// One required original effect per stage. Offline C2 supplies the object, never a path,
 // registry location, factory callback or audio transport.
 #include <windows.h>
 #include <audiomediatype.h>
@@ -27,7 +27,10 @@ public:
     // necessarily the same. Never derive the expected ID from the candidate.
     HRESULT Bind(REFCLSID original, REFCLSID expectedMetadata, IAudioProcessingObject* candidate);
 #ifdef INLINEEQ_APO_C2_JBL
-    HRESULT BindJbl(IPropertyStore* endpoint, C1::Observation& observer);
+    HRESULT BindJbl(IPropertyStore* endpoint, C1::Observation& observer, REFCLSID role);
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    HRESULT HostIdentity(IUnknown** out) const { return apo_ ? apo_.CopyTo(out) : E_UNEXPECTED; }
+#endif
     IAudioSystemEffects3* Effects() const noexcept { return effects_.Get(); }
     IAudioProcessingObjectNotifications* Notifications() const noexcept { return notifications_.Get(); }
 #endif

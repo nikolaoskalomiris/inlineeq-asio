@@ -13,6 +13,9 @@
 
 #include "InlineEqNeutralApo.h"
 #include "InlineEqApoIdentifiers.h"
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+#include "C2WmRoles.h"
+#endif
 #include "LinearAudioFormat.h"
 #include <cstring>
 
@@ -132,11 +135,25 @@ NeutralPassThroughApo::~NeutralPassThroughApo() = default;
 
 const CLSID& NeutralPassThroughApo::ClassId() const noexcept
 {
-#ifdef INLINEEQ_APO_C2_OFFLINE
+#if defined(INLINEEQ_APO_C2_OFFLINE) || defined(INLINEEQ_APO_C2_PAIR_HOST)
     if (role_ != GUID_NULL) return role_;
 #endif
     return CLSID_InlineEqNeutralApo;
 }
+
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+HRESULT NeutralPassThroughApo::CreateHostStage(REFCLSID role, NeutralPassThroughApo** out)
+{
+    if (!out) return E_POINTER;
+    *out = nullptr;
+    if (role != WmPair::Pre && role != WmPair::Post) return APOERR_INVALID_APO_CLSID;
+    auto* apo = new (std::nothrow) NeutralPassThroughApo(nullptr);
+    if (!apo) return E_OUTOFMEMORY;
+    apo->role_ = role;
+    *out = apo; // host owns the construction reference
+    return S_OK;
+}
+#endif
 
 HRESULT NeutralPassThroughApo::Create(IUnknown* outer, REFIID iid, void** result)
 {
@@ -312,7 +329,7 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetRegistrationProperties(
     *ppRegProps = static_cast<APO_REG_PROPERTIES*>(CoTaskMemAlloc(sizeof(APO_REG_PROPERTIES)));
     if (!*ppRegProps) return E_OUTOFMEMORY;
     std::memcpy(*ppRegProps, &g_neutralApoRegProperties.m_Properties, sizeof(APO_REG_PROPERTIES));
-#ifdef INLINEEQ_APO_C2_OFFLINE
+#if defined(INLINEEQ_APO_C2_OFFLINE) || defined(INLINEEQ_APO_C2_PAIR_HOST)
     (*ppRegProps)->clsid = ClassId();
 #endif
     return S_OK;
@@ -335,13 +352,16 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Initialize(
     std::memcpy(&header, pbyData, sizeof(header));
     if (header.cbSize != cbDataSize) return E_INVALIDARG;
     if (header.clsid != ClassId()) return APOERR_INVALID_APO_CLSID;
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    if (version != 3) return E_INVALIDARG;
+#endif
 #ifdef INLINEEQ_APO_C2_JBL
     if (version == 3)
     {
         APOInitSystemEffects3 context{};
         std::memcpy(&context, pbyData, sizeof(context));
         if (!context.pServiceProvider || !context.pDeviceCollection) return E_INVALIDARG;
-        const HRESULT hr = child_.BindJbl(context.pAPOEndpointProperties, observation_);
+        const HRESULT hr = child_.BindJbl(context.pAPOEndpointProperties, observation_, ClassId());
         if (FAILED(hr)) return hr;
         discoveryOnly_ = context.InitializeForDiscoveryOnly != FALSE;
         processingMode_ = context.AudioProcessingMode;

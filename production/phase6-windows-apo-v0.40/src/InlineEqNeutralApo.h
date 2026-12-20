@@ -35,6 +35,11 @@ class NeutralPassThroughApo final
 {
 public:
     static HRESULT Create(IUnknown* outer, REFIID iid, void** result);
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    static HRESULT CreateHostStage(REFCLSID role, NeutralPassThroughApo** out);
+    C1::Record HostRecord() const noexcept { return observation_.HostRecord(); }
+    HRESULT HostChildIdentity(IUnknown** out) const { return child_.HostIdentity(out); }
+#endif
 #ifdef INLINEEQ_APO_C2_OFFLINE
     static HRESULT CreateWithChild(REFCLSID original, REFCLSID expectedMetadata,
                                    IAudioProcessingObject* candidate, IAudioProcessingObject** result,
@@ -110,8 +115,10 @@ private:
 #ifdef INLINEEQ_APO_CHILD
     OriginalChild child_;
 #endif
-#ifdef INLINEEQ_APO_C2_OFFLINE
+#if defined(INLINEEQ_APO_C2_OFFLINE) || defined(INLINEEQ_APO_C2_PAIR_HOST)
     CLSID role_{}; // null for the neutral control and original C2.1 fixture
+#endif
+#ifdef INLINEEQ_APO_C2_OFFLINE
     bool ownsPass_ = false; // resolved at construction; no callback-time selection
 #endif
     bool initialized_ = false;

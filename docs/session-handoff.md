@@ -5,7 +5,16 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-20: [C2.3 paired ownership passed offline](evidence/2026-12-20-apo-c2-paired-offline.md).**
+**Latest 2026-12-20: [C2.4 real WM pair passed in a separate v3 host](evidence/2026-12-20-apo-c2-wm-pair-host.md).**
+Local branch `research/apo-c0-offline`; check Git and remote state before
+assuming the historical `main` summary below. C2.1–C2.3 checkpoint `30f890b`.
+The two pre streams and one mixed stage matched independent direct WM controls
+on synthetic input. No active enhancement, native pair or Voicemeeter routing
+result. Do not deploy the host or any offline marker. Next proposal: **design**
+a neutral native JBL SFX/MFX comparison and rollback (§21). No live changes
+without fresh approval and journal. C2.2 remains the native SFX-only control.
+
+**Earlier 2026-12-20: [C2.3 paired ownership passed offline](evidence/2026-12-20-apo-c2-paired-offline.md).**
 Two test streams and one mix verified one correction per path for six paired
 cases. Snapshot ownership before calling children. Never deploy this offline
 DLL or its gain marker. C2.2 remains the last native result. Next proposal:

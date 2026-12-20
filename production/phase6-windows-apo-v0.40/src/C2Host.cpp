@@ -1,8 +1,14 @@
-// C2 research host, not an engine APO or installer. Only the JBL driver-original
-// slot-5 class, from the Windows system directory. Never opens a renderer.
+// Manual JBL host fixtures. No renderer. The separate v3 pair executable
+// uses synthetic inputs only; no tap, injection exports or DLL deployment.
 #include "LinearAudioFormat.h"
 #include "InlineEqApoIdentifiers.h"
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+#include "InlineEqNeutralApo.h"
+#include "C2WmRoles.h"
+#include <audioclient.h>
+#else
 #include "ChromeTap.h"
+#endif
 #include <propsys.h>
 #ifdef INLINEEQ_APO_C2_JBL
 #include <audioengineextensionapo.h>
@@ -58,6 +64,7 @@ struct Media final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IAudioMediaType
     }
 };
 
+#ifndef INLINEEQ_APO_C2_PAIR_HOST
 // Instrument the exact WM RT dispatch in this process only. Neither QPC nor
 // this forwarding object is part of the InlineEQ DLL or its native RT path.
 struct MeasuredChild final : RuntimeClass<RuntimeClassFlags<ClassicCom>,
@@ -92,6 +99,7 @@ struct MeasuredChild final : RuntimeClass<RuntimeClassFlags<ClassicCom>,
     }
 };
 
+#endif
 constexpr UINT32 capacity = 441;
 struct Path
 {
@@ -121,8 +129,16 @@ struct Path
         CHECK(apo.As(&rt));
         CHECK(apo->Initialize(sizeof(init), reinterpret_cast<BYTE*>(&init)));
         ComPtr<IAudioMediaType> supported;
+        auto exact = [&] {
+            LinearAudioFormat expected{}, actual{};
+            return supported && ParseLinearFormat(format->GetAudioFormat(), expected) &&
+                   ParseLinearFormat(supported->GetAudioFormat(), actual) && actual == expected;
+        };
         CHECK(apo->IsInputFormatSupported(format, format, &supported));
+        if (!exact()) return false;
+        supported.Reset();
         CHECK(apo->IsOutputFormatSupported(format, format, &supported));
+        if (!exact()) return false;
         APO_CONNECTION_DESCRIPTOR d{APO_CONNECTION_BUFFER_TYPE_ALLOCATED,
             reinterpret_cast<UINT_PTR>(samples.get()), capacity, format, APO_CONNECTION_DESCRIPTOR_SIGNATURE};
         auto o = d;
@@ -152,11 +168,13 @@ struct Path
         QueryPerformanceCounter(&end);
         if (frames == capacity && measured < ticks.size()) ticks[measured++] = end.QuadPart - begin.QuadPart;
         flags = output.u32BufferFlags;
-        return po == &output && output.pBuffer == reinterpret_cast<UINT_PTR>(samples.get()) &&
+        return po == &output && output.u32Signature == APO_CONNECTION_PROPERTY_SIGNATURE &&
+               output.pBuffer == reinterpret_cast<UINT_PTR>(samples.get()) &&
                output.u32ValidFrameCount == frames && (flags == BUFFER_SILENT || flags == BUFFER_VALID);
     }
 };
 
+#ifndef INLINEEQ_APO_C2_PAIR_HOST
 struct Comparison
 {
     ComPtr<MeasuredChild> child = Make<MeasuredChild>();
@@ -245,6 +263,8 @@ bool Chrome(IMMDevice* device, const WAVEFORMATEX* mix, DWORD pid, Comparison& t
     return tap.OnlySession(device) && match;
 }
 
+#endif
+
 bool Describe(const char* label, IAudioProcessingObject* apo, REFCLSID expected)
 {
     APO_REG_PROPERTIES* props = nullptr;
@@ -287,7 +307,46 @@ struct EndpointCollection final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IM
     }
 };
 
+bool CompareLists(IAudioSystemEffects3* directFx, IAudioSystemEffects3* wrappedFx, HANDLE change)
+{
+    for (HANDLE event : {HANDLE{}, change})
+    {
+        GUID *a = nullptr, *b = nullptr;
+        UINT n = 0, m = 0;
+        const HRESULT direct = directFx->GetEffectsList(&a, &n, event);
+        const HRESULT wrapped = wrappedFx->GetEffectsList(&b, &m, event);
+        std::printf("EFFECTS event=%u direct=0x%08lX wrapped=0x%08lX counts=%u/%u\n",
+            unsigned(event != nullptr), static_cast<unsigned long>(direct), static_cast<unsigned long>(wrapped), n, m);
+        const bool same = direct == S_OK && wrapped == S_OK && n == m &&
+            (n ? (a && b && !std::memcmp(a,b,n*sizeof(GUID))) : (!a && !b));
+        CoTaskMemFree(a);
+        CoTaskMemFree(b);
+        if (!same) return false;
+        AUDIO_SYSTEMEFFECT *x = nullptr, *y = nullptr;
+        n = m = 0;
+        const auto dx = directFx->GetControllableSystemEffectsList(&x, &n, event);
+        const auto wy = wrappedFx->GetControllableSystemEffectsList(&y, &m, event);
+        std::printf("CONTROLLABLE event=%u direct=0x%08lX wrapped=0x%08lX counts=%u/%u\n",
+            unsigned(event != nullptr), static_cast<unsigned long>(dx), static_cast<unsigned long>(wy), n, m);
+        bool equal = dx == S_OK && wy == S_OK && n == m && (n ? (x && y) : (!x && !y));
+        for (UINT i = 0; equal && i < n; ++i)
+            equal = x[i].id == y[i].id && x[i].canSetState == y[i].canSetState && x[i].state == y[i].state;
+        CoTaskMemFree(x);
+        CoTaskMemFree(y);
+        if (!equal) return false;
+    }
+    return true;
+}
+
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+} // namespace
+#include "C2PairHost.h"
+namespace
+{
+bool Test(Factory getFactory)
+#else
 bool Test(Factory getFactory, Factory native, DWORD pid)
+#endif
 #else
 bool Test(Factory getFactory, Inject inject, DWORD pid)
 #endif
@@ -313,9 +372,12 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
     auto format = Make<Media>();
     if (!format) return false;
     std::memcpy(&format->wave, raw, sizeof(format->wave));
-    ComPtr<IPropertyStore> properties, effects;
+    ComPtr<IPropertyStore> properties;
     CHECK(device->OpenPropertyStore(STGM_READ, &properties));
+#ifndef INLINEEQ_APO_C2_PAIR_HOST
+    ComPtr<IPropertyStore> effects;
     CHECK(PSCreateMemoryPropertyStore(IID_PPV_ARGS(&effects)));
+#endif
 #ifdef INLINEEQ_APO_C2_JBL
     APOInitSystemEffects3 init{};
     auto services = Make<HostServices>();
@@ -333,6 +395,10 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
     init.APOInit = {sizeof(init), lfx};
     init.AudioProcessingMode = defaultMode;
     init.pAPOEndpointProperties = properties.Get();
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    query.Reset();
+    return CheckPair(getFactory, init, format.Get());
+#else
 #ifndef INLINEEQ_APO_C2_JBL
     // Independent identity control only; never initialize or process the post-mix class.
     constexpr CLSID gfx{0x13ab3ebd,0x137e,0x4903,{0x9d,0x89,0x60,0xbe,0x82,0x77,0xfd,0x17}};
@@ -415,32 +481,7 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
     ComPtr<IAudioSystemEffects3> directFx, wrappedFx;
     CHECK(directDiscovery.As(&directFx));
     CHECK(wrappedDiscovery.As(&wrappedFx));
-    for (HANDLE event : {HANDLE{}, change.get()})
-    {
-        GUID *a = nullptr, *b = nullptr;
-        UINT n = 0, m = 0;
-        const HRESULT direct = directFx->GetEffectsList(&a, &n, event);
-        const HRESULT wrapped = wrappedFx->GetEffectsList(&b, &m, event);
-        std::printf("EFFECTS event=%u direct=0x%08lX wrapped=0x%08lX counts=%u/%u\n",
-            unsigned(event != nullptr), static_cast<unsigned long>(direct), static_cast<unsigned long>(wrapped), n, m);
-        const bool same = direct == S_OK && wrapped == S_OK && n == m &&
-            (n ? (a && b && !std::memcmp(a,b,n*sizeof(GUID))) : (!a && !b));
-        CoTaskMemFree(a);
-        CoTaskMemFree(b);
-        if (!same) return false;
-        AUDIO_SYSTEMEFFECT *x = nullptr, *y = nullptr;
-        n = m = 0;
-        const auto dx = directFx->GetControllableSystemEffectsList(&x, &n, event);
-        const auto wy = wrappedFx->GetControllableSystemEffectsList(&y, &m, event);
-        std::printf("CONTROLLABLE event=%u direct=0x%08lX wrapped=0x%08lX counts=%u/%u\n",
-            unsigned(event != nullptr), static_cast<unsigned long>(dx), static_cast<unsigned long>(wy), n, m);
-        bool equal = dx == S_OK && wy == S_OK && n == m && (n ? (x && y) : (!x && !y));
-        for (UINT i = 0; equal && i < n; ++i)
-            equal = x[i].id == y[i].id && x[i].canSetState == y[i].canSetState && x[i].state == y[i].state;
-        CoTaskMemFree(x);
-        CoTaskMemFree(y);
-        if (!equal) return false;
-    }
+    if (!CompareLists(directFx.Get(), wrappedFx.Get(), change.get())) return false;
     Sleep(1300);
 #endif
     query.Reset();
@@ -467,11 +508,27 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
         test.calls, test.child->calls, test.frames, test.child->frames, test.inputSignal, test.signal, test.changed);
 #endif
     return test.signal && test.wrapped.Stop() && test.control.Stop();
+#endif
 }
 } // namespace
 
 int wmain(int argc, wchar_t** argv)
 {
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    if (argc != 2) return 2;
+    if (!wcscmp(argv[1], L"--self-test")) return PairSelfTest() ? 0 : 1;
+    if (wcscmp(argv[1], L"--check-pair")) return 2;
+    std::setvbuf(stdout, nullptr, _IONBF, 0);
+    std::puts("WM v3 pair: synthetic host only; NATIVE_GRAPH=NOT_TESTED");
+    if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
+    const auto wm = LoadLibraryExW(L"WMALFXGFXDSP.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    const auto factory = wm ? reinterpret_cast<Factory>(GetProcAddress(wm,"DllGetClassObject")) : nullptr;
+    const bool match = factory && PairSelfTest() && Test(factory);
+    const bool released = InlineEqApo::DllCanUnloadNow() == S_OK;
+    CoUninitialize();
+    std::puts(match && released ? "C2_WM_PAIR_HOST=PASS" : "C2_WM_PAIR_HOST=FAIL");
+    return match && released ? 0 : 1;
+#else
     DWORD pid = 0;
     if (argc == 3 && !wcscmp(argv[1], L"--chrome"))
     {
@@ -501,4 +558,5 @@ int wmain(int argc, wchar_t** argv)
     // Keep both modules resident until this short-lived process exits.
     std::puts(pass ? "C2_HOST=PASS" : "C2_HOST=FAIL");
     return pass ? 0 : 1;
+#endif
 }

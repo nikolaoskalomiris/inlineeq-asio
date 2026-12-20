@@ -1,0 +1,17 @@
+#pragma once
+#ifndef INLINEEQ_APO_C2_PAIR_HOST
+#error Only the manually invoked WM pair executable has these roles
+#endif
+#include <windows.h>
+
+namespace InlineEqApo::WmPair
+{
+// Lab identities for two positions, not COM registrations, WM activation IDs
+// or the synthetic C2.3 marker classes. A and B have the same pre role.
+inline constexpr CLSID Pre{0x2d77f710,0xae9b,0x446a,{0x82,0xda,0x28,0x92,0xbf,0x34,0x16,0xba}};
+inline constexpr CLSID Post{0x4316e754,0x9eca,0x400c,{0x99,0xcd,0x52,0xfd,0x94,0x47,0x5b,0x66}};
+// Slot 6: driver association and independently measured registration ID.
+// See docs/evidence/2026-12-20-apo-c2-wm-host.md.
+inline constexpr CLSID Gfx{0x13ab3ebd,0x137e,0x4903,{0x9d,0x89,0x60,0xbe,0x82,0x77,0xfd,0x17}};
+inline constexpr CLSID GfxMetadata{0x637c490d,0xeee3,0x4c0a,{0x97,0x3f,0x37,0x19,0x58,0x80,0x2d,0xa2}};
+}
