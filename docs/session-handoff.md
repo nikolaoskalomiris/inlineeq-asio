@@ -5,7 +5,52 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-19 update: [native C1 verified on JBL SFX](evidence/2026-12-19-apo-c1-native.md).**
+**Latest 2026-12-20: [C2.3 paired ownership passed offline](evidence/2026-12-20-apo-c2-paired-offline.md).**
+Two test streams and one mix verified one correction per path for six paired
+cases. Snapshot ownership before calling children. Never deploy this offline
+DLL or its gain marker. C2.2 remains the last native result. Next proposal:
+validate the real WM post class against direct processing in a separate v3
+host (Windows APO roadmap §20). No native pair or Voicemeeter routing result.
+
+**Earlier 2026-12-20 after reboot: [native C2.2 original WM child on JBL SFX](evidence/2026-12-20-apo-c2-jbl-native.md).**
+V3 initialization resolved the effect-list failure. Runtime child execution and
+Chrome signal correlation passed for this configuration; both control streams
+had 100 child calls each. Rollback independently verified: original installed
+DLL, eight FX values, system effects disabled, Chrome and ASIO active. No C2
+DLL installed. Never replay a one-shot harness. `Verify-C2NativeTrace.ps1`
+checks the local transcript without touching audio. No active enhancement,
+paired placement, latency or post-Voicemeeter result. Next proposed gate: C2.3
+offline stage identity and single-pass ownership (Windows APO roadmap §19).
+Recheck live state and obtain specific approval before a new device trial.
+
+**2026-12-20 owner requirements — [Windows APO roadmap §18](windows-apo-roadmap-v1.md).**
+Post-Voicemeeter means **after the selected A-bus mix**. Keep the ASIO proxy
+for ASIO. For a shared Windows output, target the final render endpoint, not
+Voicemeeter Input. Exclusive/KS/direct ASIO bypass that software APO path.
+Do not treat direct browser → JBL as a post-Voicemeeter test. High priority on
+each audiodg creation (IFEO `audiodg.exe` PerfOptions DWORD 3) and global
+`NoLazyMode=1` are both required Windows Audio installer outcomes, not yet
+shipped. Benefit of NoLazyMode is unverified. The owner's logon and recurring
+affinity/priority tasks exist again; leave both and the script untouched. No
+InlineEQ affinity management. This supersedes conflicting historical notes below.
+
+**Earlier 2026-12-20 update: [C2.2 host comparison and live routes](evidence/2026-12-20-apo-c2-wm-host.md).**
+The real WM LFX passed in a separate process, not in audiodg. Distinguish the
+original factory ID from its measured registration metadata ID. All three VB
+inputs accepted shared Media and Other. Last observed: Chrome on JBL, effects
+disabled, simultaneous active Yamaha ASIO 96000/256, audiodg High without an
+IFEO PerfOptions key. Recheck; don't assume priority survives restart. Next is
+native SFX-only preservation design and an approved interruption window. Do
+not deploy the host DLL or replay the C1 harness.
+
+**Earlier 2026-12-20 update: [C2.1 child contract verified offline](evidence/2026-12-20-apo-c2-child-offline.md).**
+The opt-in test DLL wraps one synthetic pre-mix child; do not install it.
+[Placement research](evidence/2026-12-19-apo-c2-placement.md) informs the next
+C2.2 native preservation design. No actual WM child has been tested. Require
+separate approval and fresh rollback state before any live JBL test. Keep the
+C1 SFX-only control, slot 6 and DEFAULT lists; paired placements come later.
+
+**2026-12-19 update: [native C1 verified on JBL SFX](evidence/2026-12-19-apo-c1-native.md).**
 After fixing COM aggregation, the same native APO instance tracked Chrome's
 play/pause/resume signal. Paused Chrome can still produce `BUFFER_VALID` zeros.
 Chrome and the separate Other/Media controls all used DEFAULT on this endpoint.

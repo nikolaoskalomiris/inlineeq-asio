@@ -16130,3 +16130,65 @@ separate instances. The original DLL, existing eight-value configuration
 (effects disabled), owner/DACL and AudioSrv state were verified restored.
 Chrome resumed; temporary DLLs removed from ProgramData. Next: C2 placement
 and vendor preservation per the focused roadmap, not EQ integration yet.
+
+### 2026-12-20 - Issue #17 / C2.1 offline original-child contract
+
+[Placement research](evidence/2026-12-19-apo-c2-placement.md) and
+[offline child evidence](evidence/2026-12-20-apo-c2-child-offline.md). One
+injected pre-mix test double passed in the isolated phase 6 DLL. A failed reset
+now prevents processing until the next successful lock. C2 Release, Debug and
+ASan plus ordinary/C1 Release each passed both offline tests. No machine or
+ASIO changes. Native C2.2 remains open: design separately attributable child
+execution before any approved JBL SFX-only comparison. Keep slot 6 and existing
+mode lists unchanged. Do not install the offline test DLL.
+
+### 2026-12-20 - Issue #17 / C2.2 host-only WM comparison and live route checks
+
+[WM child and engine period evidence](evidence/2026-12-20-apo-c2-wm-host.md).
+The original JBL WM LFX class reports a different internal CLSID than its
+factory. An explicit verified pair resolved 0x887D0004 without accepting the
+GFX class. Direct and wrapped LFX matched on Chrome data (200 calls, 88200
+frames), outside audiodg. Voicemeeter Input/AUX/VAIO3 shared initialization
+worked for both client categories; this does not prove upstream APO placement.
+No deployment or restart. Native C2.2 remains open. Check the active ASIO route
+and actual engine priority before planning an interruption.
+
+### 2026-12-20 - owner clarification: downstream bus and scheduling contract
+
+[Windows APO roadmap §18](windows-apo-roadmap-v1.md) supersedes upstream-first
+Voicemeeter and optional NoLazyMode goals. Correct the selected A-bus **after**
+Voicemeeter: direct InlineEQ ASIO for Yamaha ASIO, native Windows APO at the
+destination only for eligible Windows-engine output. VAIO inputs are not the
+requested insertion point. Do not equate direct Chrome → JBL evidence with
+Voicemeeter placement. Windows Audio installation must provide High on new
+audiodg processes via IFEO and NoLazyMode=1 with transactional ownership. No
+InlineEQ affinity management. Owner priority/affinity tasks are present; the
+current High process is not evidence that IFEO is configured. See §18 for
+readback, open measurements and required controls.
+
+
+### 2026-12-20 - Issue #17 / C2.2 native single-child execution, JBL SFX
+
+[Native trial](evidence/2026-12-20-apo-c2-jbl-native.md) supersedes the earlier
+host-only status. Win11 v3 initialization resolved the original WM effect-list
+error. The C2 diagnostic processed the original LFX in audiodg PID 1972. All
+29 verified processing records matched WM RT returns and frames. Same browser
+instance: 240/240, 0/240, 240/240 signal blocks. Both controls independently
+completed 100/100 calls. Rollback and separate readback passed, Chrome resumed,
+Yamaha ASIO 96000/256 remained active with no reported deadline misses. No
+C2 DLL left installed; do not replay the one-shot test. Restored audiodg was
+initially Normal, later High after the owner's recurring task ran. No priority,
+affinity, task or NoLazyMode changes. Next proposal: C2.3 offline stage and
+ownership tests per Windows APO roadmap §19. No post-Voicemeeter routing claim:
+Chrome played directly to JBL. The selected-output requirement in §18 stands.
+
+### 2026-12-20 - Issue #17 / C2.3 offline paired ownership
+
+[Offline evidence](evidence/2026-12-20-apo-c2-paired-offline.md). Six synthetic
+slot-pair/owner combinations passed with two independent streams, one mix and
+required original children. Fixed two probe-side defects: ownership changing
+mid-setup and overlapping stream storage. Setup failures unwind without exposing
+a partial graph. Both CTests passed in seven configurations; C2.2 artifacts and
+saved trace reverified read-only. No live operations. Next proposed step is the
+separate v3 host comparison with the actual WM post class before a native pair.
+Post-Voicemeeter routing and installer policy are still separate requirements.

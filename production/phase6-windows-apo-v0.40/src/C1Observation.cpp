@@ -25,6 +25,8 @@ void NTAPI Control(LPCGUID, ULONG code, UCHAR, ULONGLONG, ULONGLONG,
     if (code == EVENT_CONTROL_CODE_CAPTURE_STATE) Observation::Capture();
 }
 
+} // namespace
+
 GUID EndpointId(IPropertyStore* properties) noexcept
 {
     GUID id{};
@@ -41,7 +43,17 @@ GUID EndpointId(IPropertyStore* properties) noexcept
     PropVariantClear(&value);
     return id;
 }
+
+#ifdef INLINEEQ_APO_C2_JBL
+void Observation::ChildIdentity(REFCLSID factory, REFCLSID metadata, HNSTIME latency) noexcept
+{
+    AcquireSRWLockExclusive(&gate);
+    state_.childClass = factory;
+    state_.childMetadata = metadata;
+    state_.childLatency = latency;
+    ReleaseSRWLockExclusive(&gate);
 }
+#endif
 
 void Observation::Emit(Stage stage) const noexcept
 {
@@ -49,6 +61,11 @@ void Observation::Emit(Stage stage) const noexcept
     Record data = state_;
     // Capture while locked samples independent monotone counters.
     // Unlock occurs after the engine has stopped processing and gives final totals.
+#ifdef INLINEEQ_APO_C2_JBL
+    data.childCalls = childCalls_.load(std::memory_order_relaxed);
+    data.childFrames = childFrames_.load(std::memory_order_relaxed);
+    data.childErrors = childErrors_.load(std::memory_order_relaxed);
+#endif
     data.calls = calls_.load(std::memory_order_relaxed);
     data.validFrames = valid_.load(std::memory_order_relaxed);
     data.silentFrames = silent_.load(std::memory_order_relaxed);
@@ -120,6 +137,11 @@ void Observation::Lock(const LinearAudioFormat& f) noexcept
     state_.containerBits = f.containerBits;
     state_.validBits = f.validBits;
     state_.mask = f.mask;
+#ifdef INLINEEQ_APO_C2_JBL
+    childCalls_.store(0, std::memory_order_relaxed);
+    childFrames_.store(0, std::memory_order_relaxed);
+    childErrors_.store(0, std::memory_order_relaxed);
+#endif
     calls_.store(0, std::memory_order_relaxed);
     valid_.store(0, std::memory_order_relaxed);
     silent_.store(0, std::memory_order_relaxed);

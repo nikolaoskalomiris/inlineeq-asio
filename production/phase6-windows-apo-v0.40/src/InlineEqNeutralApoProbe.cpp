@@ -26,6 +26,9 @@
 #include <filesystem>
 
 bool CheckNeutralProcessing(IClassFactory* factory, REFCLSID clsid);
+#ifdef INLINEEQ_APO_C2_OFFLINE
+bool CheckC2Child(HMODULE module, IClassFactory* factory, REFCLSID clsid);
+#endif
 
 namespace
 {
@@ -259,6 +262,15 @@ int wmain(int argc, wchar_t** argv)
 
     Check(CheckNeutralProcessing(factory, CLSID_InlineEqNeutralApo),
           "system-effect lifecycle and bit-exact neutral processing");
+
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    Check(CheckC2Child(module, factory, CLSID_InlineEqNeutralApo),
+          "required child lifecycle, stage identity and single-pass ownership");
+#else
+    Check(!GetProcAddress(module, "C2CreateWithChild") && !GetProcAddress(module, "C2CreateWithIdentityPair") &&
+          !GetProcAddress(module, "C2CreateStage"),
+          "no offline child injection export");
+#endif
 
     // ------------------------------------------------------ 7. unloadable
     factory->Release();

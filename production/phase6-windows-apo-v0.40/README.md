@@ -1,5 +1,38 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-20: [C2.3 paired ownership and rollback, offline only](../../docs/evidence/2026-12-20-apo-c2-paired-offline.md).**
+`INLINEEQ_APO_C2_OFFLINE=ON` now tests two synthetic stream instances and a
+mixed stage through the sibling DLL. `NeutralContract` checks all three slot
+pairs with either owner and rejects inconsistent plans and partial graphs.
+The half-gain marker and stage IDs are test-only. Never deploy this DLL.
+No device is exercised by these tests; C2.2 remains the native control.
+
+**2026-12-20: [C2.2 native single-child execution verified on JBL SFX](../../docs/evidence/2026-12-20-apo-c2-jbl-native.md).**
+The Windows 11 `INLINEEQ_APO_C2_JBL` experiment requires C1 diagnostics ON,
+registration and C2 offline injection OFF. It uses one fixed endpoint and WM
+class pair, not a generic selection rule. Adding `INLINEEQ_APO_C2_HOST` in
+this configuration exercises the v3 factory path rather than injection. A
+manual native experiment requires a separate deployment and rollback plan.
+`Verify-C2NativeTrace.ps1 -Path <local-trace.log>` reads the resulting five
+windows without playing audio or making system changes. The test DLL is not a
+product installer input; the earlier host-only results follow for context.
+
+**C2.2 preflight (2026-12-20): [real WM LFX comparison in an isolated host](../../docs/evidence/2026-12-20-apo-c2-wm-host.md).**
+`INLINEEQ_APO_C2_HOST=ON` additionally builds a manual, JBL-specific comparison
+executable in the non-registering C2 tree. `--check` runs synthetic input only;
+`--chrome <pid>` requires an authorized active Chrome process-tree source and
+compares two seconds in memory without replay. Neither is run by the build or
+CTest. Neither demonstrates native insertion. The WASAPI `--check-shared`
+diagnostic also reports current and supported engine periods when available;
+it does not request a period change or start playback.
+
+**C2.1 (2026-12-20): [required pre-mix child verified offline](../../docs/evidence/2026-12-20-apo-c2-child-offline.md).**
+Use `-DINLINEEQ_APO_C2_OFFLINE=ON` in a separate CMake build directory with
+C1 and registration OFF. `NeutralContract` then also exercises an injected
+child through the sibling DLL. This DLL is for tests only; never deploy it.
+Ordinary builds do not contain the child injection path. Native preservation
+of the original JBL slot-5 effect remains unverified.
+
 **Step C1 (2026-12-19): [native processing verified on the JBL](../../docs/evidence/2026-12-19-apo-c1-native.md).** The neutral SFX ran inside `audiodg` for Chrome and two shared clients in DEFAULT mode. The test restored the previous DLL and disabled-effects state. This is not a permanent installation or an EQ test.
 
 Earlier C1: [browser input in a separate host](../../docs/evidence/2026-12-19-apo-c1-live.md). The host-only test did not exercise the engine's COM aggregation requirement.

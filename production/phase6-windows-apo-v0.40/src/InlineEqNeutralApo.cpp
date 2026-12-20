@@ -32,6 +32,7 @@ namespace
     std::atomic<long> g_objectCount{0};
     std::atomic<long> g_serverLocks{0};
 
+#ifndef INLINEEQ_APO_CHILD
     bool setStringValue(HKEY root, const std::wstring& subKey,
                         const wchar_t* valueName, const std::wstring& value)
     {
@@ -61,6 +62,7 @@ namespace
 
         return std::wstring(text);
     }
+#endif
 }
 
 namespace
@@ -128,6 +130,14 @@ NeutralPassThroughApo::NeutralPassThroughApo(IUnknown* outer)
 
 NeutralPassThroughApo::~NeutralPassThroughApo() = default;
 
+const CLSID& NeutralPassThroughApo::ClassId() const noexcept
+{
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    if (role_ != GUID_NULL) return role_;
+#endif
+    return CLSID_InlineEqNeutralApo;
+}
+
 HRESULT NeutralPassThroughApo::Create(IUnknown* outer, REFIID iid, void** result)
 {
     if (!result) return E_POINTER;
@@ -139,6 +149,73 @@ HRESULT NeutralPassThroughApo::Create(IUnknown* outer, REFIID iid, void** result
     apo->inner_.Release(); // balance construction, not a reference on the outer
     return hr;
 }
+
+#ifdef INLINEEQ_APO_C2_OFFLINE
+namespace
+{
+    bool ForbiddenChild(REFCLSID id)
+    {
+        CLSID reserved{};
+        return id == GUID_NULL || id == CLSID_InlineEqNeutralApo || id == C2::PreMix || id == C2::PostMix ||
+               CLSIDFromString(INLINEEQ_APO_CLSID_STRING, &reserved) != S_OK || id == reserved;
+    }
+
+    bool MarkerFormat(const LinearAudioFormat& format) noexcept
+    {
+        return format.tag == WAVE_FORMAT_IEEE_FLOAT && format.containerBits == 32 && format.channels == 2;
+    }
+}
+
+// No live lookup or activation. The COM class factory still creates only the
+// neutral control. Bind an already constructed child before exposing any APO.
+HRESULT NeutralPassThroughApo::CreateWithChild(REFCLSID original, REFCLSID expectedMetadata,
+                                               IAudioProcessingObject* candidate, IAudioProcessingObject** result,
+                                               REFCLSID role, bool ownsPass)
+{
+    if (!result) return E_POINTER;
+    *result = nullptr;
+    if (ForbiddenChild(original) || ForbiddenChild(expectedMetadata))
+        return APOERR_INVALID_APO_CLSID;
+    auto* apo = new (std::nothrow) NeutralPassThroughApo(nullptr);
+    if (!apo) return E_OUTOFMEMORY;
+    apo->role_ = role;
+    apo->ownsPass_ = ownsPass;
+    const HRESULT hr = apo->child_.Bind(original, expectedMetadata, candidate);
+    if (FAILED(hr)) apo->inner_.Release();
+    else *result = apo; // transfer the construction reference
+    return hr;
+}
+
+// The controller presents one checked plan to every instance, not one owner
+// switch per stage. Do not retain caller-owned parameters or infer a role
+// from activation order, device name, PID or the number of active streams.
+extern "C" __declspec(dllexport) HRESULT WINAPI C2CreateStage(const C2::RenderPlan* plan,
+    REFCLSID role, IAudioProcessingObject* candidate, IAudioProcessingObject** result)
+{
+    if (!result) return E_POINTER;
+    *result = nullptr;
+    if (!plan || !candidate) return E_POINTER;
+    if (!plan->Valid()) return E_INVALIDARG;
+    if (role != C2::PreMix && role != C2::PostMix) return APOERR_INVALID_APO_CLSID;
+    const auto& stage = role == C2::PreMix ? plan->pre : plan->post;
+    const auto& peer = role == C2::PreMix ? plan->post : plan->pre;
+    if (ForbiddenChild(peer.original) || ForbiddenChild(peer.metadata)) return APOERR_INVALID_APO_CLSID;
+    return NeutralPassThroughApo::CreateWithChild(stage.original, stage.metadata, candidate, result,
+                                                  role, plan->owner == stage.slot);
+}
+
+extern "C" __declspec(dllexport) HRESULT WINAPI C2CreateWithChild(
+    REFCLSID original, IAudioProcessingObject* candidate, IAudioProcessingObject** result)
+{
+    return NeutralPassThroughApo::CreateWithChild(original, original, candidate, result);
+}
+
+extern "C" __declspec(dllexport) HRESULT WINAPI C2CreateWithIdentityPair(
+    REFCLSID original, REFCLSID metadata, IAudioProcessingObject* candidate, IAudioProcessingObject** result)
+{
+    return NeutralPassThroughApo::CreateWithChild(original, metadata, candidate, result);
+}
+#endif
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::QueryInterface(REFIID iid, void** result)
 {
@@ -168,6 +245,12 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Inner::QueryInterface(REFIID ii
         *result = static_cast<IAudioSystemEffects*>(&owner_);
     else if (iid == __uuidof(IAudioSystemEffects2))
         *result = static_cast<IAudioSystemEffects2*>(&owner_);
+#ifdef INLINEEQ_APO_C2_JBL
+    else if (iid == __uuidof(IAudioSystemEffects3))
+        *result = static_cast<IAudioSystemEffects3*>(&owner_);
+    else if (iid == __uuidof(IAudioProcessingObjectNotifications))
+        *result = static_cast<IAudioProcessingObjectNotifications*>(&owner_);
+#endif
     else return E_NOINTERFACE;
 
     owner_.AddRef(); // public interface references belong to the controller
@@ -198,6 +281,9 @@ ULONG STDMETHODCALLTYPE NeutralPassThroughApo::Inner::Release()
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Reset()
 {
+#ifdef INLINEEQ_APO_CHILD
+    if (child_) return child_.Reset();
+#endif
     // No sample history to clear. Reset does not tear down the configuration.
     return S_OK;
 }
@@ -207,6 +293,9 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetLatency(HNSTIME* pTime)
     if (!pTime)
         return E_POINTER;
 
+#ifdef INLINEEQ_APO_CHILD
+    if (child_) return child_.GetLatency(pTime);
+#endif
     // Exactly zero. No lookahead, no buffering, no deliberate block delay.
     *pTime = 0;
     return S_OK;
@@ -223,6 +312,9 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetRegistrationProperties(
     *ppRegProps = static_cast<APO_REG_PROPERTIES*>(CoTaskMemAlloc(sizeof(APO_REG_PROPERTIES)));
     if (!*ppRegProps) return E_OUTOFMEMORY;
     std::memcpy(*ppRegProps, &g_neutralApoRegProperties.m_Properties, sizeof(APO_REG_PROPERTIES));
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    (*ppRegProps)->clsid = ClassId();
+#endif
     return S_OK;
 }
 
@@ -232,13 +324,46 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Initialize(
 {
     if (initialized_) return APOERR_ALREADY_INITIALIZED;
     if (!pbyData) return E_POINTER;
-    if (cbDataSize != sizeof(APOInitSystemEffects) && cbDataSize != sizeof(APOInitSystemEffects2))
-        return E_INVALIDARG;
+    UINT32 version = 0;
+    if (cbDataSize == sizeof(APOInitSystemEffects)) version = 1;
+    else if (cbDataSize == sizeof(APOInitSystemEffects2)) version = 2;
+#ifdef INLINEEQ_APO_C2_JBL
+    else if (cbDataSize == sizeof(APOInitSystemEffects3)) version = 3;
+#endif
+    else return E_INVALIDARG;
     APOInitBaseStruct header{};
     std::memcpy(&header, pbyData, sizeof(header));
     if (header.cbSize != cbDataSize) return E_INVALIDARG;
-    if (header.clsid != CLSID_InlineEqNeutralApo) return APOERR_INVALID_APO_CLSID;
-    if (cbDataSize == sizeof(APOInitSystemEffects2))
+    if (header.clsid != ClassId()) return APOERR_INVALID_APO_CLSID;
+#ifdef INLINEEQ_APO_C2_JBL
+    if (version == 3)
+    {
+        APOInitSystemEffects3 context{};
+        std::memcpy(&context, pbyData, sizeof(context));
+        if (!context.pServiceProvider || !context.pDeviceCollection) return E_INVALIDARG;
+        const HRESULT hr = child_.BindJbl(context.pAPOEndpointProperties, observation_);
+        if (FAILED(hr)) return hr;
+        discoveryOnly_ = context.InitializeForDiscoveryOnly != FALSE;
+        processingMode_ = context.AudioProcessingMode;
+    }
+    else
+    {
+        // Only the deviceless neutral contract is valid with the legacy layout.
+        // Never select dry pass-through for a device, even after a failed bind.
+        APOInitSystemEffects base{};
+        std::memcpy(&base, pbyData, sizeof(base));
+        if (child_ || base.pAPOEndpointProperties || base.pAPOSystemEffectsProperties ||
+            base.pDeviceCollection || base.pReserved) return E_INVALIDARG;
+    }
+#endif
+#ifdef INLINEEQ_APO_CHILD
+    if (child_)
+    {
+        const HRESULT hr = child_.Initialize(cbDataSize, pbyData);
+        if (FAILED(hr)) return hr;
+    }
+#endif
+    if (version == 2)
     {
         APOInitSystemEffects2 init{};
         std::memcpy(&init, pbyData, sizeof(init));
@@ -246,21 +371,24 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Initialize(
         processingMode_ = init.AudioProcessingMode;
     }
 #ifdef INLINEEQ_APO_C1
-    // Both initialization versions begin with the same base and property stores.
-    APOInitSystemEffects base{};
-    std::memcpy(&base, pbyData, sizeof(base));
-    observation_.Initialize(base.pAPOEndpointProperties,
-        cbDataSize == sizeof(APOInitSystemEffects2) ? 2u : 1u, processingMode_, discoveryOnly_);
+    // Only the endpoint store is at a common offset across all three versions.
+    IPropertyStore* properties = nullptr;
+    std::memcpy(&properties, pbyData + offsetof(APOInitSystemEffects, pAPOEndpointProperties), sizeof(properties));
+    observation_.Initialize(properties, version, processingMode_, discoveryOnly_);
 #endif
     initialized_ = true;
     return S_OK;
 }
 
-HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetEffectsList(GUID** effects, UINT* count, HANDLE)
+HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetEffectsList(GUID** effects, UINT* count, [[maybe_unused]] HANDLE event)
 {
     if (!effects || !count) return E_POINTER;
     *effects = nullptr;
-    *count = 0; // No active EQ and no dynamic effect-list changes in this neutral build.
+    *count = 0; // No active InlineEQ filters.
+#ifdef INLINEEQ_APO_C2_JBL
+    if (!initialized_) return APOERR_NOT_INITIALIZED;
+    if (child_) return child_.Effects()->GetEffectsList(effects, count, event);
+#endif
     return S_OK;
 }
 
@@ -272,22 +400,34 @@ namespace
         return type && type->IsCompressedFormat(&compressed) == S_OK && !compressed &&
                ParseLinearFormat(type->GetAudioFormat(), format);
     }
+}
 
-    HRESULT negotiate(IAudioMediaType* opposite, IAudioMediaType* requested,
-                      IAudioMediaType** supported)
+HRESULT NeutralPassThroughApo::Negotiate([[maybe_unused]] bool input, IAudioMediaType* opposite,
+                                         IAudioMediaType* requested, IAudioMediaType** supported) const
+{
+    if (!requested) return E_POINTER;
+    LinearAudioFormat a{}, b{};
+    if (!describe(requested, a) || (opposite && !describe(opposite, b)))
+        return APOERR_FORMAT_NOT_SUPPORTED;
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    if (role_ != GUID_NULL && (!MarkerFormat(a) || (opposite && !MarkerFormat(b))))
+        return APOERR_FORMAT_NOT_SUPPORTED;
+#endif
+    const bool match = !opposite || a == b;
+    auto* candidate = match ? requested : opposite;
+#ifdef INLINEEQ_APO_CHILD
+    if (child_)
     {
-        if (!requested) return E_POINTER;
-        LinearAudioFormat a{}, b{};
-        if (!describe(requested, a) || (opposite && !describe(opposite, b)))
-            return APOERR_FORMAT_NOT_SUPPORTED;
-        const bool match = !opposite || a == b;
-        if (supported)
-        {
-            *supported = match ? requested : opposite;
-            (*supported)->AddRef();
-        }
-        return match ? S_OK : S_FALSE; // Suggest identity; never silently convert.
+        const HRESULT hr = child_.Supports(input, opposite, candidate);
+        if (FAILED(hr)) return hr; // leave the caller's out parameter unchanged
     }
+#endif
+    if (supported)
+    {
+        *supported = candidate;
+        (*supported)->AddRef();
+    }
+    return match ? S_OK : S_FALSE; // Suggest identity; never silently convert.
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsInputFormatSupported(
@@ -295,7 +435,7 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsInputFormatSupported(
     IAudioMediaType* pRequestedInputFormat,
     IAudioMediaType** ppSupportedInputFormat)
 {
-    return negotiate(pOppositeFormat, pRequestedInputFormat, ppSupportedInputFormat);
+    return Negotiate(true, pOppositeFormat, pRequestedInputFormat, ppSupportedInputFormat);
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsOutputFormatSupported(
@@ -303,7 +443,7 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::IsOutputFormatSupported(
     IAudioMediaType* pRequestedOutputFormat,
     IAudioMediaType** ppSupportedOutputFormat)
 {
-    return negotiate(pOppositeFormat, pRequestedOutputFormat, ppSupportedOutputFormat);
+    return Negotiate(false, pOppositeFormat, pRequestedOutputFormat, ppSupportedOutputFormat);
 }
 
 HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::GetInputChannelCount(
@@ -334,11 +474,21 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::LockForProcess(
     LinearAudioFormat a{}, b{};
     if (!describe(in.pFormat, a) || !describe(out.pFormat, b) || !(a == b))
         return APOERR_INVALID_CONNECTION_FORMAT;
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    if (role_ != GUID_NULL && !MarkerFormat(a)) return APOERR_INVALID_CONNECTION_FORMAT;
+#endif
     if (in.pBuffer && out.pBuffer && in.pBuffer != out.pBuffer)
     {
         const auto distance = in.pBuffer < out.pBuffer ? out.pBuffer - in.pBuffer : in.pBuffer - out.pBuffer;
         if (distance < size_t(in.u32MaxFrameCount) * a.stride) return APOERR_BUFFERS_OVERLAP;
     }
+#ifdef INLINEEQ_APO_CHILD
+    if (child_)
+    {
+        const HRESULT hr = child_.Lock(in, out);
+        if (FAILED(hr)) return hr; // never publish the parent lock on a partial setup
+    }
+#endif
     channels_ = a.channels;
     bytesPerFrame_ = a.stride;
     maxFrames_ = in.u32MaxFrameCount;
@@ -355,6 +505,9 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::UnlockForProcess()
     observation_.Unlock();
 #endif
     maxFrames_ = bytesPerFrame_ = channels_ = 0;
+#ifdef INLINEEQ_APO_CHILD
+    if (child_) return child_.Unlock();
+#endif
     return S_OK;
 }
 
@@ -372,13 +525,25 @@ void STDMETHODCALLTYPE NeutralPassThroughApo::APOProcess(
     if (u32NumOutputConnections != 1 || !ppOutputConnections || !*ppOutputConnections) return;
     auto& out = **ppOutputConnections;
     const auto* in = u32NumInputConnections == 1 && ppInputConnections ? *ppInputConnections : nullptr;
+    if (!maxFrames_ || !in || in->u32ValidFrameCount > maxFrames_ ||
+        (in->u32BufferFlags != BUFFER_VALID && in->u32BufferFlags != BUFFER_SILENT)) in = nullptr;
+#ifdef INLINEEQ_APO_CHILD
+    // Run the original first. InlineEQ then consumes its result in place,
+    // including any tail; never fall back to the dry input on child failure.
+    if (in && child_)
+    {
+        in = child_.Process(*in, out, bytesPerFrame_) ? &out : nullptr;
+#ifdef INLINEEQ_APO_C2_JBL
+        if (!in) observation_.ChildError();
+#endif
+    }
+#endif
     // Cache these first: the two connection properties may themselves alias.
     const auto flags = in ? in->u32BufferFlags : BUFFER_INVALID;
     const UINT32 frames = in ? in->u32ValidFrameCount : 0;
     out.u32BufferFlags = BUFFER_INVALID;
     out.u32ValidFrameCount = 0;
-    if (!maxFrames_ || frames > maxFrames_ ||
-        (flags != BUFFER_VALID && flags != BUFFER_SILENT)) return;
+    if (!in) return;
 
     // BUFFER_SILENT denotes logical silence; its samples need not be initialized.
     if (flags == BUFFER_VALID && frames)
@@ -388,6 +553,15 @@ void STDMETHODCALLTYPE NeutralPassThroughApo::APOProcess(
             std::memmove(reinterpret_cast<void*>(out.pBuffer), reinterpret_cast<const void*>(in->pBuffer),
                          size_t(frames) * bytesPerFrame_);
     }
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    // Binary-exact, non-neutral test marker AFTER the original. Never touch
+    // bytes behind logical silence. Not present in JBL or ordinary builds.
+    if (ownsPass_ && flags == BUFFER_VALID && frames)
+    {
+        auto* samples = reinterpret_cast<float*>(out.pBuffer);
+        for (size_t i = 0; i < size_t(frames) * channels_; ++i) samples[i] *= 0.5f;
+    }
+#endif
     out.u32ValidFrameCount = frames;
     out.u32BufferFlags = flags;
 #ifdef INLINEEQ_APO_C1
@@ -514,6 +688,11 @@ STDAPI DllCanUnloadNow()
         : S_FALSE;
 }
 
+#ifdef INLINEEQ_APO_CHILD
+// The test DLL must not register itself or remove an existing installation.
+STDAPI DllRegisterServer() { return E_ACCESSDENIED; }
+STDAPI DllUnregisterServer() { return E_ACCESSDENIED; }
+#else
 STDAPI DllRegisterServer()
 {
     const std::wstring clsid = clsidText(CLSID_InlineEqNeutralApo);
@@ -578,5 +757,6 @@ STDAPI DllUnregisterServer()
     // key through UnregisterAPO rather than by hand.
     return UnregisterAPO(CLSID_InlineEqNeutralApo);
 }
+#endif
 
 } // namespace InlineEqApo

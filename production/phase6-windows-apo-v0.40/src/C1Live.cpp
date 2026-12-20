@@ -1,11 +1,7 @@
 // C1 research host only, Windows build 20348+. Process loopback supplies
 // real packets, NOT real graph placement. Never saves or plays any audio.
 #include "C1Observation.h"
-#include <audioclient.h>
-#include <audioclientactivationparams.h>
-#include <audiopolicy.h>
-#include <mmdeviceapi.h>
-#include <wrl.h>
+#include "ChromeTap.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -23,58 +19,6 @@ namespace
 #define CHECK_HR(expr) do { const auto code = (expr); if (code != S_OK) { \
     std::printf("LIVE_ERROR %s hr=0x%08lX\n", #expr, static_cast<unsigned long>(code)); return false; } } while (false)
 
-class Activation final : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
-    IActivateAudioInterfaceCompletionHandler, FtmBase>
-{
-public:
-    HANDLE done = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    HRESULT result = E_PENDING;
-    ComPtr<IAudioClient> client;
-    ~Activation() { if (done) CloseHandle(done); }
-    HRESULT STDMETHODCALLTYPE ActivateCompleted(IActivateAudioInterfaceAsyncOperation* operation) override
-    {
-        ComPtr<IUnknown> activatedObject;
-        HRESULT activated = E_FAIL;
-        result = operation->GetActivateResult(&activated, &activatedObject);
-        if (result == S_OK) result = activated;
-        if (result == S_OK) result = activatedObject ? activatedObject.As(&client) : E_POINTER;
-        SetEvent(done);
-        return S_OK;
-    }
-};
-
-// Require the named process to be the only active session at this endpoint.
-// This does not identify a browser tab or constrain process-loopback to one device.
-bool CheckTarget(IMMDevice* device, DWORD pid)
-{
-    ComPtr<IAudioSessionManager2> manager;
-    CHECK_HR(device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr,
-                             reinterpret_cast<void**>(manager.GetAddressOf())));
-    ComPtr<IAudioSessionEnumerator> list;
-    CHECK_HR(manager->GetSessionEnumerator(&list));
-    int count = 0, matched = 0;
-    CHECK_HR(list->GetCount(&count));
-    for (int i = 0; i < count; ++i)
-    {
-        ComPtr<IAudioSessionControl> entry;
-        CHECK_HR(list->GetSession(i, &entry));
-        AudioSessionState state{};
-        CHECK_HR(entry->GetState(&state));
-        if (state != AudioSessionStateActive) continue;
-        ComPtr<IAudioSessionControl2> control;
-        CHECK_HR(entry.As(&control));
-        DWORD actual = 0;
-        CHECK_HR(control->GetProcessId(&actual));
-        if (actual != pid)
-        {
-            std::printf("LIVE_TARGET unexpected_active_pid=%lu expected=%lu\n", actual, pid);
-            return false;
-        }
-        ++matched;
-    }
-    std::printf("LIVE_TARGET active_matches=%d pid=%lu\n", matched, pid);
-    return matched == 1;
-}
 
 bool InspectPackets(IAudioCaptureClient* capture, IAudioProcessingObjectRT* rt, Record& counts)
 {
@@ -132,13 +76,8 @@ bool InspectPackets(IAudioCaptureClient* capture, IAudioProcessingObjectRT* rt, 
 
 bool LiveChrome(IClassFactory* factory, REFCLSID clsid, DWORD pid, const wchar_t* endpoint, Record& counts)
 {
-    std::unique_ptr<void, decltype(&CloseHandle)> process(
-        OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | SYNCHRONIZE, FALSE, pid), CloseHandle);
-    wchar_t image[MAX_PATH]{};
-    DWORD size = ARRAYSIZE(image);
-    if (!process || !QueryFullProcessImageNameW(process.get(), 0, image, &size)) return false;
-    const auto* slash = std::wcsrchr(image, L'\\');
-    if (!slash || _wcsicmp(slash + 1, L"chrome.exe")) return false;
+    InlineEqApo::Diagnostic::ChromeTap tap;
+    if (!tap.CheckChrome(pid)) return false;
     ComPtr<IMMDeviceEnumerator> devices;
     CHECK_HR(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&devices)));
     ComPtr<IMMDevice> device;
@@ -147,7 +86,7 @@ bool LiveChrome(IClassFactory* factory, REFCLSID clsid, DWORD pid, const wchar_t
     EDataFlow flow{};
     CHECK_HR(device.As(&ep));
     CHECK_HR(ep->GetDataFlow(&flow));
-    if (flow != eRender || !CheckTarget(device.Get(), pid)) return false;
+    if (flow != eRender || !tap.OnlySession(device.Get())) return false;
     ComPtr<IAudioClient> query;
     CHECK_HR(device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr,
                              reinterpret_cast<void**>(query.GetAddressOf())));
@@ -162,25 +101,7 @@ bool LiveChrome(IClassFactory* factory, REFCLSID clsid, DWORD pid, const wchar_t
     std::printf("LIVE_HOST_PID=%lu CHROME_TREE_PID=%lu mix_reference=%ls float32/%u/%u NATIVE_GRAPH=NOT_TESTED\n",
         GetCurrentProcessId(), pid, endpoint, counts.rate, counts.channels);
 
-    AUDIOCLIENT_ACTIVATION_PARAMS parameters{};
-    parameters.ActivationType = AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK;
-    parameters.ProcessLoopbackParams.TargetProcessId = pid;
-    parameters.ProcessLoopbackParams.ProcessLoopbackMode = PROCESS_LOOPBACK_MODE_INCLUDE_TARGET_PROCESS_TREE;
-    PROPVARIANT args{};
-    args.vt = VT_BLOB;
-    args.blob = {sizeof(parameters), reinterpret_cast<BYTE*>(&parameters)};
-    auto callback = Make<Activation>();
-    if (!callback || !callback->done) return false;
-    ComPtr<IActivateAudioInterfaceAsyncOperation> operation;
-    CHECK_HR(ActivateAudioInterfaceAsync(VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK, __uuidof(IAudioClient),
-                                        &args, callback.Get(), &operation));
-    if (WaitForSingleObject(callback->done, 5000) != WAIT_OBJECT_0) return false;
-    CHECK_HR(callback->result);
-    auto& client = callback->client;
-    CHECK_HR(client->Initialize(AUDCLNT_SHAREMODE_SHARED,
-        AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, 1000000, 0, raw, nullptr));
-    ComPtr<IAudioCaptureClient> capture;
-    CHECK_HR(client->GetService(IID_PPV_ARGS(&capture)));
+    CHECK_HR(tap.Open(raw));
 
     ComPtr<IAudioProcessingObject> apo;
     ComPtr<IAudioProcessingObjectConfiguration> config;
@@ -199,19 +120,16 @@ bool LiveChrome(IClassFactory* factory, REFCLSID clsid, DWORD pid, const wchar_t
     auto* pi = &in;
     auto* po = &out;
     CHECK_HR(config->LockForProcess(1, &pi, 1, &po));
-    const HRESULT start = client->Start();
-    const bool captured = start == S_OK && InspectPackets(capture.Get(), rt.Get(), counts);
-    const auto stop = start == S_OK ? client->Stop() : start;
+    const HRESULT start = tap.Start();
+    const bool captured = start == S_OK && InspectPackets(tap.capture.Get(), rt.Get(), counts);
+    const auto stop = start == S_OK ? tap.Stop() : start;
     CHECK_HR(config->UnlockForProcess());
     CHECK_HR(stop);
     // Drop the diagnostic activation before enumerating active sessions again.
-    capture.Reset();
-    client.Reset();
-    operation.Reset();
-    callback.Reset();
+    tap.Close();
     query.Reset();
-    const DWORD processWait = WaitForSingleObject(process.get(), 0);
-    const bool targetOk = CheckTarget(device.Get(), pid);
+    const DWORD processWait = tap.ProcessWait();
+    const bool targetOk = tap.OnlySession(device.Get());
     std::printf("LIVE_POST packet_check=%u process_wait=%lu expected_wait=%lu session_check=%u\n",
                 unsigned(captured), processWait, static_cast<DWORD>(WAIT_TIMEOUT), unsigned(targetOk));
     return captured && processWait == WAIT_TIMEOUT && targetOk;

@@ -126,6 +126,33 @@ HRESULT Render(Client& client, Renderer& renderer, const LinearAudioFormat& form
     return drained && written == format.rate ? S_OK : HRESULT_FROM_WIN32(ERROR_TIMEOUT);
 }
 
+// Informational before the check opens its own stream. Never request a period
+// change. Engine scheduling period is neither processing time nor path latency.
+void ReportPeriods(IAudioClient2* client, const WAVEFORMATEX* mix)
+{
+    ComPtr<IAudioClient3> engine;
+    HRESULT hr = client->QueryInterface(IID_PPV_ARGS(&engine));
+    if (hr != S_OK)
+    {
+        std::printf("ENGINE_PERIOD unavailable hr=0x%08lX\n", static_cast<unsigned long>(hr));
+        return;
+    }
+    UINT32 current = 0;
+    WAVEFORMATEX* actual = nullptr;
+    hr = engine->GetCurrentSharedModeEnginePeriod(&actual, &current);
+    if (hr == S_OK && actual && actual->nSamplesPerSec && current)
+        std::printf("ENGINE_CURRENT rate=%lu frames=%u period_ms=%.4f\n", actual->nSamplesPerSec,
+                    current, 1000.0 * current / actual->nSamplesPerSec);
+    else std::printf("ENGINE_CURRENT unknown hr=0x%08lX\n", static_cast<unsigned long>(hr));
+    CoTaskMemFree(actual);
+    UINT32 normal = 0, quantum = 0, minimum = 0, maximum = 0;
+    hr = engine->GetSharedModeEnginePeriod(mix, &normal, &quantum, &minimum, &maximum);
+    if (hr == S_OK)
+        std::printf("MIX_PERIOD_FRAMES default=%u fundamental=%u min=%u max=%u\n",
+                    normal, quantum, minimum, maximum);
+    else std::printf("MIX_PERIOD_FRAMES unknown hr=0x%08lX\n", static_cast<unsigned long>(hr));
+}
+
 HRESULT Run(IMMDevice* device, bool exclusiveQuery, bool play, AUDIO_STREAM_CATEGORY category,
             const char*& stage)
 {
@@ -166,6 +193,7 @@ HRESULT Run(IMMDevice* device, bool exclusiveQuery, bool play, AUDIO_STREAM_CATE
         fmt.tag, fmt.validBits, fmt.containerBits, fmt.rate, fmt.channels, fmt.mask);
     stage = "DiagnosticRouting";
     if (play && !CanRender(fmt)) return AUDCLNT_E_UNSUPPORTED_FORMAT;
+    if (!exclusiveQuery && !play) ReportPeriods(client.Get(), mix.get());
     hr = CheckFormat(*client.Get(), mix.get(), exclusiveQuery, stage);
     if (hr != S_OK || !play) return hr;
     stage = "GetRenderService";

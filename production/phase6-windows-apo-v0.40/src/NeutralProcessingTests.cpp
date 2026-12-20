@@ -392,6 +392,14 @@ bool CheckNeutralProcessing(IClassFactory* factory, REFCLSID clsid)
     return true;
 }
 
+#ifdef INLINEEQ_APO_C2_OFFLINE
+ComPtr<IAudioMediaType> C2TestFormat(DWORD rate, WORD channels, bool pcm16)
+{
+    constexpr Encoding pcm{WAVE_FORMAT_PCM, 16, 16};
+    return Media(pcm16 ? pcm : f32, rate, channels, channels == 1 ? 4u : 3u);
+}
+#endif
+
 #ifdef INLINEEQ_APO_C1
 #include "C1Observation.h"
 #include <evntrace.h>

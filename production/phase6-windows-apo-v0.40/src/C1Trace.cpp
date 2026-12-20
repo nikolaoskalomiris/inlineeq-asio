@@ -44,6 +44,13 @@ void WINAPI Consume(EVENT_RECORD* event)
                 data.endpoint == GUID_NULL ? L"unknown" : endpoint, data.mode == GUID_NULL ? L"unknown" : mode,
                 data.initVersion, data.discoveryOnly, data.locked, data.tag, data.validBits, data.containerBits,
                 data.channels, data.mask, data.rate, data.calls, data.validFrames, data.silentFrames);
+#ifdef INLINEEQ_APO_C2_JBL
+    wchar_t child[40]{}, metadata[40]{};
+    StringFromGUID2(data.childClass, child, ARRAYSIZE(child));
+    StringFromGUID2(data.childMetadata, metadata, ARRAYSIZE(metadata));
+    std::printf(" child=%ls metadata=%ls latency100ns=%lld childCalls=%llu childFrames=%llu childErrors=%llu",
+        child, metadata, data.childLatency, data.childCalls, data.childFrames, data.childErrors);
+#endif
     if (data.tag == WAVE_FORMAT_IEEE_FLOAT && data.containerBits == 32)
         std::printf(" signalBlocks=%llu\n", data.signalBlocks);
     else std::puts(" signalBlocks=n/a");

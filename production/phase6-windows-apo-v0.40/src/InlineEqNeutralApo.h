@@ -10,6 +10,12 @@
 #include <baseaudioprocessingobject.h>
 
 #include <atomic>
+#ifdef INLINEEQ_APO_CHILD
+#include "OriginalChild.h"
+#endif
+#ifdef INLINEEQ_APO_C2_OFFLINE
+#include "C2RenderPlan.h"
+#endif
 #ifdef INLINEEQ_APO_C1
 #include "C1Observation.h"
 #endif
@@ -20,10 +26,20 @@ class NeutralPassThroughApo final
     : public IAudioProcessingObject,
       public IAudioProcessingObjectRT,
       public IAudioProcessingObjectConfiguration,
+#ifdef INLINEEQ_APO_C2_JBL
+      public IAudioSystemEffects3,
+      public IAudioProcessingObjectNotifications
+#else
       public IAudioSystemEffects2
+#endif
 {
 public:
     static HRESULT Create(IUnknown* outer, REFIID iid, void** result);
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    static HRESULT CreateWithChild(REFCLSID original, REFCLSID expectedMetadata,
+                                   IAudioProcessingObject* candidate, IAudioProcessingObject** result,
+                                   REFCLSID role = GUID_NULL, bool ownsPass = false);
+#endif
 
     // IUnknown
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID riid, void** ppvObject) override;
@@ -46,6 +62,12 @@ public:
     HRESULT STDMETHODCALLTYPE GetInputChannelCount(UINT32* pu32ChannelCount) override;
 
     HRESULT STDMETHODCALLTYPE GetEffectsList(GUID** effects, UINT* count, HANDLE event) override;
+#ifdef INLINEEQ_APO_C2_JBL
+    HRESULT STDMETHODCALLTYPE GetControllableSystemEffectsList(AUDIO_SYSTEMEFFECT** effects, UINT* count, HANDLE event) override;
+    HRESULT STDMETHODCALLTYPE SetAudioSystemEffectState(GUID id, AUDIO_SYSTEMEFFECT_STATE state) override;
+    HRESULT STDMETHODCALLTYPE GetApoNotificationRegistrationInfo(APO_NOTIFICATION_DESCRIPTOR** info, DWORD* count) override;
+    void STDMETHODCALLTYPE HandleNotification(APO_NOTIFICATION* notification) override;
+#endif
     HRESULT STDMETHODCALLTYPE LockForProcess(UINT32 inputCount, APO_CONNECTION_DESCRIPTOR** inputs,
         UINT32 outputCount, APO_CONNECTION_DESCRIPTOR** outputs) override;
     HRESULT STDMETHODCALLTYPE UnlockForProcess() override;
@@ -64,6 +86,9 @@ public:
 private:
     explicit NeutralPassThroughApo(IUnknown* outer);
     ~NeutralPassThroughApo();
+    const CLSID& ClassId() const noexcept;
+    HRESULT Negotiate(bool input, IAudioMediaType* opposite, IAudioMediaType* requested,
+                      IAudioMediaType** supported) const;
 
     // The engine can aggregate this object. Only this private IUnknown owns
     // the inner lifetime. Public interfaces delegate identity to the controller.
@@ -81,6 +106,13 @@ private:
     IUnknown* const controller_; // borrowed; an AddRef here would create a cycle
 #ifdef INLINEEQ_APO_C1
     C1::Observation observation_;
+#endif
+#ifdef INLINEEQ_APO_CHILD
+    OriginalChild child_;
+#endif
+#ifdef INLINEEQ_APO_C2_OFFLINE
+    CLSID role_{}; // null for the neutral control and original C2.1 fixture
+    bool ownsPass_ = false; // resolved at construction; no callback-time selection
 #endif
     bool initialized_ = false;
     bool discoveryOnly_ = false;

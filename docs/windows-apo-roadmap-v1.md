@@ -606,3 +606,141 @@ inventory. Keep the two original effects and the combined-device marker in
 scope. Compare one variable at a time; require per-instance processing proof,
 no double application and a verified return to baseline. Do not broaden mode
 declarations or mutate other devices based on this single endpoint.
+
+## 15. Appended progress - 2026-12-19: C2 placement research (not acceptance)
+
+[Local Mixomo selector and original-effect audit](evidence/2026-12-19-apo-c2-placement.md).
+Automatic adjustment is a bounded install/test search. Test the selected
+configuration before alternatives and stop at first full success; the reference
+scores incomplete attempts, not the sound quality of working ones. Preserve
+manual pinning and separate stage attachment from ownership of the EQ pass.
+The JBL combined marker suggests SFX/MFX first, not an already proven pair.
+
+Next: verify a single original pre-mix child with a test double before a live
+SFX-only preservation comparison. Keep the existing MFX slot and DEFAULT lists
+unchanged. Check that the child executes once, report any degradation, and do
+not accept wrapper initialization as child processing proof. No C2 placement
+or child has yet been installed or tested by InlineEQ.
+
+## 16. Appended progress - 2026-12-20: C2.1 offline child contract
+
+[Offline C2.1 evidence and reproduction](evidence/2026-12-20-apo-c2-child-offline.md).
+The opt-in sibling DLL passed one required pre-mix **test double** through
+initialization, negotiation, lock/rollback, exactly-once processing, latency,
+reset and release. The wrapper consumes the child's output in place, including
+valid tails on silent input. Required-child failures do not select dry bypass.
+Release, Debug, ASan and ordinary/C1 offline regression gates passed. No live
+activation, installation, placement change or paired-stage evidence.
+
+**Next: C2.2 — native preservation design and separately authorized trial.**
+Use the C1 JBL SFX-only result as control. Identify the actual original slot-5
+class, distinguish its execution from wrapper counts and the slot-6 class, and
+leave MFX and DEFAULT declarations unchanged. Recheck live state and plan exact
+rollback before any test. The C2 offline DLL is not a deployment candidate.
+
+## 17. Appended progress - 2026-12-20: C2.2 host comparison, not native acceptance
+
+[Actual WM LFX class, Chrome input and period results](evidence/2026-12-20-apo-c2-wm-host.md).
+Factory and reported registration IDs differ for both WM classes. Validate the
+known pair separately; reject the wrong stage. Direct and wrapped WM LFX matched
+on 88200 Chrome frames in a separate process, one child call per block. The
+empty host FX store yielded no changes to the dry signal; do not infer native
+preservation of configured enhancements. No diagnostic DLL was deployed.
+
+All three Voicemeeter input endpoints accepted shared Other and Media at
+96000 Hz stereo. Their reported shared engine period was 10 ms, minimum 2 ms
+(not exercised). Native upstream placement is **not** proven; keep direct ASIO
+for low-latency output and avoid two EQ passes. The observed Yamaha stream was
+at 96000/256, not a 64-sample test. Keep engine period, processing duration,
+algorithmic delay and end-to-end latency distinct.
+
+Next: separately instrumented JBL native SFX-only preservation within C2.2.
+Plan a fresh restoration and an approved AudioSrv interruption window including
+Voicemeeter recovery; no placement or global policy changes from host evidence.
+
+## 18. 2026-12-20 owner decision — post-Voicemeeter output and installer policy
+
+**This supersedes the upstream-first goal in §§3.5, 11 and 17 and the optional
+NoLazyMode product decision in §§4.3/5.** The owner wants correction of the
+selected **already routed A-bus mix**, not an insert on Voicemeeter Input.
+The product goal is one pass after mixing, no Remote callback/client, capture
+and replay, bridge FIFO or forced rerouting. The transport determines the hook:
+
+| Actual route out of Voicemeeter | Post-mixer target |
+|---|---|
+| A1 → InlineEQ ASIO → Yamaha | Existing synchronous ASIO proxy, not a Windows APO. Preserve this low-latency path. |
+| A bus → shared Windows render endpoint with an active effects graph | Native InlineEQ APO on that **destination** endpoint. Validate actual mode, stream and original effects. No change to VAIO input slots. |
+| Direct ASIO bypassing InlineEQ, exclusive WASAPI or direct KS | No normal Windows software endpoint APO on this path. Report the limitation; do not silently substitute an input effect. |
+
+Windows and Voicemeeter have **different mixers**. SFX at the destination is
+before its Windows mix but after Voicemeeter. EFX/global is after the Windows
+mix and can affect unrelated clients sharing that destination. Neither provides
+an arbitrary private A-bus insert; endpoint selection alone does not isolate a
+single application. SFX/MFX/EFX on a VAIO **input** remains upstream regardless
+of which slot is used. B-bus capture or VAIO-out monitoring is not an inline
+hardware insert. WDM alone is not proof of shared operation. Check the real
+route; do not convert the owner's ASIO or exclusive mode to shared for a test.
+See [VB-Audio's routing manual](https://vb-audio.com/Voicemeeter/VoicemeeterPotato_UserManual.pdf),
+[Windows APO placement](https://learn.microsoft.com/windows-hardware/drivers/audio/audio-processing-object-architecture)
+and [exclusive and ASIO paths](https://learn.microsoft.com/windows-hardware/drivers/audio/low-latency-audio).
+
+Acceptance needs a Voicemeeter-originated stream on the selected destination,
+controlled A-bus routing/mute correlation, one EQ owner, other-client and
+unselected-bus controls, preservation and restore, and a matched latency and
+artifact comparison. Chrome directly on JBL does **not** close this gate.
+Lower latency and freedom from artifacts are goals, not consequences of slot
+choice. Keep the separately bounded JBL native child experiment as a Windows
+compatibility gate, not evidence of Voicemeeter routing.
+
+**Required future Windows Audio installer postconditions** (not shipped in the
+frozen ASIO release and not instructions to change a development machine):
+
+* Registry64 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\audiodg.exe\PerfOptions`, `CpuPriorityClass` REG_DWORD 3 (High, not Real-time). Use the `.exe` name. §4.2 records Normal → High → Normal on distinct processes. Applies to new processes, not the current PID. Not a watchdog against later overrides. Verify on fresh creation, idle exit/recreation and reboot, without a competing script masking the result. No recurring tasks, resident helper, PowerShell dependency or InlineEQ-set affinity.
+* Registry64 `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile`, `NoLazyMode` REG_DWORD 1. This is system-wide, not per endpoint or per audiodg. Required by owner; actual benefit, activation timing and side effects remain unmeasured. Keep an independent A/B and reboot validation gate; do not equate value readback with a latency result.
+* Include both in the Step D transaction before Step F/H integration. Journal pre-existing key/value presence, type and bytes, preserve unrelated values, distinguish missing from zero and already-correct settings, verify after install/repair/upgrade, and undo only changes owned by InlineEQ on failure/removal. Do not remove a pre-existing 1 or overwrite later third-party changes. Coordinate any service restart with playback; do not assume it also refreshes MMCSS. No changes to owner scripts or scheduled tasks.
+
+Read-only recheck (04:10 local): audiodg PID 16312 High, IFEO audiodg.exe key
+absent, NoLazyMode already DWORD 1. The owner manages priority and affinity via
+`C:\Users\SoR\set-audiodg-affinity.ps1`; matching tasks were enabled with
+logon and one-minute repetition triggers. Historical task-removal and Normal
+priority notes are not current. Do not use this as an IFEO validation setup.
+
+
+## 19. 2026-12-20 — C2.2 native original WM child verified on JBL SFX
+
+[Native evidence, discovery correction and rollback](evidence/2026-12-20-apo-c2-jbl-native.md).
+Both direct and wrapped WM returned E_INVALIDARG at effect-list discovery after
+v2 initialization. The Windows 11 v3 initialization contract worked. On this
+JBL, the v3 diagnostic SFX processed the original slot-5 WM child once per
+observed block in audiodg. Chrome play/pause/resume and Other/Media controls
+matched; 29 processing records, no child errors or observer losses. Slot 6
+and mode lists were left alone. Rollback and independent readback matched the
+fresh eight-value, attached but effects-disabled baseline. No trial DLL remains
+installed. This is not active enhancement fidelity, paired placement, EQ,
+universal compatibility, low-latency acceptance or a Voicemeeter routing test.
+
+**Next bounded gate: C2.3 offline stage identity and ownership.** Preserve this
+SFX-only result as control. Model two distinct stage identities and two original
+children before any paired live comparison. Prove child order and cardinality,
+that the intended stream or mixed signal receives one correction rather than two,
+and rejection/rollback of a partial graph. Do not equate one process with one
+stream. Keep §18's post-Voicemeeter destination requirement separate: prove
+actual shared output and A-bus attribution before claiming that placement.
+
+## 20. 2026-12-20 — C2.3 paired ownership verified offline only
+
+[Stage model, failures, fixes and validation](evidence/2026-12-20-apo-c2-paired-offline.md).
+The opt-in test DLL and probe verified two independent pre streams feeding one
+mixed stage for LFX/GFX, SFX/MFX and SFX/EFX, with either pre or post owning
+one synthetic gain pass. Child setup can reenter the controller: a graph must
+use one immutable selection throughout construction. In-place processing within
+a stage does not permit the probe to reuse the same samples as two independent
+streams. Partial setup unwinds in reverse. No native pair or active EQ tested.
+
+**Next proposed gate:** compare the original WM post class directly and wrapped
+in a separate v3 host before any paired JBL SFX/MFX deployment. Verify both
+originals, distinct role identities, and the actual mix, not just initialization.
+The offline controller does not establish how Windows activates or tears down
+its graph. Keep §19 as the native single-stage control, §18 as the downstream
+Voicemeeter and scheduler contract. Do not deploy the synthetic gain marker or
+reuse an old trial journal. A new endpoint trial requires separate approval.
