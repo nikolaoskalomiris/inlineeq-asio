@@ -1,5 +1,11 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-22: [C2.5 neutral SFX/MFX design and evidence model](../../docs/evidence/2026-12-22-apo-c2-pair-design.md).**
+The opt-in pair-host build below also includes `PairEvidenceModel` in CTest.
+It checks five synthetic stereo intervals, including faults that leave the v3
+signal counters unchanged. No COM activation, trace collection, device access
+or native acceptance. It is not a verifier for the saved single-SFX trace.
+
 **2026-12-20: [C2.4 real WM LFX/GFX comparison host](../../docs/evidence/2026-12-20-apo-c2-wm-pair-host.md).**
 Use `-DINLINEEQ_APO_C2_PAIR_HOST=ON` alone in a fresh non-registering build.
 `InlineEqC2PairHost.exe --self-test` checks the mixer and comparison rules

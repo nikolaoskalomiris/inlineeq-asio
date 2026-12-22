@@ -16204,3 +16204,15 @@ builds passed; 17/17 total offline tests including regression controls. No WM
 sample changes observed. No deployment, capture, service restart or ASIO change.
 C2.2 is still the last native result. Next proposal: design the paired JBL
 SFX/MFX trial and recovery per Windows APO roadmap §21; no live authorization.
+
+
+### 2026-12-22 - Issue #17 / C2.5 neutral pair design, synthetic checks
+
+The research branch was synchronized through `89d708d` and [Issue #17 updated](https://github.com/nikolaoskalomiris/inlineeq-asio/issues/17#issuecomment-7890357826)
+through C2.4. [C2.5 design and offline tests](evidence/2026-12-22-apo-c2-pair-design.md):
+whole-block counters could not distinguish two broken overlap cases from the
+reference. Stereo categories plus five stable intervals rejected both. 46
+model cases and 14/14 CTests across four configurations. No change to native
+telemetry, devices, services or ASIO. Next proposal: test the versioned pair
+producer/reader in a private host (§22), not a live JBL installation. Check Git
+before assuming a later checkpoint has been published.

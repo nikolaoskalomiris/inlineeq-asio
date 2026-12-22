@@ -765,3 +765,20 @@ graph. Require a reviewed plan, explicit approval for a new JBL interruption,
 fresh journal and independent readback before/after any endpoint trial. Never
 deploy host roles or the C2.3 marker. Keep §18's downstream and installer
 requirements separate. No new ASIO or deployment work is implied.
+
+
+## 22. 2026-12-22 — C2.5 neutral SFX/MFX trial design, offline evidence only
+
+[Trial design, recovery constraints and model results](evidence/2026-12-22-apo-c2-pair-design.md).
+In the synthetic comparison, dropping stream B during overlap or alternating
+channels instead of mixing left all seven C2.2 processing counters unchanged.
+The proposed stereo block counts rejected both. Require quiet → A left →
+A+B → B right → quiet on the same two streams and mix. Check original child,
+wrapper, plan, capture and lock identities separately. Do not equate aggregate
+signal with simultaneous contributions. The model is not a trace reader.
+
+**Next proposed gate:** test versioned paired observation and capture grouping
+end-to-end in a private host without deployment. Exercise lifecycle, missing
+stages, torn data, loss and wrong-role cases. Keep C2.2 as the native SFX-only
+control. No live pair, new approval, route result or production EQ. The §18
+routing and installer boundaries and §21 recovery requirements still apply.

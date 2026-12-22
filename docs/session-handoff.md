@@ -5,7 +5,15 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-20: [C2.4 real WM pair passed in a separate v3 host](evidence/2026-12-20-apo-c2-wm-pair-host.md).**
+**Latest 2026-12-22: [C2.5 neutral pair design and offline tests](evidence/2026-12-22-apo-c2-pair-design.md).**
+The research branch and [Issue #17](https://github.com/nikolaoskalomiris/inlineeq-asio/issues/17#issuecomment-7890357826)
+were synchronized through `89d708d`. Check current Git before publishing.
+The model distinguishes two faulty overlaps with identical v3 counters, not a
+native pair. Next proposal: test versioned observation and capture grouping in
+a non-deploying host (§22). No permission for live changes; C2.2 remains the
+native control. Do not replay old journals or deploy test identities.
+
+**Earlier 2026-12-20: [C2.4 real WM pair passed in a separate v3 host](evidence/2026-12-20-apo-c2-wm-pair-host.md).**
 Local branch `research/apo-c0-offline`; check Git and remote state before
 assuming the historical `main` summary below. C2.1–C2.3 checkpoint `30f890b`.
 The two pre streams and one mixed stage matched independent direct WM controls
