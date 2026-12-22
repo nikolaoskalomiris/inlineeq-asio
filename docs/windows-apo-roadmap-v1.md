@@ -782,3 +782,30 @@ end-to-end in a private host without deployment. Exercise lifecycle, missing
 stages, torn data, loss and wrong-role cases. Keep C2.2 as the native SFX-only
 control. No live pair, new approval, route result or production EQ. The §18
 routing and installer boundaries and §21 recovery requirements still apply.
+
+
+## 23. 2026-12-22 — C2.6 host observation and owner qualification requirements
+
+[C2.6 evidence](evidence/2026-12-22-apo-c2-pair-trace.md) and the
+[Step C qualification matrix](windows-apo-qualification-matrix.md) govern the
+next comparison. In a separate process, two original WM pre effects and one
+post effect passed the v4 observer/reader checks (45 events, no loss). A
+separate ten-second Chrome input comparison had zero changed samples and no
+midstream capture gaps. **Neither is a native pair.** C2.2 remains the last
+native result. No new endpoint attachment, DSP, ASIO or installer policy work.
+
+Owner direction: preserve both manual and automatic placement, report the
+verified choice and test LFX/GFX, SFX/MFX and SFX/EFX by device/driver/Windows
+version. Distinguish application category from observed mode. Record actual
+MEDIA requirements, offload-slot necessity and unsupported-mode consequences;
+unknowns stay open. Do not turn JBL-specific results into global restrictions.
+Require live Voicemeeter and UR22mkII A1 qualification on the actual output
+route per §18, plus Lexicon Alpha on the inbox driver. Require pristine audio,
+no added noise, and the lowest stable latency where supported. Ongoing owner
+browser playback is available for non-disruptive testing without repeated
+prompts. No synthetic test replaces sustained live native acceptance.
+
+**Next proposed gate:** prove dual factory/aggregation, asynchronous capture
+correlation and recovery rehearsal without deployment, then separately approve
+a reversible native comparison. Do not deploy research host identities or
+assume that detecting Voicemeeter makes an ASIO output an APO endpoint.

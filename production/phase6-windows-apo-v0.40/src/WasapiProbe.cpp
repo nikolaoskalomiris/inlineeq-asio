@@ -270,8 +270,19 @@ bool SignalTest()
            CanRender({1,1,48000,16,16,4,2}) && CanRender({3,8,48000,32,32,0x63f,32});
 }
 
+// A category capability isn't the mode or offload state of a running stream.
+// A failed query must not disguise an unknown as a negative capability.
+const char* OffloadLabel(HRESULT hr, BOOL value)
+{
+    if (hr != S_OK) return "unknown";
+    return value == TRUE ? "yes" : value == FALSE ? "no" : "unknown";
+}
+
 bool SelfTest()
 {
+    if (std::strcmp(OffloadLabel(S_OK,TRUE),"yes") || std::strcmp(OffloadLabel(S_OK,FALSE),"no") ||
+        std::strcmp(OffloadLabel(E_FAIL,FALSE),"unknown") || std::strcmp(OffloadLabel(S_FALSE,TRUE),"unknown") ||
+        std::strcmp(OffloadLabel(S_OK,-1),"unknown")) return false;
     if (!SignalTest()) { std::puts("DIAGNOSTIC_SAMPLE_LAYOUT=FAIL"); return false; }
     std::puts("DIAGNOSTIC_SAMPLE_LAYOUT=PASS");
     FakeClient shared, exclusive, closest, rejected, stopped;
@@ -295,12 +306,39 @@ bool SelfTest()
 }
 }
 
-int ListActiveRenderSessions();
+// Read-only survey. Never initialize a client, force a format/period or set
+// properties. Report software mix periods separately from offload capability.
+HRESULT InspectRenderCapabilities(IMMDevice* device)
+{
+    ComPtr<IAudioClient2> client;
+    HRESULT hr = device->Activate(__uuidof(IAudioClient2), CLSCTX_INPROC_SERVER, nullptr,
+                                  reinterpret_cast<void**>(client.GetAddressOf()));
+    if (hr != S_OK || !client) return hr != S_OK ? hr : E_POINTER;
+    for (const auto category : {AudioCategory_Media, AudioCategory_Other})
+    {
+        BOOL capable = -1;
+        hr = client->IsOffloadCapable(category,&capable);
+        std::printf("OFFLOAD_CAPABLE category=%s value=%s hr=0x%08lX\n",
+            category == AudioCategory_Media ? "media" : "other", OffloadLabel(hr,capable),
+            static_cast<unsigned long>(hr));
+    }
+    WAVEFORMATEX* raw = nullptr;
+    hr = client->GetMixFormat(&raw);
+    std::unique_ptr<WAVEFORMATEX, decltype(&CoTaskMemFree)> mix(raw,CoTaskMemFree);
+    if (hr != S_OK || !raw) return hr != S_OK ? hr : E_POINTER;
+    std::printf("MIX rate=%lu channels=%u bits=%u\n",raw->nSamplesPerSec,raw->nChannels,raw->wBitsPerSample);
+    ReportPeriods(client.Get(),raw);
+    return S_OK;
+}
+
+int ListActiveRender(bool capabilities);
 
 int wmain(int argc, wchar_t** argv)
 {
     if (argc == 2 && !std::wcscmp(argv[1], L"--active-sessions"))
-        return ListActiveRenderSessions();
+        return ListActiveRender(false);
+    if (argc == 2 && !std::wcscmp(argv[1], L"--render-capabilities"))
+        return ListActiveRender(true);
     if (argc == 2 && !std::wcscmp(argv[1], L"--self-test"))
     {
         const bool ok = SelfTest();
@@ -313,7 +351,7 @@ int wmain(int argc, wchar_t** argv)
     if ((!query && !play && !check) || !*argv[2] ||
         (!query && std::wcscmp(argv[3], L"media") && std::wcscmp(argv[3], L"other")))
     {
-        std::puts("Use --self-test, --active-sessions, --exclusive-query <endpoint-id>, or --check-shared|--render-shared <endpoint-id> other|media. Only --render-shared plays a tone.");
+        std::puts("Use --self-test, --active-sessions, --render-capabilities, --exclusive-query <endpoint-id>, or --check-shared|--render-shared <endpoint-id> other|media. Only --render-shared plays a tone.");
         return 2;
     }
     const auto category = !query && !std::wcscmp(argv[3], L"media") ? AudioCategory_Media : AudioCategory_Other;

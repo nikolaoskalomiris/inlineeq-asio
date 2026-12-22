@@ -4,11 +4,15 @@
 #include <mmdeviceapi.h>
 #include <audiopolicy.h>
 #include <endpointvolume.h>
+#include <propsys.h>
+#include <initguid.h>
 #include <functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
 #include <cstdio>
 #include <cwchar>
 #include <memory>
+
+HRESULT InspectRenderCapabilities(IMMDevice* device);
 
 namespace
 {
@@ -53,12 +57,23 @@ void PrintSession(IAudioSessionControl* session, const wchar_t* id)
     else std::printf("session_peak=unknown meter_hr=0x%08lX\n", static_cast<unsigned long>(hr));
 }
 
-HRESULT Inspect(IMMDevice* device, unsigned& active)
+HRESULT Inspect(IMMDevice* device, unsigned& active, bool capabilities)
 {
     wchar_t* raw = nullptr;
     HRESULT hr = device->GetId(&raw);
     DeviceId id(raw, CoTaskMemFree);
     if (FAILED(hr) || !raw) return FAILED(hr) ? hr : E_POINTER;
+    if (capabilities)
+    {
+        ComPtr<IPropertyStore> store;
+        PROPVARIANT name{};
+        hr = device->OpenPropertyStore(STGM_READ, &store);
+        if (hr == S_OK && store) hr = store->GetValue(PKEY_Device_FriendlyName,&name);
+        const bool known = hr == S_OK && name.vt == VT_LPWSTR && name.pwszVal;
+        std::printf("RENDER_CAPS endpoint=%ls name=%ls\n",id.get(),known ? name.pwszVal : L"unknown");
+        PropVariantClear(&name);
+        return InspectRenderCapabilities(device);
+    }
     ComPtr<IAudioSessionManager2> manager;
     hr = device->Activate(__uuidof(IAudioSessionManager2), CLSCTX_ALL, nullptr,
                           reinterpret_cast<void**>(manager.GetAddressOf()));
@@ -84,7 +99,7 @@ HRESULT Inspect(IMMDevice* device, unsigned& active)
     return S_OK;
 }
 
-HRESULT Enumerate()
+HRESULT Enumerate(bool capabilities)
 {
     ComPtr<IMMDeviceEnumerator> devices;
     HRESULT hr = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&devices));
@@ -107,27 +122,31 @@ HRESULT Enumerate()
     {
         ComPtr<IMMDevice> device;
         hr = collection->Item(i, &device);
-        if (SUCCEEDED(hr)) hr = Inspect(device.Get(), active);
-        if (FAILED(hr))
+        if (hr == S_OK) hr = device ? Inspect(device.Get(), active, capabilities) : E_POINTER;
+        if (hr != S_OK)
         {
-            std::printf("SESSION_SCAN_ERROR index=%u hr=0x%08lX\n", i, static_cast<unsigned long>(hr));
+            std::printf("%s_SCAN_ERROR index=%u hr=0x%08lX\n", capabilities ? "CAPS" : "SESSION", i, static_cast<unsigned long>(hr));
             ++errors;
         }
     }
-    std::printf("RENDER_ENDPOINTS=%u ACTIVE_SESSIONS=%u SCAN_ERRORS=%u APO_PROCESS=NOT_MEASURED\n",
-                count, active, errors);
+    if (capabilities)
+        std::printf("RENDER_ENDPOINTS=%u SCAN_ERRORS=%u STREAM_OPENED=NO ACTIVE_OFFLOAD=UNKNOWN APO_PROCESS=NOT_MEASURED\n",
+                    count, errors);
+    else
+        std::printf("RENDER_ENDPOINTS=%u ACTIVE_SESSIONS=%u SCAN_ERRORS=%u APO_PROCESS=NOT_MEASURED\n",
+                    count, active, errors);
     return errors ? E_FAIL : S_OK;
 }
 }
 
-int ListActiveRenderSessions()
+int ListActiveRender(bool capabilities)
 {
     HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     if (SUCCEEDED(hr))
     {
-        hr = Enumerate();
+        hr = Enumerate(capabilities);
         CoUninitialize();
     }
-    if (FAILED(hr)) std::printf("SESSION_SCAN_FAILED=0x%08lX\n", static_cast<unsigned long>(hr));
+    if (FAILED(hr)) std::printf("%s_SCAN_FAILED=0x%08lX\n", capabilities ? "CAPS" : "SESSION", static_cast<unsigned long>(hr));
     return hr == S_OK ? 0 : 1;
 }

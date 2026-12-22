@@ -16216,3 +16216,16 @@ model cases and 14/14 CTests across four configurations. No change to native
 telemetry, devices, services or ASIO. Next proposal: test the versioned pair
 producer/reader in a private host (§22), not a live JBL installation. Check Git
 before assuming a later checkpoint has been published.
+
+
+### 2026-12-22 - Issue #17 / C2.6 private host trace and separate live input
+
+[Evidence](evidence/2026-12-22-apo-c2-pair-trace.md), [qualification matrix](windows-apo-qualification-matrix.md)
+and roadmap §23. Real WM classes in the private v3 host, v4 ETW 45/45 events
+and no loss. Separate ten-second Chrome input on JBL: 441000 frames, no dry
+sample differences or midstream gaps. 27/27 CTests across eight configurations.
+Read-only capability scan added. No endpoint changes. Native C2.2 remains the
+single-stage control; no new native result. Require live placement, fidelity
+and latency tests by stack, including actual Voicemeeter A1 transport and
+Lexicon inbox. Next: non-deploying factory/aggregation, asynchronous evidence
+and rehearsal of partial activation/rollback before a separately approved trial.

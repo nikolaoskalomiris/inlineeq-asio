@@ -1,5 +1,18 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-22: [C2.6 private ETW and live-input controls](../../docs/evidence/2026-12-22-apo-c2-pair-trace.md).**
+`InlineEqWasapiProbe.exe --render-capabilities` surveys active render endpoints,
+Media/Other offload capability and shared periods without initializing streams.
+It cannot establish actual offload or APO execution. See the [matrix](../../docs/windows-apo-qualification-matrix.md).
+
+Only with both `INLINEEQ_APO_C2_PAIR_HOST=ON` and `INLINEEQ_APO_C2_PAIR_TRACE=ON`:
+`InlineEqC2PairHost.exe --check-trace` uses the real WM classes, synthetic input
+and a transient host-only ETW session. `--chrome-pair <session-pid>` separately
+uses ten seconds of authorized Chrome process-tree loopback as input to a
+single pre/post chain. No saved audio or output playback. Manual only, verify
+JBL and WM identities first. Neither command tests native insertion. The
+pair-host-only build still rejects both commands. No deployment from this tree.
+
 **2026-12-22: [C2.5 neutral SFX/MFX design and evidence model](../../docs/evidence/2026-12-22-apo-c2-pair-design.md).**
 The opt-in pair-host build below also includes `PairEvidenceModel` in CTest.
 It checks five synthetic stereo intervals, including faults that leave the v3

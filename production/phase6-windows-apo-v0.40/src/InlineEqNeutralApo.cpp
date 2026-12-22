@@ -150,6 +150,9 @@ HRESULT NeutralPassThroughApo::CreateHostStage(REFCLSID role, NeutralPassThrough
     auto* apo = new (std::nothrow) NeutralPassThroughApo(nullptr);
     if (!apo) return E_OUTOFMEMORY;
     apo->role_ = role;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    apo->observation_.HostRole(apo->ClassId());
+#endif
     *out = apo; // host owns the construction reference
     return S_OK;
 }
@@ -512,6 +515,9 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::LockForProcess(
     channels_ = a.channels;
     bytesPerFrame_ = a.stride;
     maxFrames_ = in.u32MaxFrameCount;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    observation_.HostCapacity(maxFrames_);
+#endif
 #ifdef INLINEEQ_APO_C1
     observation_.Lock(a);
 #endif

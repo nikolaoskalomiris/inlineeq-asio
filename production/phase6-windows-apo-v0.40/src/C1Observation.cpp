@@ -3,6 +3,9 @@
 #include <initguid.h>
 #include <mmdeviceapi.h>
 #include "C1Observation.h"
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+#include "C2PairTrace.h"
+#endif
 #include <evntprov.h>
 #include <evntrace.h>
 #include <propsys.h>
@@ -18,6 +21,11 @@ namespace
 SRWLOCK gate = SRWLOCK_INIT;
 Observation* live = nullptr;
 REGHANDLE provider = 0;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+constexpr auto registeredProvider = PairTrace::Provider;
+#else
+constexpr auto registeredProvider = ProviderId;
+#endif
 
 void NTAPI Control(LPCGUID, ULONG code, UCHAR, ULONGLONG, ULONGLONG,
                    PEVENT_FILTER_DESCRIPTOR, PVOID)
@@ -72,19 +80,68 @@ Record Observation::Sample() const noexcept
     return data;
 }
 
-void Observation::Emit(Stage stage) const noexcept
+void Observation::Emit(Stage stage, [[maybe_unused]] UINT32 capture) const noexcept
 {
     if (!provider || !EventProviderEnabled(provider, 4, 1)) return;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    if (PairTrace::RunId == GUID{}) return;
+    PairTrace::Wire data{};
+    data.run = PairTrace::RunId;
+    auto& s = data.sample;
+    s.r = Sample();
+    s.pid = GetCurrentProcessId();
+    s.plan = PairTrace::HostPlan;
+    s.wrapper = wrapper_;
+    s.capture = capture;
+    s.maxFrames = maxFrames_;
+    s.leftOnly = left_.load(std::memory_order_relaxed);
+    s.rightOnly = right_.load(std::memory_order_relaxed);
+    s.both = both_.load(std::memory_order_relaxed);
+    constexpr auto version = PairTrace::Version;
+#else
     const auto data = Sample();
+    constexpr auto version = EventVersion;
+#endif
     EVENT_DESCRIPTOR event{};
     event.Id = static_cast<USHORT>(1 + static_cast<UINT32>(stage));
     event.Level = 4;
-    event.Version = EventVersion;
+    event.Version = version;
     event.Keyword = 1;
     EVENT_DATA_DESCRIPTOR payload{};
     EventDataDescCreate(&payload, &data, sizeof(data));
     EventWrite(provider, &event, 1, &payload);
 }
+
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+void Observation::HostRole(REFCLSID role) noexcept
+{
+    AcquireSRWLockExclusive(&gate);
+    wrapper_ = role;
+    ReleaseSRWLockExclusive(&gate);
+}
+
+void Observation::HostCapacity(UINT32 frames) noexcept
+{
+    AcquireSRWLockExclusive(&gate);
+    maxFrames_ = frames;
+    ReleaseSRWLockExclusive(&gate);
+}
+
+// Called by the synchronous host *between* blocks, never by APOProcess.
+// A missing event cannot become a pass: the reader also checks membership.
+bool Observation::CaptureGroup(UINT32 capture) noexcept
+{
+    if (!capture || !TryAcquireSRWLockShared(&gate)) return false;
+    unsigned n = 0;
+    for (auto* p = live; p; p = p->next_)
+    {
+        p->Emit(Stage::Snapshot, capture);
+        ++n;
+    }
+    ReleaseSRWLockShared(&gate);
+    return n == 3;
+}
+#endif
 
 void Observation::Capture() noexcept
 {
@@ -97,7 +154,7 @@ Observation::Observation() noexcept
 {
     CoCreateGuid(&state_.instance);
     AcquireSRWLockExclusive(&gate);
-    if (!live && EventRegister(&ProviderId, Control, nullptr, &provider) != ERROR_SUCCESS)
+    if (!live && EventRegister(&registeredProvider, Control, nullptr, &provider) != ERROR_SUCCESS)
         provider = 0; // Observation failure must not change audio behavior.
     next_ = live;
     live = this;
@@ -152,6 +209,11 @@ void Observation::Lock(const LinearAudioFormat& f) noexcept
     valid_.store(0, std::memory_order_relaxed);
     silent_.store(0, std::memory_order_relaxed);
     signal_.store(0, std::memory_order_relaxed);
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    left_.store(0, std::memory_order_relaxed);
+    right_.store(0, std::memory_order_relaxed);
+    both_.store(0, std::memory_order_relaxed);
+#endif
     Emit(Stage::Locked);
     ReleaseSRWLockExclusive(&gate);
 }
@@ -171,6 +233,15 @@ void Observation::Completed(const APO_CONNECTION_PROPERTY& output) noexcept
     valid_.fetch_add(frames, std::memory_order_relaxed);
     if (state_.tag != WAVE_FORMAT_IEEE_FLOAT || state_.containerBits != 32) return;
     const auto* data = reinterpret_cast<const BYTE*>(output.pBuffer);
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    if (state_.channels == 2)
+    {
+        const auto mask = PairEvidence::Activity(reinterpret_cast<const float*>(data), frames, BUFFER_VALID);
+        if (mask == PairEvidence::Left) left_.fetch_add(1, std::memory_order_relaxed);
+        if (mask == PairEvidence::Right) right_.fetch_add(1, std::memory_order_relaxed);
+        if (mask == PairEvidence::Both) both_.fetch_add(1, std::memory_order_relaxed);
+    }
+#endif
     const auto count = size_t(frames) * state_.channels;
     for (size_t i = 0; i < count; ++i)
     {

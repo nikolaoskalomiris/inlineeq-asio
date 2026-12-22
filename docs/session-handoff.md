@@ -5,7 +5,17 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-22: [C2.5 neutral pair design and offline tests](evidence/2026-12-22-apo-c2-pair-design.md).**
+**Latest 2026-12-22: [C2.6 paired host trace and separate Chrome input](evidence/2026-12-22-apo-c2-pair-trace.md).**
+[Qualification matrix](windows-apo-qualification-matrix.md) and roadmap §23.
+No native pair yet. The owner's ongoing playback is available for non-disruptive
+live checks without repeated prompts. No service interruption or state changes
+implied. C2.2 remains the native SFX control. Next proposal: two factories,
+aggregation, asynchronous evidence and rollback rehearsal before any deployment.
+Check the actual A1 output transport. No APO inserted on an ASIO path. Test
+Voicemeeter/UR22mkII and Lexicon Alpha before release; never extrapolate from
+JBL or between OS versions. Verify Git before publishing any later checkpoint.
+
+**Earlier 2026-12-22: [C2.5 neutral pair design and offline tests](evidence/2026-12-22-apo-c2-pair-design.md).**
 The research branch and [Issue #17](https://github.com/nikolaoskalomiris/inlineeq-asio/issues/17#issuecomment-7890357826)
 were synchronized through `89d708d`. Check current Git before publishing.
 The model distinguishes two faulty overlaps with identical v3 counters, not a

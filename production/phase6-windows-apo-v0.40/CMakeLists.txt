@@ -229,6 +229,10 @@ endif()
 # C2.4: compile the v3 wrapper directly into a separate manual host. Its
 # two test roles and synchronous counter access never enter any DLL target.
 option(INLINEEQ_APO_C2_PAIR_HOST "Build the synthetic-input WM v3 pair comparison executable" OFF)
+option(INLINEEQ_APO_C2_PAIR_TRACE "Add private C2.6 v4 ETW and optional Chrome input to the manual pair EXE" OFF)
+if (INLINEEQ_APO_C2_PAIR_TRACE AND NOT INLINEEQ_APO_C2_PAIR_HOST)
+    message(FATAL_ERROR "Pair telemetry is restricted to the isolated pair host")
+endif()
 if (INLINEEQ_APO_C2_PAIR_HOST)
     if (INLINEEQ_APO_REGISTER OR INLINEEQ_APO_C2_OFFLINE OR INLINEEQ_APO_C2_JBL OR INLINEEQ_APO_C2_HOST OR INLINEEQ_APO_C1)
         message(FATAL_ERROR "Use a separate non-registering tree for the WM pair host")
@@ -245,6 +249,11 @@ if (INLINEEQ_APO_C2_PAIR_HOST)
     endif()
     target_link_libraries(InlineEqC2PairHost PRIVATE ole32 propsys mmdevapi advapi32
         "${AUDIOBASEAPO_LIB}" legacy_stdio_definitions)
+    if (INLINEEQ_APO_C2_PAIR_TRACE)
+        target_sources(InlineEqC2PairHost PRIVATE src/C2PairTrace.cpp src/C2PairTrace.h
+            src/C2PairEvidence.h src/C2PairRun.h src/ChromeTap.h)
+        target_compile_definitions(InlineEqC2PairHost PRIVATE INLINEEQ_APO_C2_PAIR_TRACE=1)
+    endif()
 endif()
 
 enable_testing()
@@ -264,6 +273,10 @@ if (INLINEEQ_APO_C2_PAIR_HOST)
         target_compile_options(InlineEqPairEvidenceTests PRIVATE /W4 /permissive- /EHsc)
     endif()
     add_test(NAME PairEvidenceModel COMMAND InlineEqPairEvidenceTests)
+    if (INLINEEQ_APO_C2_PAIR_TRACE)
+        target_compile_definitions(InlineEqPairEvidenceTests PRIVATE INLINEEQ_C26_READER_TEST=1)
+        add_test(NAME PairSnapshotReader COMMAND InlineEqPairEvidenceTests --reader-test)
+    endif()
 endif()
 
 # ---------------------------------------------------------------------------

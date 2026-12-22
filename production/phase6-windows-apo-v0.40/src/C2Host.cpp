@@ -1,5 +1,5 @@
-// Manual JBL host fixtures. No renderer. The separate v3 pair executable
-// uses synthetic inputs only; no tap, injection exports or DLL deployment.
+// Manual JBL host fixtures. No renderer. The v3 pair EXE has synthetic
+// inputs unless the separate C2.6 trace option and live command are used.
 #include "LinearAudioFormat.h"
 #include "InlineEqApoIdentifiers.h"
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
@@ -341,9 +341,12 @@ bool CompareLists(IAudioSystemEffects3* directFx, IAudioSystemEffects3* wrappedF
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
 } // namespace
 #include "C2PairHost.h"
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+#include "C2PairRun.h"
+#endif
 namespace
 {
-bool Test(Factory getFactory)
+bool Test(Factory getFactory, [[maybe_unused]] bool trace, [[maybe_unused]] DWORD livePid)
 #else
 bool Test(Factory getFactory, Factory native, DWORD pid)
 #endif
@@ -397,7 +400,13 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
     init.pAPOEndpointProperties = properties.Get();
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
     query.Reset();
-    return CheckPair(getFactory, init, format.Get());
+    if (!CheckPair(getFactory, init, format.Get())) return false;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    Inputs input{getFactory,init,format.Get()};
+    if (trace) return InlineEqApo::PairTrace::Collect(RunWindows,&input);
+    if (livePid) return LivePair(input,device.Get(),livePid);
+#endif
+    return true;
 #else
 #ifndef INLINEEQ_APO_C2_JBL
     // Independent identity control only; never initialize or process the post-mix class.
@@ -515,15 +524,27 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
 int wmain(int argc, wchar_t** argv)
 {
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
-    if (argc != 2) return 2;
-    if (!wcscmp(argv[1], L"--self-test")) return PairSelfTest() ? 0 : 1;
-    if (wcscmp(argv[1], L"--check-pair")) return 2;
+    if (argc == 2 && !wcscmp(argv[1], L"--self-test")) return PairSelfTest() ? 0 : 1;
+    bool trace = false;
+    DWORD livePid = 0;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    trace = argc == 2 && !wcscmp(argv[1], L"--check-trace");
+    if (argc == 3 && !wcscmp(argv[1], L"--chrome-pair"))
+    {
+        if (!*argv[2] || wcsspn(argv[2], L"0123456789") != wcslen(argv[2])) return 2;
+        const auto value = wcstoull(argv[2], nullptr, 10);
+        if (!value || value > MAXDWORD) return 2;
+        livePid = static_cast<DWORD>(value);
+    }
+#endif
+    if (!trace && !livePid && (argc != 2 || wcscmp(argv[1], L"--check-pair"))) return 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
-    std::puts("WM v3 pair: synthetic host only; NATIVE_GRAPH=NOT_TESTED");
+    std::puts(livePid ? "WM v3 host: Chrome input only; NATIVE_GRAPH=NOT_TESTED" :
+                        "WM v3 pair: synthetic host only; NATIVE_GRAPH=NOT_TESTED");
     if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return 1;
     const auto wm = LoadLibraryExW(L"WMALFXGFXDSP.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     const auto factory = wm ? reinterpret_cast<Factory>(GetProcAddress(wm,"DllGetClassObject")) : nullptr;
-    const bool match = factory && PairSelfTest() && Test(factory);
+    const bool match = factory && PairSelfTest() && Test(factory,trace,livePid);
     const bool released = InlineEqApo::DllCanUnloadNow() == S_OK;
     CoUninitialize();
     std::puts(match && released ? "C2_WM_PAIR_HOST=PASS" : "C2_WM_PAIR_HOST=FAIL");

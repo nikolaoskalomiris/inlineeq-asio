@@ -1,8 +1,8 @@
 #pragma once
-// C2.5 design model. No native producer, trace decoder or deployment path.
-// Keep the v3 Record intact: these are normalized, synthetic observations.
-#ifndef INLINEEQ_C25_MODEL
-#error Only the offline pair evidence test may include this model
+// C2.5 interval rules shared by the synthetic test and private C2.6 reader.
+// The v3 Record stays intact, including in the original JBL diagnostic DLL.
+#if !defined(INLINEEQ_C25_MODEL) && !defined(INLINEEQ_APO_C2_PAIR_TRACE)
+#error Only the evidence tests and private host may include these rules
 #endif
 #include "C1Observation.h"
 #include <array>
@@ -62,13 +62,13 @@ enum class Result { Consistent, BadPlan, Incomplete, WrongGraph, BadCounters, No
 inline bool Graph(const Sample& s, const Plan& p)
 {
     const auto& r = s.r;
-    const bool pre = s.wrapper == p.sfx;
-    return s.pid == p.pid && s.plan == p.id && (pre || s.wrapper == p.mfx) &&
-        s.maxFrames && r.instance != GUID_NULL && r.generation && r.locked == 1 &&
+    const bool isPre = s.wrapper == p.sfx;
+    return s.pid == p.pid && s.plan == p.id && (isPre || s.wrapper == p.mfx) &&
+        s.maxFrames && r.instance != GUID{} && r.generation && r.locked == 1 &&
         r.initVersion == 3 && !r.discoveryOnly && r.endpoint == JBL && r.mode == DefaultMode &&
         r.channels == 2 && r.mask == 3 && r.rate == 44100 && r.tag == WAVE_FORMAT_IEEE_FLOAT &&
         r.validBits == 32 && r.containerBits == 32 && r.childLatency == 0 &&
-        r.childClass == (pre ? Lfx : Gfx) && r.childMetadata == (pre ? LfxMetadata : GfxMetadata);
+        r.childClass == (isPre ? Lfx : Gfx) && r.childMetadata == (isPre ? LfxMetadata : GfxMetadata);
 }
 
 // Apply the same conservation checks from zero and across EVERY capture gap.
@@ -106,9 +106,9 @@ inline bool Follows(const Sample& start, const Sample& end, Mask expected)
 
 inline Result Check(const Plan& plan, const Trace& trace)
 {
-    if (!plan.pid || plan.id == GUID_NULL || plan.sfx == plan.mfx) return Result::BadPlan;
+    if (!plan.pid || plan.id == GUID{} || plan.sfx == plan.mfx) return Result::BadPlan;
     for (const auto& role : {plan.sfx, plan.mfx})
-        if (role == GUID_NULL || role == plan.id || role == Lfx || role == Gfx ||
+        if (role == GUID{} || role == plan.id || role == Lfx || role == Gfx ||
             role == LfxMetadata || role == GfxMetadata) return Result::BadPlan;
     // Two possible assignments of the independently observed SFX instances.
     // A single assignment must explain all five windows; never relabel by window.

@@ -1,5 +1,8 @@
 // C2.5. No COM initialization, ETW session, renderer, file or endpoint access.
 #include "C2PairEvidence.h"
+#ifdef INLINEEQ_C26_READER_TEST
+#include "C2PairTrace.h"
+#endif
 #include <algorithm>
 #include <cstdio>
 #include <limits>
@@ -127,10 +130,87 @@ bool Classifier()
            Activity(nullptr,1,BUFFER_VALID) == Invalid && Activity(activity,1,BUFFER_INVALID) == Invalid &&
            Activity(activity,0,BUFFER_VALID) == Invalid;
 }
+#ifdef INLINEEQ_C26_READER_TEST
+bool ReaderTest()
+{
+    using namespace InlineEqApo::PairTrace;
+    const auto run = TestId(100);
+    Batch good;
+    const auto emit = [&](Stage stage, Sample s) {
+        const Wire wire{run,s};
+        good.Receive(plan.pid,Version,static_cast<USHORT>(1 + unsigned(stage)),&wire,sizeof(wire));
+    };
+    for (unsigned node = 0; node < 3; ++node)
+    {
+        auto locked = Start(node);
+        Sample s{};
+        s.pid = plan.pid;
+        s.plan = plan.id;
+        s.r.instance = locked.r.instance;
+        emit(Stage::Created,s);
+        s.wrapper = locked.wrapper;
+        s.r.endpoint = JBL;
+        s.r.mode = DefaultMode;
+        s.r.initVersion = 3;
+        emit(Stage::Initialized,s);
+        emit(Stage::Locked,locked);
+    }
+    const auto t = Fixture();
+    for (const auto& s : t.samples) emit(Stage::Snapshot,s);
+    for (size_t i = 27; i < 30; ++i)
+    {
+        auto s = t.samples[i];
+        s.capture = 0;
+        s.r.locked = 0;
+        emit(Stage::Unlocked,s);
+        emit(Stage::Released,s);
+    }
+    if (!Verify(good,plan,run,true,0) || Verify(good,plan,run,false,0) ||
+        Verify(good,plan,run,true,1) || Verify(good,plan,TestId(101),true,0)) return false;
+    unsigned negatives = 3;
+    const auto rejects = [&](auto change) {
+        auto copy = good;
+        change(copy);
+        ++negatives;
+        return !Verify(copy,plan,run,true,0);
+    };
+    if (!rejects([](Batch& b){ --b.count; }) ||
+        !rejects([](Batch& b){ b.events[0].stage = Stage::Initialized; }) ||
+        !rejects([](Batch& b){ b.events[1].wire.sample.r.discoveryOnly = 1; }) ||
+        !rejects([](Batch& b){ b.events[2].wire.sample.r.generation++; }) ||
+        !rejects([](Batch& b){ b.events[9].wire.run.Data1++; }) ||
+        !rejects([](Batch& b){ b.events[10].wire.sample.capture++; }) ||
+        !rejects([](Batch& b){ b.events[12].wire.sample.plan.Data1++; }) ||
+        !rejects([](Batch& b){ b.events[14].wire.sample.wrapper = plan.mfx; }) ||
+        !rejects([](Batch& b){ b.events[16].wire.sample.r.childCalls++; }) ||
+        !rejects([](Batch& b){ b.events[21].wire.sample.r.generation++; }) ||
+        !rejects([](Batch& b){ b.events[32].wire.sample.both++; }) ||
+        !rejects([](Batch& b){ b.events[39].wire.sample.r.locked = 1; }) ||
+        !rejects([](Batch& b){ b.events[40].wire.sample.r.childErrors++; }) ||
+        !rejects([](Batch& b){ b.events[44].stage = Stage::Unlocked; }) ||
+        !rejects([](Batch& b){ b.Receive(plan.pid,Version,1,nullptr,0); })) return false;
+    const auto& w = good.events[0].wire;
+    const auto malformed = [&](DWORD pid, UCHAR version, USHORT id, const void* data, size_t size) {
+        Batch b;
+        b.Receive(pid,version,id,data,size);
+        ++negatives;
+        return b.invalid;
+    };
+    if (!malformed(plan.pid,3,1,&w,sizeof(w)) || !malformed(plan.pid,4,0,&w,sizeof(w)) ||
+        !malformed(plan.pid,4,7,&w,sizeof(w)) || !malformed(plan.pid,4,1,&w,sizeof(w)-1) ||
+        !malformed(plan.pid,4,1,nullptr,sizeof(w)) || !malformed(plan.pid+1,4,1,&w,sizeof(w))) return false;
+    std::printf("PAIR_V4_READER=PASS positive=1 rejected=%u events=%zu\n",negatives,good.count);
+    return true;
+}
+#endif
 } // namespace
 
-int main()
+int main(int argc, [[maybe_unused]] char** argv)
 {
+#ifdef INLINEEQ_C26_READER_TEST
+    if (argc == 2 && !std::strcmp(argv[1],"--reader-test")) return ReaderTest() ? 0 : 1;
+#endif
+    if (argc != 1) return 2;
     if (!Classifier()) { std::puts("STEREO_ACTIVITY=FAIL"); return 1; }
     const Trace reference = Fixture();
     unsigned checks = 0, failed = 0;

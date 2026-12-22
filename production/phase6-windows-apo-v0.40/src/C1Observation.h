@@ -3,6 +3,9 @@
 // Research only. No samples, paths, pointers or stream contents in the payload.
 #include "LinearAudioFormat.h"
 #include <atomic>
+#if defined(INLINEEQ_APO_C2_PAIR_TRACE) && !defined(INLINEEQ_APO_C2_PAIR_HOST)
+#error Pair observations must not enter the DLL
+#endif
 
 namespace InlineEqApo::C1
 {
@@ -50,13 +53,23 @@ public:
     void Called() noexcept { calls_.fetch_add(1, std::memory_order_relaxed); }
     void Completed(const APO_CONNECTION_PROPERTY& output) noexcept;
     static void Capture() noexcept;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    void HostRole(REFCLSID role) noexcept;
+    void HostCapacity(UINT32 frames) noexcept;
+    static bool CaptureGroup(UINT32 capture) noexcept;
+#endif
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
     // Only the synchronous test host may sample its own quiescent instances.
     Record HostRecord() const noexcept { return Sample(); }
 #endif
 private:
     Record Sample() const noexcept;
-    void Emit(Stage stage) const noexcept;
+    void Emit(Stage stage, UINT32 capture = 0) const noexcept;
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    GUID wrapper_{};
+    UINT32 maxFrames_ = 0;
+    std::atomic<UINT64> left_{0}, right_{0}, both_{0};
+#endif
     Observation* next_ = nullptr;
     Record state_{};
 #ifdef INLINEEQ_APO_C2_JBL
