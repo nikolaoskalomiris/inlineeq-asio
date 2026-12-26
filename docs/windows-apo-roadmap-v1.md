@@ -827,3 +827,20 @@ recovery on disposable state, including third-party drift. Separate the native
 candidate and reader from host assumptions (manifest, capture correlation,
 process and graph lifetime). No lab registration, live endpoint or service
 change without separate review, fresh authorization and an exact new journal.
+
+
+## 25. 2026-12-26 — C2.7 disposable recovery rehearsal
+
+[Recovery evidence](evidence/2026-12-26-apo-c2-recovery.md). Separate processes
+saved, recovered and audited 62 synthetic interruption points. All restored
+exactly; 1,302 drift and identity conflicts per run were rejected. The fixture
+models ownership and ordering. It does not implement Windows deployment,
+prove journal durability on power loss or establish native recovery. No change
+to the [device matrix](windows-apo-qualification-matrix.md) or §23 requirements.
+
+**Next proposed gate:** separate reader and private-host process, independent
+manifest and run binding, asynchronous capture correlation and variable graph
+lifetime. Reject missing or extra processing, loss and PID reuse. Do not require
+exactly 45 events or assume a long-lived mix unlocks on observer shutdown.
+Keep native journal, controller and endpoint approval separate. C2.2 remains
+the last native result.

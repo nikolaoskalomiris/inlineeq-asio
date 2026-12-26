@@ -5,7 +5,14 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-22: [C2.7 factory and asynchronous host checks](evidence/2026-12-22-apo-c2-factory-async.md).**
+**Latest 2026-12-26: [C2.7 disposable recovery rehearsal](evidence/2026-12-26-apo-c2-recovery.md).**
+The earlier host work is checkpointed locally at `ef0b5c1`. Recovery tests use
+only synthetic files in ignored build trees, never Windows endpoint state.
+Next proposal: a separate reader and private-host process with independently
+bound identities, capture and lifetime checks (§25). No native pair or new live
+approval. Verify Git before publishing; the last confirmed push was `63dee97`.
+
+**Earlier 2026-12-22: [C2.7 factory and asynchronous host checks](evidence/2026-12-22-apo-c2-factory-async.md).**
 The two roles passed factory, aggregation, partial activation and asynchronous
 observation checks in a private host, not a native pair. Next: rehearse
 transaction recovery on disposable state and separate external observer and

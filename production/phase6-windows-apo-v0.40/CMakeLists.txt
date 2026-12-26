@@ -265,6 +265,17 @@ if (INLINEEQ_APO_C2_PAIR_HOST)
     add_test(NAME WmPairOracle COMMAND InlineEqC2PairHost --self-test)
     add_test(NAME PairFactories COMMAND InlineEqC2PairHost --factory-test)
 
+    # Standalone interruption fixtures; no endpoint, service or registry APIs.
+    add_executable(InlineEqPairRecoveryTests tests/PairRecovery.cpp)
+    target_compile_features(InlineEqPairRecoveryTests PRIVATE cxx_std_17)
+    target_compile_definitions(InlineEqPairRecoveryTests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
+    if (MSVC)
+        target_compile_options(InlineEqPairRecoveryTests PRIVATE /W4 /permissive- /EHsc)
+    endif()
+    add_test(NAME PairRecovery COMMAND "${CMAKE_COMMAND}"
+        "-DPROBE=$<TARGET_FILE:InlineEqPairRecoveryTests>" -P "${CMAKE_CURRENT_SOURCE_DIR}/tests/PairRecovery.cmake")
+    set_tests_properties(PairRecovery PROPERTIES TIMEOUT 90)
+
     # C2.5 tests the evidence design only. Use the existing v3 record layout
     # without linking any APO, activation, registration or trace code.
     add_executable(InlineEqPairEvidenceTests src/C2PairEvidenceTests.cpp src/C2PairEvidence.h)

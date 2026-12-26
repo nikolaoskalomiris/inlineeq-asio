@@ -16241,3 +16241,14 @@ live Chrome input: 441000 frames on the final Release host, no changed samples
 or flagged midstream gaps. No paired deployment, endpoint mutation, ASIO change
 or new native result. Next proposal: disposable recovery rehearsal and external
 reader/candidate boundaries per roadmap §24. Check Git for publication status.
+
+
+### 2026-12-26 - Issue #17 / C2.7 disposable recovery rehearsal
+
+Verified the six saved host/control hashes and 31/31 previous offline tests,
+then checkpointed the interrupted C2.7 host work at `ef0b5c1` locally.
+[Disposable recovery](evidence/2026-12-26-apo-c2-recovery.md): separate journal
+and state fixtures, 62 interruption points, exact restoration, repeat recovery
+and 1,302 rejected conflicts per run. 29/29 CTests in five configurations.
+No live change, registry rollback or new native result. Next proposal: test a
+separate private-host reader and independent manifest/process binding per §25.

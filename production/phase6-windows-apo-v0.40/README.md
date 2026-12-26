@@ -1,5 +1,11 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-26: [C2.7 disposable recovery rehearsal](../../docs/evidence/2026-12-26-apo-c2-recovery.md).**
+The opt-in pair-host build adds the `PairRecovery` CTest. Its runner creates
+synthetic checkpoints in a fresh `c27-recovery-*` directory under the build
+tree and checks them in separate processes. No actual endpoint, registry or
+service access. Run via CTest, not as an installer or repair utility.
+
 **2026-12-22: [C2.7 role factories and asynchronous preflight](../../docs/evidence/2026-12-22-apo-c2-factory-async.md).**
 `PairFactories` (`--factory-test`) checks aggregated lab classes in the pair
 EXE and confirms the ordinary sibling DLL rejects both. With tracing enabled,

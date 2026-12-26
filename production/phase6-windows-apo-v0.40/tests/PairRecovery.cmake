@@ -1,0 +1,37 @@
+# Synthetic fixtures only. Every invocation gets a fresh ignored build directory.
+# Retain the cut images and recovered results for inspection. No cleanup of files.
+if(NOT DEFINED PROBE OR NOT EXISTS "${PROBE}")
+    message(FATAL_ERROR "Missing pair recovery test executable")
+endif()
+string(RANDOM LENGTH 12 ALPHABET 0123456789abcdef run)
+set(sandbox "${CMAKE_CURRENT_BINARY_DIR}/c27-recovery-${run}")
+if(EXISTS "${sandbox}")
+    message(FATAL_ERROR "Refusing to reuse a recovery fixture")
+endif()
+file(MAKE_DIRECTORY "${sandbox}")
+message(STATUS "Pair recovery fixtures: ${sandbox}")
+function(probe action code)
+    execute_process(COMMAND "${PROBE}" "${action}" "${run}" ${ARGN}
+        WORKING_DIRECTORY "${sandbox}" RESULT_VARIABLE rc OUTPUT_VARIABLE out
+        ERROR_VARIABLE err TIMEOUT 20)
+    if(NOT "${rc}" STREQUAL "${code}")
+        message(FATAL_ERROR "${action} ${ARGN}: exit ${rc}, expected ${code}: ${out} ${err}")
+    endif()
+    if(NOT "${out}" STREQUAL "")
+        string(STRIP "${out}" out)
+        message(STATUS "${out}")
+    endif()
+endfunction()
+# One fresh process per interruption, including during reverse operations.
+# Each exits without running destructors. Recovery cannot inherit in-memory state.
+probe(--count 0)
+file(READ "${sandbox}/cuts.txt" count)
+if(NOT count MATCHES "^[1-9][0-9]?$" OR count GREATER 96)
+    message(FATAL_ERROR "Unexpected number of recovery fixtures")
+endif()
+math(EXPR last "${count} - 1")
+foreach(cut RANGE 0 ${last})
+    probe(--interrupt 27 ${cut})
+endforeach()
+probe(--recover 0)
+probe(--audit 0)
