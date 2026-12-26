@@ -141,30 +141,33 @@ const CLSID& NeutralPassThroughApo::ClassId() const noexcept
     return CLSID_InlineEqNeutralApo;
 }
 
-#ifdef INLINEEQ_APO_C2_PAIR_HOST
-HRESULT NeutralPassThroughApo::CreateHostStage(REFCLSID role, NeutralPassThroughApo** out)
+namespace
 {
-    if (!out) return E_POINTER;
-    *out = nullptr;
-    if (role != WmPair::Pre && role != WmPair::Post) return APOERR_INVALID_APO_CLSID;
-    auto* apo = new (std::nothrow) NeutralPassThroughApo(nullptr);
+bool HasFactory(REFCLSID role) noexcept
+{
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    // Private EXE only. No DLL accepts the two laboratory classes.
+    return role == WmPair::Pre || role == WmPair::Post;
+#else
+    return role == CLSID_InlineEqNeutralApo;
+#endif
+}
+}
+
+HRESULT NeutralPassThroughApo::Create(REFCLSID role, IUnknown* outer, REFIID iid, void** result)
+{
+    if (!result) return E_POINTER;
+    *result = nullptr;
+    if (!HasFactory(role)) return CLASS_E_CLASSNOTAVAILABLE;
+    if (outer && iid != __uuidof(IUnknown)) return E_NOINTERFACE;
+    auto* apo = new (std::nothrow) NeutralPassThroughApo(outer);
     if (!apo) return E_OUTOFMEMORY;
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
     apo->role_ = role;
 #ifdef INLINEEQ_APO_C2_PAIR_TRACE
     apo->observation_.HostRole(apo->ClassId());
 #endif
-    *out = apo; // host owns the construction reference
-    return S_OK;
-}
 #endif
-
-HRESULT NeutralPassThroughApo::Create(IUnknown* outer, REFIID iid, void** result)
-{
-    if (!result) return E_POINTER;
-    *result = nullptr;
-    if (outer && iid != __uuidof(IUnknown)) return E_NOINTERFACE;
-    auto* apo = new (std::nothrow) NeutralPassThroughApo(outer);
-    if (!apo) return E_OUTOFMEMORY;
     const HRESULT hr = apo->inner_.QueryInterface(iid, result);
     apo->inner_.Release(); // balance construction, not a reference on the outer
     return hr;
@@ -261,6 +264,10 @@ HRESULT STDMETHODCALLTYPE NeutralPassThroughApo::Inner::QueryInterface(REFIID ii
         *result = static_cast<IAudioProcessingObjectRT*>(&owner_);
     else if (iid == __uuidof(IAudioProcessingObjectConfiguration))
         *result = static_cast<IAudioProcessingObjectConfiguration*>(&owner_);
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+    else if (iid == __uuidof(HostInspection))
+        *result = static_cast<HostInspection*>(&owner_);
+#endif
     else if (iid == __uuidof(IAudioSystemEffects))
         *result = static_cast<IAudioSystemEffects*>(&owner_);
     else if (iid == __uuidof(IAudioSystemEffects2))
@@ -545,6 +552,9 @@ void STDMETHODCALLTYPE NeutralPassThroughApo::APOProcess(
     UINT32 u32NumOutputConnections,
     APO_CONNECTION_PROPERTY** ppOutputConnections)
 {
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    const auto processing = observation_.Processing(); // brackets early returns too
+#endif
 #ifdef INLINEEQ_APO_C1
     if (maxFrames_) observation_.Called();
 #endif
@@ -615,7 +625,7 @@ namespace
     class NeutralApoClassFactory final : public IClassFactory
     {
     public:
-        NeutralApoClassFactory()
+        explicit NeutralApoClassFactory(REFCLSID role) : role_(role)
         {
             g_objectCount.fetch_add(1, std::memory_order_relaxed);
         }
@@ -656,7 +666,7 @@ namespace
 
         HRESULT STDMETHODCALLTYPE CreateInstance(IUnknown* pUnkOuter, REFIID riid, void** ppvObject)
         {
-            return NeutralPassThroughApo::Create(pUnkOuter, riid, ppvObject);
+            return NeutralPassThroughApo::Create(role_, pUnkOuter, riid, ppvObject);
         }
 
         HRESULT STDMETHODCALLTYPE LockServer(BOOL fLock)
@@ -670,6 +680,7 @@ namespace
         }
 
     private:
+        const CLSID role_; // value copy: caller storage may expire before CreateInstance
         std::atomic<ULONG> refs_{1};
         ~NeutralApoClassFactory() { g_objectCount.fetch_sub(1, std::memory_order_relaxed); }
     };
@@ -682,14 +693,14 @@ STDAPI DllGetClassObject(REFCLSID rclsid, REFIID riid, void** ppv)
 
     *ppv = nullptr;
 
-    if (rclsid != CLSID_InlineEqNeutralApo)
+    if (!HasFactory(rclsid))
         return CLASS_E_CLASSNOTAVAILABLE;
 
     if (!IsEqualGUID(riid, __uuidof(IClassFactory)) &&
         !IsEqualGUID(riid, __uuidof(IUnknown)))
         return CLASS_E_CLASSNOTAVAILABLE;
 
-    auto* factory = new (std::nothrow) NeutralApoClassFactory();
+    auto* factory = new (std::nothrow) NeutralApoClassFactory(rclsid);
     if (!factory)
         return E_OUTOFMEMORY;
 

@@ -22,10 +22,23 @@
 
 namespace InlineEqApo
 {
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+// Same-EXE inspection only, never registered or marshalled. An aggregated
+// controller can inspect a quiescent stage without downcasting a COM pointer.
+struct __declspec(uuid("9B41116C-A696-40C2-9823-449650D6CE76")) HostInspection : IUnknown
+{
+    virtual C1::Record HostRecord() const noexcept = 0;
+    virtual HRESULT HostChildIdentity(IUnknown** out) const = 0;
+};
+#endif
+
 class NeutralPassThroughApo final
     : public IAudioProcessingObject,
       public IAudioProcessingObjectRT,
       public IAudioProcessingObjectConfiguration,
+#ifdef INLINEEQ_APO_C2_PAIR_HOST
+      public HostInspection,
+#endif
 #ifdef INLINEEQ_APO_C2_JBL
       public IAudioSystemEffects3,
       public IAudioProcessingObjectNotifications
@@ -34,11 +47,10 @@ class NeutralPassThroughApo final
 #endif
 {
 public:
-    static HRESULT Create(IUnknown* outer, REFIID iid, void** result);
+    static HRESULT Create(REFCLSID role, IUnknown* outer, REFIID iid, void** result);
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
-    static HRESULT CreateHostStage(REFCLSID role, NeutralPassThroughApo** out);
-    C1::Record HostRecord() const noexcept { return observation_.HostRecord(); }
-    HRESULT HostChildIdentity(IUnknown** out) const { return child_.HostIdentity(out); }
+    C1::Record HostRecord() const noexcept override { return observation_.HostRecord(); }
+    HRESULT HostChildIdentity(IUnknown** out) const override { return child_.HostIdentity(out); }
 #endif
 #ifdef INLINEEQ_APO_C2_OFFLINE
     static HRESULT CreateWithChild(REFCLSID original, REFCLSID expectedMetadata,

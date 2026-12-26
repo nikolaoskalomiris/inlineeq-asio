@@ -339,14 +339,17 @@ bool CompareLists(IAudioSystemEffects3* directFx, IAudioSystemEffects3* wrappedF
 }
 
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
+namespace Roles = InlineEqApo::WmPair;
 } // namespace
+#include "C2PairFactory.h"
 #include "C2PairHost.h"
 #ifdef INLINEEQ_APO_C2_PAIR_TRACE
 #include "C2PairRun.h"
 #endif
 namespace
 {
-bool Test(Factory getFactory, [[maybe_unused]] bool trace, [[maybe_unused]] DWORD livePid)
+enum class Capture { None, Synchronous, Asynchronous };
+bool Test(Factory getFactory, [[maybe_unused]] Capture trace, [[maybe_unused]] DWORD livePid)
 #else
 bool Test(Factory getFactory, Factory native, DWORD pid)
 #endif
@@ -402,8 +405,8 @@ bool Test(Factory getFactory, Inject inject, DWORD pid)
     query.Reset();
     if (!CheckPair(getFactory, init, format.Get())) return false;
 #ifdef INLINEEQ_APO_C2_PAIR_TRACE
-    Inputs input{getFactory,init,format.Get()};
-    if (trace) return InlineEqApo::PairTrace::Collect(RunWindows,&input);
+    Inputs input{getFactory,init,format.Get(),trace == Capture::Asynchronous};
+    if (trace != Capture::None) return InlineEqApo::PairTrace::Collect(RunWindows,&input);
     if (livePid) return LivePair(input,device.Get(),livePid);
 #endif
     return true;
@@ -525,10 +528,19 @@ int wmain(int argc, wchar_t** argv)
 {
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
     if (argc == 2 && !wcscmp(argv[1], L"--self-test")) return PairSelfTest() ? 0 : 1;
-    bool trace = false;
+    if (argc == 2 && !wcscmp(argv[1], L"--factory-test"))
+    {
+        if (FAILED(CoInitializeEx(nullptr,COINIT_MULTITHREADED))) return 1;
+        const bool ok = FactoryContract() && OrdinaryControl();
+        CoUninitialize();
+        std::puts(ok ? "PAIR_FACTORY_ISOLATION=PASS" : "PAIR_FACTORY_ISOLATION=FAIL");
+        return ok ? 0 : 1;
+    }
+    Capture trace = Capture::None;
     DWORD livePid = 0;
 #ifdef INLINEEQ_APO_C2_PAIR_TRACE
-    trace = argc == 2 && !wcscmp(argv[1], L"--check-trace");
+    if (argc == 2 && !wcscmp(argv[1], L"--check-trace")) trace = Capture::Synchronous;
+    if (argc == 2 && !wcscmp(argv[1], L"--check-async")) trace = Capture::Asynchronous;
     if (argc == 3 && !wcscmp(argv[1], L"--chrome-pair"))
     {
         if (!*argv[2] || wcsspn(argv[2], L"0123456789") != wcslen(argv[2])) return 2;
@@ -537,7 +549,7 @@ int wmain(int argc, wchar_t** argv)
         livePid = static_cast<DWORD>(value);
     }
 #endif
-    if (!trace && !livePid && (argc != 2 || wcscmp(argv[1], L"--check-pair"))) return 2;
+    if (trace == Capture::None && !livePid && (argc != 2 || wcscmp(argv[1], L"--check-pair"))) return 2;
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     std::puts(livePid ? "WM v3 host: Chrome input only; NATIVE_GRAPH=NOT_TESTED" :
                         "WM v3 pair: synthetic host only; NATIVE_GRAPH=NOT_TESTED");

@@ -2,6 +2,7 @@
 #include "C2PairEvidence.h"
 #ifdef INLINEEQ_C26_READER_TEST
 #include "C2PairTrace.h"
+#include "C2Snapshot.h"
 #endif
 #include <algorithm>
 #include <cstdio>
@@ -134,6 +135,15 @@ bool Classifier()
 bool ReaderTest()
 {
     using namespace InlineEqApo::PairTrace;
+    // Force both forms of overlap deterministically, independent of OS timing.
+    SnapshotClock clock;
+    const auto initial = clock.Begin();
+    if (!clock.Stable(initial)) return false;
+    {
+        const SnapshotClock::Processing inFlight(clock);
+        if (clock.Stable(initial) || clock.Stable(clock.Begin())) return false;
+    }
+    if (clock.Stable(initial) || !clock.Stable(clock.Begin())) return false;
     const auto run = TestId(100);
     Batch good;
     const auto emit = [&](Stage stage, Sample s) {
@@ -180,6 +190,7 @@ bool ReaderTest()
         !rejects([](Batch& b){ b.events[2].wire.sample.r.generation++; }) ||
         !rejects([](Batch& b){ b.events[9].wire.run.Data1++; }) ||
         !rejects([](Batch& b){ b.events[10].wire.sample.capture++; }) ||
+        !rejects([](Batch& b){ b.events[11].wire.sample.capture = 0; }) ||
         !rejects([](Batch& b){ b.events[12].wire.sample.plan.Data1++; }) ||
         !rejects([](Batch& b){ b.events[14].wire.sample.wrapper = plan.mfx; }) ||
         !rejects([](Batch& b){ b.events[16].wire.sample.r.childCalls++; }) ||

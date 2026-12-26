@@ -6,6 +6,9 @@
 #if defined(INLINEEQ_APO_C2_PAIR_TRACE) && !defined(INLINEEQ_APO_C2_PAIR_HOST)
 #error Pair observations must not enter the DLL
 #endif
+#ifdef INLINEEQ_APO_C2_PAIR_TRACE
+#include "C2Snapshot.h"
+#endif
 
 namespace InlineEqApo::C1
 {
@@ -57,6 +60,10 @@ public:
     void HostRole(REFCLSID role) noexcept;
     void HostCapacity(UINT32 frames) noexcept;
     static bool CaptureGroup(UINT32 capture) noexcept;
+    PairTrace::SnapshotClock::Processing Processing() noexcept
+    {
+        return PairTrace::SnapshotClock::Processing(clock_);
+    }
 #endif
 #ifdef INLINEEQ_APO_C2_PAIR_HOST
     // Only the synchronous test host may sample its own quiescent instances.
@@ -66,6 +73,7 @@ private:
     Record Sample() const noexcept;
     void Emit(Stage stage, UINT32 capture = 0) const noexcept;
 #ifdef INLINEEQ_APO_C2_PAIR_TRACE
+    PairTrace::SnapshotClock clock_;
     GUID wrapper_{};
     UINT32 maxFrames_ = 0;
     std::atomic<UINT64> left_{0}, right_{0}, both_{0};

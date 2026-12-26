@@ -1,5 +1,12 @@
 # InlineEQ ASIO - Windows Audio APO phase 6 (v0.40)
 
+**2026-12-22: [C2.7 role factories and asynchronous preflight](../../docs/evidence/2026-12-22-apo-c2-factory-async.md).**
+`PairFactories` (`--factory-test`) checks aggregated lab classes in the pair
+EXE and confirms the ordinary sibling DLL rejects both. With tracing enabled,
+manual `--check-async` uses the real WM controls and synthetic inputs with a
+separate sampler. Verify the JBL and WM baseline first. This tests neither a
+registered pair nor recovery of an interrupted Windows installation.
+
 **2026-12-22: [C2.6 private ETW and live-input controls](../../docs/evidence/2026-12-22-apo-c2-pair-trace.md).**
 `InlineEqWasapiProbe.exe --render-capabilities` surveys active render endpoints,
 Media/Other offload capability and shared periods without initializing streams.

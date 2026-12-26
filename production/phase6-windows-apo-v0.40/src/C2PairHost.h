@@ -7,9 +7,7 @@
 
 namespace
 {
-using InlineEqApo::NeutralPassThroughApo;
 using InlineEqApo::C1::Record;
-namespace Roles = InlineEqApo::WmPair;
 
 struct WmRole
 {
@@ -37,9 +35,16 @@ bool Discover(Factory factory, const WmRole& role, const APOInitSystemEffects3& 
     std::unique_ptr<void, decltype(&CloseHandle)> event(CreateEventW(nullptr, FALSE, FALSE, nullptr), CloseHandle);
     if (!event) return false;
     ComPtr<IAudioProcessingObject> direct;
-    ComPtr<NeutralPassThroughApo> wrapped;
+    ComPtr<IClassFactory> stage;
+    ComPtr<IAudioProcessingObject> wrapped;
+    ComPtr<IAudioProcessingObjectConfiguration> cfg;
+    ComPtr<HostInspection> inspect;
     if (!Direct(factory, role, direct)) return false;
-    CHECK(NeutralPassThroughApo::CreateHostStage(role.role, &wrapped));
+    CHECK(DllGetClassObject(role.role,IID_PPV_ARGS(&stage)));
+    CHECK(stage->CreateInstance(nullptr,IID_PPV_ARGS(&wrapped)));
+    CHECK(wrapped.As(&cfg));
+    CHECK(wrapped.As(&inspect));
+    if (!Describe("discovery",wrapped.Get(),role.role)) return false;
     auto control = context, test = context;
     control.InitializeForDiscoveryOnly = test.InitializeForDiscoveryOnly = TRUE;
     control.APOInit.clsid = role.factory;
@@ -56,8 +61,8 @@ bool Discover(Factory factory, const WmRole& role, const APOInitSystemEffects3& 
     auto output = input;
     auto* pi = &input;
     auto* po = &output;
-    if (SUCCEEDED(wrapped.Get()->LockForProcess(1, &pi, 1, &po))) return false;
-    const auto r = wrapped.Get()->HostRecord();
+    if (cfg->LockForProcess(1, &pi, 1, &po) != APOERR_NOT_INITIALIZED) return false;
+    const auto r = inspect->HostRecord();
     return r.initVersion == 3 && r.discoveryOnly && !r.locked && !r.calls && !r.childCalls;
 }
 
@@ -103,7 +108,8 @@ bool MatchOutput(const float* direct, APO_BUFFER_FLAGS a, const float* wrapped,
 struct Node
 {
     const WmRole& role;
-    ComPtr<NeutralPassThroughApo> instance;
+    PairController outer; // must outlive the delegating public pointers below
+    ComPtr<HostInspection> instance;
     Path control, wrapped;
     Totals totals;
     APO_BUFFER_FLAGS flags = BUFFER_INVALID;
@@ -113,8 +119,8 @@ struct Node
     bool Start(Factory factory, const APOInitSystemEffects3& context, IAudioMediaType* format)
     {
         if (!Direct(factory, role, control.apo)) return false;
-        CHECK(NeutralPassThroughApo::CreateHostStage(role.role, &instance));
-        wrapped.apo = instance.Get();
+        if (!AggregateStage(role.role,outer,wrapped.apo)) return false;
+        CHECK(wrapped.apo.As(&instance));
         if (!Describe("wrapper", wrapped.apo.Get(), role.role)) return false;
         auto a = context, b = context;
         a.APOInit.clsid = role.factory;
@@ -235,19 +241,43 @@ bool PairSelfTest()
     return true;
 }
 
+// Reject a missing endpoint on the second role after the first real WM child
+// has locked. Neither processing path may be used, in either activation order.
+bool PartialActivation(Factory factory, const APOInitSystemEffects3& context,
+                       IAudioMediaType* format, const WmRole& ready, const WmRole& missing)
+{
+    Node first(ready);
+    if (!first.Start(factory,context,format)) return false;
+    {
+        PairController outer;
+        ComPtr<IAudioProcessingObject> apo;
+        ComPtr<IAudioProcessingObjectConfiguration> cfg;
+        ComPtr<HostInspection> inspect;
+        if (!AggregateStage(missing.role,outer,apo)) return false;
+        CHECK(apo.As(&cfg));
+        CHECK(apo.As(&inspect));
+        auto bad = context;
+        bad.APOInit.clsid = missing.role;
+        bad.pAPOEndpointProperties = nullptr;
+        if (apo->Initialize(sizeof(bad),reinterpret_cast<BYTE*>(&bad)) != E_INVALIDARG ||
+            cfg->LockForProcess(0,nullptr,0,nullptr) != APOERR_NOT_INITIALIZED) return false;
+        ComPtr<IUnknown> child;
+        if (inspect->HostChildIdentity(&child) != E_UNEXPECTED || child) return false;
+        const auto r = inspect->HostRecord();
+        if (r.initVersion || r.locked || r.generation || r.calls || r.childCalls) return false;
+    }
+    if (!first.wrapped.Stop() || !first.control.Stop()) return false;
+    const auto r = first.instance->HostRecord();
+    return !r.locked && !r.calls && !r.childCalls && !r.childErrors && r.generation == 1;
+}
+
 bool CheckPair(Factory factory, const APOInitSystemEffects3& context, IAudioMediaType* format)
 {
     if (context.InitializeForDiscoveryOnly || context.AudioProcessingMode != defaultMode ||
         InlineEqApo::C1::EndpointId(context.pAPOEndpointProperties) != jblId) return false;
-    {
-        ComPtr<NeutralPassThroughApo> reject;
-        if (NeutralPassThroughApo::CreateHostStage(lfx, &reject) != APOERR_INVALID_APO_CLSID || reject) return false;
-        CHECK(NeutralPassThroughApo::CreateHostStage(post.role, &reject));
-        auto wrong = context;
-        wrong.APOInit.clsid = pre.role;
-        if (reject.Get()->Initialize(sizeof(wrong), reinterpret_cast<BYTE*>(&wrong)) != APOERR_INVALID_APO_CLSID)
-            return false;
-    }
+    if (!FactoryContract() || !PartialActivation(factory,context,format,pre,post) || DllCanUnloadNow() != S_OK ||
+        !PartialActivation(factory,context,format,post,pre) || DllCanUnloadNow() != S_OK) return false;
+    std::puts("PAIR_AGGREGATION_AND_PARTIAL_UNWIND=PASS orders=2");
     if (!Discover(factory, post, context, format) || !Discover(factory, pre, context, format)) return false;
     Node a(pre), b(pre), mix(post);
     std::array<ComPtr<IUnknown>,6> ids;

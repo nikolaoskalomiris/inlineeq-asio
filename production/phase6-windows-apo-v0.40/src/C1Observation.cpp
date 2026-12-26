@@ -88,6 +88,7 @@ void Observation::Emit(Stage stage, [[maybe_unused]] UINT32 capture) const noexc
     PairTrace::Wire data{};
     data.run = PairTrace::RunId;
     auto& s = data.sample;
+    const auto before = clock_.Begin();
     s.r = Sample();
     s.pid = GetCurrentProcessId();
     s.plan = PairTrace::HostPlan;
@@ -97,6 +98,9 @@ void Observation::Emit(Stage stage, [[maybe_unused]] UINT32 capture) const noexc
     s.leftOnly = left_.load(std::memory_order_relaxed);
     s.rightOnly = right_.load(std::memory_order_relaxed);
     s.both = both_.load(std::memory_order_relaxed);
+    // Zero is never a valid snapshot group. Preserve the event but reject
+    // the whole interval if sampling overlapped an in-flight call.
+    if (stage == Stage::Snapshot && !clock_.Stable(before)) s.capture = 0;
     constexpr auto version = PairTrace::Version;
 #else
     const auto data = Sample();
@@ -127,7 +131,7 @@ void Observation::HostCapacity(UINT32 frames) noexcept
     ReleaseSRWLockExclusive(&gate);
 }
 
-// Called by the synchronous host *between* blocks, never by APOProcess.
+// Called by the host controller or sampler, never by APOProcess.
 // A missing event cannot become a pass: the reader also checks membership.
 bool Observation::CaptureGroup(UINT32 capture) noexcept
 {

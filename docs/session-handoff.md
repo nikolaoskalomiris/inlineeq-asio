@@ -5,7 +5,15 @@ alone**, without depending on chat history.
 
 Read this before anything else if you are continuing after a gap.
 
-**Latest 2026-12-22: [C2.6 paired host trace and separate Chrome input](evidence/2026-12-22-apo-c2-pair-trace.md).**
+**Latest 2026-12-22: [C2.7 factory and asynchronous host checks](evidence/2026-12-22-apo-c2-factory-async.md).**
+The two roles passed factory, aggregation, partial activation and asynchronous
+observation checks in a private host, not a native pair. Next: rehearse
+transaction recovery on disposable state and separate external observer and
+candidate lifetimes (§24). C2.2 remains the native control. No endpoint change
+or service interruption authorized. The research branch and [Issue #17](https://github.com/nikolaoskalomiris/inlineeq-asio/issues/17#issuecomment-7962465783)
+were synchronized through `63dee97`; verify before any publication.
+
+**Earlier 2026-12-22: [C2.6 paired host trace and separate Chrome input](evidence/2026-12-22-apo-c2-pair-trace.md).**
 [Qualification matrix](windows-apo-qualification-matrix.md) and roadmap §23.
 No native pair yet. The owner's ongoing playback is available for non-disruptive
 live checks without repeated prompts. No service interruption or state changes

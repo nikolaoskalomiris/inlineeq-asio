@@ -237,8 +237,9 @@ if (INLINEEQ_APO_C2_PAIR_HOST)
     if (INLINEEQ_APO_REGISTER OR INLINEEQ_APO_C2_OFFLINE OR INLINEEQ_APO_C2_JBL OR INLINEEQ_APO_C2_HOST OR INLINEEQ_APO_C1)
         message(FATAL_ERROR "Use a separate non-registering tree for the WM pair host")
     endif()
-    add_executable(InlineEqC2PairHost src/C2Host.cpp src/C2PairHost.h src/C2WmRoles.h
+    add_executable(InlineEqC2PairHost src/C2Host.cpp src/C2PairHost.h src/C2PairFactory.h src/C2WmRoles.h
         src/InlineEqNeutralApo.cpp src/OriginalChild.cpp src/JblChild.cpp src/C1Observation.cpp)
+    add_dependencies(InlineEqC2PairHost InlineEqApoV040) # sibling isolation control
     target_include_directories(InlineEqC2PairHost PRIVATE "${WINSKD_UM}")
     target_compile_features(InlineEqC2PairHost PRIVATE cxx_std_17)
     target_compile_definitions(InlineEqC2PairHost PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX
@@ -251,7 +252,7 @@ if (INLINEEQ_APO_C2_PAIR_HOST)
         "${AUDIOBASEAPO_LIB}" legacy_stdio_definitions)
     if (INLINEEQ_APO_C2_PAIR_TRACE)
         target_sources(InlineEqC2PairHost PRIVATE src/C2PairTrace.cpp src/C2PairTrace.h
-            src/C2PairEvidence.h src/C2PairRun.h src/ChromeTap.h)
+            src/C2PairEvidence.h src/C2PairRun.h src/C2Snapshot.h src/ChromeTap.h)
         target_compile_definitions(InlineEqC2PairHost PRIVATE INLINEEQ_APO_C2_PAIR_TRACE=1)
     endif()
 endif()
@@ -260,8 +261,9 @@ enable_testing()
 add_test(NAME NeutralContract COMMAND InlineEqNeutralApoProbe)
 add_test(NAME WasapiOffline COMMAND InlineEqWasapiProbe --self-test)
 if (INLINEEQ_APO_C2_PAIR_HOST)
-    # Pure mixer/oracle checks only. --check-pair is always manual.
+    # Offline only. No WM activation, endpoints, capture or trace sessions.
     add_test(NAME WmPairOracle COMMAND InlineEqC2PairHost --self-test)
+    add_test(NAME PairFactories COMMAND InlineEqC2PairHost --factory-test)
 
     # C2.5 tests the evidence design only. Use the existing v3 record layout
     # without linking any APO, activation, registration or trace code.

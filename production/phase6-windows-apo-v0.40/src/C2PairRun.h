@@ -3,6 +3,7 @@
 // C2PairHost.h the independent direct/wrapped paths. Never renders audio.
 #include "C2PairTrace.h"
 #include "ChromeTap.h"
+#include <thread>
 
 namespace
 {
@@ -11,6 +12,59 @@ struct Inputs
     Factory factory;
     const APOInitSystemEffects3& init;
     IAudioMediaType* format;
+    bool asynchronous = false;
+};
+
+// Private host only. The first and last captures bound the full run. For
+// --check-async take the eight interior captures from a separate controller
+// thread. The producer publishes progress but never waits for a request or
+// acknowledgement. A late reader, torn record or missing member fails the run.
+class WindowSampler final
+{
+    std::atomic<unsigned> progress_{0};
+    std::atomic<bool> done_{false};
+    unsigned collected_ = 0;
+    std::thread reader_;
+
+    void Read() noexcept
+    {
+        // Four blocks per repeat. Leave an unscored guard on each side of
+        // every boundary. Do not retry a capture, including on contention.
+        for (unsigned group = 2; group <= 9; ++group)
+        {
+            const unsigned start = ((group - 1) / 2) * repeats;
+            const unsigned request = start + (group % 2 ? repeats / 4 : 3 * repeats / 4);
+            while (progress_.load(std::memory_order_acquire) < request)
+            {
+                if (done_.load(std::memory_order_acquire)) return;
+                Sleep(1);
+            }
+            if (progress_.load(std::memory_order_acquire) >= start + repeats ||
+                !InlineEqApo::C1::Observation::CaptureGroup(group) ||
+                progress_.load(std::memory_order_acquire) >= start + repeats) return;
+            ++collected_;
+        }
+    }
+    void Join() noexcept
+    {
+        done_.store(true,std::memory_order_release);
+        if (reader_.joinable()) reader_.join();
+    }
+public:
+    static constexpr unsigned repeats = 32;
+    void Start() { reader_ = std::thread([this]{ Read(); }); }
+    void Tick()
+    {
+        progress_.fetch_add(1,std::memory_order_release);
+        Sleep(2); // host pacing only, outside all APO processing calls
+    }
+    bool Finish()
+    {
+        Join();
+        std::printf("PAIR_ASYNC interior_groups=%u/8 repeats=%u\n",collected_,progress_.load());
+        return collected_ == 8 && progress_.load() == 5 * repeats;
+    }
+    ~WindowSampler() { Join(); }
 };
 
 // The trace session brackets exactly the three processing instances. Discovery
@@ -24,12 +78,19 @@ bool RunWindows(void* opaque)
 
     constexpr unsigned masks[]{0,1,3,2,0};
     UINT32 group = 0;
+    WindowSampler sampler; // joins before Node teardown even on failure
+    if (input.asynchronous)
+    {
+        if (!InlineEqApo::C1::Observation::CaptureGroup(1)) return false;
+        sampler.Start();
+    }
+    const unsigned repeats = input.asynchronous ? WindowSampler::repeats : 8u;
     UINT64 quietFrames = 0;
     float quietPeak = 0;
     for (unsigned active : masks)
     {
-        if (!InlineEqApo::C1::Observation::CaptureGroup(++group)) return false;
-        for (unsigned repeat = 0; repeat < 8; ++repeat)
+        if (!input.asynchronous && !InlineEqApo::C1::Observation::CaptureGroup(++group)) return false;
+        for (unsigned repeat = 0; repeat < repeats; ++repeat)
         {
             for (UINT32 n : {64u,128u,256u,capacity})
             {
@@ -62,9 +123,11 @@ bool RunWindows(void* opaque)
                             quietPeak = std::max(quietPeak,std::abs(sum.wrapped.samples[i]));
                 }
             }
+            if (input.asynchronous) sampler.Tick();
         }
-        if (!InlineEqApo::C1::Observation::CaptureGroup(++group)) return false;
+        if (!input.asynchronous && !InlineEqApo::C1::Observation::CaptureGroup(++group)) return false;
     }
+    if (input.asynchronous && (!sampler.Finish() || !InlineEqApo::C1::Observation::CaptureGroup(10))) return false;
     const bool postOk = sum.Stop("post"), bOk = b.Stop("preB"), aOk = a.Stop("preA");
     std::printf("PAIR_DIGITAL_QUIET frames=%llu peak=%.9g\n",quietFrames,quietPeak);
     return postOk && bOk && aOk && quietFrames && quietPeak == 0.f;

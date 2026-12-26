@@ -16229,3 +16229,15 @@ single-stage control; no new native result. Require live placement, fidelity
 and latency tests by stack, including actual Voicemeeter A1 transport and
 Lexicon inbox. Next: non-deploying factory/aggregation, asynchronous evidence
 and rehearsal of partial activation/rollback before a separately approved trial.
+
+
+### 2026-12-22 - Issue #17 / C2.7 host activation and asynchronous capture
+
+Research branch synchronized through `63dee97` (C2.5/6) and [Issue #17 updated](https://github.com/nikolaoskalomiris/inlineeq-asio/issues/17#issuecomment-7962465783).
+[C2.7 private-host evidence](evidence/2026-12-22-apo-c2-factory-async.md):
+role-specific factories, aggregated controllers, partial-setup cleanup in both
+orders, 8/8 interior groups on an independent sampler and 31/31 CTests. Separate
+live Chrome input: 441000 frames on the final Release host, no changed samples
+or flagged midstream gaps. No paired deployment, endpoint mutation, ASIO change
+or new native result. Next proposal: disposable recovery rehearsal and external
+reader/candidate boundaries per roadmap §24. Check Git for publication status.

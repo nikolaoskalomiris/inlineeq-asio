@@ -809,3 +809,21 @@ prompts. No synthetic test replaces sustained live native acceptance.
 correlation and recovery rehearsal without deployment, then separately approve
 a reversible native comparison. Do not deploy research host identities or
 assume that detecting Voicemeeter makes an ASIO output an APO endpoint.
+
+
+## 24. 2026-12-22 — C2.7 host preflight, recovery gate still open
+
+[Factory, aggregation and asynchronous host evidence](evidence/2026-12-22-apo-c2-factory-async.md).
+The private EXE now resolves both lab classes through separate factories. The
+ordinary DLL rejects both. Standalone discovery, aggregated processing, two
+partial-activation cleanup orders and asynchronous observation passed. A
+separate ten-second Chrome input comparison passed on the final Release host.
+These are not native graph or installation results. C2.2 remains the last
+native result; the [qualification matrix](windows-apo-qualification-matrix.md)
+and all §23 owner requirements still stand.
+
+**Next proposed gate:** rehearse interrupted transactions and independent
+recovery on disposable state, including third-party drift. Separate the native
+candidate and reader from host assumptions (manifest, capture correlation,
+process and graph lifetime). No lab registration, live endpoint or service
+change without separate review, fresh authorization and an exact new journal.
